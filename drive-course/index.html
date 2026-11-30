@@ -1193,7 +1193,8 @@ function navBanner(){
   d.append(el('em','',left+'m'),document.createTextNode(' 앞 '+TY[nx.t].n));
   t.append(d,el('div','n',(nx.no+'번 · ')+(nx.note||'메모 없음')));
   b.append(t);
-  const rv=rvLink(nx,'rvbtn','📷 로드뷰');if(rv)b.append(rv);
+  const rv=rvLink(nx,'rvbtn','📷 로드뷰')||rvLink(g.stops.slice(g.stops.findIndex(x=>x.no===nx.no)+1).find(x=>x.lat!=null),'rvbtn','📷 다음 지점 로드뷰');
+  if(rv)b.append(rv);
   const st=$('#nvstat');
   st.replaceChildren();
   st.append(el('div','','남은 거리 '),el('b','',((g.total-g.s)/1000).toFixed(1)+'km'),el('div','','지점 '+(Math.max(0,g.wpi)+1)+'/'+g.stops.length));
@@ -1219,7 +1220,7 @@ function nvView(g){
   const S=(wx,wy)=>{const dx=wx-p.x,dy=wy-p.y;return [ox+k*(ca*dx-sa*dy),oy-k*(sa*dx+ca*dy)];};
   return {W,H,p,th,a,k,ca,sa,ox,oy,S};
 }
-const NAVCL={1:['#d9b45e','#ffe9a8',12,9],2:['#ccd5de','#ffffff',9,6.6],3:['#d3dbe3','#ffffff',7,5],4:['#dde3e9','#fbfcfd',5,3.4],5:['#e3e9ef','#f8fafc',4,2.6]};
+const NAVCL={1:['#dab253','#ffe4a3',12,9],2:['#c3ccd6','#ffffff',9,6.6],3:['#ccd5de','#ffffff',7,5],4:['#cbd4dd','#ffffff',6,4.2],5:['#d8dfe6','#fbfcfd',4.5,3]};
 function navDraw(){
   const g=NV.g;if(!g||!ncv._w)return;
   if(g.kind==='geo'&&g.d)drawGeoNav(g);else drawImgNav(g);
@@ -1227,7 +1228,7 @@ function navDraw(){
 function drawGeoNav(g){
   const ctx=ncv.getContext('2d'),v=nvView(g),d=g.d,W=v.W,H=v.H,k=v.k;
   ctx.setTransform(1,0,0,1,0,0);
-  ctx.fillStyle='#e7ecf1';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#e3e9ef';ctx.fillRect(0,0,W,H);
   const R=Math.max(W,H)/k*0.95;
   const inView=w=>{const b=w.bb;return !(b[0]-R>v.p.x||b[2]+R<v.p.x||b[1]-R>v.p.y||b[3]+R<v.p.y);};
   const px=n=>Math.max(0.6,n/k);
