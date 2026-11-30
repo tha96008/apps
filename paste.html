@@ -7,7 +7,7 @@
 <script>
 const f=new URLSearchParams(location.search).get('f')||'';
 document.getElementById('nm').textContent=f;
-fetch(f).then(r=>r.text()).then(t=>{
+fetch(f+(f.includes('?')?'&':'?')+'t='+Date.now()).then(r=>r.text()).then(t=>{
   document.getElementById('ta').value=t;
   document.getElementById('st').textContent='불러옴 '+t.length+'자';
   return navigator.clipboard.writeText(t).then(()=>{document.getElementById('st').textContent='클립보드에 복사됨 '+t.length+'자';});
