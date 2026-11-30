@@ -1299,14 +1299,25 @@ function mapRepaint(){clearTimeout(repaintTimer);repaintTimer=setTimeout(()=>{
   if(S.mode==='study'||S.mode==='quiz'){if(gsIsGeo())drawStudy();}
   else if(S.mode==='nav')navDraw();
 },40);}
+const TILEQ=[];let TILEB=0;
+function tilePump(){
+  while(TILEB<6&&TILEQ.length){
+    const j=TILEQ.shift();TILEB++;
+    const im=new Image();
+    im.onload=()=>{TILEB--;j.e.ok=true;j.e.im=im;mapRepaint();tilePump();};
+    im.onerror=()=>{TILEB--;j.e.bad=(j.e.bad||0)+1;
+      if(j.e.bad<=2)setTimeout(()=>{if(!j.e.ok){TILEQ.push(j);tilePump();}},800*j.e.bad);
+      tilePump();};
+    im.src=j.src;
+  }
+}
 function tileGet(z,x,y){
   const k=z+'/'+x+'/'+y;
   if(TILEC.has(k)){const e=TILEC.get(k);return e.ok?e.im:null;}
-  const im=new Image(),e={im,ok:false};
+  const e={im:null,ok:false,bad:0};
   TILEC.set(k,e);
-  im.onload=()=>{e.ok=true;mapRepaint();};
-  im.onerror=()=>{e.bad=true;mapRepaint();};
-  im.src=OSM_DOM+z+'/'+x+'/'+y+'.png';
+  TILEQ.push({e,src:OSM_DOM+z+'/'+x+'/'+y+'.png'});
+  tilePump();
   return null;
 }
 const MLAT=111132;
