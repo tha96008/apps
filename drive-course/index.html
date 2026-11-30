@@ -910,6 +910,10 @@ function startQuiz(){
 }
 function paintQuiz(){
   const cv=$('#sc');if(!cv._w)return;const k=Q.order[Q.qi];
+  if(S.mode==='quiz'&&gsIsGeo()){
+    if(k!=null&&k!==S.i){S.i=k;S.seg=k;S.t=0;gsGo(false);if(!raf)raf=requestAnimationFrame(tick);}
+    drawGeoStudy(cv,{prog:null});return;
+  }
   if(k==null)paint(cv,S.r,{});
   else if(Q.picked)paint(cv,S.r,{dotN:Q.hide?0:k,lineN:Q.hide?0:k+1,q:k});
   else paint(cv,S.r,{dotN:Q.hide?0:k,lineN:Q.hide?0:k+1,q:k});
