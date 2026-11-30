@@ -324,7 +324,7 @@ h1,h2,h3{margin:0;font-weight:400;font-family:var(--font-disp);text-wrap:balance
                 <b id="rvtitle">실제 로드뷰</b>
                 <span class="rvsub" id="rvsub"></span>
                 <button class="btn sm rvico" id="rvsize" type="button" aria-label="로드뷰 창 크기 바꾸기" title="창 크기: 작게 · 보통 · 크게">크기</button>
-                <button class="btn sm rvico" id="rvdock" type="button" aria-label="로드뷰 창 위치 바꾸기" title="창 위치: 오른쪽 아래 · 왼쪽 아래 · 왼쪽 위 · 오른쪽 위">위치</button>
+                <button class="btn sm rvico" id="rvdock" type="button" aria-label="로드뷰 창 위치 바꾸기" title="창 위치: 오른쪽 아래 · 왼쪽 아래 · 왼쪽 위">위치</button>
                 <button class="btn sm rvico" id="rvclose" type="button" aria-label="로드뷰 창 닫기">닫기</button>
               </div>
               <div class="rvbox"><div id="rvmap"></div><div class="rvmsg" id="rvmsg" hidden></div></div>
@@ -1077,7 +1077,7 @@ SCV.addEventListener('wheel',e=>{
 
 /* ---------- 로드뷰 창: 윗줄을 잡고 이동 · 위치/크기 버튼 ---------- */
 const RVP={dock:'br',size:'m',free:false,LS:'drv.rvcard.v1'};
-const RVPDOCK=['br','bl','tl','tr'],RVPDN={br:'오른쪽 아래',bl:'왼쪽 아래',tl:'왼쪽 위',tr:'오른쪽 위'};
+const RVPDOCK=['br','bl','tl'],RVPDN={br:'오른쪽 아래',bl:'왼쪽 아래',tl:'왼쪽 위',tr:'오른쪽 위'};
 const RVPSIZE=['s','m','l'],RVPSN={s:'작게',m:'보통',l:'크게'};
 function rvpLoad(){try{const v=JSON.parse(localStorage.getItem(RVP.LS)||'null')||{};
   if(RVPDOCK.includes(v.dock))RVP.dock=v.dock;
