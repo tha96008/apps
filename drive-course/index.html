@@ -1314,10 +1314,10 @@ function drawImgNav(g){
     ctx.drawImage(img,0,0);
     ctx.restore();
   }
+  const pv=pointAt(g.tr,g.s);
   const routePath=(from,to)=>{ctx.beginPath();let started=false;
     for(let i=0;i<g.poly.length;i++){if(g.cum[i]<from||g.cum[i]>to)continue;const [x,y]=v.S(g.poly[i][0],g.poly[i][1]);if(!started){ctx.moveTo(x,y);started=true;}else ctx.lineTo(x,y);}
-    const [x,y]=v.S(v.p.x,v.p.y);if(started)ctx.lineTo(x,y);};
-  const pv=pointAt(g.tr,g.s);
+    const [x,y]=v.S(pv.x,pv.y);if(started)ctx.lineTo(x,y);};
   ctx.lineJoin='round';ctx.lineCap='round';
   routePath(0,g.total);ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=9;ctx.stroke();
   routePath(0,g.total);ctx.strokeStyle='#2f6fed';ctx.lineWidth=5;ctx.stroke();
