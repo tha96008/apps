@@ -1114,7 +1114,7 @@ function drawDrive(g){
 }
 /* ---------- 지도 내비: 실제 도로 지도 + 약도 ---------- */
 const ncv=$('#nc');
-const NV={g:null,play:false,speed:1,up:false,span:430,t:0,ready:false};
+const NV={g:null,play:false,speed:1,up:false,span:380,t:0,ready:false};
 const MAPD={},MAPW={};
 function loadMapData(v,cb){
   if(MAPD[v]!==undefined)return cb(MAPD[v]);
@@ -1219,7 +1219,7 @@ function nvView(g){
   const S=(wx,wy)=>{const dx=wx-p.x,dy=wy-p.y;return [ox+k*(ca*dx-sa*dy),oy-k*(sa*dx+ca*dy)];};
   return {W,H,p,th,a,k,ca,sa,ox,oy,S};
 }
-const NAVCL={1:['#c9b98a','#ffe6a8',10,7.6],2:['#c2ccd6','#ffffff',8,6],3:['#c8d2db','#ffffff',6.4,4.7],4:['#d5dde4','#fbfdfe',5,3.5],5:['#dde4ea','#f6f9fb',4,2.6]};
+const NAVCL={1:['#d9b45e','#ffe9a8',12,9],2:['#ccd5de','#ffffff',9,6.6],3:['#d3dbe3','#ffffff',7,5],4:['#dde3e9','#fbfcfd',5,3.4],5:['#e3e9ef','#f8fafc',4,2.6]};
 function navDraw(){
   const g=NV.g;if(!g||!ncv._w)return;
   if(g.kind==='geo'&&g.d)drawGeoNav(g);else drawImgNav(g);
@@ -1227,7 +1227,7 @@ function navDraw(){
 function drawGeoNav(g){
   const ctx=ncv.getContext('2d'),v=nvView(g),d=g.d,W=v.W,H=v.H,k=v.k;
   ctx.setTransform(1,0,0,1,0,0);
-  ctx.fillStyle='#eef2f6';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#e7ecf1';ctx.fillRect(0,0,W,H);
   const R=Math.max(W,H)/k*0.95;
   const inView=w=>{const b=w.bb;return !(b[0]-R>v.p.x||b[2]+R<v.p.x||b[1]-R>v.p.y||b[3]+R<v.p.y);};
   const px=n=>Math.max(0.6,n/k);
@@ -1249,13 +1249,23 @@ function drawGeoNav(g){
       }
     });
   }
-  /* 경로 */
-  const routePath=(from,to)=>{ctx.beginPath();let started=false;
+  /* 경로: 지나온 길(회색) + 남은 길(파랑) */
+  const routePath=(from,to,upToNow)=>{ctx.beginPath();let started=false;
     for(let i=0;i<g.poly.length;i++){if(g.cum[i]<from||g.cum[i]>to)continue;const [x,y]=v.S(g.poly[i][0],g.poly[i][1]);if(!started){ctx.moveTo(x,y);started=true;}else ctx.lineTo(x,y);}
-    const [x,y]=v.S(v.p.x,v.p.y);if(started)ctx.lineTo(x,y);};
+    if(upToNow){const [x,y]=v.S(v.p.x,v.p.y);if(started)ctx.lineTo(x,y);}};
   ctx.lineJoin='round';ctx.lineCap='round';
-  routePath(0,g.total);ctx.strokeStyle='rgba(37,99,235,.25)';ctx.lineWidth=12;ctx.stroke();
-  routePath(0,g.s);ctx.strokeStyle='#2563eb';ctx.lineWidth=7;ctx.stroke();
+  routePath(0,g.total);ctx.strokeStyle='#ffffff';ctx.lineWidth=15;ctx.stroke();
+  routePath(0,g.total);ctx.strokeStyle='#2f6fed';ctx.lineWidth=9;ctx.stroke();
+  routePath(0,g.s,true);ctx.strokeStyle='#9fb0c4';ctx.lineWidth=7;ctx.stroke();
+  /* 진행 방향 화살표 */
+  ctx.fillStyle='rgba(255,255,255,.95)';
+  for(let s2=Math.ceil(g.s/110)*110;s2<Math.min(g.total,g.s+520);s2+=110){
+    const q=pointAt(g.tr,s2);
+    const [x,y]=v.S(q.x,q.y),[x2,y2]=v.S(q.x+q.tx*10,q.y+q.ty*10);
+    const a2=Math.atan2(y2-y,x2-x);
+    ctx.save();ctx.translate(x,y);ctx.rotate(a2);
+    ctx.beginPath();ctx.moveTo(4,0);ctx.lineTo(-3,-3.4);ctx.lineTo(-3,3.4);ctx.closePath();ctx.fill();ctx.restore();
+  }
   /* 지점 */
   g.stops.forEach(st=>{
     const q=pointAt(g.tr,st.s);const [x,y]=v.S(q.x,q.y);
@@ -1302,9 +1312,9 @@ function drawImgNav(g){
     for(let i=0;i<g.poly.length;i++){if(g.cum[i]<from||g.cum[i]>to)continue;const [x,y]=v.S(g.poly[i][0],g.poly[i][1]);if(!started){ctx.moveTo(x,y);started=true;}else ctx.lineTo(x,y);}
     const [x,y]=v.S(v.p.x,v.p.y);if(started)ctx.lineTo(x,y);};
   ctx.lineJoin='round';ctx.lineCap='round';
-  routePath(0,g.total);ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=9;ctx.stroke();
-  routePath(0,g.total);ctx.strokeStyle='rgba(37,99,235,.35)';ctx.lineWidth=5;ctx.stroke();
-  routePath(0,g.s);ctx.strokeStyle='#2563eb';ctx.lineWidth=5;ctx.stroke();
+  routePath(0,g.total);ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=12;ctx.stroke();
+  routePath(0,g.total);ctx.strokeStyle='#2f6fed';ctx.lineWidth=7;ctx.stroke();
+  routePath(0,g.s);ctx.strokeStyle='#9fb0c4';ctx.lineWidth=5;ctx.stroke();
   g.stops.forEach(st=>{
     const q=pointAt(g.tr,st.s),q2=pointAt(g.tr,st.s),[x,y]=v.S(q.x,q.y);
     if(x<-26||y<-26||x>W+26||y>H+26)return;
