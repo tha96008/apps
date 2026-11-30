@@ -1,0 +1,11 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>복사 도우미</title>
+<style>body{font:15px system-ui;margin:16px}#st{color:#0a7;font-weight:700}textarea{width:100%;height:52vh;font:12px monospace}</style>
+<button id="cp" style="font-size:18px;padding:10px 16px">클립보드에 복사</button> <span id="st"></span>
+<textarea id="ta" spellcheck="false"></textarea>
+<script>
+const p=new URLSearchParams(location.search),f=p.get('f')||'';
+const ta=document.getElementById('ta'),st=document.getElementById('st');
+if(f)fetch(f).then(r=>r.text()).then(t=>{ta.value=t;st.textContent=t.length+'자 불러옴';}).catch(()=>{st.textContent='불러오기 실패';});
+document.getElementById('cp').onclick=async()=>{try{await navigator.clipboard.writeText(ta.value);st.textContent='복사됨 '+ta.value.length+'자';}catch(e){ta.select();document.execCommand('copy');st.textContent='복사됨(execCommand) '+ta.value.length+'자';}};
+</script>
+</html>
