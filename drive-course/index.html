@@ -799,7 +799,9 @@ function renderTip(){
 }
 function arriveTip(){
   const g=DR.g,w=g.stops[g.wpi];if(!w)return;renderTip();
-  const msg=(w.t==='end'?'🏁 ':'💡 ')+w.no+'번 · '+TY[w.t].n+(w.note?' — '+w.note:'');
+  let nt=w.note||'';const tn=TY[w.t].n;
+  if(nt.startsWith(tn))nt=nt.slice(tn.length).replace(/^[\s—\-·]+/,'');
+  const msg=(w.t==='end'?'🏁 ':'💡 ')+w.no+'번 · '+tn+(nt?' — '+nt:'');
   dsay(msg,5200);
   if(g.wpi>=g.stops.length-1&&g.s>=g.tr.total-10)dfinish(g,'ok');
 }
