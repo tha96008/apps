@@ -1310,7 +1310,7 @@ const mapM=d=>({lat0:d.o[0],lng0:d.o[1],kx:111320*Math.cos(d.o[0]*Math.PI/180),k
 const ll2w=(d,lat,lng)=>{const m=mapM(d);return [(lng-m.lng0)*m.kx,(lat-m.lat0)*m.ky];};
 const w2ll=(d,x,y)=>{const m=mapM(d);return [m.lat0+y/m.ky,m.lng0+x/m.kx];};
 function mercPx(lat,lng,z){const n=Math.pow(2,z),la=clamp(lat,-85,85),sn=Math.sin(la*Math.PI/180);
-  return [((lng+180)/360*n)*256,(0.5-Math.log((1+sn)/(1-sn))/(4*Math.PI)*n)*256];}
+  return [((lng+180)/360*n)*256,(0.5-Math.log((1+sn)/(1-sn))/(4*Math.PI))*n*256];}
 function mercInv(px,py,z){const n=Math.pow(2,z);
   return [Math.atan(Math.sinh(Math.PI*(1-2*(py/256/n))))*180/Math.PI,px/256/n*360-180];}
 function tileZoom(d,k,dpr){
@@ -1730,6 +1730,8 @@ window.addEventListener('blur',()=>{dClear();});
 
 /* ---------- boot ---------- */
 new MutationObserver(()=>{if(view==='edit')paintEdit();if(view==='study')drawStudy();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+window.addEventListener('error',e=>{(window.__errs=window.__errs||[]).push((e.message||'err')+' @'+(e.lineno||0));});
+window.__dbg=()=>({mode:S.mode,kind:GS.g&&GS.g.kind,loaded:GS.loaded,stops:GS.g&&GS.g.stops.length,k:GS.k,follow:GS.follow,lm:!!(LM.d&&LM.d[gsVenue()]),tiles:TILEC.size,errs:window.__errs||[]});
 renderList();setNote();initCloud();loadLandmarks(()=>{});
 })();
 </script>
