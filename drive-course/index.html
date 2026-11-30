@@ -1325,7 +1325,7 @@ function loadLandmarks(cb){
   if(LM.d){if(cb)cb();return;}
   if(LM.q){if(cb)LM.q.push(cb);return;}
   LM.q=cb?[cb]:[];
-  fetch('mapdata/landmarks.json').then(r=>r.ok?r.json():null).then(d=>{
+  fetch('mapdata/landmarks.json?v=3').then(r=>r.ok?r.json():null).then(d=>{
     LM.d=d||{};const q=LM.q||[];LM.q=null;q.forEach(f=>f());
   }).catch(()=>{LM.d={};const q=LM.q||[];LM.q=null;q.forEach(f=>f());});
 }
@@ -1413,7 +1413,7 @@ function loadMapData(v,cb){
   if(MAPD[v]!==undefined)return cb(MAPD[v]);
   MAPW[v]=MAPW[v]||[];MAPW[v].push(cb);
   if(MAPW[v].length>1)return;
-  fetch('mapdata/'+v+'.json').then(r=>r.ok?r.json():null).then(d=>{
+  fetch('mapdata/'+v+'.json?v=3').then(r=>r.ok?r.json():null).then(d=>{
     MAPD[v]=d||null;prepMap(d);const q=MAPW[v];delete MAPW[v];(q||[]).forEach(f=>f(MAPD[v]));
   }).catch(()=>{MAPD[v]=null;const q=MAPW[v];delete MAPW[v];(q||[]).forEach(f=>f(null));});
 }
