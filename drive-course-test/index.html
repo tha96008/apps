@@ -831,7 +831,7 @@ function rvOpen(i){
 }
 function rvForStop(i){
   const p=S.r&&S.r.pts[i];
-  if(p&&isTurn(p))rvOpen(i);else rvClose();
+  if(p&&isTurn(p)&&gsIsGeo())rvOpen(i);else rvClose();
 }
 
 /* ---------- 모드 · 재생 ---------- */
@@ -897,7 +897,7 @@ function jump(i,userPick){
 function updatePlay(){$('#mPlay').textContent=M.play?'⏸ 잠시':(GS.g&&M.s>=GS.g.total-1?'↺ 처음부터':'▶ 주행');}
 function onArrive(st){
   const i=Math.max(0,st.no-1);
-  S.i=i;M.hold=(isTurn(S.r.pts[i])?5.0:1.6)/S.speed;(window.__log=window.__log||[]).push('arrive '+st.no+' s='+Math.round(st.s));if(window.__log.length>40)window.__log.shift();
+  S.i=i;M.hold=(isTurn(S.r.pts[i])?5.0:1.6)/S.speed;
   banner(i);renderSideList();updatePlay();
   rvForStop(i);
 }
@@ -1219,7 +1219,7 @@ const NAVCL={1:['#d9ae49','#ffe1a0',13,10],2:['#c1cbd5','#ffffff',10,7.4],3:['#c
 /* ---------- boot ---------- */
 new MutationObserver(()=>{if(view==='edit')paintEdit();if(view==='study')drawStudy();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 window.addEventListener('error',e=>{(window.__errs=window.__errs||[]).push((e.message||'err')+' @'+(e.lineno||0));});
-window.__dbg=()=>({mode:S.mode,kind:GS.g&&GS.g.kind,loaded:GS.loaded,stops:GS.g&&GS.g.stops.length,k:GS.k,follow:GS.follow,lm:!!(LM.d&&LM.d[gsVenue()]),tiles:TILEC.size,errs:window.__errs||[],m:{s:GS.g?Math.round(M.s*10)/10:null,play:M.play,hold:Math.round(M.hold*100)/100,i:S.i,total:GS.g?Math.round(GS.g.total):null,next:(()=>{const st=GS.g&&GS.g.stops.find(x=>x.s>M.s+.5);return st?{no:st.no,s:Math.round(st.s)}:null})(),raf:!!raf},log:window.__log||[]});
+window.__dbg=()=>({mode:S.mode,kind:GS.g&&GS.g.kind,loaded:GS.loaded,stops:GS.g&&GS.g.stops.length,k:GS.k,follow:GS.follow,lm:!!(LM.d&&LM.d[gsVenue()]),tiles:TILEC.size,errs:window.__errs||[],m:{s:GS.g?Math.round(M.s*10)/10:null,play:M.play,hold:Math.round(M.hold*100)/100,i:S.i,total:GS.g?Math.round(GS.g.total):null,next:(()=>{const st=GS.g&&GS.g.stops.find(x=>x.s>M.s+.5);return st?{no:st.no,s:Math.round(st.s)}:null})(),raf:!!raf},log:[]});
 renderList();setNote();initCloud();loadLandmarks(()=>{});
 })();
 </script>
