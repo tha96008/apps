@@ -954,7 +954,9 @@ function drawStudy(){
 function banner(i){
   const p=S.r.pts[i],b=$('#banner');b.replaceChildren();if(!p)return;
   const d=el('span','dot',String(i+1));d.style.background='var(--t-'+p.t+')';
-  const t=el('div');t.append(el('div','big',TY[p.t].n),el('div','',p.note||'메모가 없어요. 편집에서 이 지점의 요령을 적어 보세요.'));
+  // 메모가 없는 지점(공단 공개 코스의 경유 지점)은 회전 이름만 띄운다. 주행 중에 '메모를 적어 보세요' 안내가 끼어들지 않게.
+  const t=el('div');t.append(el('div','big',TY[p.t].n));
+  if(p.note)t.append(el('div','',p.note));
   const lm=lmNear(gsVenue(),p.lat,p.lng,240).slice(0,3);
   if(lm.length){const line=el('div','lmline');line.append(el('b','','🏢 주변 랜드마크'),document.createTextNode(lm.map(x=>x.n).join(' · ')));t.append(line);}
   b.append(d,t);
@@ -1422,6 +1424,8 @@ function navBuild(r,d){
     const tk=buildTrack(r);poly=tk.Z;cum=tk.cum;total=tk.total;
     stops=tk.wp.map((w,i)=>({no:i+1,s:w.s,t:w.t,note:w.note,lat:(r.pts[i]||{}).lat,lng:(r.pts[i]||{}).lng,v:(r.pts[i]||{}).v}));
   }
+  // 같은 위치에 찍힌 지점이 있어도 주행 중에 건너뛰지 않게 한다(다음 지점은 '지금보다 뒤'를 찾기 때문).
+  for(let i=1;i<stops.length;i++)if(!(stops[i].s>stops[i-1].s))stops[i].s=stops[i-1].s+1;
   const g={kind,poly,cum,total,stops,s:0,wpi:-1,d:d||null,r,tr:null};
   g.tr=trOf(poly,cum);
   return g;
