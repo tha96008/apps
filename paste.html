@@ -1,0 +1,16 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>paste helper</title>
+<style>body{font:14px sans-serif;padding:16px}textarea{width:100%;height:300px}</style></head>
+<body>
+<p>파일: <code id="nm"></code> · <span id="st">불러오는 중…</span></p>
+<button id="cp">클립보드에 복사</button>
+<textarea id="ta" placeholder="여기에 내용이 채워집니다"></textarea>
+<script>
+const f=new URLSearchParams(location.search).get('f')||'';
+document.getElementById('nm').textContent=f;
+fetch(f).then(r=>r.text()).then(t=>{
+  document.getElementById('ta').value=t;
+  document.getElementById('st').textContent='불러옴 '+t.length+'자';
+  return navigator.clipboard.writeText(t).then(()=>{document.getElementById('st').textContent='클립보드에 복사됨 '+t.length+'자';});
+}).catch(e=>{document.getElementById('st').textContent='실패: '+e;});
+document.getElementById('cp').onclick=()=>{navigator.clipboard.writeText(document.getElementById('ta').value).then(()=>document.getElementById('st').textContent='복사됨');};
+</script></body></html>
