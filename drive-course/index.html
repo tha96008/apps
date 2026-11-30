@@ -1296,16 +1296,24 @@ function drawGeoNav(g){
     ctx.rotate(-v.th-Math.PI/2);ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(5,6);ctx.lineTo(0,3);ctx.lineTo(-5,6);ctx.closePath();ctx.fill();
     ctx.restore();}
 }
+function imgView(g){
+  const W=ncv._w,H=ncv._h;
+  const p=pointAt(g.tr,g.s),th=Math.atan2(p.ty,p.tx);
+  const a=NV.up?0:(-Math.PI/2-th),k=W/NV.span,ca=Math.cos(a),sa=Math.sin(a);
+  const ox=W/2,oy=H*(NV.up?0.5:0.76);
+  const S=(wx,wy)=>{const dx=wx-p.x,dy=wy-p.y;return [ox+k*(ca*dx-sa*dy),oy+k*(sa*dx+ca*dy)];};
+  return {W,H,p,th,a,k,ca,sa,ox,oy,S};
+}
 function drawImgNav(g){
-  const ctx=ncv.getContext('2d'),v=nvView(g),R=g.r,W=v.W,H=v.H,k=v.k;
+  const ctx=ncv.getContext('2d'),v=imgView(g),R=g.r,W=v.W,H=v.H,k=v.k;
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#dfe4e8';ctx.fillRect(0,0,W,H);
   const img=getImg(R,()=>navDraw());
   if(img){
     const iw=img.width,ih=img.height,MX=R.wm/iw,MY=(R.wm*R.h/R.w)/ih;
     const ca=v.ca,sa=v.sa;
     ctx.save();
-    ctx.setTransform(k*ca*MX,-k*sa*MX,k*sa*MY,k*ca*MY,
-      v.ox-k*(ca*v.p.x-sa*v.p.y), v.oy+k*(sa*v.p.x+ca*v.p.y));
+    ctx.setTransform(k*ca*MX,k*sa*MX,-k*sa*MY,k*ca*MY,
+      v.ox-k*(ca*v.p.x-sa*v.p.y), v.oy-k*(sa*v.p.x+ca*v.p.y));
     ctx.drawImage(img,0,0);
     ctx.restore();
   }
@@ -1317,14 +1325,14 @@ function drawImgNav(g){
   routePath(0,g.total);ctx.strokeStyle='#2f6fed';ctx.lineWidth=7;ctx.stroke();
   routePath(0,g.s);ctx.strokeStyle='#9fb0c4';ctx.lineWidth=5;ctx.stroke();
   g.stops.forEach(st=>{
-    const q=pointAt(g.tr,st.s),q2=pointAt(g.tr,st.s),[x,y]=v.S(q.x,q.y);
+    const q=pointAt(g.tr,st.s),[x,y]=v.S(q.x,q.y);
     if(x<-26||y<-26||x>W+26||y>H+26)return;
     const nx=g.stops.find(s2=>s2.s>g.s+3),isNext=nx&&nx.no===st.no;
     ctx.beginPath();ctx.arc(x,y,isNext?9:6.5,0,7);ctx.fillStyle=isNext?'#ffd400':tcolor(st.t);ctx.fill();
     ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.stroke();
     ctx.fillStyle=isNext?'#111':'#fff';ctx.font='700 '+(isNext?11:10)+'px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(st.no),x,y+.5);
   });
-  const [cx,cy]=v.S(v.p.x,v.p.y),ang=-(v.th+v.a);
+  const [cx,cy]=v.S(v.p.x,v.p.y),ang=v.th+v.a;
   ctx.save();ctx.translate(cx,cy);ctx.rotate(ang);
   ctx.beginPath();ctx.moveTo(13,0);ctx.lineTo(-8,-8);ctx.lineTo(-4,0);ctx.lineTo(-8,8);ctx.closePath();
   ctx.fillStyle='#ef4444';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2.4;ctx.stroke();ctx.restore();
