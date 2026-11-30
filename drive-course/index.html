@@ -1131,7 +1131,7 @@ function rvpFit(){
 $('#rvdock').onclick=()=>{
   RVP.free=false;
   RVP.dock=RVPDOCK[(RVPDOCK.indexOf(RVP.dock)+1)%RVPDOCK.length];
-  rvpDock();rvpSave();toast('로드뷰 창을 '+RVPDN[RVP.dock]+'으로 옮겼어요');
+  rvpDock();rvpSave();toast('로드뷰 창을 '+RVPDN[RVP.dock]+'로 옮겼어요');
 };
 $('#rvsize').onclick=()=>{
   RVP.size=RVPSIZE[(RVPSIZE.indexOf(RVP.size)+1)%RVPSIZE.length];
