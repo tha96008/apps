@@ -1562,7 +1562,7 @@ function drawGeoNav(g){
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.fillStyle='#e4eaf0';ctx.fillRect(0,0,W,H);
   const tl=drawTiles(ctx,v,d);
-  if(tl.drawn){ctx.fillStyle='rgba(255,255,255,.17)';ctx.fillRect(0,0,W,H);}
+  if(tl.drawn){ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(0,0,W,H);}
   else drawVectorRoads(ctx,v,d);
   /* 경로: 지나온 길(회색) + 남은 길(파랑) */
   const routePath=(from,to,upToNow)=>{ctx.beginPath();let started=false;
