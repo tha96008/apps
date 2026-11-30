@@ -1227,7 +1227,8 @@ function navDraw(){
 }
 function drawGeoNav(g){
   const ctx=ncv.getContext('2d'),v=nvView(g),d=g.d,W=v.W,H=v.H,k=v.k;
-  ctx.setTransform(1,0,0,1,0,0);
+  const dpr=ncv.width/ncv._w;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.fillStyle='#e4eaf0';ctx.fillRect(0,0,W,H);
   const R=Math.max(W,H)/k*0.95;
   const inView=w=>{const b=w.bb;return !(b[0]-R>v.p.x||b[2]+R<v.p.x||b[1]-R>v.p.y||b[3]+R<v.p.y);};
@@ -1305,12 +1306,13 @@ function imgView(g){
 }
 function drawImgNav(g){
   const ctx=ncv.getContext('2d'),v=imgView(g),R=g.r,W=v.W,H=v.H,k=v.k,hm=v.hm;
-  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#dfe4e8';ctx.fillRect(0,0,W,H);
+  const dpr=ncv.width/ncv._w;
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#dfe4e8';ctx.fillRect(0,0,W,H);
   const img=getImg(R,()=>navDraw());
   if(img){
     const MX=R.wm/img.width,MY=hm/img.height;
     ctx.save();
-    ctx.setTransform(k*MX,0,0,k*MY,v.ox-k*R.wm/2,v.oy-k*hm/2);
+    ctx.setTransform(k*MX*dpr,0,0,k*MY*dpr,(v.ox-k*R.wm/2)*dpr,(v.oy-k*hm/2)*dpr);
     ctx.drawImage(img,0,0);
     ctx.restore();
   }
