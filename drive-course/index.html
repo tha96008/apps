@@ -796,8 +796,10 @@ function drawGeoStudy(cv,opt){
     ctx.beginPath();ctx.moveTo(11,0);ctx.lineTo(-7,-7);ctx.lineTo(-3,0);ctx.lineTo(-7,7);ctx.closePath();
     ctx.fillStyle='#ef4444';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.restore();}}
   /* 랜드마크 */
-  const fp=gsPoint(S.i);
-  drawLandmarks(ctx,v,d,gsVenue(),{focus:fp?[fp.x,fp.y]:null,focusR:330,max:W<520?5:9});
+  const fp=gsPoint(S.i),avoid=[];
+  g.stops.forEach(st=>{const q=pointAt(g.tr,st.s),p=v.S(q.x,q.y);
+    if(p[0]>-20&&p[1]>-20&&p[0]<W+20&&p[1]<H+20)avoid.push([p[0]-13,p[1]-13,p[0]+13,p[1]+13]);});
+  drawLandmarks(ctx,v,d,gsVenue(),{focus:fp?[fp.x,fp.y]:null,focusR:330,max:W<520?5:9,avoid});
 }
 
 /* ---------- study / quiz ---------- */
@@ -806,6 +808,7 @@ let raf=0;
 function openStudy(r,mode){
   S.r=r;S.i=0;S.seg=0;S.t=0;S.play=false;S.pause=0;$('#sTitle').textContent=r.name;
   GS.g=null;GS.loaded=false;GS.follow=true;GS.anim=0;GS.expanded=false;
+  $('#sZoom').textContent='코스 전체';$('#sExpand').textContent='지도 크게';
   setMode(mode);show('study');gsBuild();
 }
 function setMode(m){
