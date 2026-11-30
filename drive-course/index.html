@@ -170,9 +170,6 @@ h1,h2,h3{margin:0;font-weight:400;font-family:var(--font-disp);text-wrap:balance
 /* 실제 지도 타일 (내비·학습 공통) */
 .gsbar{position:absolute;right:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 16px);z-index:3}
 .gsbar .btn{background:rgba(12,15,19,.84);color:#fff;border-color:transparent;box-shadow:0 1px 6px rgba(0,0,0,.35)}
-.gsbar .btn[aria-pressed="true"]{background:var(--paint);color:var(--paint-ink)}
-.followchip{position:absolute;left:8px;top:8px;z-index:3;display:none;gap:5px;align-items:center;background:var(--paint);color:var(--paint-ink);border:1px solid rgba(0,0,0,.15);border-radius:8px;padding:7px 11px;font-weight:700;font-size:12.5px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
-.followchip:not([hidden]){display:inline-flex}
 .zoombox{position:absolute;right:8px;top:56px;display:none;flex-direction:column;gap:6px;z-index:3}
 .zoombox:not([hidden]){display:flex}
 .zb{width:46px;height:46px;padding:0;border-radius:11px;border:1px solid rgba(255,255,255,.28);background:rgba(12,15,19,.86);color:#fff;font-size:24px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35);touch-action:manipulation}
@@ -312,7 +309,6 @@ h1,h2,h3{margin:0;font-weight:400;font-family:var(--font-disp);text-wrap:balance
               <button class="btn sm" id="sZoom" type="button" title="코스 전체가 보이게 축소">코스 전체</button>
               <button class="btn sm" id="sExpand" type="button">지도 크게</button>
             </div>
-            <button class="followchip" id="sFollowChip" type="button" hidden>📍 따라가기</button>
             <div class="zoombox" id="zoombox" hidden>
               <button class="zb" id="zIn" type="button" aria-label="지도 확대" title="확대">＋</button>
               <button class="zb" id="zOut" type="button" aria-label="지도 축소" title="축소">－</button>
@@ -692,8 +688,9 @@ function gsGo(instant){
 /* 카메라 잠금 상태·수동 조작(팬·줌) */
 function gsUi(){
   const f=!!GS.follow;
-  const b=$('#sFollow');if(b)b.setAttribute('aria-pressed',String(f));
-  const chip=$('#sFollowChip');if(chip)chip.hidden=f;
+  // 따라가기 중이면 평범한 버튼, 손으로 지도를 옮긴 상태면 노란 버튼으로 '눌러서 복귀'를 알린다.
+  const b=$('#sFollow');
+  if(b){b.setAttribute('aria-pressed',String(f));b.classList.toggle('primary',!f);}
   const st=$('#sstage');if(st)st.classList.toggle('free',!f);
 }
 function gsUnlock(){
@@ -990,7 +987,6 @@ $('#mPlay').onclick=()=>{
 };
 $('#sZoom').onclick=()=>{gsFitAll();};
 $('#sFollow').onclick=()=>{gsCenter(true);};
-$('#sFollowChip').onclick=()=>{gsCenter(true);};
 $('#zIn').onclick=()=>{gsZoomStep(1.5);};
 $('#zOut').onclick=()=>{gsZoomStep(1/1.5);};
 $('#banner').onclick=()=>{if(gsIsGeo())gsCenter(false);};
