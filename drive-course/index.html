@@ -164,6 +164,18 @@ h1,h2,h3{margin:0;font-weight:400;font-family:var(--font-disp);text-wrap:balance
 .rvbtn{display:inline-flex;gap:4px;align-items:center;text-decoration:none}
 .st a.rv{flex:none;text-decoration:none;font-size:12px;padding:.15em .45em;border:1px solid var(--line);border-radius:6px;color:var(--muted);background:var(--surface)}
 .st a.rv:hover{color:var(--ink);border-color:var(--muted)}
+
+/* 실제 지도 타일 (내비·학습 공통) */
+.gsbar{position:absolute;right:8px;top:8px;display:flex;gap:6px;z-index:3}
+.gsbar .btn{background:rgba(12,15,19,.84);color:#fff;border-color:transparent;box-shadow:0 1px 6px rgba(0,0,0,.35)}
+.gsattr{position:absolute;left:6px;bottom:6px;background:rgba(255,255,255,.85);color:#4a545e;font-size:10.5px;line-height:1.2;padding:1px 5px;border-radius:4px;pointer-events:none;z-index:3}
+.lmline{font-size:12.5px;color:var(--muted);margin-top:4px}
+.lmline b{color:var(--ink);font-weight:700;margin-right:4px}
+#sstage canvas{background:#e7ebee}
+#sstage.sgeo{background:#e7ebee}
+.steps li .lmchip{display:inline-block;font-size:10.5px;color:#3b4653;background:#eef1f4;border-radius:5px;padding:0 5px;margin-top:2px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .steps li .lmchip{background:#242b33;color:#c3ccd6}}
+:root[data-theme="dark"] .steps li .lmchip{background:#242b33;color:#c3ccd6}
 </style>
 
 <div class="app">
@@ -258,13 +270,20 @@ h1,h2,h3{margin:0;font-weight:400;font-family:var(--font-disp);text-wrap:balance
       </div>
       <div class="split">
         <div>
-          <div class="stage" id="sstage"><canvas id="sc"></canvas></div>
+          <div class="stage" id="sstage"><canvas id="sc"></canvas>
+            <div class="gsbar" id="gsbar" hidden>
+              <button class="btn sm" id="sZoom" type="button">코스 전체</button>
+              <button class="btn sm" id="sExpand" type="button">지도 크게</button>
+            </div>
+            <div class="gsattr" id="gsattr" hidden>지도 © OpenStreetMap contributors</div>
+          </div>
           <div id="studyUI">
             <div class="banner" id="banner"></div>
             <div class="ctrl">
               <button class="btn" id="sPrev" type="button">이전 지점</button>
               <button class="btn primary" id="sPlay" type="button">재생</button>
               <button class="btn" id="sNext" type="button">다음 지점</button>
+              <button class="btn" id="sTour" type="button">▶ 지도로 주행</button>
               <label class="chk">속도
                 <select id="sSpeed"><option value="0.6">느리게</option><option value="1" selected>보통</option><option value="2">빠르게</option></select>
               </label>
@@ -611,6 +630,8 @@ function renderSteps(ol,pts,cur,hide,onClick){
   pts.forEach((p,i)=>{const li=el('li');li.setAttribute('aria-current',String(i===cur));
     const d=el('span','dot',String(i+1));d.style.background='var(--t-'+p.t+')';
     const s=el('span','st');s.append(el('span','',TY[p.t].n));if(!hide&&p.note)s.append(el('small','',p.note));
+    if(!hide&&ol.id==='sSteps'){const lm=lmNear(gsVenue(),p.lat,p.lng,150)[0];
+      if(lm)s.append(el('span','lmchip','🏢 '+lm.n));}
     li.append(d,s);
     if(!hide&&hasGeo(p)){const a=el('a','rv','\u{1F4F7}');a.href=rvUrl(p);a.target='_blank';a.rel='noopener';a.title='이 지점 실제 로드뷰';a.onclick=e=>e.stopPropagation();li.append(a);}
     li.onclick=()=>onClick(i);ol.append(li);});
@@ -658,26 +679,154 @@ $('#eSave').onclick=()=>{
   if(persist(r)){show('list');toast('저장했어요');}
 };
 
+
+/* ---------- 학습 모드: 실제 지도 + 암기 카드 ---------- */
+const GS={g:null,loaded:false,follow:true,cx:0,cy:0,k:1,tc:0,tt:0,tk:1,anim:0,a0:null,focus:0,expanded:false,dpr:1,W:0,H:0};
+const gsVenue=()=>S.r?mapVenue(S.r):'cd';
+const gsIsGeo=()=>!!(S.r&&GS.g&&GS.g.kind==='geo');
+function gsPoint(i){
+  const g=GS.g;if(!g)return null;
+  const st=g.stops[clamp(i,0,g.stops.length-1)];if(!st)return null;
+  return pointAt(g.tr,st.s);
+}
+function gsCar(){
+  const g=GS.g;if(!g)return null;
+  const a=g.stops[S.seg];if(!a)return null;
+  const b=g.stops[S.seg+1];
+  return pointAt(g.tr,b?Math.min(g.total,a.s+(b.s-a.s)*S.t):a.s);
+}
+function gsDist(){
+  const g=GS.g;if(!g)return 0;
+  const a=g.stops[S.seg];if(!a)return 0;
+  const b=g.stops[S.seg+1];
+  return b?a.s+(b.s-a.s)*S.t:a.s;
+}
+function gsFit(){
+  const g=GS.g;if(!g||!g.bb)return null;
+  const b=g.bb,pad=54,w=Math.max(60,b[2]-b[0]),h=Math.max(60,b[3]-b[1]);
+  return {cx:(b[0]+b[2])/2,cy:(b[1]+b[3])/2,k:clamp(Math.min((GS.W-pad*2)/w,(GS.H-pad*2)/h),0.45,6)};
+}
+function gsTarget(){
+  if(!GS.follow)return gsFit();
+  const p=gsPoint(S.i)||gsPoint(0);
+  if(!p)return gsFit();
+  return {cx:p.x,cy:p.y,k:clamp(GS.W/300,1.05,3.4)};
+}
+function gsGo(instant){
+  const t=gsTarget();if(!t)return;
+  GS.tc=t.cx;GS.tt=t.cy;GS.tk=t.k;
+  if(instant){GS.cx=t.cx;GS.cy=t.cy;GS.k=t.k;GS.anim=0;}
+  else{GS.a0={cx:GS.cx,cy:GS.cy,k:GS.k};GS.anim=performance.now();}
+}
+function gsTick(ts){
+  if(!gsIsGeo())return false;
+  if(GS.anim){
+    const t=clamp((ts-GS.anim)/520,0,1),e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+    GS.cx=GS.a0.cx+(GS.tc-GS.a0.cx)*e;GS.cy=GS.a0.cy+(GS.tt-GS.a0.cy)*e;
+    GS.k=GS.a0.k+(GS.tk-GS.a0.k)*e;
+    if(t>=1)GS.anim=0;
+    return true;
+  }
+  if(S.play){
+    const car=gsCar();if(!car)return false;
+    const k=clamp(GS.W/300,1.05,3.4);
+    GS.cx+=(car.x-GS.cx)*.12;GS.cy+=(car.y-GS.cy)*.12;GS.k+=(k-GS.k)*.08;
+    return true;
+  }
+  return false;
+}
+function gsLayout(cv,w){
+  if(!w)return;
+  const dpr=Math.min(2,window.devicePixelRatio||1),mob=w<620;
+  let h=mob?(GS.expanded?Math.round(clamp(window.innerHeight*.56,300,460)):230):Math.round(clamp(window.innerHeight*.54,340,540));
+  cv._w=w;cv._h=h;cv.style.height=h+'px';cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
+  GS.W=w;GS.H=h;GS.dpr=dpr;
+}
+function gsBuild(){
+  const r=S.r;if(!r)return;
+  GS.g=null;GS.loaded=false;
+  loadMapData(mapVenue(r),d=>{
+    if(!d){GS.loaded=true;layoutStudy();return;}
+    const g=navBuild(r,d);
+    if(g.kind==='geo'){
+      let b=[1e9,1e9,-1e9,-1e9];
+      g.tr.Z.forEach(q=>{b[0]=Math.min(b[0],q[0]);b[1]=Math.min(b[1],q[1]);b[2]=Math.max(b[2],q[0]);b[3]=Math.max(b[3],q[1]);});
+      g.bb=b;GS.g=g;GS.loaded=true;
+      gsLayout($('#sc'),$('#sc').parentElement.clientWidth);
+      gsGo(true);drawStudy();
+    } else {GS.loaded=true;}
+    layoutStudy();
+  });
+  loadLandmarks(()=>{if(gsIsGeo())drawStudy();});
+}
+function drawGeoStudy(cv,opt){
+  const g=GS.g;if(!g||!cv._w)return;
+  opt=opt||{};
+  const W=cv._w,H=cv._h,dpr=cv.width/W,ctx=cv.getContext('2d'),d=g.d;
+  GS.W=W;GS.H=H;GS.dpr=dpr;
+  const v={W,H,dpr,k:GS.k,p:{x:GS.cx,y:GS.cy},S:(wx,wy)=>[W/2+(wx-GS.cx)*GS.k,H/2-(wy-GS.cy)*GS.k]};
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle='#e7ebee';ctx.fillRect(0,0,W,H);
+  const tl=drawTiles(ctx,v,d);
+  if(tl.drawn){ctx.fillStyle='rgba(255,255,255,.17)';ctx.fillRect(0,0,W,H);}
+  else drawVectorRoads(ctx,v,d);
+  const routePath=(from,to)=>{ctx.beginPath();let st=false;
+    for(let i=0;i<g.poly.length;i++){if(g.cum[i]<from||g.cum[i]>to)continue;
+      const p=v.S(g.poly[i][0],g.poly[i][1]);if(!st){ctx.moveTo(p[0],p[1]);st=true;}else ctx.lineTo(p[0],p[1]);}};
+  ctx.lineJoin='round';ctx.lineCap='round';
+  routePath(0,g.total);ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=9;ctx.stroke();
+  routePath(0,g.total);ctx.strokeStyle='#2f6fed';ctx.lineWidth=5.5;ctx.stroke();
+  if(opt.prog!=null){routePath(0,opt.prog);ctx.strokeStyle='#9fb0c4';ctx.lineWidth=5;ctx.stroke();}
+  /* 지점 */
+  g.stops.forEach((st,i)=>{
+    const q=pointAt(g.tr,st.s),p=v.S(q.x,q.y);
+    if(p[0]<-30||p[1]<-30||p[0]>W+30||p[1]>H+30)return;
+    const cur=i===S.i;
+    ctx.beginPath();ctx.arc(p[0],p[1],cur?9:6,0,7);
+    ctx.fillStyle=cur?'#ffd400':tcolor(st.t);ctx.fill();
+    ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.stroke();
+    if(cur){ctx.beginPath();ctx.arc(p[0],p[1],16,0,7);ctx.strokeStyle='rgba(255,212,0,.9)';ctx.lineWidth=3;ctx.stroke();}
+    ctx.fillStyle=cur?'#111':'#fff';ctx.font='700 '+(cur?11:9.5)+'px '+FONT;
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(st.no),p[0],p[1]+.5);
+  });
+  /* 주행 중 차 */
+  if(S.play){const car=gsCar();if(car){
+    const p=v.S(car.x,car.y),ang=-Math.atan2(car.ty,car.tx);
+    ctx.save();ctx.translate(p[0],p[1]);ctx.rotate(ang);
+    ctx.beginPath();ctx.moveTo(11,0);ctx.lineTo(-7,-7);ctx.lineTo(-3,0);ctx.lineTo(-7,7);ctx.closePath();
+    ctx.fillStyle='#ef4444';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.restore();}}
+  /* 랜드마크 */
+  const fp=gsPoint(S.i);
+  drawLandmarks(ctx,v,d,gsVenue(),{focus:fp?[fp.x,fp.y]:null,focusR:330,max:W<520?5:9});
+}
+
 /* ---------- study / quiz ---------- */
 const S={r:null,mode:'study',i:0,seg:0,t:0,play:false,pause:0,speed:1,last:0};
 let raf=0;
 function openStudy(r,mode){
   S.r=r;S.i=0;S.seg=0;S.t=0;S.play=false;S.pause=0;$('#sTitle').textContent=r.name;
-  setMode(mode);show('study');
+  GS.g=null;GS.loaded=false;GS.follow=true;GS.anim=0;GS.expanded=false;
+  setMode(mode);show('study');gsBuild();
 }
 function setMode(m){
   S.mode=m;S.play=false;DR.g=null;
   ['Study','Quiz','Drive','Nav'].forEach(n=>$('#m'+n).setAttribute('aria-pressed',String(n.toLowerCase()===m)));
   $('#studyUI').hidden=m!=='study';$('#quizUI').hidden=m!=='quiz';$('#driveUI').hidden=m!=='drive';$('#navUI').hidden=m!=='nav';$('#sstage').hidden=m==='drive'||m==='nav';
   $('#listHead').textContent=m==='quiz'?'순서 (퀴즈 중에는 메모가 가려져요)':'지점 순서';
-  if(m==='quiz')startQuiz();else if(m==='drive')requestAnimationFrame(()=>{fitDrive();startDrive();});else if(m==='nav')requestAnimationFrame(navStart);else{jump(0);}
+  if(m==='quiz')startQuiz();else if(m==='drive')requestAnimationFrame(()=>{fitDrive();startDrive();});else if(m==='nav')requestAnimationFrame(navStart);else{jump(S.i);}
   renderSideList();
 }
 $('#mStudy').onclick=()=>setMode('study');$('#mQuiz').onclick=()=>setMode('quiz');$('#mNav').onclick=()=>setMode('nav');$('#mDrive').onclick=()=>setMode('drive');$('#sBack').onclick=()=>{S.play=false;show('list');};
 function layoutStudy(){
   if(S.mode==='drive'){fitDrive();return;}
   if(S.mode==='nav'){nvLayout();return;}
-  const cv=$('#sc'),w=cv.parentElement.clientWidth;if(w&&S.r){sizeCanvas(cv,w,S.r);drawStudy();}
+  const cv=$('#sc'),w=cv.parentElement.clientWidth;if(!w||!S.r)return;
+  const geo=gsIsGeo();
+  $('#gsbar').hidden=!geo;$('#gsattr').hidden=!geo;
+  $('#sstage').classList.toggle('sgeo',geo);
+  if(geo){gsLayout(cv,w);if(!GS.anim)gsGo(true);}
+  else{sizeCanvas(cv,w,S.r);cv.style.maxWidth='';}
+  drawStudy();
 }
 window.addEventListener('resize',()=>{if(view==='study')layoutStudy();if(view==='edit')layoutEdit();});
 function renderSideList(){renderSteps($('#sSteps'),S.r.pts,S.mode==='study'?S.i:-1,S.mode==='quiz',i=>{if(S.mode==='study')jump(i);});}
@@ -688,6 +837,9 @@ function markPos(){
 }
 function drawStudy(){
   const cv=$('#sc');if(!cv._w||!S.r)return;
+  if(gsIsGeo()&&(S.mode==='study'||S.mode==='quiz')){
+    drawGeoStudy(cv,{prog:S.play?gsDist():null});return;
+  }
   if(S.mode==='study')paint(cv,S.r,{cur:S.i,prog:{seg:S.seg,t:S.t},mark:markPos()});
   else if(S.mode==='quiz')paintQuiz();
 }
@@ -695,15 +847,32 @@ function banner(i){
   const p=S.r.pts[i],b=$('#banner');b.replaceChildren();if(!p)return;
   const d=el('span','dot',String(i+1));d.style.background='var(--t-'+p.t+')';
   const t=el('div');t.append(el('div','big',TY[p.t].n),el('div','',p.note||'메모가 없어요. 편집에서 이 지점의 요령을 적어 보세요.'));
+  const lm=lmNear(gsVenue(),p.lat,p.lng,240).slice(0,3);
+  if(lm.length){const line=el('div','lmline');line.append(el('b','','🏢 주변 랜드마크'),document.createTextNode(lm.map(x=>x.n).join(' · ')));t.append(line);}
   b.append(d,t);
   const rv=rvLink(p,'rvbtn');if(rv){rv.style.marginLeft='auto';b.append(rv);}
 }
 function jump(i){
   const n=S.r.pts.length;i=clamp(i,0,n-1);S.i=i;S.seg=i;S.t=0;S.pause=0;S.play=false;
-  banner(i);updatePlay();renderSideList();drawStudy();
+  banner(i);updatePlay();renderSideList();
+  if(gsIsGeo()){gsGo(false);if(!raf)raf=requestAnimationFrame(tick);}
+  drawStudy();
 }
 function updatePlay(){$('#sPlay').textContent=S.play?'일시정지':(S.seg>=S.r.pts.length-1&&S.i>=S.r.pts.length-1?'처음부터 재생':'재생');}
 $('#sPrev').onclick=()=>jump(S.i-1);$('#sNext').onclick=()=>jump(S.i+1);
+$('#sZoom').onclick=()=>{
+  if(!gsIsGeo())return;
+  GS.follow=!GS.follow;
+  $('#sZoom').textContent=GS.follow?'코스 전체':'지점 따라';
+  gsGo(false);if(!raf)raf=requestAnimationFrame(tick);
+  toast(GS.follow?'이 지점 주변을 크게 보여요':'코스 전체를 보여줘요');
+};
+$('#sExpand').onclick=()=>{
+  GS.expanded=!GS.expanded;
+  $('#sExpand').textContent=GS.expanded?'지도 작게':'지도 크게';
+  layoutStudy();
+};
+$('#sTour').onclick=()=>{NV.startAt=S.i;NV.auto=true;setMode('nav');};
 $('#sSpeed').onchange=e=>{S.speed=+e.target.value;};
 $('#sPlay').onclick=()=>{
   if(S.play){S.play=false;updatePlay();return;}
@@ -715,6 +884,7 @@ function tick(ts){
   const dt=Math.min(.05,(ts-S.last)/1000||0);S.last=ts;
   if(S.mode==='drive'){driveFrame(dt);raf=requestAnimationFrame(tick);return;}
   if(S.mode==='nav'){navFrame(dt);raf=requestAnimationFrame(tick);return;}
+  const geo=gsIsGeo();
   if(S.mode==='study'&&S.play&&S.r){
     const P=S.r.pts,cv=$('#sc');
     if(S.pause>0)S.pause-=dt;
@@ -724,8 +894,11 @@ function tick(ts){
       S.t+=(130*S.speed*dt)/len;
       if(S.t>=1){S.seg++;S.t=0;S.i=S.seg;S.pause=1.8/S.speed;banner(S.i);renderSideList();if(S.seg>=P.length-1){S.play=false;updatePlay();}}
     }
-    drawStudy();
+    if(!geo)drawStudy();
   }
+  const moved=gsTick(ts);
+  if(geo&&(S.play||moved||GS.anim))drawStudy();
+  if(geo&&!S.play&&!moved&&!GS.anim){raf=0;return;}
   raf=requestAnimationFrame(tick);
 }
 /* quiz */
@@ -1112,6 +1285,146 @@ function drawDrive(g){
   if(g.sg.r&&blink){ctx.fillStyle='#ffb000';ctx.fillRect(HL-.4,HW-.25,.4,.3);ctx.fillRect(-HL,HW-.25,.4,.3);}
   ctx.restore();ctx.restore();
 }
+
+/* ---------- 실제 지도 타일 · 랜드마크 (내비·학습 공통) ---------- */
+const OSM_DOM='https://tile.openstreetmap.org/';
+const TILEC=new Map();
+let repaintTimer=0;
+function mapRepaint(){clearTimeout(repaintTimer);repaintTimer=setTimeout(()=>{
+  if(view!=='study')return;
+  if(S.mode==='study'||S.mode==='quiz'){if(gsIsGeo())drawStudy();}
+  else if(S.mode==='nav')navDraw();
+},40);}
+function tileGet(z,x,y){
+  const k=z+'/'+x+'/'+y;
+  if(TILEC.has(k)){const e=TILEC.get(k);return e.ok?e.im:null;}
+  const im=new Image(),e={im,ok:false};
+  TILEC.set(k,e);
+  im.onload=()=>{e.ok=true;mapRepaint();};
+  im.onerror=()=>{e.bad=true;mapRepaint();};
+  im.src=OSM_DOM+z+'/'+x+'/'+y+'.png';
+  return null;
+}
+const MLAT=111132;
+const mapM=d=>({lat0:d.o[0],lng0:d.o[1],kx:111320*Math.cos(d.o[0]*Math.PI/180),ky:MLAT});
+const ll2w=(d,lat,lng)=>{const m=mapM(d);return [(lng-m.lng0)*m.kx,(lat-m.lat0)*m.ky];};
+const w2ll=(d,x,y)=>{const m=mapM(d);return [m.lat0+y/m.ky,m.lng0+x/m.kx];};
+function mercPx(lat,lng,z){const n=Math.pow(2,z),la=clamp(lat,-85,85),sn=Math.sin(la*Math.PI/180);
+  return [((lng+180)/360*n)*256,(0.5-Math.log((1+sn)/(1-sn))/(4*Math.PI)*n)*256];}
+function mercInv(px,py,z){const n=Math.pow(2,z);
+  return [Math.atan(Math.sinh(Math.PI*(1-2*(py/256/n))))*180/Math.PI,px/256/n*360-180];}
+function tileZoom(d,k,dpr){
+  return clamp(Math.round(Math.log2(156543.03392*Math.cos(d.o[0]*Math.PI/180)*k*dpr)),12,19);}
+/* 화면에 보이는 만큼 타일을 깔아 준다. v: {W,H,k,dpr,p,S(wx,wy)} */
+function drawTiles(ctx,v,d){
+  const z=tileZoom(d,v.k,v.dpr);
+  const R=Math.hypot(v.W,v.H)/v.k*0.8+100;
+  const nw=w2ll(d,v.p.x-R,v.p.y+R),se=w2ll(d,v.p.x+R,v.p.y-R);
+  const a0=mercPx(nw[0],nw[1],z),b0=mercPx(se[0],se[1],z);
+  const tx0=Math.floor(a0[0]/256),tx1=Math.floor(b0[0]/256),ty0=Math.floor(a0[1]/256),ty1=Math.floor(b0[1]/256);
+  let drawn=0,total=0;
+  for(let tx=tx0;tx<=tx1;tx++)for(let ty=ty0;ty<=ty1;ty++){
+    total++;
+    const im=tileGet(z,tx,ty);if(!im)continue;
+    const cs=[[tx*256,ty*256],[(tx+1)*256,ty*256],[tx*256,(ty+1)*256]].map(q=>{
+      const ll=mercInv(q[0],q[1],z),w=ll2w(d,ll[0],ll[1]),p=v.S(w[0],w[1]);return [p[0],p[1]];});
+    const a=(cs[1][0]-cs[0][0])/256,b=(cs[1][1]-cs[0][1])/256,c=(cs[2][0]-cs[0][0])/256,dd=(cs[2][1]-cs[0][1])/256;
+    if(![a,b,c,dd,cs[0][0],cs[0][1]].every(isFinite))continue;
+    ctx.save();
+    ctx.setTransform(a*v.dpr,b*v.dpr,c*v.dpr,dd*v.dpr,cs[0][0]*v.dpr,cs[0][1]*v.dpr);
+    ctx.drawImage(im,0,0,256,256);
+    ctx.restore();drawn++;
+  }
+  return {z,drawn,total};
+}
+/* 랜드마크 */
+const LM={d:null,q:null};
+function loadLandmarks(cb){
+  if(LM.d){if(cb)cb();return;}
+  if(LM.q){if(cb)LM.q.push(cb);return;}
+  LM.q=cb?[cb]:[];
+  fetch('mapdata/landmarks.json').then(r=>r.ok?r.json():null).then(d=>{
+    LM.d=d||{};const q=LM.q||[];LM.q=null;q.forEach(f=>f());
+  }).catch(()=>{LM.d={};const q=LM.q||[];LM.q=null;q.forEach(f=>f());});
+}
+const LMC={station:['#6d28d9','역'],gov:['#1d4ed8','관'],mart:['#b45309','마'],hospital:['#be123c','병'],
+  school:['#0f766e','학'],park:['#15803d','공'],bank:['#0369a1','은'],food:['#a16207','맛'],
+  culture:['#6d28d9','문'],cinema:['#7c2d12','극'],library:['#4d7c0f','도'],cross:['#475569','교']};
+const lmList=v=>(LM.d&&LM.d[v])||[];
+function lmNear(v,lat,lng,maxM){
+  if(lat==null||!LM.d)return [];
+  return lmList(v).map(L=>{const dx=(L.lng-lng)*88000,dy=(L.lat-lat)*111000;return {L,d:Math.hypot(dx,dy)};})
+    .filter(o=>o.d<=maxM).sort((a,b)=>a.d-b.d).map(o=>o.L);
+}
+function rrect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function drawLandmarks(ctx,v,d,venue,opt){
+  opt=opt||{};
+  const list=lmList(venue);if(!list.length)return;
+  const placed=(opt.avoid||[]).slice(),items=[];
+  list.forEach(L=>{
+    const w=ll2w(d,L.lat,L.lng),p=v.S(w[0],w[1]);
+    if(p[0]<-60||p[1]<-30||p[0]>v.W+60||p[1]>v.H+30)return;
+    const near=!!(opt.focus&&Math.hypot(w[0]-opt.focus[0],w[1]-opt.focus[1])<(opt.focusR||300));
+    items.push({L,p,dist:Math.hypot(w[0]-v.p.x,w[1]-v.p.y),near});
+  });
+  items.sort((a,b)=>(b.near-a.near)||(a.dist-b.dist));
+  const max=opt.max||(v.W<520?5:9);let n=0;
+  items.forEach(it=>{
+    if(n>=max)return;
+    const cat=LMC[it.L.c]||['#475569','·'],col=cat[0],ch=cat[1],txt=it.L.n;
+    const fs=it.near?12:11;
+    ctx.font=(it.near?'700 ':'600 ')+fs+'px '+FONT;
+    const tw=ctx.measureText(txt).width,w=tw+23,h=18;
+    let x=it.p[0]+9,y=it.p[1]-h-7;
+    if(x+w>v.W-4)x=it.p[0]-w-9;
+    y=clamp(y,4,v.H-h-4);
+    const box=[x,y,x+w,y+h];
+    if(placed.some(q=>!(box[2]<q[0]-2||box[0]>q[2]+2||box[3]<q[1]-2||box[1]>q[3]+2)))return;
+    placed.push(box);n++;
+    ctx.save();
+    ctx.strokeStyle='rgba(20,24,29,.5)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(it.p[0],it.p[1]);ctx.lineTo(x+(x<it.p[0]?w:0),y+h-2);ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.95)';ctx.strokeStyle=it.near?col:'rgba(20,24,29,.18)';ctx.lineWidth=it.near?2:1;
+    rrect(ctx,x,y,w,h,5);ctx.fill();ctx.stroke();
+    ctx.fillStyle=col;rrect(ctx,x+3,y+3,16,h-6,3);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='700 10px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(ch,x+11,y+h/2+.5);
+    ctx.fillStyle='#1b2129';ctx.font=(it.near?'700 ':'600 ')+fs+'px '+FONT;ctx.textAlign='left';
+    ctx.fillText(txt,x+22,y+h/2+.5);
+    ctx.restore();
+    ctx.beginPath();ctx.arc(it.p[0],it.p[1],it.near?3.8:2.7,0,7);ctx.fillStyle=col;ctx.fill();
+    ctx.strokeStyle='#fff';ctx.lineWidth=1.4;ctx.stroke();
+  });
+}
+/* 타일을 못 받았을 때의 벡터 폴백 (기존 도로망) */
+function drawVectorRoads(ctx,v,d){
+  const R=Math.max(v.W,v.H)/v.k*0.95;
+  const inView=w=>{const b=w.bb;return !(b[0]-R>v.p.x||b[2]+R<v.p.x||b[1]-R>v.p.y||b[3]+R<v.p.y);};
+  const labels=[];
+  for(let cls=4;cls>=1;cls--){
+    (d.roads||[]).forEach(w=>{
+      if(w[0]!==cls||!inView(w))return;
+      const cs=NAVCL[cls];
+      const path=()=>{ctx.beginPath();let st=false;
+        w[2].forEach(q=>{const p=v.S(q[0],q[1]);if(!st){ctx.moveTo(p[0],p[1]);st=true;}else ctx.lineTo(p[0],p[1]);});};
+      ctx.lineJoin='round';ctx.lineCap='round';
+      path();ctx.strokeStyle=cs[0];ctx.lineWidth=cs[2];ctx.stroke();
+      path();ctx.strokeStyle=cs[1];ctx.lineWidth=cs[3];ctx.stroke();
+      if(cls<=2&&w[1]){
+        const a=w[2][0],b=w[2][w[2].length-1],p0=v.S(a[0],a[1]),p1=v.S(b[0],b[1]);
+        if(Math.hypot(p1[0]-p0[0],p1[1]-p0[1])>70&&labels.length<14&&!labels.some(l=>l.t===w[1]))
+          labels.push({x:(p0[0]+p1[0])/2,y:(p0[1]+p1[1])/2,ang:Math.atan2(p1[1]-p0[1],p1[0]-p0[0]),t:w[1]});
+      }
+    });
+  }
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  labels.forEach(l=>{ctx.save();ctx.translate(l.x,l.y);ctx.rotate(l.ang);
+    ctx.font='600 11px '+FONT;const tw=ctx.measureText(l.t).width;
+    ctx.fillStyle='rgba(255,255,255,.82)';ctx.fillRect(-tw/2-3,-8,tw+6,16);
+    ctx.fillStyle='#5b6673';ctx.fillText(l.t,0,.5);ctx.restore();});
+}
+
 /* ---------- 지도 내비: 실제 도로 지도 + 약도 ---------- */
 const ncv=$('#nc');
 const NV={g:null,play:false,speed:1,up:false,span:380,t:0,ready:false};
@@ -1154,18 +1467,33 @@ function navStart(){
   NV.play=false;NV.ready=false;
   $('#nvPlay').textContent='▶ 주행';
   $('#nvfoot').textContent='지도를 불러오는 중…';
+  loadLandmarks(()=>{if(NV.g)navDraw();});
   loadMapData(mapVenue(r),d=>{
     const g=navBuild(r,d);NV.g=g;NV.ready=true;
-    nvLayout();navSeek(0,true);
+    nvLayout();
+    const at=(NV.startAt!=null&&g.stops[NV.startAt])?g.stops[NV.startAt].s:0;
+    NV.startAt=null;navSeek(at,true);
     const geo=g.kind==='geo';
     $('#nvfoot').textContent=geo
-      ?('실제 도로 지도 · '+(g.total/1000).toFixed(2)+'km · 지점 '+g.stops.length+'개'+(r.v==='cd'?' · 참고용 경로예요':''))
+      ?('실제 도로 지도 · '+(g.total/1000).toFixed(2)+'km · 지점 '+g.stops.length+'개'+(r.v==='cd'?' · 참고용 경로예요':'')+' · © OpenStreetMap')
       :'약도 안내 · 전체 '+(g.total/1000).toFixed(1)+'km (실제 좌표가 없어 코스 지도 위에서 안내해요)';
     $('#nvnote').textContent=geo
       ?'실제 도로 위에서 내 위치가 움직여요. 다음 교차로의 방향·거리·요령을 보고, 오른쪽 로드뷰 버튼으로 그 자리의 실제 길 사진을 바로 열어 볼 수 있어요.'
       :'이 코스는 실제 좌표가 없어 약도 위에서 안내해요. 좌표가 있는 지점은 지점 목록의 📷 버튼으로 로드뷰를 열 수 있어요.';
     navDraw();
+    if(NV.auto){NV.auto=false;NV.play=true;$('#nvPlay').textContent='⏸ 잠시';if(view==='study'&&!raf)raf=requestAnimationFrame(tick);}
+    else if(NV.play&&!raf)raf=requestAnimationFrame(tick);
   });
+}
+function nvNote(){
+  const g=NV.g;if(!g||g.kind!=='geo')return;
+  const nx=g.stops.find(st=>st.s>g.s+3);
+  if(!nx||nx.lat==null)return;
+  const lm=lmNear(g.r.v,nx.lat,nx.lng,200).slice(0,2);
+  const el2=document.querySelector('#nvfoot');
+  if(lm.length&&el2&&!/랜드마크/.test(el2.textContent)){
+    el2.textContent+=' · 근처 랜드마크 '+lm.map(x=>x.n).join('·');
+  }
 }
 function nvLayout(){
   const w=$('#nstage').clientWidth;if(!w)return;
@@ -1192,6 +1520,8 @@ function navBanner(){
   const d=el('div','d');
   d.append(el('em','',left+'m'),document.createTextNode(' 앞 '+TY[nx.t].n));
   t.append(d,el('div','n',(nx.no+'번 · ')+(nx.note||'메모 없음')));
+  const lm=lmNear(g.r.v,nx.lat,nx.lng,200).slice(0,2);
+  if(lm.length)t.append(el('div','n','🏢 근처 랜드마크 '+lm.map(x=>x.n).join(' · ')));
   b.append(t);
   const rv=rvLink(nx,'rvbtn','📷 로드뷰')||rvLink(g.stops.slice(g.stops.findIndex(x=>x.no===nx.no)+1).find(x=>x.lat!=null),'rvbtn','📷 다음 지점 로드뷰');
   if(rv)b.append(rv);
@@ -1218,39 +1548,22 @@ function nvView(g){
   const a=NV.up?0:(Math.PI/2-th),k=W/Math.max(NV.span,W*0.62),ca=Math.cos(a),sa=Math.sin(a);
   const ox=W/2,oy=H*(NV.up?0.5:0.76);
   const S=(wx,wy)=>{const dx=wx-p.x,dy=wy-p.y;return [ox+k*(ca*dx-sa*dy),oy-k*(sa*dx+ca*dy)];};
-  return {W,H,p,th,a,k,ca,sa,ox,oy,S};
+  return {W,H,p,th,a,k,ca,sa,ox,oy,S,dpr:ncv.width/W};
 }
 const NAVCL={1:['#d9ae49','#ffe1a0',13,10],2:['#c1cbd5','#ffffff',10,7.4],3:['#c6cfd8','#ffffff',8,6],4:['#c6cfd8','#ffffff',7,5],5:['#d6dde4','#fbfcfd',5,3.4]};
 function navDraw(){
   const g=NV.g;if(!g||!ncv._w)return;
   if(g.kind==='geo'&&g.d)drawGeoNav(g);else drawImgNav(g);
+  nvNote();
 }
 function drawGeoNav(g){
   const ctx=ncv.getContext('2d'),v=nvView(g),d=g.d,W=v.W,H=v.H,k=v.k;
   const dpr=ncv.width/ncv._w;
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.fillStyle='#e4eaf0';ctx.fillRect(0,0,W,H);
-  const R=Math.max(W,H)/k*0.95;
-  const inView=w=>{const b=w.bb;return !(b[0]-R>v.p.x||b[2]+R<v.p.x||b[1]-R>v.p.y||b[3]+R<v.p.y);};
-  const px=n=>Math.max(0.6,n/k);
-  const labels=[];
-  for(let cls=4;cls>=1;cls--){
-    (d.roads||[]).forEach(w=>{
-      if(w[0]!==cls||!inView(w))return;
-      const cs=NAVCL[cls];
-      const path=()=>{ctx.beginPath();let started=false;
-        w[2].forEach(q=>{const [x,y]=v.S(q[0],q[1]);if(!started){ctx.moveTo(x,y);started=true;}else ctx.lineTo(x,y);});};
-      ctx.lineJoin='round';ctx.lineCap='round';
-      path();ctx.strokeStyle=cs[0];ctx.lineWidth=cs[2];ctx.stroke();
-      path();ctx.strokeStyle=cs[1];ctx.lineWidth=cs[3];ctx.stroke();
-      if(cls<=2&&w[1]){
-        const a=w[2][0],b=w[2][w[2].length-1];
-        const [x0,y0]=v.S(a[0],a[1]),[x1,y1]=v.S(b[0],b[1]);
-        const L=Math.hypot(x1-x0,y1-y0);
-        if(L>70&&labels.length<14&&!labels.some(l=>l.t===w[1]))labels.push({x:(x0+x1)/2,y:(y0+y1)/2,ang:Math.atan2(y1-y0,x1-x0),t:w[1]});
-      }
-    });
-  }
+  const tl=drawTiles(ctx,v,d);
+  if(tl.drawn){ctx.fillStyle='rgba(255,255,255,.17)';ctx.fillRect(0,0,W,H);}
+  else drawVectorRoads(ctx,v,d);
   /* 경로: 지나온 길(회색) + 남은 길(파랑) */
   const routePath=(from,to,upToNow)=>{ctx.beginPath();let started=false;
     for(let i=0;i<g.poly.length;i++){if(g.cum[i]<from||g.cum[i]>to)continue;const [x,y]=v.S(g.poly[i][0],g.poly[i][1]);if(!started){ctx.moveTo(x,y);started=true;}else ctx.lineTo(x,y);}
@@ -1280,12 +1593,13 @@ function drawGeoNav(g){
     ctx.fillStyle=isNext?'#111':'#fff';ctx.font='700 '+(isNext?11:10)+'px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.fillText(String(st.no),x,y+.5);
   });
-  /* 이름표 */
-  ctx.textAlign='center';ctx.textBaseline='middle';
-  labels.forEach(l=>{ctx.save();ctx.translate(l.x,l.y);ctx.rotate(l.ang);
-    ctx.font='600 11px '+FONT;const tw=ctx.measureText(l.t).width;
-    ctx.fillStyle='rgba(255,255,255,.82)';ctx.fillRect(-tw/2-3,-8,tw+6,16);
-    ctx.fillStyle='#5b6673';ctx.fillText(l.t,0,.5);ctx.restore();});
+  /* 랜드마크 */
+  {
+    const nx=g.stops.find(s2=>s2.s>g.s+3);
+    let fc=null;
+    if(nx){const q=pointAt(g.tr,nx.s);fc=[q.x,q.y];}
+    drawLandmarks(ctx,v,d,g.r.v,{focus:fc,focusR:260,max:W<520?5:8});
+  }
   /* 내 차 */
   const [cx,cy]=v.S(v.p.x,v.p.y);
   const ang=-(v.th+v.a);
@@ -1416,7 +1730,7 @@ window.addEventListener('blur',()=>{dClear();});
 
 /* ---------- boot ---------- */
 new MutationObserver(()=>{if(view==='edit')paintEdit();if(view==='study')drawStudy();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-renderList();setNote();initCloud();
+renderList();setNote();initCloud();loadLandmarks(()=>{});
 })();
 </script>
 
