@@ -682,7 +682,7 @@ $('#eSave').onclick=()=>{
 
 /* ---------- 학습 모드: 실제 지도 + 암기 카드 ---------- */
 const GS={g:null,loaded:false,follow:true,cx:0,cy:0,k:1,tc:0,tt:0,tk:1,anim:0,a0:null,focus:0,expanded:false,dpr:1,W:0,H:0};
-const gsVenue=()=>S.r?mapVenue(S.r):'cd';
+const gsVenue=()=>S.r?(S.r.v==='db'?'db':'cd'):'cd';
 const gsIsGeo=()=>!!(S.r&&GS.g&&GS.g.kind==='geo');
 function gsPoint(i){
   const g=GS.g;if(!g)return null;
@@ -710,7 +710,7 @@ function gsTarget(){
   if(!GS.follow)return gsFit();
   const p=gsPoint(S.i)||gsPoint(0);
   if(!p)return gsFit();
-  return {cx:p.x,cy:p.y,k:clamp(GS.W/300,1.05,3.4)};
+  return {cx:p.x,cy:p.y,k:clamp(GS.W/430,0.85,2.6)};
 }
 function gsGo(instant){
   const t=gsTarget();if(!t)return;
@@ -729,7 +729,7 @@ function gsTick(ts){
   }
   if(S.play){
     const car=gsCar();if(!car)return false;
-    const k=clamp(GS.W/300,1.05,3.4);
+    const k=clamp(GS.W/430,0.85,2.6);
     GS.cx+=(car.x-GS.cx)*.12;GS.cy+=(car.y-GS.cy)*.12;GS.k+=(k-GS.k)*.08;
     return true;
   }
