@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>paste helper</title>
+<style>body{font-family:system-ui,sans-serif;padding:16px}#t{width:100%;height:240px;font-family:monospace;font-size:12px}#b{font-size:18px;padding:10px 22px;margin-top:8px}</style>
+<textarea id="t" spellcheck="false"></textarea>
+<button id="b">복사</button>
+<div id="s" style="margin-top:8px;font-size:14px;color:#334155"></div>
+<script>
+(function(){
+  var f = new URLSearchParams(location.search).get('f') || 'p21.html';
+  var st = document.getElementById('s');
+  fetch(f + '?t=' + Date.now(), {cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
+    document.getElementById('t').value = t;
+    st.textContent = 'loaded ' + t.length + ' chars from ' + f;
+  }).catch(function(e){ st.textContent = 'fetch error: ' + e.message; });
+  document.getElementById('b').onclick = function(){
+    var t = document.getElementById('t').value;
+    navigator.clipboard.writeText(t).then(function(){
+      st.textContent = 'copied ' + t.length + ' chars';
+    }).catch(function(e){
+      document.getElementById('t').select();
+      st.textContent = 'clipboard error: ' + e.message + ' (textarea selected — Ctrl+C)';
+    });
+  };
+})();
+</script>
