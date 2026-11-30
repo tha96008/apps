@@ -204,6 +204,20 @@ h1,h2,h3{margin:0;font-weight:400;font-family:var(--font-disp);text-wrap:balance
 .steps li .lmchip{display:inline-block;font-size:10.5px;color:#3b4653;background:#eef1f4;border-radius:5px;padding:0 5px;margin-top:2px}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .steps li .lmchip{background:#242b33;color:#c3ccd6}}
 :root[data-theme="dark"] .steps li .lmchip{background:#242b33;color:#c3ccd6}
+
+/* 하단 추천템 (쿠팡 파트너스) — 지도·로드뷰·주행 조작을 가리지 않도록 페이지 맨 아래에 둔다 */
+.rec{margin-top:34px;padding:16px 16px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.rec .rhead{display:flex;align-items:baseline;gap:6px 10px;flex-wrap:wrap;margin-bottom:12px}
+.rec .rhead h2{font-size:20px;line-height:1.2}
+.rec .rhead p{margin:0;color:var(--muted);font-size:12.5px}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.ritem{display:flex;flex-direction:column;gap:7px;min-width:0;padding:11px 12px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
+.ritem .rn{font-weight:700;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.ritem .rd{margin:0;color:var(--muted);font-size:12.5px;line-height:1.4;overflow-wrap:anywhere}
+.ritem a.rgo{margin-top:auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:.55em .8em;border-radius:8px;background:var(--paint);color:var(--paint-ink);font-weight:700;font-size:13.5px;line-height:1.2;text-decoration:none}
+.ritem a.rgo:hover{filter:brightness(.95)}
+.rec .notice{margin:12px 0 0;padding:9px 12px;border:1px solid var(--line);border-left:4px solid var(--paint);border-radius:8px;background:var(--bg);color:var(--ink);font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+@media (max-width:520px){.rec{margin-top:24px;padding:14px 12px 12px}.rec .rhead h2{font-size:18px}.rgrid{grid-template-columns:minmax(0,1fr)}}
 </style>
 
 <div class="app">
@@ -343,6 +357,32 @@ h1,h2,h3{margin:0;font-weight:400;font-family:var(--font-disp);text-wrap:balance
       </div>
     </section>
   </main>
+
+  <section class="rec" id="rec" aria-labelledby="recTitle">
+    <div class="rhead">
+      <h2 id="recTitle">초보운전 추천템 3가지</h2>
+      <p>연습하며 함께 챙기면 좋은 것들 · 가격·재고는 쿠팡에서 확인</p>
+    </div>
+    <div class="rgrid">
+      <div class="ritem">
+        <span class="rn">탐사 초보운전 반사 자석 스티커 (가로형)</span>
+        <p class="rd">차에 붙였다 뗐다 할 수 있는 자석식 초보운전 표시.</p>
+        <a class="rgo" href="https://link.coupang.com/a/i6AwoY275w" target="_blank" rel="noopener noreferrer">쿠팡에서 보기</a>
+      </div>
+      <div class="ritem">
+        <span class="rn">카멜레온360 송풍구형 차량용 휴대폰 거치대</span>
+        <p class="rd">송풍구에 끼워 쓰는 휴대폰 거치대.</p>
+        <a class="rgo" href="https://link.coupang.com/a/i6AxutChQO" target="_blank" rel="noopener noreferrer">쿠팡에서 보기</a>
+      </div>
+      <div class="ritem">
+        <span class="rn">토드 실리콘 파워핸들</span>
+        <p class="rd">핸들에 끼워 잡는 실리콘 파워핸들.</p>
+        <a class="rgo" href="https://link.coupang.com/a/i6AyrFDSAC" target="_blank" rel="noopener noreferrer">쿠팡에서 보기</a>
+      </div>
+    </div>
+    <p class="notice">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+  </section>
+
   <div id="toast" role="status" aria-live="polite"></div>
 </div>
 
