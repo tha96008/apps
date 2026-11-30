@@ -170,6 +170,7 @@ h1,h2,h3{margin:0;font-weight:400;font-family:var(--font-disp);text-wrap:balance
 /* 실제 지도 타일 (내비·학습 공통) */
 .gsbar{position:absolute;right:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 16px);z-index:3}
 .gsbar .btn{background:rgba(12,15,19,.84);color:#fff;border-color:transparent;box-shadow:0 1px 6px rgba(0,0,0,.35)}
+.gsbar .btn.primary{background:var(--paint);color:var(--paint-ink)}
 .zoombox{position:absolute;right:8px;top:56px;display:none;flex-direction:column;gap:6px;z-index:3}
 .zoombox:not([hidden]){display:flex}
 .zb{width:46px;height:46px;padding:0;border-radius:11px;border:1px solid rgba(255,255,255,.28);background:rgba(12,15,19,.86);color:#fff;font-size:24px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35);touch-action:manipulation}
