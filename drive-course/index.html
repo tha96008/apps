@@ -897,7 +897,7 @@ function jump(i,userPick){
 function updatePlay(){$('#mPlay').textContent=M.play?'⏸ 잠시':(GS.g&&M.s>=GS.g.total-1?'↺ 처음부터':'▶ 주행');}
 function onArrive(st){
   const i=Math.max(0,st.no-1);
-  S.i=i;M.hold=2.0/S.speed;(window.__log=window.__log||[]).push('arrive '+st.no+' s='+Math.round(st.s));if(window.__log.length>40)window.__log.shift();
+  S.i=i;M.hold=(isTurn(S.r.pts[i])?5.0:1.6)/S.speed;(window.__log=window.__log||[]).push('arrive '+st.no+' s='+Math.round(st.s));if(window.__log.length>40)window.__log.shift();
   banner(i);renderSideList();updatePlay();
   rvForStop(i);
 }
@@ -927,14 +927,15 @@ $('#sExpand').onclick=()=>{
 };
 $('#rvclose').onclick=()=>rvClose();
 function tick(ts){
-  if(view!=='study'){raf=0;return;}
-  const dt=Math.min(.05,(ts-S.last)/1000||0);S.last=ts;
+  raf=0;
+  if(view!=='study')return;
+  const dt=Math.min(.25,(ts-S.last)/1000||0);S.last=ts;
   if(S.mode==='map'&&M.play&&GS.g){
     const g=GS.g;
-    if(M.hold>0){M.hold=Math.max(0,M.hold-dt);}
+    if(M.hold>0){M.hold=Math.max(0,M.hold-dt);if(M.hold===0)rvClose();}
     else{
       const ns=M.s+11*S.speed*dt;
-      const nx=g.stops.find(st=>st.s>M.s+.5);
+      const nx=g.stops.find(st=>st.s>M.s+.01);
       if(nx&&ns>=nx.s){M.s=nx.s;onArrive(nx);}
       else M.s=Math.min(g.total,ns);
       if(M.s>=g.total-.3){M.play=false;M.hold=0;updatePlay();toast('🏁 코스 끝까지 왔어요');rvClose();}
