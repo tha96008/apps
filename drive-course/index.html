@@ -367,7 +367,7 @@ function clean(r){
     lat:(num(p.lat)!=null&&Math.abs(+p.lat)<=90)?+p.lat:undefined,lng:(num(p.lng)!=null&&Math.abs(+p.lng)<=180)?+p.lng:undefined,
     gs:(num(p.gs)!=null&&+p.gs>=0)?+p.gs:undefined,v:(p.v===1||p.v===true)?1:undefined}));
   return {id:String(r.id||'').slice(0,60),name:String(r.name||'이름 없음').slice(0,30),img:r.img,w:clamp(+r.w||800,50,4000),h:clamp(+r.h||600,50,4000),pts,
-    wm:clamp(+r.wm||800,50,30000),lim:clamp(Math.round(+r.lim||50),20,110),updated:+r.updated||0,v:(r.v==='db'?'db':'cd')};
+    wm:clamp(+r.wm||800,50,30000),lim:clamp(Math.round(+r.lim||50),20,110),updated:+r.updated||0,km:(+r.km>0?+r.km:undefined),v:(r.v==='db'?'db':'cd')};
 }
 let local=lsGet().map(clean).filter(Boolean),cloud=[],db=null,user=null,uid=null,canCloud=false,cloudReady=false;
 const all=()=>{const m=new Map();local.forEach(r=>m.set(r.id,r));cloud.forEach(r=>m.set(r.id,r));return [...m.values()].sort((a,b)=>b.updated-a.updated);};
