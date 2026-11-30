@@ -750,7 +750,7 @@ function gsLayout(cv,w){
   if(!w)return;
   const dpr=Math.min(2,window.devicePixelRatio||1),mob=w<620,vh=window.innerHeight;
   // '지도 크게'는 모바일·데스크톱 모두 높이를 확실히 키운다(예전엔 데스크톱에서 변화가 없었음).
-  let h=mob?(GS.expanded?Math.round(clamp(vh*.72,360,900)):300)
+  let h=mob?(GS.expanded?Math.round(clamp(vh*.72,360,900)):Math.round(clamp(vh*.46,300,460)))
           :Math.round(GS.expanded?clamp(vh*.8,460,1100):clamp(vh*.54,360,560));
   cv._w=w;cv._h=h;cv.style.height=h+'px';cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
   GS.W=w;GS.H=h;GS.dpr=dpr;
