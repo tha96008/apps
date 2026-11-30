@@ -168,16 +168,36 @@ h1,h2,h3{margin:0;font-weight:400;font-family:var(--font-disp);text-wrap:balance
 .st a.rv:hover{color:var(--ink);border-color:var(--muted)}
 
 /* 실제 지도 타일 (내비·학습 공통) */
-.gsbar{position:absolute;right:8px;top:8px;display:flex;gap:6px;z-index:3}
+.gsbar{position:absolute;right:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 16px);z-index:3}
 .gsbar .btn{background:rgba(12,15,19,.84);color:#fff;border-color:transparent;box-shadow:0 1px 6px rgba(0,0,0,.35)}
-.rvcard{position:absolute;right:8px;bottom:8px;width:min(390px,calc(100% - 16px));background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.28);overflow:hidden;z-index:4}
-.rvhead{display:flex;align-items:center;gap:8px;padding:5px 8px}
+.gsbar .btn[aria-pressed="true"]{background:var(--paint);color:var(--paint-ink)}
+.followchip{position:absolute;left:8px;top:8px;z-index:3;display:none;gap:5px;align-items:center;background:var(--paint);color:var(--paint-ink);border:1px solid rgba(0,0,0,.15);border-radius:8px;padding:7px 11px;font-weight:700;font-size:12.5px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.followchip:not([hidden]){display:inline-flex}
+.zoombox{position:absolute;right:8px;top:56px;display:none;flex-direction:column;gap:6px;z-index:3}
+.zoombox:not([hidden]){display:flex}
+.zb{width:46px;height:46px;padding:0;border-radius:11px;border:1px solid rgba(255,255,255,.28);background:rgba(12,15,19,.86);color:#fff;font-size:24px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35);touch-action:manipulation}
+.zb:active{background:var(--paint);color:var(--paint-ink)}
+#sstage.sgeo>canvas#sc{cursor:grab}
+#sstage.sgeo.dragging>canvas#sc{cursor:grabbing}
+.rvcard{--rvh:210px;position:absolute;right:8px;bottom:8px;width:min(390px,calc(100% - 16px));background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.28);overflow:hidden;z-index:4}
+.rvcard[data-dock="br"]{left:auto;top:auto;right:8px;bottom:8px}
+.rvcard[data-dock="bl"]{right:auto;top:auto;left:8px;bottom:8px}
+.rvcard[data-dock="tl"]{right:auto;bottom:auto;left:8px;top:44px}
+.rvcard[data-dock="tr"]{left:auto;bottom:auto;right:8px;top:44px}
+.rvcard.sz-s{--rvh:130px}
+.rvcard.sz-l{--rvh:300px}
+.rvcard.dragging{box-shadow:0 12px 32px rgba(0,0,0,.42)}
+.rvhead{display:flex;align-items:center;gap:6px;padding:5px 8px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.rvcard.dragging .rvhead{cursor:grabbing}
+.rvhead .grip{flex:none;color:var(--muted);font-size:15px;line-height:1;letter-spacing:-2px}
 .rvhead b{font-family:var(--font-disp);font-weight:400;font-size:14px;white-space:nowrap}
 .rvhead .rvsub{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:11.5px}
-.rvbox{position:relative;height:210px;background:#dfe4e8}
+.rvhead .rvico{padding:.28em .5em;font-size:11.5px;white-space:nowrap}
+.rvbox{position:relative;height:var(--rvh);background:#dfe4e8}
 .rvbox>#rvmap{position:absolute;inset:0}
 .rvmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;color:#3a424a;font-size:12.5px;background:#dfe4e8}
-@media (max-width:620px){.rvcard{left:8px;right:8px;width:auto}.rvbox{height:150px}}
+@media (max-width:620px){.rvcard{--rvh:150px;left:8px;right:8px;width:auto}.rvcard.sz-s{--rvh:108px}.rvcard.sz-l{--rvh:224px}
+  .rvcard[data-dock]{left:8px;right:8px;width:auto}.rvhead .rvsub{display:none}.rvhead .rvico{font-size:11px;padding:.24em .45em}.zb{width:44px;height:44px;font-size:22px}}
 .gsattr{position:absolute;left:6px;bottom:6px;background:rgba(255,255,255,.85);color:#4a545e;font-size:10.5px;line-height:1.2;padding:1px 5px;border-radius:4px;pointer-events:none;z-index:3}
 .lmline{font-size:12.5px;color:var(--muted);margin-top:4px}
 .lmline b{color:var(--ink);font-weight:700;margin-right:4px}
@@ -288,15 +308,24 @@ h1,h2,h3{margin:0;font-weight:400;font-family:var(--font-disp);text-wrap:balance
           </div>
           <div class="stage" id="sstage"><canvas id="sc"></canvas>
             <div class="gsbar" id="gsbar" hidden>
-              <button class="btn sm" id="sZoom" type="button">코스 전체</button>
+              <button class="btn sm" id="sFollow" type="button" aria-pressed="true" title="지금 지점 근처로 다시 보기">📍 따라가기</button>
+              <button class="btn sm" id="sZoom" type="button" title="코스 전체가 보이게 축소">코스 전체</button>
               <button class="btn sm" id="sExpand" type="button">지도 크게</button>
             </div>
+            <button class="followchip" id="sFollowChip" type="button" hidden>📍 따라가기</button>
+            <div class="zoombox" id="zoombox" hidden>
+              <button class="zb" id="zIn" type="button" aria-label="지도 확대" title="확대">＋</button>
+              <button class="zb" id="zOut" type="button" aria-label="지도 축소" title="축소">－</button>
+            </div>
             <div class="gsattr" id="gsattr" hidden>지도 © OpenStreetMap contributors</div>
-            <div class="rvcard" id="rvcard" hidden>
-              <div class="rvhead">
+            <div class="rvcard" id="rvcard" data-dock="br" hidden>
+              <div class="rvhead" id="rvhead">
+                <span class="grip" aria-hidden="true">⠿</span>
                 <b id="rvtitle">실제 로드뷰</b>
                 <span class="rvsub" id="rvsub"></span>
-                <button class="btn sm" id="rvclose" type="button">닫기</button>
+                <button class="btn sm rvico" id="rvsize" type="button" aria-label="로드뷰 창 크기 바꾸기" title="창 크기: 작게 · 보통 · 크게">크기</button>
+                <button class="btn sm rvico" id="rvdock" type="button" aria-label="로드뷰 창 위치 바꾸기" title="창 위치: 오른쪽 아래 · 왼쪽 아래 · 왼쪽 위 · 오른쪽 위">위치</button>
+                <button class="btn sm rvico" id="rvclose" type="button" aria-label="로드뷰 창 닫기">닫기</button>
               </div>
               <div class="rvbox"><div id="rvmap"></div><div class="rvmsg" id="rvmsg" hidden></div></div>
             </div>
@@ -628,7 +657,7 @@ $('#eSave').onclick=()=>{
 const S={r:null,mode:'map',i:0,speed:1,last:0};
 const M={s:0,play:false,hold:0};
 let raf=0;
-const GS={g:null,loaded:false,follow:true,cx:0,cy:0,k:1,tc:0,tt:0,tk:1,anim:0,a0:null,expanded:false,dpr:1,W:0,H:0};
+const GS={g:null,loaded:false,follow:true,cx:0,cy:0,k:1,tc:0,tt:0,tk:1,anim:0,a0:null,expanded:false,dpr:1,W:0,H:0,kmin:0.18,kmax:9,freeTold:false};
 const TURN=new Set(['left','right','uturn','lane']);
 const isTurn=p=>!!p&&TURN.has(p.t);
 const gsVenue=()=>S.r?(S.r.v==='db'?'db':'cd'):'cd';
@@ -660,6 +689,48 @@ function gsGo(instant){
   if(instant){GS.cx=t.cx;GS.cy=t.cy;GS.k=t.k;GS.anim=0;}
   else{GS.a0={cx:GS.cx,cy:GS.cy,k:GS.k};GS.anim=performance.now();}
 }
+/* 카메라 잠금 상태·수동 조작(팬·줌) */
+function gsUi(){
+  const f=!!GS.follow;
+  const b=$('#sFollow');if(b)b.setAttribute('aria-pressed',String(f));
+  const chip=$('#sFollowChip');if(chip)chip.hidden=f;
+  const st=$('#sstage');if(st)st.classList.toggle('free',!f);
+}
+function gsUnlock(){
+  if(!gsIsGeo())return;
+  if(GS.follow){GS.follow=false;GS.anim=0;gsUi();
+    if(!GS.freeTold){GS.freeTold=true;toast('지도를 자유롭게 볼 수 있어요 · 📍 따라가기로 돌아와요');}}
+}
+function gsClampPan(){
+  const g=GS.g;if(!g||!g.bb)return;
+  const b=g.bb,pad=1200;
+  GS.cx=clamp(GS.cx,b[0]-pad,b[2]+pad);GS.cy=clamp(GS.cy,b[1]-pad,b[3]+pad);
+}
+function gsApplyZoom(sx,sy,factor){
+  if(!gsIsGeo())return false;
+  const k0=GS.k,k1=clamp(k0*factor,GS.kmin,GS.kmax);
+  if(Math.abs(k1-k0)<1e-5)return false;
+  const wx=GS.cx+(sx-GS.W/2)/k0, wy=GS.cy-(sy-GS.H/2)/k0;
+  GS.k=k1;GS.cx=wx-(sx-GS.W/2)/k1;GS.cy=wy+(sy-GS.H/2)/k1;
+  return true;
+}
+function gsZoomStep(factor){
+  if(!gsIsGeo())return;
+  gsApplyZoom(GS.W/2,GS.H/2,factor);gsClampPan();GS.anim=0;gsUnlock();drawStudy();
+}
+function gsCenter(loud){
+  if(!gsIsGeo())return;
+  GS.follow=true;GS.anim=0;gsUi();gsGo(false);
+  if(!raf)raf=requestAnimationFrame(tick);
+  if(loud!==false)toast('지금 지점을 따라가요');
+}
+function gsFitAll(){
+  if(!gsIsGeo())return;
+  GS.follow=false;GS.anim=0;
+  const t=gsFit();if(t){GS.cx=t.cx;GS.cy=t.cy;GS.k=t.k;}
+  gsUi();drawStudy();
+  toast('코스 전체를 보여줘요 · ＋ 로 다시 확대할 수 있어요');
+}
 function gsTick(ts){
   if(!gsIsGeo())return false;
   if(GS.anim){
@@ -669,7 +740,7 @@ function gsTick(ts){
     if(t>=1)GS.anim=0;
     return true;
   }
-  if(M.play){
+  if(M.play&&GS.follow){
     const car=gsCar();if(!car)return false;
     const k=clamp(GS.W/430,0.85,2.6);
     GS.cx+=(car.x-GS.cx)*.16;GS.cy+=(car.y-GS.cy)*.16;GS.k+=(k-GS.k)*.08;
@@ -679,8 +750,10 @@ function gsTick(ts){
 }
 function gsLayout(cv,w){
   if(!w)return;
-  const dpr=Math.min(2,window.devicePixelRatio||1),mob=w<620;
-  let h=mob?(GS.expanded?Math.round(clamp(window.innerHeight*.58,340,520)):300):Math.round(clamp(window.innerHeight*.54,360,560));
+  const dpr=Math.min(2,window.devicePixelRatio||1),mob=w<620,vh=window.innerHeight;
+  // '지도 크게'는 모바일·데스크톱 모두 높이를 확실히 키운다(예전엔 데스크톱에서 변화가 없었음).
+  let h=mob?(GS.expanded?Math.round(clamp(vh*.72,360,900)):300)
+          :Math.round(GS.expanded?clamp(vh*.8,460,1100):clamp(vh*.54,360,560));
   cv._w=w;cv._h=h;cv.style.height=h+'px';cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
   GS.W=w;GS.H=h;GS.dpr=dpr;
 }
@@ -837,8 +910,8 @@ function rvForStop(i){
 /* ---------- 모드 · 재생 ---------- */
 function openStudy(r,mode){
   S.r=r;S.i=0;M.s=0;M.play=false;M.hold=0;$('#sTitle').textContent=r.name;
-  GS.g=null;GS.loaded=false;GS.follow=true;GS.anim=0;GS.expanded=false;
-  $('#sZoom').textContent='코스 전체';$('#sExpand').textContent='지도 크게';
+  GS.g=null;GS.loaded=false;GS.follow=true;GS.anim=0;GS.expanded=false;GS.freeTold=false;
+  $('#sZoom').textContent='코스 전체';$('#sExpand').textContent='지도 크게';gsUi();
   $('#banner').replaceChildren();rvClose();
   setMode(mode==='quiz'?'quiz':'map');
   show('study');
@@ -861,12 +934,15 @@ function layoutStudy(){
   const cv=$('#sc'),w=cv.parentElement.clientWidth;if(!w||!S.r)return;
   const geo=gsIsGeo();
   $('#gsbar').hidden=!geo;$('#gsattr').hidden=!geo;
+  $('#zoombox').hidden=!(geo&&S.mode==='map');
   $('#sstage').classList.toggle('sgeo',geo);
   $('#mapCtrl').hidden=S.mode!=='map';
   $('#mapUI').hidden=S.mode!=='map';
-  if(geo){gsLayout(cv,w);if(!GS.anim&&!M.play)gsGo(true);}
+  if(geo){gsLayout(cv,w);if(GS.follow&&!GS.anim&&!M.play)gsGo(true);else gsClampPan();}
   else{sizeCanvas(cv,w,S.r);cv.style.maxWidth='';}
+  gsUi();
   drawStudy();
+  rvpFit();
   if(RV.map&&!$('#rvcard').hidden)RV.map.relayout();
 }
 window.addEventListener('resize',()=>{if(view==='study')layoutStudy();if(view==='edit')layoutEdit();});
@@ -890,7 +966,7 @@ function jump(i,userPick){
   S.i=i;M.play=false;M.hold=0;
   const st=stopOf(i);if(st)M.s=st.s;
   banner(i);updatePlay();renderSideList();
-  if(gsIsGeo()){gsGo(false);if(!raf)raf=requestAnimationFrame(tick);}
+  if(gsIsGeo()){GS.follow=true;GS.anim=0;gsUi();gsGo(false);if(!raf)raf=requestAnimationFrame(tick);}
   drawStudy();
   if(userPick&&S.mode==='map')rvForStop(i);
 }
@@ -909,23 +985,162 @@ $('#mPlay').onclick=()=>{
   if(M.play){M.play=false;M.hold=0;updatePlay();return;}
   if(M.s>=g.total-1){M.s=g.stops.length?g.stops[0].s:0;S.i=0;banner(0);renderSideList();rvClose();}
   M.play=true;M.hold=0;updatePlay();
-  if(gsIsGeo()){GS.follow=true;GS.anim=0;}
+  if(gsIsGeo()){GS.follow=true;GS.anim=0;gsUi();}
   if(!raf)raf=requestAnimationFrame(tick);
 };
-$('#sZoom').onclick=()=>{
-  if(!gsIsGeo())return;
-  GS.follow=!GS.follow;
-  $('#sZoom').textContent=GS.follow?'코스 전체':'지점 따라';
-  M.play=false;updatePlay();
-  gsGo(false);if(!raf)raf=requestAnimationFrame(tick);
-  toast(GS.follow?'이 지점 주변을 크게 보여요':'코스 전체를 보여줘요');
-};
+$('#sZoom').onclick=()=>{gsFitAll();};
+$('#sFollow').onclick=()=>{gsCenter(true);};
+$('#sFollowChip').onclick=()=>{gsCenter(true);};
+$('#zIn').onclick=()=>{gsZoomStep(1.5);};
+$('#zOut').onclick=()=>{gsZoomStep(1/1.5);};
+$('#banner').onclick=()=>{if(gsIsGeo())gsCenter(false);};
 $('#sExpand').onclick=()=>{
   GS.expanded=!GS.expanded;
   $('#sExpand').textContent=GS.expanded?'지도 작게':'지도 크게';
   layoutStudy();
 };
 $('#rvclose').onclick=()=>rvClose();
+
+/* ---------- 지도 손조작: 드래그 팬 · 휠/핀치 줌 · 지점 탭 ---------- */
+const GES={ptrs:new Map(),drag:false,moved:false,lx:0,ly:0,x0:0,y0:0,t0:0,pd:0,pmx:0,pmy:0};
+const SCV=$('#sc');
+function scPos(e){const r=SCV.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top,cx:e.clientX,cy:e.clientY};}
+function gsHitStop(x,y){
+  const g=GS.g;if(!g)return -1;
+  let hit=-1,best=24;
+  g.stops.forEach(st=>{const q=pointAt(g.tr,st.s);
+    const px=GS.W/2+(q.x-GS.cx)*GS.k, py=GS.H/2-(q.y-GS.cy)*GS.k;
+    const d=Math.hypot(px-x,py-y);
+    if(d<best){best=d;hit=st.no-1;}});
+  return hit;
+}
+SCV.addEventListener('pointerdown',e=>{
+  if(!gsIsGeo()||S.mode!=='map')return;
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  const p=scPos(e);GES.ptrs.set(e.pointerId,p);
+  try{SCV.setPointerCapture(e.pointerId);}catch(_){}
+  if(GES.ptrs.size===1){
+    GES.drag=true;GES.moved=false;GES.t0=performance.now();
+    GES.x0=GES.lx=e.clientX;GES.y0=GES.ly=e.clientY;
+  }else if(GES.ptrs.size===2){
+    const q=[...GES.ptrs.values()];
+    GES.pd=Math.hypot(q[0].x-q[1].x,q[0].y-q[1].y)||1;
+    GES.pmx=(q[0].x+q[1].x)/2;GES.pmy=(q[0].y+q[1].y)/2;
+    GES.moved=true;$('#sstage').classList.add('dragging');
+  }
+});
+SCV.addEventListener('pointermove',e=>{
+  if(!GES.ptrs.has(e.pointerId))return;
+  const p=scPos(e);GES.ptrs.set(e.pointerId,p);
+  if(GES.ptrs.size>=2){
+    const q=[...GES.ptrs.values()];
+    const d=Math.hypot(q[0].x-q[1].x,q[0].y-q[1].y)||1;
+    const mx=(q[0].x+q[1].x)/2, my=(q[0].y+q[1].y)/2;
+    const mdx=mx-GES.pmx, mdy=my-GES.pmy;
+    if(mdx||mdy){GS.cx-=mdx/GS.k;GS.cy+=mdy/GS.k;}
+    if(GES.pd>0)gsApplyZoom(mx,my,d/GES.pd);
+    GES.pd=d;GES.pmx=mx;GES.pmy=my;
+    gsClampPan();GS.anim=0;gsUnlock();drawStudy();
+    return;
+  }
+  if(!GES.drag)return;
+  const dx=e.clientX-GES.lx, dy=e.clientY-GES.ly;
+  if(!GES.moved&&Math.hypot(e.clientX-GES.x0,e.clientY-GES.y0)>6){GES.moved=true;$('#sstage').classList.add('dragging');}
+  GES.lx=e.clientX;GES.ly=e.clientY;
+  if(!GES.moved)return;
+  GS.cx-=dx/GS.k;GS.cy+=dy/GS.k;
+  gsClampPan();GS.anim=0;gsUnlock();drawStudy();
+});
+function gesEnd(e){
+  if(!GES.ptrs.has(e.pointerId))return;
+  const p=GES.ptrs.get(e.pointerId);GES.ptrs.delete(e.pointerId);
+  try{SCV.releasePointerCapture(e.pointerId);}catch(_){}
+  if(GES.ptrs.size===0){
+    const tap=!GES.moved&&(performance.now()-GES.t0)<650&&GES.drag;
+    GES.drag=false;$('#sstage').classList.remove('dragging');
+    if(tap){const hit=gsHitStop(p.x,p.y);if(hit>=0)jump(hit,true);}
+  }else{
+    const rem=[...GES.ptrs.values()][0];GES.lx=rem.cx;GES.ly=rem.cy;GES.moved=true;
+    GES.pd=0;
+  }
+}
+SCV.addEventListener('pointerup',gesEnd);
+SCV.addEventListener('pointercancel',gesEnd);
+SCV.addEventListener('lostpointercapture',e=>{if(GES.ptrs.has(e.pointerId))GES.ptrs.delete(e.pointerId);});
+SCV.addEventListener('wheel',e=>{
+  if(!gsIsGeo()||S.mode!=='map')return;
+  e.preventDefault();
+  const p=scPos(e);
+  const dy=clamp(e.deltaMode===1?e.deltaY*16:e.deltaY,-150,150);
+  if(gsApplyZoom(p.x,p.y,Math.exp(-dy*0.0018))){gsClampPan();GS.anim=0;gsUnlock();drawStudy();}
+},{passive:false});
+
+/* ---------- 로드뷰 창: 윗줄을 잡고 이동 · 위치/크기 버튼 ---------- */
+const RVP={dock:'br',size:'m',free:false,LS:'drv.rvcard.v1'};
+const RVPDOCK=['br','bl','tl','tr'],RVPDN={br:'오른쪽 아래',bl:'왼쪽 아래',tl:'왼쪽 위',tr:'오른쪽 위'};
+const RVPSIZE=['s','m','l'],RVPSN={s:'작게',m:'보통',l:'크게'};
+function rvpLoad(){try{const v=JSON.parse(localStorage.getItem(RVP.LS)||'null')||{};
+  if(RVPDOCK.includes(v.dock))RVP.dock=v.dock;
+  if(RVPSIZE.includes(v.size))RVP.size=v.size;}catch(e){}}
+function rvpSave(){try{localStorage.setItem(RVP.LS,JSON.stringify({dock:RVP.dock,size:RVP.size}));}catch(e){}}
+function rvpRelayout(){if(RV.map){try{RV.map.relayout();}catch(e){}}}
+function rvpDock(){
+  const c=$('#rvcard');if(!c)return;
+  c.style.left='';c.style.top='';c.style.width='';c.style.right='';c.style.bottom='';
+  c.dataset.dock=RVP.dock;RVP.free=false;rvpRelayout();
+}
+function rvpSizeCls(){
+  const c=$('#rvcard');if(!c)return;
+  c.classList.remove('sz-s','sz-m','sz-l');c.classList.add('sz-'+RVP.size);
+}
+function rvpFit(){
+  if(!RVP.free)return;
+  const c=$('#rvcard'),st=$('#sstage');if(!c||!st||c.hidden)return;
+  const sr=st.getBoundingClientRect(),cr=c.getBoundingClientRect();
+  if(!sr.width||!sr.height)return;
+  const x=clamp(cr.left-sr.left,0,Math.max(0,sr.width-cr.width));
+  const y=clamp(cr.top-sr.top,0,Math.max(0,sr.height-cr.height));
+  c.style.left=x+'px';c.style.top=y+'px';
+}
+(function rvDragInit(){
+  const head=$('#rvhead'),card=$('#rvcard');
+  if(!head||!card)return;
+  let st=null;
+  head.addEventListener('pointerdown',e=>{
+    if(e.target.closest('button'))return;
+    if(e.pointerType==='mouse'&&e.button!==0)return;
+    const sr=$('#sstage').getBoundingClientRect(),cr=card.getBoundingClientRect();
+    if(!sr.width)return;
+    st={px:e.clientX,py:e.clientY,ox:cr.left-sr.left,oy:cr.top-sr.top,w:cr.width,h:cr.height};
+    RVP.free=true;card.classList.add('dragging');
+    card.style.right='auto';card.style.bottom='auto';
+    card.style.width=st.w+'px';card.style.left=st.ox+'px';card.style.top=st.oy+'px';
+    try{head.setPointerCapture(e.pointerId);}catch(_){}
+    e.preventDefault();
+  });
+  head.addEventListener('pointermove',e=>{
+    if(!st)return;
+    const sr=$('#sstage').getBoundingClientRect();
+    card.style.left=clamp(st.ox+(e.clientX-st.px),0,Math.max(0,sr.width-st.w))+'px';
+    card.style.top=clamp(st.oy+(e.clientY-st.py),0,Math.max(0,sr.height-st.h))+'px';
+  });
+  const end=()=>{if(!st)return;st=null;card.classList.remove('dragging');rvpFit();rvpRelayout();};
+  head.addEventListener('pointerup',end);
+  head.addEventListener('pointercancel',end);
+})();
+$('#rvdock').onclick=()=>{
+  RVP.free=false;
+  RVP.dock=RVPDOCK[(RVPDOCK.indexOf(RVP.dock)+1)%RVPDOCK.length];
+  rvpDock();rvpSave();toast('로드뷰 창을 '+RVPDN[RVP.dock]+'으로 옮겼어요');
+};
+$('#rvsize').onclick=()=>{
+  RVP.size=RVPSIZE[(RVPSIZE.indexOf(RVP.size)+1)%RVPSIZE.length];
+  rvpSizeCls();rvpSave();
+  requestAnimationFrame(()=>{rvpFit();rvpRelayout();});
+  toast('로드뷰 창 '+RVPSN[RVP.size]);
+};
+rvpLoad();rvpSizeCls();rvpDock();
+
 function tick(ts){
   raf=0;
   if(view!=='study')return;
