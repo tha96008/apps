@@ -1220,7 +1220,7 @@ function nvView(g){
   const S=(wx,wy)=>{const dx=wx-p.x,dy=wy-p.y;return [ox+k*(ca*dx-sa*dy),oy-k*(sa*dx+ca*dy)];};
   return {W,H,p,th,a,k,ca,sa,ox,oy,S};
 }
-const NAVCL={1:['#dab253','#ffe4a3',12,9],2:['#c3ccd6','#ffffff',9,6.6],3:['#ccd5de','#ffffff',7,5],4:['#cbd4dd','#ffffff',6,4.2],5:['#d8dfe6','#fbfcfd',4.5,3]};
+const NAVCL={1:['#d9ae49','#ffe1a0',13,10],2:['#c1cbd5','#ffffff',10,7.4],3:['#c6cfd8','#ffffff',8,6],4:['#c6cfd8','#ffffff',7,5],5:['#d6dde4','#fbfcfd',5,3.4]};
 function navDraw(){
   const g=NV.g;if(!g||!ncv._w)return;
   if(g.kind==='geo'&&g.d)drawGeoNav(g);else drawImgNav(g);
@@ -1228,7 +1228,7 @@ function navDraw(){
 function drawGeoNav(g){
   const ctx=ncv.getContext('2d'),v=nvView(g),d=g.d,W=v.W,H=v.H,k=v.k;
   ctx.setTransform(1,0,0,1,0,0);
-  ctx.fillStyle='#e3e9ef';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#e4eaf0';ctx.fillRect(0,0,W,H);
   const R=Math.max(W,H)/k*0.95;
   const inView=w=>{const b=w.bb;return !(b[0]-R>v.p.x||b[2]+R<v.p.x||b[1]-R>v.p.y||b[3]+R<v.p.y);};
   const px=n=>Math.max(0.6,n/k);
