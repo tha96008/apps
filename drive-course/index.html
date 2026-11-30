@@ -1215,7 +1215,7 @@ function navFrame(dt){
 function nvView(g){
   const W=ncv._w,H=ncv._h;
   const p=pointAt(g.tr,g.s),th=Math.atan2(p.ty,p.tx);
-  const a=NV.up?0:(Math.PI/2-th),k=W/NV.span,ca=Math.cos(a),sa=Math.sin(a);
+  const a=NV.up?0:(Math.PI/2-th),k=W/Math.max(NV.span,W*0.62),ca=Math.cos(a),sa=Math.sin(a);
   const ox=W/2,oy=H*(NV.up?0.5:0.76);
   const S=(wx,wy)=>{const dx=wx-p.x,dy=wy-p.y;return [ox+k*(ca*dx-sa*dy),oy-k*(sa*dx+ca*dy)];};
   return {W,H,p,th,a,k,ca,sa,ox,oy,S};
@@ -1246,7 +1246,7 @@ function drawGeoNav(g){
         const a=w[2][0],b=w[2][w[2].length-1];
         const [x0,y0]=v.S(a[0],a[1]),[x1,y1]=v.S(b[0],b[1]);
         const L=Math.hypot(x1-x0,y1-y0);
-        if(L>70&&labels.length<14)labels.push({x:(x0+x1)/2,y:(y0+y1)/2,ang:Math.atan2(y1-y0,x1-x0),t:w[1]});
+        if(L>70&&labels.length<14&&!labels.some(l=>l.t===w[1]))labels.push({x:(x0+x1)/2,y:(y0+y1)/2,ang:Math.atan2(y1-y0,x1-x0),t:w[1]});
       }
     });
   }
