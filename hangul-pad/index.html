@@ -500,6 +500,21 @@
     font-family:inherit; font-size:15px; line-height:1.6; color:var(--ink); background:#fff; resize:vertical;}
   .rdpaste textarea:focus{outline:3px solid var(--sky-soft);}
   .hidden{display:none !important;}
+
+  /* 좁은 화면: 머리말(별·꾸미기)이 한 줄에 들어가게 */
+  @media (max-width:420px){
+    .brand{font-size:20px; min-width:0; overflow:hidden; white-space:nowrap;}
+    .brand .logo{width:28px; height:28px;}
+    .star-pill{padding:4px 9px 4px 6px; gap:6px; border-width:2px;}
+    .star-pill .crown{font-size:16px;}
+    .star-pill .num b{font-size:16px;}
+    .star-pill .num span{font-size:11px;}
+    .star-pill .pt{min-width:56px;}
+    .deco-btn{width:40px; height:40px; font-size:17px;}
+    .top-right{gap:6px;}
+    .tab{font-size:18px;}
+    .tab .tl{font-size:9.5px;}
+  }
 </style>
 </head>
 <body>
