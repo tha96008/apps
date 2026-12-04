@@ -13,11 +13,17 @@
 <body>
   <figure>
     <figcaption>휴대폰 390×844</figcaption>
-    <iframe src="index.html?preview=phone" width="390" height="844"></iframe>
+    <iframe data-src="index.html?preview=phone" width="390" height="844"></iframe>
   </figure>
   <figure>
     <figcaption>태블릿 820×900</figcaption>
-    <iframe src="index.html?preview=tablet" width="820" height="900"></iframe>
+    <iframe data-src="index.html?preview=tablet" width="820" height="900"></iframe>
   </figure>
+<script>
+  var v = Date.now();
+  [].forEach.call(document.querySelectorAll('iframe[data-src]'), function (f) {
+    f.src = f.getAttribute('data-src') + '&v=' + v;
+  });
+</script>
 </body>
 </html>
