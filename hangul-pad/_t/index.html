@@ -16,10 +16,11 @@
 <h1>한글 놀이 — 따라쓰기 판정 자체 점검</h1>
 <div id="out">불러오는 중…</div>
 <pre id="log"></pre>
-<iframe id="fr" src="../index.html"></iframe>
+<iframe id="fr"></iframe>
 <script>
 function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
 
+document.getElementById('fr').src = '../index.html?v=' + Date.now();
 document.getElementById('fr').addEventListener('load', run);
 
 async function run(){
