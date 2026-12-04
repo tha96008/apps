@@ -7,222 +7,372 @@
 <meta name="theme-color" content="#F5F7FB" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0F1319" media="(prefers-color-scheme: dark)">
 <title>한글 놀이</title>
+/* ============================================================
+   한글 놀이 — 아이가 만지고 싶은 놀이방
+   크림색 종이 위에 하늘빛·노랑·코랄·민트. 통통 튀는 입체 버튼.
+   ============================================================ */
 <style>
   :root{
-    --bg:#F5F7FB; --panel:#FFFFFF; --panel2:#F8FAFE; --ink:#1F2430; --muted:#6B7280;
-    --line:#E5E9F2; --blue:#3B82F6; --blue-soft:#EAF1FE; --orange:#FB923C; --orange-soft:#FFF1E6;
-    --pink:#EC4899; --mint:#10B981; --mint-soft:#E6F8F1; --red:#EF4444;
-    --shadow:0 8px 22px rgba(31,36,48,.07); --radius:20px;
+    --bg:#FFF6E9; --bg2:#E9F6FF;
+    --panel:#FFFFFF; --panel2:#FFFAF2;
+    --ink:#3C3552; --muted:#8D86A3;
+    --line:#F1E3D2; --line2:#EADCC8;
+    --coral:#FF6F61; --coral-d:#E2544A; --coral-soft:#FFE7E1;
+    --sun:#FFC93C; --sun-d:#E8A70E; --sun-soft:#FFF4CF;
+    --mint:#2ECFA2; --mint-d:#17A882; --mint-soft:#DFF8EF;
+    --sky:#4FB6F5; --sky-d:#2A90CE; --sky-soft:#E2F3FF;
+    --grape:#A78BFA; --grape-soft:#EFE9FF;
+    --pink:#FF89C4; --pink-soft:#FFE9F4;
+    --red:#F2604D;
+    --shadow:0 12px 26px rgba(150,110,70,.13);
+    --shadow-sm:0 4px 10px rgba(150,110,70,.10);
+    --radius:26px;
     --safe-b: env(safe-area-inset-bottom, 0px);
     --safe-t: env(safe-area-inset-top, 0px);
   }
   @media (prefers-color-scheme: dark){
     :root{
-      --bg:#0F1319; --panel:#171C25; --panel2:#1C2330; --ink:#E8ECF4; --muted:#9AA3B2;
-      --line:#242B36; --blue:#60A5FA; --blue-soft:#1B2B45; --orange:#FDBA74; --orange-soft:#3A2A1B;
-      --pink:#F472B6; --mint:#34D399; --mint-soft:#12332B; --red:#F87171;
-      --shadow:0 8px 22px rgba(0,0,0,.45);
+      --bg:#1A1622; --bg2:#141C26;
+      --panel:#241E2E; --panel2:#2B2436;
+      --ink:#F3EDFF; --muted:#A79DBE;
+      --line:#3A3145; --line2:#463A54;
+      --coral:#FF8577; --coral-d:#C74C41; --coral-soft:#3E2622;
+      --sun:#FFD25E; --sun-d:#B98A16; --sun-soft:#3A2F16;
+      --mint:#4FE0B6; --mint-d:#1F9C79; --mint-soft:#17362E;
+      --sky:#74C6FA; --sky-d:#2B7FAE; --sky-soft:#16303F;
+      --grape:#BFA9FF; --grape-soft:#2C2444;
+      --pink:#FFA0D0; --pink-soft:#3B2333;
+      --red:#FF7A66;
+      --shadow:0 12px 26px rgba(0,0,0,.42);
+      --shadow-sm:0 4px 10px rgba(0,0,0,.35);
     }
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   html,body{margin:0; padding:0;}
+  html{background:var(--bg);}
   body{
-    background:var(--bg); color:var(--ink);
-    font-family:-apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    background:
+      radial-gradient(1100px 500px at 8% -8%, var(--bg2) 0%, transparent 62%),
+      radial-gradient(900px 460px at 105% 4%, var(--sun-soft) 0%, transparent 58%),
+      radial-gradient(700px 420px at 50% 108%, var(--pink-soft) 0%, transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    font-family:"Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
     -webkit-text-size-adjust:100%; overscroll-behavior-y:contain;
     user-select:none; -webkit-user-select:none;
+    min-height:100dvh;
   }
-  .app{max-width:1180px; margin:0 auto; padding:calc(8px + var(--safe-t)) 14px calc(22px + var(--safe-b));}
+  /* 뒤에 깔리는 장식(구름·별·무지개) */
+  .deco{position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden;}
+  .deco i{position:absolute; display:block; opacity:.55;}
+  .deco .c1{left:-40px; top:64px; width:180px; height:90px; border-radius:999px; background:#fff;}
+  .deco .c2{right:-60px; top:180px; width:220px; height:100px; border-radius:999px; background:#fff; opacity:.42;}
+  .deco .s1{left:12%; top:300px; font-size:26px; animation:floaty 6s ease-in-out infinite;}
+  .deco .s2{right:10%; top:90px; font-size:22px; animation:floaty 7.5s ease-in-out infinite reverse;}
+  .deco .s3{left:82%; top:420px; font-size:30px; animation:floaty 8.5s ease-in-out infinite;}
+  @keyframes floaty{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-14px) rotate(6deg)}}
+  @media (prefers-color-scheme: dark){ .deco i{opacity:.08;} }
+
+  .app{position:relative; z-index:1; max-width:1180px; margin:0 auto; padding:calc(10px + var(--safe-t)) 14px calc(28px + var(--safe-b));}
+
   /* ---------- header ---------- */
-  .top{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 2px 8px;}
-  .brand{margin:0; font-size:20px; letter-spacing:-.3px; font-weight:800;}
-  .brand .dot{color:var(--pink);}
-  .star-pill{display:flex; align-items:center; gap:6px; background:var(--panel); border:1px solid var(--line);
-    padding:6px 12px; border-radius:999px; font-size:14px; box-shadow:var(--shadow);}
-  .star-pill b{font-size:15px;}
-  .star-pill.pop{animation:pop .45s ease;}
-  @keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.22)}100%{transform:scale(1)}}
+  .top{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:4px 2px 10px;}
+  .brand{display:flex; align-items:center; gap:8px; margin:0; font-family:"Jua", -apple-system, "Apple SD Gothic Neo", sans-serif;
+    font-size:26px; letter-spacing:-.2px; font-weight:400; color:var(--ink);}
+  .brand .logo{width:38px; height:38px; flex:0 0 auto; display:block; animation:twinkle 3.6s ease-in-out infinite;}
+  @keyframes twinkle{0%,100%{transform:rotate(-6deg) scale(1)}50%{transform:rotate(6deg) scale(1.06)}}
+  .star-pill{display:flex; align-items:center; gap:9px; background:var(--panel);
+    border:2.5px solid var(--sun); padding:6px 12px 6px 8px; border-radius:999px; box-shadow:0 4px 0 var(--sun-d);}
+  .star-pill .crown{font-size:20px; line-height:1; filter:drop-shadow(0 2px 2px rgba(0,0,0,.12));}
+  .star-pill .pt{display:flex; flex-direction:column; gap:3px; min-width:74px;}
+  .star-pill .num{display:flex; align-items:baseline; gap:2px; font-family:"Jua", sans-serif;}
+  .star-pill .num b{font-size:19px; font-weight:400; color:var(--coral);}
+  .star-pill .num span{font-size:12px; color:var(--muted);}
+  .star-pill .bar{height:8px; border-radius:999px; background:var(--sun-soft); overflow:hidden;}
+  .star-pill .bar i{display:block; height:100%; width:0%; border-radius:999px;
+    background:linear-gradient(90deg, var(--sun) 0%, var(--coral) 100%); transition:width .45s cubic-bezier(.2,1.4,.4,1);}
+  .star-pill.pop{animation:pop .55s cubic-bezier(.2,1.7,.4,1);}
+  @keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.16) rotate(-2deg)}100%{transform:scale(1)}}
+
   /* ---------- 목소리 고르기 ---------- */
-  .voicebar{display:flex; align-items:center; gap:8px; margin:0 0 8px;}
-  .vlab{flex:0 0 auto; font-size:12px; font-weight:800; color:var(--muted); letter-spacing:-.2px;}
-  .vseg{flex:1; display:flex; gap:5px; background:var(--panel); border:1px solid var(--line);
-    border-radius:14px; padding:4px; box-shadow:var(--shadow);}
-  .vbtn{flex:1; min-height:42px; border:0; border-radius:10px; background:transparent; color:var(--muted);
-    font-family:inherit; font-size:13px; font-weight:800; cursor:pointer; padding:0 4px; white-space:nowrap; letter-spacing:-.3px;}
+  .voicebar{display:flex; align-items:center; gap:8px; margin:0 0 10px;}
+  .vlab{flex:0 0 auto; font-size:11px; font-weight:800; color:var(--muted); letter-spacing:.2px;}
+  .vseg{flex:1; display:flex; gap:6px; background:var(--panel); border:2px solid var(--line);
+    border-radius:18px; padding:5px; box-shadow:var(--shadow-sm);}
+  .vbtn{flex:1; min-height:44px; border:0; border-radius:13px; background:transparent; color:var(--muted);
+    font-family:inherit; font-size:13px; font-weight:800; cursor:pointer; padding:0 4px; white-space:nowrap;
+    letter-spacing:-.3px; transition:transform .12s;}
+  .vbtn:active{transform:scale(.95);}
   .vbtn.on{color:#fff;}
-  .vbtn[data-voice="f"].on{background:var(--pink);}
-  .vbtn[data-voice="m"].on{background:var(--blue);}
+  .vbtn[data-voice="f"].on{background:var(--pink); box-shadow:0 3px 0 #E56AA6;}
+  .vbtn[data-voice="m"].on{background:var(--sky); box-shadow:0 3px 0 var(--sky-d);}
   @media (max-width:380px){ .vlab{display:none;} .vbtn{font-size:12.5px;} }
+
   /* ---------- tabs ---------- */
-  .tabs{display:flex; gap:6px; background:var(--panel); border:1px solid var(--line); padding:5px;
-    border-radius:16px; box-shadow:var(--shadow); position:sticky; top:0; z-index:20;}
-  .tab{flex:1; min-height:44px; border:0; background:transparent; color:var(--muted); font-size:14px;
-    font-weight:700; border-radius:12px; font-family:inherit; cursor:pointer; padding:0 4px; white-space:nowrap;}
-  .tab.active{background:var(--blue-soft); color:var(--blue);}
-  @media (prefers-color-scheme: dark){ .tab.active{color:#BFDBFE;} }
-  /* ---------- layout ---------- */
-  main{margin-top:12px;}
-  .mode{display:none;}
-  .mode.active{display:block;}
-  .split{display:grid; gap:12px; grid-template-columns:1fr;}
-  .panel{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
-    box-shadow:var(--shadow); padding:14px;}
-  .grouphdr{display:flex; align-items:baseline; gap:8px; font-size:13px; font-weight:800; color:var(--muted);
-    margin:4px 2px 8px; letter-spacing:.2px;}
-  .grouphdr span{font-weight:700; font-size:11px; color:var(--muted); opacity:.8;}
-  @media (min-width:760px){
-    .split{grid-template-columns:minmax(290px,360px) 1fr; align-items:start;}
-    .split.wide-rev{grid-template-columns:1fr minmax(290px,380px);}
+  .tabs{display:flex; gap:6px; background:var(--panel); border:2.5px solid var(--line); padding:6px;
+    border-radius:22px; box-shadow:var(--shadow-sm); position:sticky; top:6px; z-index:20;}
+  .tab{flex:1; min-height:52px; border:0; background:transparent; color:var(--muted); font-size:20px;
+    font-family:"Jua", -apple-system, sans-serif; font-weight:400; border-radius:16px; cursor:pointer;
+    padding:0 2px; white-space:nowrap; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+    transition:transform .14s cubic-bezier(.2,1.6,.4,1), background .18s;}
+  .tab .tl{font-size:11px; font-family:inherit; letter-spacing:-.2px; color:var(--muted); line-height:1;}
+  .tab:active{transform:scale(.92);}
+  .tab.active{background:var(--sky-soft); color:var(--sky-d); transform:translateY(-2px);}
+  .tab.active .tl{color:var(--sky-d);}
+  .tab:nth-child(2).active{background:var(--mint-soft); color:var(--mint-d);}
+  .tab:nth-child(2).active .tl{color:var(--mint-d);}
+  .tab:nth-child(3).active{background:var(--grape-soft); color:#7C5CE0;}
+  .tab:nth-child(3).active .tl{color:#7C5CE0;}
+  .tab:nth-child(4).active{background:var(--coral-soft); color:var(--coral-d);}
+  .tab:nth-child(4).active .tl{color:var(--coral-d);}
+  @media (prefers-color-scheme: dark){
+    .tab.active{color:#BFE6FF;} .tab:nth-child(2).active{color:#9DF0D8;}
+    .tab:nth-child(3).active{color:#D3C4FF;} .tab:nth-child(4).active{color:#FFB9AE;}
   }
+
+  /* ---------- layout ---------- */
+  main{margin-top:14px;}
+  .mode{display:none;}
+  .mode.active{display:block; animation:fadeUp .32s ease both;}
+  @keyframes fadeUp{from{opacity:0; transform:translateY(8px)}to{opacity:1; transform:none}}
+  .split{display:grid; gap:14px; grid-template-columns:1fr;}
+  .panel{background:var(--panel); border:2.5px solid var(--line); border-radius:var(--radius);
+    box-shadow:var(--shadow); padding:16px;}
+  .grouphdr{display:flex; align-items:center; gap:8px; font-family:"Jua", -apple-system, sans-serif;
+    font-size:16px; font-weight:400; color:var(--ink); margin:6px 2px 10px;}
+  .grouphdr::before{content:"●"; font-size:9px; color:var(--sky); }
+  .grouphdr span{font-family:inherit; font-weight:400; font-size:11px; color:var(--muted); background:var(--panel2);
+    border:1.5px solid var(--line); padding:1px 8px; border-radius:999px;}
+  @media (min-width:760px){
+    .split{grid-template-columns:minmax(300px,380px) 1fr; align-items:start;}
+    .split.wide-rev{grid-template-columns:1fr minmax(300px,400px);}
+  }
+
   /* ---------- letter cards ---------- */
-  .lgrid{display:grid; grid-template-columns:repeat(auto-fill, minmax(62px,1fr)); gap:8px; margin-bottom:12px;}
-  .lcard{position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center;
-    gap:2px; min-height:66px; padding:6px 2px; border-radius:14px; border:1.5px solid var(--line);
-    background:var(--panel2); color:var(--ink); cursor:pointer; font-family:inherit; transition:transform .12s ease;}
-  .lcard:active{transform:scale(.96);}
-  .lcard .ch{font-family:"Jua", -apple-system, "Apple SD Gothic Neo", sans-serif; font-size:26px; line-height:1.1;}
-  .lcard .nm{font-size:10px; color:var(--muted);}
-  .lcard.consonant{border-color:#CFE0FD; background:var(--blue-soft);}
-  .lcard.consonant .ch{color:var(--blue);}
-  .lcard.vowel{border-color:#FFDCC0; background:var(--orange-soft);}
-  .lcard.vowel .ch{color:var(--orange);}
-  .lcard.on{outline:3px solid var(--pink); outline-offset:1px;}
-  .lcard .stampdot{position:absolute; top:3px; right:5px; font-size:10px;}
+  .lgrid{display:grid; grid-template-columns:repeat(auto-fill, minmax(66px,1fr)); gap:9px; margin-bottom:14px;}
+  .lcard{position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+    min-height:72px; padding:6px 2px; border-radius:18px; border:2.5px solid var(--line2);
+    background:linear-gradient(180deg,#fff 0%, var(--panel2) 100%); color:var(--ink); cursor:pointer;
+    font-family:inherit; box-shadow:0 4px 0 rgba(180,150,115,.22);
+    transition:transform .13s cubic-bezier(.2,1.7,.4,1), box-shadow .13s, border-color .15s;}
+  .lcard:active{transform:translateY(4px) scale(.97); box-shadow:0 0 0 rgba(0,0,0,0);}
+  .lcard .ch{font-family:"Jua", -apple-system, "Apple SD Gothic Neo", sans-serif; font-size:28px; line-height:1.05;}
+  .lcard .nm{font-size:10px; color:var(--muted); font-weight:700;}
+  .lcard.consonant{border-color:#BFE3FB; background:linear-gradient(180deg,#F4FBFF 0%, var(--sky-soft) 100%);}
+  .lcard.consonant .ch{color:var(--sky-d);}
+  .lcard.vowel{border-color:#FFD79B; background:linear-gradient(180deg,#FFFAEE 0%, var(--sun-soft) 100%);}
+  .lcard.vowel .ch{color:#D98F00;}
+  .lcard.on{outline:4px solid var(--coral); outline-offset:1px; transform:translateY(-3px) rotate(-1.5deg);
+    animation:wobble .55s cubic-bezier(.3,1.6,.4,1);}
+  @keyframes wobble{0%{transform:scale(.9) rotate(-6deg)}55%{transform:scale(1.07) rotate(3deg)}100%{transform:translateY(-3px) rotate(-1.5deg)}}
+  .lcard .stampdot{position:absolute; top:-4px; right:-2px; font-size:13px; filter:drop-shadow(0 1px 1px rgba(0,0,0,.15));}
+
   /* ---------- display panel ---------- */
-  .display{display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center;
-    background:linear-gradient(180deg, var(--panel) 0%, var(--panel2) 100%);}
-  .bigch{font-family:"Jua", -apple-system, "Apple SD Gothic Neo", sans-serif; font-size:min(34vw, 132px);
-    line-height:1.02; color:var(--blue);}
-  .bigch.vowel{color:var(--orange);}
-  .bigch.syllable{color:var(--ink);}
-  .sdmeta{display:flex; flex-direction:column; gap:4px; align-items:center;}
-  .tag{font-size:11px; font-weight:800; padding:3px 9px; border-radius:999px; background:var(--blue-soft); color:var(--blue);}
-  .tag.vowel{background:var(--orange-soft); color:var(--orange);}
-  .tag.syllable{background:var(--mint-soft); color:var(--mint);}
-  .nmline{font-size:15px; font-weight:700;}
+  .display{display:flex; flex-direction:column; align-items:center; gap:12px; text-align:center;
+    background:
+      radial-gradient(320px 200px at 50% 0%, var(--sun-soft) 0%, transparent 70%),
+      var(--panel);
+    overflow:hidden;}
+  .bigch{font-family:"Jua", -apple-system, "Apple SD Gothic Neo", sans-serif; font-size:min(34vw, 136px);
+    line-height:1.02; color:var(--sky); text-shadow:0 6px 0 rgba(79,182,245,.16);
+    animation:dropIn .45s cubic-bezier(.2,1.6,.4,1) both;}
+  @keyframes dropIn{0%{transform:translateY(-14px) scale(.82); opacity:0}100%{transform:none; opacity:1}}
+  .bigch.vowel{color:#F0A600; text-shadow:0 6px 0 rgba(255,201,60,.22);}
+  .bigch.syllable{color:var(--ink); text-shadow:0 6px 0 rgba(60,53,82,.08);}
+  .sdmeta{display:flex; flex-direction:column; gap:6px; align-items:center;}
+  .tag{font-size:11px; font-weight:900; padding:4px 12px; border-radius:999px; background:var(--sky-soft); color:var(--sky-d);}
+  .tag.vowel{background:var(--sun-soft); color:#B87900;}
+  .tag.syllable{background:var(--mint-soft); color:var(--mint-d);}
+  .nmline{font-family:"Jua", -apple-system, sans-serif; font-size:24px; font-weight:400;}
   .soundline{font-size:13px; color:var(--muted);}
-  .soundline b{font-size:15px; color:var(--ink);}
-  .wordcard{display:flex; align-items:center; gap:12px; width:100%; background:var(--panel);
-    border:1px dashed var(--line); border-radius:16px; padding:10px 14px; text-align:left;}
-  .wordcard .emoji{font-size:34px; line-height:1;}
-  .wordcard .w{font-size:19px; font-weight:800;}
-  .wordcard .sub{font-size:11px; color:var(--muted); margin-top:2px;}
-  .wordcard.small{padding:8px 10px; gap:8px; border-style:solid;}
-  .wordcard.small .emoji{font-size:22px;}
-  .wordcard.small .w{font-size:15px;}
+  .soundline b{font-size:17px; color:var(--coral);}
+  .wordcard{display:flex; align-items:center; gap:14px; width:100%; background:var(--panel2);
+    border:2.5px dashed var(--line2); border-radius:20px; padding:12px 16px; text-align:left;}
+  .wordcard .emoji{font-size:38px; line-height:1; animation:bob 3s ease-in-out infinite;}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-5px) rotate(3deg)}}
+  .wordcard .w{font-family:"Jua", -apple-system, sans-serif; font-size:24px;}
+  .wordcard .sub{font-size:11px; color:var(--muted); margin-top:3px;}
+  .wordcard.small{padding:10px 12px; gap:10px; border-style:solid;}
+  .wordcard.small .emoji{font-size:26px;}
+  .wordcard.small .w{font-size:17px;}
   .wordcard.none .w{color:var(--muted); font-weight:700;}
-  .btnrow{display:flex; gap:8px; flex-wrap:wrap; justify-content:center; width:100%;}
-  .btn{min-height:44px; padding:0 16px; border-radius:13px; border:1.5px solid var(--line);
-    background:var(--panel); color:var(--ink); font-family:inherit; font-size:14px; font-weight:700;
-    cursor:pointer; transition:transform .1s ease;}
-  .btn:active{transform:scale(.97);}
-  .btn.primary{background:var(--blue); border-color:var(--blue); color:#fff;}
-  .btn.soft{background:var(--blue-soft); border-color:transparent; color:var(--blue);}
-  .btn.sm{min-height:38px; padding:0 12px; font-size:13px;}
+
+  /* ---------- buttons (통통 튀는 입체) ---------- */
+  .btnrow{display:flex; gap:10px; flex-wrap:wrap; justify-content:center; width:100%;}
+  .btn{min-height:48px; padding:0 20px; border-radius:16px; border:0;
+    background:var(--panel); color:var(--ink); font-family:inherit; font-size:14px; font-weight:800;
+    cursor:pointer; box-shadow:0 4px 0 var(--line2);
+    transition:transform .1s cubic-bezier(.2,1.6,.4,1), box-shadow .1s;}
+  .btn:active{transform:translateY(4px); box-shadow:0 0 0 var(--line2);}
+  .btn.primary{background:linear-gradient(180deg,#FF8878 0%, var(--coral) 100%); color:#fff; box-shadow:0 5px 0 var(--coral-d);}
+  .btn.primary:active{box-shadow:0 0 0 var(--coral-d);}
+  .btn.soft{background:var(--mint-soft); color:var(--mint-d); box-shadow:0 4px 0 #BFEADE;}
+  .btn.soft:active{box-shadow:0 0 0 #BFEADE;}
+  .btn.sm{min-height:40px; padding:0 14px; font-size:13px; border-radius:13px;}
   .btn[disabled]{opacity:.45;}
+
   /* ---------- write ---------- */
-  .seg{display:flex; gap:4px; background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:4px;}
-  .seg button{flex:1; min-height:40px; border:0; background:transparent; color:var(--muted); border-radius:9px;
-    font-family:inherit; font-size:13px; font-weight:800; cursor:pointer; padding:0 6px;}
-  .seg button.on{background:var(--panel); color:var(--ink); box-shadow:0 2px 8px rgba(0,0,0,.08);}
-  .chips{display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 2px;}
-  .chip{min-width:46px; min-height:44px; padding:0 6px; border-radius:12px; border:1.5px solid var(--line);
-    background:var(--panel2); color:var(--ink); font-family:"Jua", -apple-system, sans-serif; font-size:20px;
-    cursor:pointer; position:relative;}
-  .chip.on{border-color:var(--pink); background:#FDE9F3;}
-  @media (prefers-color-scheme: dark){ .chip.on{background:#3A1D2B;} }
-  .chip .ck{position:absolute; top:-2px; right:1px; font-size:9px;}
-  .board{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
-    box-shadow:var(--shadow); padding:12px;}
-  .board-head{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px;}
+  .seg{display:flex; gap:5px; background:var(--panel2); border:2px solid var(--line); border-radius:16px; padding:5px;}
+  .seg button{flex:1; min-height:42px; border:0; background:transparent; color:var(--muted); border-radius:12px;
+    font-family:inherit; font-size:13px; font-weight:800; cursor:pointer; padding:0 6px; transition:transform .12s;}
+  .seg button:active{transform:scale(.95);}
+  .seg button.on{background:var(--panel); color:var(--coral); box-shadow:0 3px 0 rgba(180,150,115,.22);}
+  .chips{display:flex; flex-wrap:wrap; gap:7px; margin:10px 0 2px;}
+  .chip{min-width:48px; min-height:48px; padding:0 6px; border-radius:15px; border:2.5px solid var(--line2);
+    background:linear-gradient(180deg,#fff 0%, var(--panel2) 100%); color:var(--ink);
+    font-family:"Jua", -apple-system, sans-serif; font-size:22px; cursor:pointer; position:relative;
+    box-shadow:0 3px 0 rgba(180,150,115,.2); transition:transform .12s cubic-bezier(.2,1.7,.4,1);}
+  .chip:active{transform:translateY(3px) scale(.96); box-shadow:none;}
+  .chip.on{border-color:var(--coral); background:var(--coral-soft); color:var(--coral-d);
+    transform:translateY(-2px) rotate(-2deg); box-shadow:0 3px 0 var(--coral-d);}
+  .chip .ck{position:absolute; top:-5px; right:-3px; font-size:11px;}
+  .board{background:var(--panel); border:2.5px solid var(--line); border-radius:var(--radius);
+    box-shadow:var(--shadow); padding:14px;}
+  .board-head{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;}
   .glyph-title{display:flex; align-items:baseline; gap:8px;}
-  .glyph-title b{font-family:"Jua", -apple-system, sans-serif; font-size:24px; font-weight:400;}
+  .glyph-title b{font-family:"Jua", -apple-system, sans-serif; font-size:28px; font-weight:400;}
   .head-right{display:flex; align-items:center; gap:10px;}
-  #wrSpeak{min-height:36px; padding:0 10px; font-size:15px;}
+  #wrSpeak{min-height:38px; padding:0 12px; font-size:16px;}
   .glyph-title span{font-size:12px; color:var(--muted); font-weight:700;}
-  .dots{display:flex; gap:5px; align-items:center;}
-  .dots i{width:9px; height:9px; border-radius:50%; background:var(--line); display:block;}
-  .dots i.on{background:var(--mint);}
-  .dots i.now{background:var(--pink); box-shadow:0 0 0 3px rgba(236,72,153,.18);}
+  .dots{display:flex; gap:6px; align-items:center;}
+  .dots i{width:11px; height:11px; border-radius:50%; background:var(--line2); display:block; transition:transform .2s;}
+  .dots i.on{background:var(--mint); transform:scale(1.15);}
+  .dots i.now{background:var(--coral); box-shadow:0 0 0 4px rgba(255,111,97,.18); animation:pulse 1.4s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
   .canvas-wrap{position:relative; width:100%; max-width:620px; margin:0 auto; aspect-ratio:1/1;
     width:min(100%, 64dvh, 620px);
-    border-radius:18px; background:var(--panel2); overflow:hidden;
-    border:1px solid var(--line); touch-action:none; -webkit-touch-callout:none;}
+    border-radius:24px; background:
+      repeating-linear-gradient(0deg, transparent 0 39px, rgba(150,130,110,.10) 39px 40px),
+      repeating-linear-gradient(90deg, transparent 0 39px, rgba(150,130,110,.10) 39px 40px),
+      var(--panel2);
+    overflow:hidden; border:2.5px solid var(--line2); touch-action:none; -webkit-touch-callout:none;}
   .canvas-wrap canvas{position:absolute; inset:0; width:100%; height:100%; touch-action:none; display:block;
     -webkit-touch-callout:none; user-select:none;}
-  .tools{display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:center; margin-top:10px;}
+  .tools{display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:center; margin-top:12px;}
   .tools .seg{flex:0 0 auto;}
-  .tools .seg button{min-height:34px; font-size:12px; padding:0 10px;}
-  .colors{display:flex; gap:6px; align-items:center;}
-  .swatch{width:34px; height:34px; border-radius:50%; border:2px solid transparent; cursor:pointer; padding:0;}
-  .swatch.on{border-color:var(--ink); box-shadow:0 0 0 2px var(--panel) inset;}
+  .tools .seg button{min-height:36px; font-size:12px; padding:0 10px;}
+  .colors{display:flex; gap:7px; align-items:center;}
+  .swatch{width:36px; height:36px; border-radius:50%; border:3px solid #fff; cursor:pointer; padding:0;
+    box-shadow:0 2px 6px rgba(0,0,0,.18); transition:transform .12s cubic-bezier(.2,1.7,.4,1);}
+  .swatch:active{transform:scale(.9);}
+  .swatch.on{border-color:var(--ink); transform:scale(1.12);}
   .stamp{position:absolute; inset:0; display:none; align-items:center; justify-content:center; flex-direction:column;
-    gap:14px; background:rgba(255,255,255,.72); -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px);}
-  @media (prefers-color-scheme: dark){ .stamp{background:rgba(15,19,25,.72);} }
+    gap:16px; background:rgba(255,246,233,.82); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px);}
+  @media (prefers-color-scheme: dark){ .stamp{background:rgba(26,22,34,.82);} }
   .stamp.show{display:flex;}
-  .stamp-in{font-family:"Jua", -apple-system, sans-serif; font-size:clamp(22px, 6vw, 34px); color:#E11D48;
-    border:4px solid #E11D48; border-radius:14px; padding:8px 16px; transform:rotate(-8deg);
-    animation:stampIn .5s cubic-bezier(.2,1.6,.4,1) both;}
-  @keyframes stampIn{0%{opacity:0; transform:rotate(-8deg) scale(2.2)}100%{opacity:1; transform:rotate(-8deg) scale(1)}}
-  .stamp-btns{display:flex; gap:8px;}
+  .stamp-in{font-family:"Jua", -apple-system, sans-serif; font-size:clamp(24px, 6.2vw, 38px); color:#fff;
+    background:linear-gradient(180deg,#FF8878 0%, var(--coral) 100%);
+    border-radius:22px; padding:12px 22px; transform:rotate(-7deg); box-shadow:0 8px 0 var(--coral-d);
+    animation:stampIn .55s cubic-bezier(.2,1.7,.4,1) both;}
+  @keyframes stampIn{0%{opacity:0; transform:rotate(-7deg) scale(2.4)}100%{opacity:1; transform:rotate(-7deg) scale(1)}}
+  .stamp-btns{display:flex; gap:10px;}
+
   /* ---------- merge ---------- */
-  .merge-out{display:flex; flex-direction:column; align-items:center; gap:12px; text-align:center;}
+  .merge-out{display:flex; flex-direction:column; align-items:center; gap:14px; text-align:center;
+    background:radial-gradient(340px 220px at 50% 0%, var(--grape-soft) 0%, transparent 72%), var(--panel);}
   .merge-eq{display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap;
-    font-family:"Jua", -apple-system, sans-serif; font-size:clamp(30px, 9vw, 54px); line-height:1;}
-  .merge-eq .part{color:var(--blue);}
-  .merge-eq .part.v{color:var(--orange);}
-  .merge-eq .op{color:var(--muted); font-size:.65em;}
-  .merge-eq .res{color:var(--ink); font-size:1.25em;}
-  .merge-eq.pop .res{animation:pop .45s ease;}
-  .hintline{font-size:11px; color:var(--muted); margin-top:8px; line-height:1.5;}
+    font-family:"Jua", -apple-system, sans-serif; font-size:clamp(32px, 9vw, 58px); line-height:1;}
+  .merge-eq .part{color:var(--sky-d);}
+  .merge-eq .part.v{color:#D98F00;}
+  .merge-eq .op{color:var(--muted); font-size:.62em;}
+  .merge-eq .res{color:var(--coral); font-size:1.28em; text-shadow:0 5px 0 rgba(255,111,97,.16);}
+  .merge-eq.pop .res{animation:pop .5s cubic-bezier(.2,1.7,.4,1);}
+  .hintline{font-size:11px; color:var(--muted); margin-top:10px; line-height:1.55;}
+
   /* ---------- quiz ---------- */
-  .quizcard{display:flex; flex-direction:column; gap:12px; align-items:stretch;}
-  .speaker{width:112px; height:112px; border-radius:50%; border:0; margin:2px auto 0; cursor:pointer;
-    background:var(--blue); color:#fff; font-size:46px; display:flex; align-items:center; justify-content:center;
-    box-shadow:0 10px 24px rgba(59,130,246,.32); animation:breathe 2.6s ease-in-out infinite;}
-  @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
-  .qzinstr{text-align:center; font-size:14px; color:var(--muted); font-weight:700;}
-  .hintbox{display:none; align-items:center; justify-content:center; gap:10px; background:var(--panel2);
-    border:1px dashed var(--line); border-radius:14px; padding:8px 12px; font-size:15px; font-weight:800;}
-  .hintbox.show{display:flex;}
-  .hintbox .he{font-size:26px;}
-  .opts{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
-  .opt{min-height:84px; border-radius:16px; border:2px solid var(--line); background:var(--panel2);
-    font-family:"Jua", -apple-system, sans-serif; font-size:38px; color:var(--ink); cursor:pointer;
-    transition:transform .1s ease, border-color .15s;}
-  .opt:active{transform:scale(.97);}
-  .opt.right{border-color:var(--mint); background:var(--mint-soft); color:var(--mint);}
+  .quizcard{display:flex; flex-direction:column; gap:14px; align-items:stretch;}
+  .speaker{position:relative; width:124px; height:124px; border-radius:50%; border:0; margin:4px auto 0; cursor:pointer;
+    background:radial-gradient(circle at 34% 28%, #8ED3FF 0%, var(--sky) 55%, #2E9BDD 100%); color:#fff; font-size:52px;
+    display:flex; align-items:center; justify-content:center; box-shadow:0 8px 0 var(--sky-d), 0 16px 30px rgba(79,182,245,.36);
+    animation:breathe 2.4s ease-in-out infinite; transition:transform .12s;}
+  .speaker:active{transform:translateY(5px) scale(.97); box-shadow:0 3px 0 var(--sky-d);}
+  .speaker::before,.speaker::after{content:""; position:absolute; inset:-10px; border-radius:50%;
+    border:3px solid rgba(79,182,245,.42); animation:ripple 2.6s ease-out infinite;}
+  .speaker::after{animation-delay:1.3s;}
+  @keyframes ripple{0%{transform:scale(.9); opacity:.85}100%{transform:scale(1.42); opacity:0}}
+  @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+  .qzinstr{text-align:center; font-family:"Jua", -apple-system, sans-serif; font-size:19px; color:var(--ink);
+    background:var(--sun-soft); border:2.5px solid #FFE08A; border-radius:18px; padding:10px 12px; line-height:1.35;}
+  @media (prefers-color-scheme: dark){ .qzinstr{border-color:#5B4A1F;} }
+  .hintbox{display:none; align-items:center; justify-content:center; gap:10px; background:var(--mint-soft);
+    border:2.5px dashed #A9E7D5; border-radius:18px; padding:10px 14px; font-family:"Jua", sans-serif; font-size:20px;}
+  .hintbox.show{display:flex; animation:pop .4s cubic-bezier(.2,1.7,.4,1);}
+  .hintbox .he{font-size:30px;}
+  .opts{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .opt{min-height:92px; border-radius:22px; border:3px solid var(--line2);
+    background:linear-gradient(180deg,#fff 0%, var(--panel2) 100%);
+    font-family:"Jua", -apple-system, sans-serif; font-size:42px; color:var(--ink); cursor:pointer;
+    box-shadow:0 6px 0 rgba(180,150,115,.22); transition:transform .12s cubic-bezier(.2,1.7,.4,1), box-shadow .12s, border-color .18s;}
+  .opt:nth-child(1){border-color:#BFE3FB;}
+  .opt:nth-child(2){border-color:#FFD79B;}
+  .opt:nth-child(3){border-color:#BFEADE;}
+  .opt:nth-child(4){border-color:#E8D6FF;}
+  .opt:active{transform:translateY(6px) scale(.98); box-shadow:none;}
+  .opt.right{border-color:var(--mint); background:var(--mint-soft); color:var(--mint-d);
+    box-shadow:0 6px 0 var(--mint-d); animation:rightPop .5s cubic-bezier(.2,1.8,.4,1);}
+  @keyframes rightPop{0%{transform:scale(1)}40%{transform:scale(1.1) rotate(-2deg)}100%{transform:scale(1)}}
   .opt.wrong{border-color:var(--red); opacity:.55;}
-  .opt.shake{animation:shake .4s;}
-  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
-  .stickerboard{display:grid; grid-template-columns:repeat(6, 1fr); gap:6px;}
-  .slot{aspect-ratio:1/1; border-radius:12px; background:var(--panel2); border:1px solid var(--line);
-    display:flex; align-items:center; justify-content:center; font-size:20px;}
-  .slot.on{background:var(--mint-soft); border-color:transparent; animation:pop .45s ease;}
-  .stickermsg{font-size:12px; color:var(--muted); margin-top:10px; text-align:center;}
+  .opt.shake{animation:shake .45s;}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px) rotate(-2deg)}40%{transform:translateX(8px) rotate(2deg)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+
+  /* ---------- 스티커판 ---------- */
+  .stickerboard{display:grid; grid-template-columns:repeat(6, 1fr); gap:8px;}
+  .slot{aspect-ratio:1/1; border-radius:16px; background:var(--panel2); border:2.5px dashed var(--line2);
+    display:flex; align-items:center; justify-content:center; font-size:22px; transition:transform .2s;}
+  .slot.on{background:linear-gradient(180deg,#FFF6D6 0%, var(--sun-soft) 100%); border:2.5px solid var(--sun);
+    animation:pop .5s cubic-bezier(.2,1.7,.4,1);}
+  .stickermsg{font-size:12.5px; color:var(--muted); margin-top:12px; text-align:center; font-weight:700;}
+
   /* ---------- toast & fx ---------- */
   .toast{position:fixed; left:50%; bottom:calc(24px + var(--safe-b)); transform:translateX(-50%) translateY(20px);
-    background:rgba(31,36,48,.92); color:#fff; padding:10px 16px; border-radius:999px; font-size:13px;
-    font-weight:700; opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; z-index:90; max-width:82vw; text-align:center;}
+    background:linear-gradient(180deg,#4A4362 0%, var(--ink) 100%); color:#fff; padding:12px 18px; border-radius:999px; font-size:13.5px;
+    font-weight:800; opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; z-index:90; max-width:84vw; text-align:center;
+    box-shadow:0 8px 20px rgba(0,0,0,.22);}
   .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
   .fx{position:fixed; inset:0; pointer-events:none; z-index:80; overflow:hidden;}
-  .fx span{position:absolute; font-size:22px; animation:fall 1.25s ease-out forwards;}
-  @keyframes fall{0%{opacity:1; transform:translate(0,0) rotate(0)}100%{opacity:0; transform:translate(var(--dx), var(--dy)) rotate(var(--rot))}}
+  .fx span{position:absolute; font-size:22px; animation:fall 1.35s ease-out forwards;}
+  .fx span.piece{border-radius:3px; animation:fall 1.5s ease-out forwards;}
+  @keyframes fall{0%{opacity:1; transform:translate(0,0) rotate(0) scale(1)}100%{opacity:0; transform:translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(.8)}}
+
   @media (max-width:759px){
     .split.wide-rev{grid-template-columns:1fr;}
     .hintline{display:none;}
-    .brand{font-size:18px;}
-    .app{padding-top:calc(4px + var(--safe-t));}
-    .board{padding:10px;}
-    .panel{padding:12px;}
+    .brand{font-size:22px;}
+    .brand .logo{width:32px; height:32px;}
+    .app{padding-top:calc(6px + var(--safe-t));}
+    .board{padding:11px;}
+    .panel{padding:13px;}
+    .tabs{top:4px;}
+    .qzinstr{font-size:17px;}
   }
 </style>
 </head>
 <body>
+<div class="deco" aria-hidden="true">
+  <i class="c1"></i><i class="c2"></i>
+  <i class="s1">⭐</i><i class="s2">✨</i><i class="s3">🌈</i>
+</div>
 <div class="app">
   <header class="top">
-    <h1 class="brand">한글 놀이<span class="dot">.</span></h1>
-    <div class="star-pill" id="starPill"><span>⭐</span><b id="starCount">0</b></div>
+    <h1 class="brand">
+      <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M24 4.5l5.6 11.4 12.6 1.8-9.1 8.9 2.1 12.5L24 33.2l-11.2 5.9 2.1-12.5-9.1-8.9 12.6-1.8z"
+              fill="#FFC93C" stroke="#E8A70E" stroke-width="2.4" stroke-linejoin="round"/>
+        <circle cx="19.4" cy="23" r="1.9" fill="#3C3552"/>
+        <circle cx="28.6" cy="23" r="1.9" fill="#3C3552"/>
+        <path d="M20.2 28.4c2.2 2.4 5.4 2.4 7.6 0" fill="none" stroke="#3C3552" stroke-width="2.1" stroke-linecap="round"/>
+        <circle cx="15.6" cy="27.4" r="2.2" fill="#FF8FB8" opacity=".75"/>
+        <circle cx="32.4" cy="27.4" r="2.2" fill="#FF8FB8" opacity=".75"/>
+      </svg>
+      한글 놀이
+    </h1>
+    <div class="star-pill" id="starPill" title="모은 별">
+      <span class="crown" id="starCrown">👑</span>
+      <span class="pt">
+        <span class="num"><b id="starCount">0</b><span>/ 24</span></span>
+        <span class="bar"><i id="starBarFill"></i></span>
+      </span>
+    </div>
   </header>
 
   <div class="voicebar" id="voiceBar">
@@ -234,10 +384,10 @@
   </div>
 
   <nav class="tabs" role="tablist">
-    <button class="tab active" data-mode="sound" role="tab">🔊 소리</button>
-    <button class="tab" data-mode="write" role="tab">✏️ 따라쓰기</button>
-    <button class="tab" data-mode="merge" role="tab">🧩 합체</button>
-    <button class="tab" data-mode="quiz" role="tab">🎯 퀴즈</button>
+    <button class="tab active" data-mode="sound" role="tab"><span>🔊</span><span class="tl">소리</span></button>
+    <button class="tab" data-mode="write" role="tab"><span>✏️</span><span class="tl">따라쓰기</span></button>
+    <button class="tab" data-mode="merge" role="tab"><span>🧩</span><span class="tl">합체</span></button>
+    <button class="tab" data-mode="quiz" role="tab"><span>🎯</span><span class="tl">퀴즈</span></button>
   </nav>
 
   <main>
@@ -385,8 +535,8 @@
 <div class="fx" id="fx"></div>
 
 <script type="application/json" id="strokeData">{"jamo":{"ㄱ":[[[16,24],[80,24],[80,84]]],"ㄴ":[[[16,24],[16,84],[80,84]]],"ㄷ":[[[16,24],[80,24]],[[16,24],[16,84],[80,84]]],"ㄹ":[[[16,22],[80,22]],[[16,22],[16,53],[80,53]],[[80,53],[80,84],[16,84]]],"ㅁ":[[[18,22],[18,84]],[[18,22],[80,22],[80,84]],[[18,84],[80,84]]],"ㅂ":[[[20,22],[20,84]],[[78,22],[78,84]],[[20,52],[78,52]],[[20,84],[78,84]]],"ㅅ":[[[50,22],[16,86]],[[50,22],[84,86]]],"ㅇ":[[[50.0,23.0],[60.26,24.81],[69.28,30.02],[75.98,38.0],[79.54,47.79],[79.54,58.21],[75.98,68.0],[69.28,75.98],[60.26,81.19],[50.0,83.0],[39.74,81.19],[30.72,75.98],[24.02,68.0],[20.46,58.21],[20.46,47.79],[24.02,38.0],[30.72,30.02],[39.74,24.81],[50.0,23.0]]],"ㅈ":[[[16,26],[84,26]],[[50,27],[14,86]],[[50,27],[86,86]]],"ㅊ":[[[50,8],[50,20]],[[16,27],[84,27]],[[50,28],[16,86]],[[50,28],[84,86]]],"ㅋ":[[[16,24],[80,24],[80,84]],[[16,54],[80,54]]],"ㅌ":[[[16,24],[80,24]],[[16,54],[80,54]],[[16,24],[16,84],[80,84]]],"ㅍ":[[[16,22],[84,22]],[[32,22],[32,86]],[[68,22],[68,86]],[[16,86],[84,86]]],"ㅎ":[[[50,8],[50,20]],[[26,28],[74,28]],[[50.0,32.0],[58.89,33.57],[66.71,38.08],[72.52,45.0],[75.61,53.49],[75.61,62.51],[72.52,71.0],[66.71,77.92],[58.89,82.43],[50.0,84.0],[41.11,82.43],[33.29,77.92],[27.48,71.0],[24.39,62.51],[24.39,53.49],[27.48,45.0],[33.29,38.08],[41.11,33.57],[50.0,32.0]]],"ㅏ":[[[50,10],[50,90]],[[50,50],[84,50]]],"ㅑ":[[[50,10],[50,90]],[[50,36],[84,36]],[[50,64],[84,64]]],"ㅓ":[[[16,50],[50,50]],[[50,10],[50,90]]],"ㅕ":[[[16,36],[50,36]],[[16,64],[50,64]],[[50,10],[50,90]]],"ㅗ":[[[50,28],[50,58]],[[12,58],[88,58]]],"ㅛ":[[[34,28],[34,58]],[[66,28],[66,58]],[[12,58],[88,58]]],"ㅜ":[[[12,42],[88,42]],[[50,42],[50,74]]],"ㅠ":[[[12,42],[88,42]],[[34,42],[34,74]],[[66,42],[66,74]]],"ㅡ":[[[12,50],[88,50]]],"ㅣ":[[[50,8],[50,92]]]},"syllables":{"가":[[[7.0,29.84],[50.0,29.84],[50.0,70.16]],[[73.0,14.8],[73.0,85.2]],[[73.0,50.0],[86.6,50.0]]],"나":[[[7.0,29.84],[7.0,70.16],[50.0,70.16]],[[73.0,14.8],[73.0,85.2]],[[73.0,50.0],[86.6,50.0]]],"다":[[[7.0,29.84],[50.0,29.84]],[[7.0,29.84],[7.0,70.16],[50.0,70.16]],[[73.0,14.8],[73.0,85.2]],[[73.0,50.0],[86.6,50.0]]],"라":[[[7.0,29.17],[50.0,29.17]],[[7.0,29.17],[7.0,50.0],[50.0,50.0]],[[50.0,50.0],[50.0,70.83],[7.0,70.83]],[[73.0,14.8],[73.0,85.2]],[[73.0,50.0],[86.6,50.0]]],"마":[[[7.0,28.5],[7.0,71.5]],[[7.0,28.5],[50.0,28.5],[50.0,71.5]],[[7.0,71.5],[50.0,71.5]],[[73.0,14.8],[73.0,85.2]],[[73.0,50.0],[86.6,50.0]]],"바":[[[7.0,27.02],[7.0,72.98]],[[50.0,27.02],[50.0,72.98]],[[7.0,49.26],[50.0,49.26]],[[7.0,72.98],[50.0,72.98]],[[73.0,14.8],[73.0,85.2]],[[73.0,50.0],[86.6,50.0]]],"사":[[[28.5,29.76],[7.0,70.24]],[[28.5,29.76],[50.0,70.24]],[[73.0,14.8],[73.0,85.2]],[[73.0,50.0],[86.6,50.0]]],"아":[[[28.5,28.17],[35.97,29.48],[42.53,33.27],[47.41,39.08],[50.0,46.21],[50.0,53.79],[47.41,60.92],[42.53,66.73],[35.97,70.52],[28.5,71.83],[21.03,70.52],[14.47,66.73],[9.59,60.92],[7.0,53.79],[7.0,46.21],[9.59,39.08],[14.47,33.27],[21.03,29.48],[28.5,28.17]],[[73.0,14.8],[73.0,85.2]],[[73.0,50.0],[86.6,50.0]]],"자":[[[8.19,32.08],[48.81,32.08]],[[28.5,32.68],[7.0,67.92]],[[28.5,32.68],[50.0,67.92]],[[73.0,14.8],[73.0,85.2]],[[73.0,50.0],[86.6,50.0]]],"차":[[[28.5,25.34],[28.5,32.93]],[[7.0,37.35],[50.0,37.35]],[[28.5,37.99],[7.0,74.66]],[[28.5,37.99],[50.0,74.66]],[[73.0,14.8],[73.0,85.2]],[[73.0,50.0],[86.6,50.0]]],"카":[[[7.0,29.84],[50.0,29.84],[50.0,70.16]],[[7.0,50.0],[50.0,50.0]],[[73.0,14.8],[73.0,85.2]],[[73.0,50.0],[86.6,50.0]]],"타":[[[7.0,29.84],[50.0,29.84]],[[7.0,50.0],[50.0,50.0]],[[7.0,29.84],[7.0,70.16],[50.0,70.16]],[[73.0,14.8],[73.0,85.2]],[[73.0,50.0],[86.6,50.0]]],"파":[[[7.0,29.76],[50.0,29.76]],[[17.12,29.76],[17.12,70.24]],[[39.88,29.76],[39.88,70.24]],[[7.0,70.24],[50.0,70.24]],[[73.0,14.8],[73.0,85.2]],[[73.0,50.0],[86.6,50.0]]],"하":[[[28.5,20.0],[28.5,29.47]],[[9.55,35.79],[47.45,35.79]],[[28.5,38.95],[35.52,40.19],[41.69,43.75],[46.28,49.21],[48.72,55.91],[48.72,63.03],[46.28,69.74],[41.69,75.2],[35.52,78.76],[28.5,80.0],[21.48,78.76],[15.31,75.2],[10.72,69.74],[8.28,63.03],[8.28,55.91],[10.72,49.21],[15.31,43.75],[21.48,40.19],[28.5,38.95]],[[73.0,14.8],[73.0,85.2]],[[73.0,50.0],[86.6,50.0]]]}}</script>
-<script type="application/json" id="audioMap">{"n":{"ㄱ":["au/s01.mp3",0.0,1.691],"ㄴ":["au/s01.mp3",1.971,1.843],"ㄷ":["au/s01.mp3",4.094,1.877],"ㄹ":["au/s01.mp3",6.251,1.793],"ㅁ":["au/s01.mp3",8.324,1.71],"ㅂ":["au/s01.mp3",10.314,1.789],"ㅅ":["au/s01.mp3",12.383,1.758],"ㅇ":["au/s02.mp3",0.0,1.74],"ㅈ":["au/s02.mp3",2.02,1.89],"ㅊ":["au/s02.mp3",4.19,1.622],"ㅋ":["au/s02.mp3",6.092,1.745],"ㅌ":["au/s02.mp3",8.117,1.718],"ㅍ":["au/s02.mp3",10.115,1.688],"ㅎ":["au/s02.mp3",12.083,1.749],"ㅏ":["au/s03.mp3",0.0,1.695],"ㅑ":["au/s03.mp3",1.975,1.654],"ㅓ":["au/s03.mp3",3.909,1.75],"ㅕ":["au/s03.mp3",5.939,1.717],"ㅗ":["au/s03.mp3",7.936,1.713],"ㅛ":["au/s03.mp3",9.929,1.845],"ㅜ":["au/s03.mp3",12.054,1.863],"ㅠ":["au/s04.mp3",0.0,1.905],"ㅡ":["au/s04.mp3",2.185,1.859],"ㅣ":["au/s04.mp3",4.324,1.832]},"s":{"ㄱ":["au/s04.mp3",6.436,0.703],"ㄴ":["au/s04.mp3",7.419,0.784],"ㄷ":["au/s04.mp3",8.483,0.739],"ㄹ":["au/s04.mp3",9.501,0.792],"ㅁ":["au/s04.mp3",10.573,0.775],"ㅂ":["au/s04.mp3",11.629,0.716],"ㅅ":["au/s04.mp3",12.624,0.821],"ㅇ":["au/s04.mp3",13.725,0.764],"ㅈ":["au/s05.mp3",0.0,0.747],"ㅊ":["au/s05.mp3",1.027,0.745],"ㅋ":["au/s05.mp3",2.052,0.753],"ㅌ":["au/s05.mp3",3.085,0.745],"ㅍ":["au/s05.mp3",4.11,0.748],"ㅎ":["au/s05.mp3",5.138,0.679],"ㅏ":["au/s05.mp3",6.096,0.76],"ㅑ":["au/s05.mp3",7.137,0.702],"ㅓ":["au/s05.mp3",8.119,0.774],"ㅕ":["au/s05.mp3",9.172,0.758],"ㅗ":["au/s05.mp3",10.211,0.787],"ㅛ":["au/s05.mp3",11.277,0.78],"ㅜ":["au/s05.mp3",12.337,0.803],"ㅠ":["au/s05.mp3",13.421,0.78],"ㅡ":["au/s06.mp3",0.0,0.712],"ㅣ":["au/s06.mp3",0.992,0.845]},"y":{"가":["au/s06.mp3",2.117,1.702],"갸":["au/s06.mp3",4.099,0.731],"거":["au/s06.mp3",5.11,1.685],"겨":["au/s06.mp3",7.075,1.603],"고":["au/s06.mp3",8.957,1.801],"교":["au/s06.mp3",11.038,1.78],"구":["au/s06.mp3",13.098,1.577],"규":["au/s07.mp3",0.0,0.777],"그":["au/s07.mp3",1.057,1.659],"기":["au/s07.mp3",2.995,1.839],"나":["au/s07.mp3",5.114,1.738],"냐":["au/s07.mp3",7.132,0.765],"너":["au/s07.mp3",8.177,1.785],"녀":["au/s07.mp3",10.242,0.791],"노":["au/s07.mp3",11.313,1.656],"뇨":["au/s07.mp3",13.249,0.837],"누":["au/s08.mp3",0.0,1.667],"뉴":["au/s08.mp3",1.947,1.859],"느":["au/s08.mp3",4.086,2.058],"니":["au/s08.mp3",6.423,1.888],"다":["au/s08.mp3",8.591,1.979],"댜":["au/s08.mp3",10.85,0.742],"더":["au/s08.mp3",11.873,1.826],"뎌":["au/s08.mp3",13.979,0.778],"도":["au/s09.mp3",0.0,1.878],"됴":["au/s09.mp3",2.158,0.808],"두":["au/s09.mp3",3.246,1.736],"듀":["au/s09.mp3",5.262,0.794],"드":["au/s09.mp3",6.336,1.633],"디":["au/s09.mp3",8.249,2.046],"라":["au/s09.mp3",10.575,1.843],"랴":["au/s09.mp3",12.698,0.792],"러":["au/s10.mp3",0.0,1.901],"려":["au/s10.mp3",2.181,0.829],"로":["au/s10.mp3",3.29,1.794],"료":["au/s10.mp3",5.364,0.852],"루":["au/s10.mp3",6.496,2.123],"류":["au/s10.mp3",8.899,0.842],"르":["au/s04.mp3",9.501,0.792],"리":["au/s10.mp3",10.021,1.943],"마":["au/s10.mp3",12.243,1.754],"먀":["au/s11.mp3",0.0,0.761],"머":["au/s11.mp3",1.041,1.772],"며":["au/s11.mp3",3.092,0.77],"모":["au/s11.mp3",4.142,1.82],"묘":["au/s11.mp3",6.243,0.851],"무":["au/s11.mp3",7.374,1.919],"뮤":["au/s11.mp3",9.573,1.982],"므":["au/s04.mp3",10.573,0.775],"미":["au/s11.mp3",11.835,2.183],"바":["au/s12.mp3",0.0,1.742],"뱌":["au/s12.mp3",2.022,0.723],"버":["au/s12.mp3",3.025,1.799],"벼":["au/s12.mp3",5.105,1.749],"보":["au/s12.mp3",7.134,1.728],"뵤":["au/s12.mp3",9.142,0.79],"부":["au/s12.mp3",10.211,1.849],"뷰":["au/s12.mp3",12.34,0.768],"브":["au/s04.mp3",11.629,0.716],"비":["au/s13.mp3",0.0,2.034],"사":["au/s13.mp3",2.314,1.839],"샤":["au/s13.mp3",4.433,1.811],"서":["au/s13.mp3",6.524,1.733],"셔":["au/s13.mp3",8.537,1.915],"소":["au/s13.mp3",10.732,1.816],"쇼":["au/s13.mp3",12.828,1.953],"수":["au/s14.mp3",0.0,1.538],"슈":["au/s14.mp3",1.818,1.91],"스":["au/s14.mp3",4.008,1.842],"시":["au/s14.mp3",6.13,1.838],"아":["au/s14.mp3",8.248,1.763],"야":["au/s03.mp3",1.975,1.654],"어":["au/s14.mp3",10.291,1.742],"여":["au/s03.mp3",5.939,1.717],"오":["au/s03.mp3",7.936,1.713],"요":["au/s03.mp3",9.929,1.845],"우":["au/s03.mp3",12.054,1.863],"유":["au/s04.mp3",0.0,1.905],"으":["au/s06.mp3",0.0,0.712],"이":["au/s04.mp3",4.324,1.832],"자":["au/s14.mp3",12.314,2.016],"쟈":["au/s15.mp3",0.0,0.745],"저":["au/s15.mp3",1.025,1.815],"져":["au/s15.mp3",3.12,0.77],"조":["au/s15.mp3",4.17,1.83],"죠":["au/s15.mp3",6.28,0.803],"주":["au/s15.mp3",7.363,2.001],"쥬":["au/s15.mp3",9.644,0.792],"즈":["au/s05.mp3",0.0,0.747],"지":["au/s15.mp3",10.716,1.731],"차":["au/s15.mp3",12.727,1.621],"챠":["au/s16.mp3",0.0,0.745],"처":["au/s16.mp3",1.025,0.763],"쳐":["au/s16.mp3",2.067,0.737],"초":["au/s16.mp3",3.084,1.84],"쵸":["au/s16.mp3",5.205,0.814],"추":["au/s16.mp3",6.299,0.782],"츄":["au/s16.mp3",7.361,0.803],"츠":["au/s05.mp3",1.027,0.745],"치":["au/s16.mp3",8.443,1.768],"카":["au/s16.mp3",10.491,1.737],"캬":["au/s16.mp3",12.508,0.725],"커":["au/s17.mp3",0.0,1.789],"켜":["au/s17.mp3",2.069,0.745],"코":["au/s17.mp3",3.094,1.895],"쿄":["au/s17.mp3",5.269,0.776],"쿠":["au/s17.mp3",6.324,1.808],"큐":["au/s17.mp3",8.412,1.735],"크":["au/s05.mp3",2.052,0.753],"키":["au/s17.mp3",10.427,1.784],"타":["au/s17.mp3",12.491,1.782],"탸":["au/s18.mp3",0.0,0.722],"터":["au/s18.mp3",1.002,1.728],"텨":["au/s18.mp3",3.01,0.775],"토":["au/s18.mp3",4.065,1.797],"툐":["au/s18.mp3",6.142,0.81],"투":["au/s18.mp3",7.232,0.752],"튜":["au/s18.mp3",8.265,1.748],"트":["au/s18.mp3",10.293,1.55],"티":["au/s18.mp3",12.123,2.06],"파":["au/s19.mp3",0.0,1.765],"퍄":["au/s19.mp3",2.045,0.737],"퍼":["au/s19.mp3",3.062,1.763],"펴":["au/s19.mp3",5.105,0.769],"포":["au/s19.mp3",6.154,1.784],"표":["au/s19.mp3",8.218,2.111],"푸":["au/s19.mp3",10.609,1.793],"퓨":["au/s19.mp3",12.682,0.767],"프":["au/s20.mp3",0.0,2.118],"피":["au/s20.mp3",2.398,1.773],"하":["au/s20.mp3",4.451,1.644],"햐":["au/s20.mp3",6.375,0.663],"허":["au/s20.mp3",7.318,2.037],"혀":["au/s20.mp3",9.635,1.634],"호":["au/s20.mp3",11.55,1.859],"효":["au/s20.mp3",13.688,0.758],"후":["au/s21.mp3",0.0,0.67],"휴":["au/s21.mp3",0.95,1.908],"흐":["au/s05.mp3",5.138,0.679],"히":["au/s21.mp3",3.139,0.772]},"ys":{"가":["au/s21.mp3",4.19,0.658],"나":["au/s21.mp3",5.129,0.716],"다":["au/s21.mp3",6.125,0.68],"라":["au/s21.mp3",7.085,0.733],"마":["au/s21.mp3",8.098,0.726],"바":["au/s21.mp3",9.104,0.662],"사":["au/s21.mp3",10.046,0.715],"아":["au/s05.mp3",6.096,0.76],"자":["au/s21.mp3",11.041,0.72],"차":["au/s21.mp3",12.04,0.722],"카":["au/s21.mp3",13.042,0.7],"타":["au/s21.mp3",14.022,0.661],"파":["au/s22.mp3",0.0,0.69],"하":["au/s22.mp3",0.97,0.655]},"p":[["au/s22.mp3",1.905,1.613],["au/s22.mp3",3.799,1.057],["au/s22.mp3",5.135,1.904],["au/s22.mp3",7.319,1.199],["au/s22.mp3",8.798,1.965]],"fx":{"tick":["au/s22.mp3",11.043,0.227],"ok":["au/s22.mp3",11.55,0.524],"no":["au/s22.mp3",12.354,0.504],"silent":["au/s22.mp3",13.138,0.2]},"hi":["au/s23.mp3",0.0,3.065]}</script>
-<script type="application/json" id="audioMapF">{"n":{"ㄱ":["au_f/s01.mp3",0.0,2.147],"ㄴ":["au_f/s01.mp3",2.427,2.203],"ㄷ":["au_f/s01.mp3",4.91,2.247],"ㄹ":["au_f/s01.mp3",7.437,2.394],"ㅁ":["au_f/s01.mp3",10.111,2.309],"ㅂ":["au_f/s01.mp3",12.7,2.225],"ㅅ":["au_f/s02.mp3",0.0,2.188],"ㅇ":["au_f/s02.mp3",2.468,2.309],"ㅈ":["au_f/s02.mp3",5.058,2.324],"ㅊ":["au_f/s02.mp3",7.661,2.049],"ㅋ":["au_f/s02.mp3",9.991,2.219],"ㅌ":["au_f/s02.mp3",12.49,2.043],"ㅍ":["au_f/s03.mp3",0.0,2.089],"ㅎ":["au_f/s03.mp3",2.369,2.116],"ㅏ":["au_f/s03.mp3",4.765,1.082],"ㅑ":["au_f/s03.mp3",6.127,1.079],"ㅓ":["au_f/s03.mp3",7.486,1.418],"ㅕ":["au_f/s03.mp3",9.184,1.012],"ㅗ":["au_f/s03.mp3",10.476,1.34],"ㅛ":["au_f/s03.mp3",12.096,1.135],"ㅜ":["au_f/s03.mp3",13.511,1.439],"ㅠ":["au_f/s04.mp3",0.0,1.267],"ㅡ":["au_f/s04.mp3",1.547,1.212],"ㅣ":["au_f/s04.mp3",3.04,1.34]},"s":{"ㄱ":["au_f/s04.mp3",4.66,0.577],"ㄴ":["au_f/s04.mp3",5.517,0.597],"ㄷ":["au_f/s04.mp3",6.393,0.489],"ㄹ":["au_f/s04.mp3",7.162,0.574],"ㅁ":["au_f/s04.mp3",8.016,0.562],"ㅂ":["au_f/s04.mp3",8.858,0.583],"ㅅ":["au_f/s04.mp3",9.721,0.696],"ㅇ":["au_f/s04.mp3",10.697,0.644],"ㅈ":["au_f/s04.mp3",11.621,0.588],"ㅊ":["au_f/s04.mp3",12.489,0.612],"ㅋ":["au_f/s04.mp3",13.381,0.576],"ㅌ":["au_f/s04.mp3",14.237,0.551],"ㅍ":["au_f/s05.mp3",0.0,0.515],"ㅎ":["au_f/s05.mp3",0.795,0.577],"ㅏ":["au_f/s05.mp3",1.652,0.598],"ㅑ":["au_f/s05.mp3",2.53,0.579],"ㅓ":["au_f/s05.mp3",3.389,0.546],"ㅕ":["au_f/s05.mp3",4.215,0.503],"ㅗ":["au_f/s05.mp3",4.998,0.573],"ㅛ":["au_f/s05.mp3",5.851,0.538],"ㅜ":["au_f/s05.mp3",6.669,0.586],"ㅠ":["au_f/s05.mp3",7.535,0.567],"ㅡ":["au_f/s05.mp3",8.381,0.516],"ㅣ":["au_f/s05.mp3",9.177,0.595]},"y":{"가":["au_f/s05.mp3",10.052,1.253],"갸":["au_f/s05.mp3",11.585,0.573],"거":["au_f/s05.mp3",12.439,1.213],"겨":["au_f/s06.mp3",0.0,1.314],"고":["au_f/s06.mp3",1.594,1.245],"교":["au_f/s06.mp3",3.12,1.243],"구":["au_f/s06.mp3",4.642,1.317],"규":["au_f/s06.mp3",6.239,0.597],"그":["au_f/s06.mp3",7.116,1.212],"기":["au_f/s06.mp3",8.608,1.45],"나":["au_f/s06.mp3",10.339,1.269],"냐":["au_f/s06.mp3",11.888,0.579],"너":["au_f/s06.mp3",12.747,1.246],"녀":["au_f/s06.mp3",14.274,0.579],"노":["au_f/s07.mp3",0.0,1.084],"뇨":["au_f/s07.mp3",1.364,0.553],"누":["au_f/s07.mp3",2.197,1.178],"뉴":["au_f/s07.mp3",3.655,1.348],"느":["au_f/s07.mp3",5.283,1.429],"니":["au_f/s07.mp3",6.992,1.19],"다":["au_f/s07.mp3",8.462,1.37],"댜":["au_f/s07.mp3",10.113,0.577],"더":["au_f/s07.mp3",10.969,1.342],"뎌":["au_f/s07.mp3",12.591,0.55],"도":["au_f/s07.mp3",13.421,1.26],"됴":["au_f/s08.mp3",0.0,0.532],"두":["au_f/s08.mp3",0.812,1.159],"듀":["au_f/s08.mp3",2.251,0.529],"드":["au_f/s08.mp3",3.061,0.954],"디":["au_f/s08.mp3",4.294,1.37],"라":["au_f/s08.mp3",5.945,1.135],"랴":["au_f/s08.mp3",7.36,0.596],"러":["au_f/s08.mp3",8.236,1.298],"려":["au_f/s08.mp3",9.813,0.608],"로":["au_f/s08.mp3",10.701,1.112],"료":["au_f/s08.mp3",12.093,0.577],"루":["au_f/s08.mp3",12.95,1.529],"류":["au_f/s09.mp3",0.0,0.571],"르":["au_f/s04.mp3",7.162,0.574],"리":["au_f/s09.mp3",0.851,1.393],"마":["au_f/s09.mp3",2.524,1.07],"먀":["au_f/s09.mp3",3.874,0.588],"머":["au_f/s09.mp3",4.743,1.05],"며":["au_f/s09.mp3",6.073,0.585],"모":["au_f/s09.mp3",6.938,1.136],"묘":["au_f/s09.mp3",8.354,0.588],"무":["au_f/s09.mp3",9.222,1.301],"뮤":["au_f/s09.mp3",10.802,1.466],"므":["au_f/s04.mp3",8.016,0.562],"미":["au_f/s09.mp3",12.549,1.522],"바":["au_f/s10.mp3",0.0,1.341],"뱌":["au_f/s10.mp3",1.621,0.563],"버":["au_f/s10.mp3",2.464,1.124],"벼":["au_f/s10.mp3",3.868,0.97],"보":["au_f/s10.mp3",5.118,1.15],"뵤":["au_f/s10.mp3",6.549,0.549],"부":["au_f/s10.mp3",7.378,1.117],"뷰":["au_f/s10.mp3",8.775,0.581],"브":["au_f/s04.mp3",8.858,0.583],"비":["au_f/s10.mp3",9.637,1.423],"사":["au_f/s10.mp3",11.339,1.461],"샤":["au_f/s10.mp3",13.081,1.264],"서":["au_f/s11.mp3",0.0,1.215],"셔":["au_f/s11.mp3",1.495,1.353],"소":["au_f/s11.mp3",3.128,1.208],"쇼":["au_f/s11.mp3",4.616,1.414],"수":["au_f/s11.mp3",6.311,1.3],"슈":["au_f/s11.mp3",7.891,1.216],"스":["au_f/s11.mp3",9.388,1.112],"시":["au_f/s11.mp3",10.78,1.254],"아":["au_f/s11.mp3",12.314,1.075],"야":["au_f/s03.mp3",6.127,1.079],"어":["au_f/s11.mp3",13.669,1.202],"여":["au_f/s03.mp3",9.184,1.012],"오":["au_f/s03.mp3",10.476,1.34],"요":["au_f/s03.mp3",12.096,1.135],"우":["au_f/s03.mp3",13.511,1.439],"유":["au_f/s04.mp3",0.0,1.267],"으":["au_f/s05.mp3",8.381,0.516],"이":["au_f/s04.mp3",3.04,1.34],"자":["au_f/s12.mp3",0.0,1.425],"쟈":["au_f/s12.mp3",1.705,0.601],"저":["au_f/s12.mp3",2.585,1.334],"져":["au_f/s12.mp3",4.2,0.577],"조":["au_f/s12.mp3",5.057,1.25],"죠":["au_f/s12.mp3",6.586,0.61],"주":["au_f/s12.mp3",7.477,1.266],"쥬":["au_f/s12.mp3",9.022,0.663],"즈":["au_f/s04.mp3",11.621,0.588],"지":["au_f/s12.mp3",9.966,1.304],"차":["au_f/s12.mp3",11.549,1.224],"챠":["au_f/s12.mp3",13.054,0.601],"처":["au_f/s12.mp3",13.934,0.628],"쳐":["au_f/s13.mp3",0.0,0.628],"초":["au_f/s13.mp3",0.908,1.216],"쵸":["au_f/s13.mp3",2.404,0.632],"추":["au_f/s13.mp3",3.316,0.627],"츄":["au_f/s13.mp3",4.223,0.681],"츠":["au_f/s04.mp3",12.489,0.612],"치":["au_f/s13.mp3",5.184,1.286],"카":["au_f/s13.mp3",6.75,1.284],"캬":["au_f/s13.mp3",8.314,0.603],"커":["au_f/s13.mp3",9.197,1.196],"켜":["au_f/s13.mp3",10.673,0.598],"코":["au_f/s13.mp3",11.551,1.259],"쿄":["au_f/s13.mp3",13.09,0.576],"쿠":["au_f/s14.mp3",0.0,1.385],"큐":["au_f/s14.mp3",1.665,1.346],"크":["au_f/s04.mp3",13.381,0.576],"키":["au_f/s14.mp3",3.291,1.371],"타":["au_f/s14.mp3",4.942,1.139],"탸":["au_f/s14.mp3",6.361,0.577],"터":["au_f/s14.mp3",7.218,1.18],"텨":["au_f/s14.mp3",8.677,0.589],"토":["au_f/s14.mp3",9.546,1.117],"툐":["au_f/s14.mp3",10.943,0.531],"투":["au_f/s14.mp3",11.754,0.583],"튜":["au_f/s14.mp3",12.617,1.056],"트":["au_f/s14.mp3",13.953,0.976],"티":["au_f/s15.mp3",0.0,1.361],"파":["au_f/s15.mp3",1.641,1.26],"퍄":["au_f/s15.mp3",3.182,0.56],"퍼":["au_f/s15.mp3",4.022,1.199],"펴":["au_f/s15.mp3",5.5,0.554],"포":["au_f/s15.mp3",6.334,1.097],"표":["au_f/s15.mp3",7.711,1.234],"푸":["au_f/s15.mp3",9.225,1.077],"퓨":["au_f/s15.mp3",10.582,0.606],"프":["au_f/s15.mp3",11.468,1.279],"피":["au_f/s15.mp3",13.027,1.189],"하":["au_f/s16.mp3",0.0,1.065],"햐":["au_f/s16.mp3",1.345,0.615],"허":["au_f/s16.mp3",2.239,1.412],"혀":["au_f/s16.mp3",3.931,1.014],"호":["au_f/s16.mp3",5.225,1.127],"효":["au_f/s16.mp3",6.633,0.584],"후":["au_f/s16.mp3",7.497,0.561],"휴":["au_f/s16.mp3",8.338,1.332],"흐":["au_f/s05.mp3",0.795,0.577],"히":["au_f/s16.mp3",9.95,0.609]},"ys":{"가":["au_f/s16.mp3",10.839,0.596],"나":["au_f/s16.mp3",11.716,0.568],"다":["au_f/s16.mp3",12.563,0.581],"라":["au_f/s16.mp3",13.425,0.594],"마":["au_f/s16.mp3",14.298,0.559],"바":["au_f/s17.mp3",0.0,0.58],"사":["au_f/s17.mp3",0.86,0.62],"아":["au_f/s05.mp3",1.652,0.598],"자":["au_f/s17.mp3",1.76,0.605],"차":["au_f/s17.mp3",2.644,0.616],"카":["au_f/s17.mp3",3.54,0.602],"타":["au_f/s17.mp3",4.422,0.551],"파":["au_f/s17.mp3",5.253,0.574],"하":["au_f/s17.mp3",6.107,0.601]},"p":[["au_f/s17.mp3",6.988,1.248],["au_f/s17.mp3",8.516,0.954],["au_f/s17.mp3",9.749,1.45],["au_f/s17.mp3",11.48,0.944],["au_f/s17.mp3",12.703,1.523]],"hi":["au_f/s18.mp3",0.0,3.247]}</script>
+<script type="application/json" id="audioMap">{"n":{"ㄱ":["au/s01.mp3",0.0,2.636],"ㄴ":["au/s01.mp3",2.936,2.534],"ㄷ":["au/s01.mp3",5.77,2.749],"ㄹ":["au/s01.mp3",8.819,2.766],"ㅁ":["au/s01.mp3",11.885,2.78],"ㅂ":["au/s02.mp3",0.0,2.783],"ㅅ":["au/s02.mp3",3.083,2.437],"ㅇ":["au/s02.mp3",5.82,2.624],"ㅈ":["au/s02.mp3",8.744,2.772],"ㅊ":["au/s02.mp3",11.816,2.524],"ㅋ":["au/s03.mp3",0.0,2.642],"ㅌ":["au/s03.mp3",2.942,2.5],"ㅍ":["au/s03.mp3",5.742,2.701],"ㅎ":["au/s03.mp3",8.743,2.686],"ㅏ":["au/s03.mp3",11.729,1.034],"ㅑ":["au/s03.mp3",13.062,1.292],"ㅓ":["au/s04.mp3",0.0,1.013],"ㅕ":["au/s04.mp3",1.313,1.244],"ㅗ":["au/s04.mp3",2.857,1.573],"ㅛ":["au/s04.mp3",4.73,0.904],"ㅜ":["au/s04.mp3",5.934,1.096],"ㅠ":["au/s04.mp3",7.33,1.297],"ㅡ":["au/s04.mp3",8.927,1.107],"ㅣ":["au/s04.mp3",10.334,1.636]},"s":{"ㄱ":["au/s04.mp3",12.27,0.63],"ㄴ":["au/s04.mp3",13.2,0.648],"ㄷ":["au/s04.mp3",14.148,0.602],"ㄹ":["au/s05.mp3",0.0,0.633],"ㅁ":["au/s05.mp3",0.933,0.645],"ㅂ":["au/s05.mp3",1.878,0.623],"ㅅ":["au/s05.mp3",2.802,0.722],"ㅇ":["au/s05.mp3",3.824,0.652],"ㅈ":["au/s05.mp3",4.776,0.63],"ㅊ":["au/s05.mp3",5.706,0.663],"ㅋ":["au/s05.mp3",6.669,0.651],"ㅌ":["au/s05.mp3",7.62,0.635],"ㅍ":["au/s05.mp3",8.555,0.628],"ㅎ":["au/s05.mp3",9.483,0.685],"ㅏ":["au/s05.mp3",10.468,0.728],"ㅑ":["au/s05.mp3",11.496,0.989],"ㅓ":["au/s05.mp3",12.785,0.936],"ㅕ":["au/s06.mp3",0.0,1.317],"ㅗ":["au/s06.mp3",1.617,1.352],"ㅛ":["au/s06.mp3",3.269,0.951],"ㅜ":["au/s06.mp3",4.521,1.068],"ㅠ":["au/s06.mp3",5.889,0.889],"ㅡ":["au/s06.mp3",7.078,0.656],"ㅣ":["au/s06.mp3",8.034,0.695]},"y":{"가":["au/s06.mp3",9.029,1.338],"갸":["au/s06.mp3",10.667,0.599],"거":["au/s06.mp3",11.565,1.147],"겨":["au/s06.mp3",13.012,1.244],"고":["au/s07.mp3",0.0,1.205],"교":["au/s07.mp3",1.505,1.379],"구":["au/s07.mp3",3.184,1.831],"규":["au/s07.mp3",5.315,0.685],"그":["au/s07.mp3",6.299,1.259],"기":["au/s07.mp3",7.858,1.357],"나":["au/s07.mp3",9.515,1.123],"냐":["au/s07.mp3",10.939,0.671],"너":["au/s07.mp3",11.91,1.298],"녀":["au/s07.mp3",13.508,0.664],"노":["au/s08.mp3",0.0,1.194],"뇨":["au/s08.mp3",1.494,0.619],"누":["au/s08.mp3",2.413,1.16],"뉴":["au/s08.mp3",3.873,1.323],"느":["au/s08.mp3",5.496,1.368],"니":["au/s08.mp3",7.164,1.047],"다":["au/s08.mp3",8.511,1.391],"댜":["au/s08.mp3",10.202,0.614],"더":["au/s08.mp3",11.116,1.037],"뎌":["au/s08.mp3",12.453,0.657],"도":["au/s08.mp3",13.41,1.192],"됴":["au/s09.mp3",0.0,0.61],"두":["au/s09.mp3",0.91,1.0],"듀":["au/s09.mp3",2.21,0.666],"드":["au/s09.mp3",3.176,1.119],"디":["au/s09.mp3",4.595,1.175],"라":["au/s09.mp3",6.07,1.082],"랴":["au/s09.mp3",7.452,0.726],"러":["au/s09.mp3",8.479,1.227],"려":["au/s09.mp3",10.006,0.668],"로":["au/s09.mp3",10.975,1.151],"료":["au/s09.mp3",12.426,0.66],"루":["au/s09.mp3",13.386,1.262],"류":["au/s10.mp3",0.0,0.686],"르":["au/s05.mp3",0.0,0.633],"리":["au/s10.mp3",0.986,1.258],"마":["au/s10.mp3",2.543,1.375],"먀":["au/s10.mp3",4.218,0.689],"머":["au/s10.mp3",5.207,1.312],"며":["au/s10.mp3",6.819,0.661],"모":["au/s10.mp3",7.78,1.186],"묘":["au/s10.mp3",9.266,0.639],"무":["au/s10.mp3",10.206,1.284],"뮤":["au/s10.mp3",11.79,1.537],"므":["au/s05.mp3",0.933,0.645],"미":["au/s11.mp3",0.0,1.785],"바":["au/s11.mp3",2.085,1.344],"뱌":["au/s11.mp3",3.729,0.597],"버":["au/s11.mp3",4.626,1.337],"벼":["au/s11.mp3",6.263,1.075],"보":["au/s11.mp3",7.638,1.108],"뵤":["au/s11.mp3",9.046,0.651],"부":["au/s11.mp3",9.996,1.224],"뷰":["au/s11.mp3",11.52,0.674],"브":["au/s05.mp3",1.878,0.623],"비":["au/s11.mp3",12.494,1.466],"사":["au/s12.mp3",0.0,1.936],"샤":["au/s12.mp3",2.236,1.304],"서":["au/s12.mp3",3.84,1.264],"셔":["au/s12.mp3",5.404,1.155],"소":["au/s12.mp3",6.859,0.956],"쇼":["au/s12.mp3",8.115,1.514],"수":["au/s12.mp3",9.929,1.236],"슈":["au/s12.mp3",11.465,1.165],"스":["au/s12.mp3",12.93,1.062],"시":["au/s13.mp3",0.0,1.252],"아":["au/s13.mp3",1.552,1.139],"야":["au/s03.mp3",13.062,1.292],"어":["au/s13.mp3",2.991,1.058],"여":["au/s04.mp3",1.313,1.244],"오":["au/s04.mp3",2.857,1.573],"요":["au/s04.mp3",4.73,0.904],"우":["au/s04.mp3",5.934,1.096],"유":["au/s04.mp3",7.33,1.297],"으":["au/s13.mp3",4.348,0.513],"이":["au/s04.mp3",10.334,1.636],"자":["au/s13.mp3",5.162,1.39],"쟈":["au/s13.mp3",6.851,0.619],"저":["au/s13.mp3",7.77,1.31],"져":["au/s13.mp3",9.38,0.735],"조":["au/s13.mp3",10.414,1.33],"죠":["au/s13.mp3",12.045,0.619],"주":["au/s13.mp3",12.964,1.397],"쥬":["au/s14.mp3",0.0,0.699],"즈":["au/s05.mp3",4.776,0.63],"지":["au/s14.mp3",0.999,1.273],"차":["au/s14.mp3",2.572,1.061],"챠":["au/s14.mp3",3.934,0.639],"처":["au/s14.mp3",4.873,0.63],"쳐":["au/s14.mp3",5.803,0.63],"초":["au/s14.mp3",6.733,1.335],"쵸":["au/s14.mp3",8.368,0.672],"추":["au/s14.mp3",9.34,0.742],"츄":["au/s14.mp3",10.382,0.688],"츠":["au/s05.mp3",5.706,0.663],"치":["au/s14.mp3",11.37,1.488],"카":["au/s14.mp3",13.158,1.216],"캬":["au/s15.mp3",0.0,0.623],"커":["au/s15.mp3",0.923,1.508],"켜":["au/s15.mp3",2.73,0.59],"코":["au/s15.mp3",3.62,1.352],"쿄":["au/s15.mp3",5.272,0.607],"쿠":["au/s15.mp3",6.178,1.161],"큐":["au/s15.mp3",7.64,1.2],"크":["au/s05.mp3",6.669,0.651],"키":["au/s15.mp3",9.139,0.908],"타":["au/s15.mp3",10.347,1.147],"탸":["au/s15.mp3",11.795,0.662],"터":["au/s15.mp3",12.757,1.284],"텨":["au/s15.mp3",14.341,0.629],"토":["au/s16.mp3",0.0,1.233],"툐":["au/s16.mp3",1.533,0.59],"투":["au/s16.mp3",2.423,0.621],"튜":["au/s16.mp3",3.344,1.17],"트":["au/s16.mp3",4.814,1.357],"티":["au/s16.mp3",6.47,1.366],"파":["au/s16.mp3",8.136,1.059],"퍄":["au/s16.mp3",9.495,0.685],"퍼":["au/s16.mp3",10.48,1.45],"펴":["au/s16.mp3",12.23,0.594],"포":["au/s16.mp3",13.124,1.099],"표":["au/s17.mp3",0.0,1.586],"푸":["au/s17.mp3",1.886,1.237],"퓨":["au/s17.mp3",3.423,0.653],"프":["au/s17.mp3",4.377,1.475],"피":["au/s17.mp3",6.151,1.297],"하":["au/s17.mp3",7.748,0.998],"햐":["au/s17.mp3",9.046,0.671],"허":["au/s17.mp3",10.017,1.571],"혀":["au/s17.mp3",11.889,0.977],"호":["au/s17.mp3",13.166,1.236],"효":["au/s18.mp3",0.0,0.705],"후":["au/s18.mp3",1.005,0.784],"휴":["au/s18.mp3",2.089,1.263],"흐":["au/s05.mp3",9.483,0.685],"히":["au/s18.mp3",3.652,0.765]},"ys":{"가":["au/s18.mp3",4.717,0.654],"나":["au/s18.mp3",5.671,0.706],"다":["au/s18.mp3",6.677,0.623],"라":["au/s18.mp3",7.6,0.628],"마":["au/s18.mp3",8.529,0.69],"바":["au/s18.mp3",9.519,0.668],"사":["au/s18.mp3",10.487,0.737],"아":["au/s18.mp3",11.524,0.54],"자":["au/s18.mp3",12.364,0.679],"차":["au/s18.mp3",13.343,0.64],"카":["au/s18.mp3",14.283,0.615],"타":["au/s19.mp3",0.0,0.68],"파":["au/s19.mp3",0.98,0.632],"하":["au/s19.mp3",1.912,0.66]},"p":[["au/s19.mp3",2.872,1.318],["au/s19.mp3",4.49,1.018],["au/s19.mp3",5.807,1.646],["au/s19.mp3",7.753,1.109],["au/s19.mp3",9.163,1.953]],"guide":{"consonant":["au/s19.mp3",11.415,3.26],"vowel":["au/s20.mp3",0.0,3.216],"syllable":["au/s20.mp3",3.516,3.359]},"ask":{"consonant":["au/s20.mp3",7.175,1.648],"vowel":["au/s20.mp3",9.123,1.634],"syllable":["au/s20.mp3",11.057,1.711]},"fx":{"tick":["au/s21.mp3",4.817,0.307],"pop":["au/s21.mp3",5.424,0.349],"ok":["au/s21.mp3",6.073,0.604],"win":["au/s21.mp3",6.977,0.798],"no":["au/s21.mp3",8.075,0.584],"silent":["au/s21.mp3",8.959,0.28]},"hi":["au/s21.mp3",0.0,4.517]}</script>
+<script type="application/json" id="audioMapF">{"n":{"ㄱ":["au_f/s01.mp3",0.0,2.387],"ㄴ":["au_f/s01.mp3",2.687,2.444],"ㄷ":["au_f/s01.mp3",5.431,2.492],"ㄹ":["au_f/s01.mp3",8.223,2.649],"ㅁ":["au_f/s01.mp3",11.172,2.559],"ㅂ":["au_f/s02.mp3",0.0,2.465],"ㅅ":["au_f/s02.mp3",2.765,2.434],"ㅇ":["au_f/s02.mp3",5.499,2.556],"ㅈ":["au_f/s02.mp3",8.355,2.568],"ㅊ":["au_f/s02.mp3",11.223,2.287],"ㅋ":["au_f/s03.mp3",0.0,2.465],"ㅌ":["au_f/s03.mp3",2.765,2.302],"ㅍ":["au_f/s03.mp3",5.367,2.331],"ㅎ":["au_f/s03.mp3",7.998,2.355],"ㅏ":["au_f/s03.mp3",10.653,1.277],"ㅑ":["au_f/s03.mp3",12.231,1.28],"ㅓ":["au_f/s04.mp3",0.0,1.629],"ㅕ":["au_f/s04.mp3",1.929,1.206],"ㅗ":["au_f/s04.mp3",3.434,1.545],"ㅛ":["au_f/s04.mp3",5.28,1.332],"ㅜ":["au_f/s04.mp3",6.912,1.653],"ㅠ":["au_f/s04.mp3",8.865,1.47],"ㅡ":["au_f/s04.mp3",10.634,1.413],"ㅣ":["au_f/s04.mp3",12.347,1.545]},"s":{"ㄱ":["au_f/s04.mp3",14.193,0.755],"ㄴ":["au_f/s05.mp3",0.0,0.781],"ㄷ":["au_f/s05.mp3",1.081,0.658],"ㄹ":["au_f/s05.mp3",2.039,0.752],"ㅁ":["au_f/s05.mp3",3.091,0.747],"ㅂ":["au_f/s05.mp3",4.137,0.758],"ㅅ":["au_f/s05.mp3",5.196,0.877],"ㅇ":["au_f/s05.mp3",6.372,0.823],"ㅈ":["au_f/s05.mp3",7.495,0.759],"ㅊ":["au_f/s05.mp3",8.555,0.796],"ㅋ":["au_f/s05.mp3",9.651,0.749],"ㅌ":["au_f/s05.mp3",10.7,0.717],"ㅍ":["au_f/s05.mp3",11.717,0.701],"ㅎ":["au_f/s05.mp3",12.719,0.755],"ㅏ":["au_f/s06.mp3",0.0,1.33],"ㅑ":["au_f/s06.mp3",1.63,1.427],"ㅓ":["au_f/s06.mp3",3.357,1.366],"ㅕ":["au_f/s06.mp3",5.023,1.356],"ㅗ":["au_f/s06.mp3",6.678,1.437],"ㅛ":["au_f/s06.mp3",8.415,1.343],"ㅜ":["au_f/s06.mp3",10.059,1.447],"ㅠ":["au_f/s06.mp3",11.806,1.392],"ㅡ":["au_f/s06.mp3",13.498,1.386],"ㅣ":["au_f/s07.mp3",0.0,1.414]},"y":{"가":["au_f/s07.mp3",1.714,1.455],"갸":["au_f/s07.mp3",3.469,0.751],"거":["au_f/s07.mp3",4.52,1.421],"겨":["au_f/s07.mp3",6.241,1.519],"고":["au_f/s07.mp3",8.06,1.448],"교":["au_f/s07.mp3",9.808,1.446],"구":["au_f/s07.mp3",11.555,1.52],"규":["au_f/s07.mp3",13.375,0.778],"그":["au_f/s08.mp3",0.0,1.406],"기":["au_f/s08.mp3",1.706,1.672],"나":["au_f/s08.mp3",3.678,1.474],"냐":["au_f/s08.mp3",5.452,0.75],"너":["au_f/s08.mp3",6.502,1.45],"녀":["au_f/s08.mp3",8.252,0.755],"노":["au_f/s08.mp3",9.306,1.276],"뇨":["au_f/s08.mp3",10.883,0.72],"누":["au_f/s08.mp3",11.903,1.373],"뉴":["au_f/s09.mp3",0.0,1.557],"느":["au_f/s09.mp3",1.857,1.641],"니":["au_f/s09.mp3",3.798,1.391],"다":["au_f/s09.mp3",5.489,1.578],"댜":["au_f/s09.mp3",7.367,0.754],"더":["au_f/s09.mp3",8.421,1.558],"뎌":["au_f/s09.mp3",10.278,0.725],"도":["au_f/s09.mp3",11.303,1.464],"됴":["au_f/s09.mp3",13.067,0.708],"두":["au_f/s10.mp3",0.0,1.353],"듀":["au_f/s10.mp3",1.653,0.701],"드":["au_f/s10.mp3",2.654,1.146],"디":["au_f/s10.mp3",4.1,1.586],"라":["au_f/s10.mp3",5.986,1.334],"랴":["au_f/s10.mp3",7.62,0.78],"러":["au_f/s10.mp3",8.7,1.501],"려":["au_f/s10.mp3",10.501,0.789],"로":["au_f/s10.mp3",11.59,1.309],"료":["au_f/s10.mp3",13.198,0.757],"루":["au_f/s11.mp3",0.0,1.744],"류":["au_f/s11.mp3",2.044,0.744],"르":["au_f/s05.mp3",2.039,0.752],"리":["au_f/s11.mp3",3.088,1.596],"마":["au_f/s11.mp3",4.984,1.275],"먀":["au_f/s11.mp3",6.559,0.759],"머":["au_f/s11.mp3",7.618,1.245],"며":["au_f/s11.mp3",9.163,0.757],"모":["au_f/s11.mp3",10.22,1.334],"묘":["au_f/s11.mp3",11.855,0.772],"무":["au_f/s11.mp3",12.927,1.496],"뮤":["au_f/s12.mp3",0.0,1.683],"므":["au_f/s05.mp3",3.091,0.747],"미":["au_f/s12.mp3",1.983,1.744],"바":["au_f/s12.mp3",4.027,1.551],"뱌":["au_f/s12.mp3",5.878,0.735],"버":["au_f/s12.mp3",6.913,1.325],"벼":["au_f/s12.mp3",8.538,1.157],"보":["au_f/s12.mp3",9.996,1.349],"뵤":["au_f/s12.mp3",11.645,0.728],"부":["au_f/s12.mp3",12.673,1.309],"뷰":["au_f/s13.mp3",0.0,0.76],"브":["au_f/s05.mp3",4.137,0.758],"비":["au_f/s13.mp3",1.06,1.631],"사":["au_f/s13.mp3",2.991,1.683],"샤":["au_f/s13.mp3",4.974,1.466],"서":["au_f/s13.mp3",6.741,1.419],"셔":["au_f/s13.mp3",8.46,1.551],"소":["au_f/s13.mp3",10.311,1.407],"쇼":["au_f/s13.mp3",12.018,1.623],"수":["au_f/s14.mp3",0.0,1.505],"슈":["au_f/s14.mp3",1.805,1.409],"스":["au_f/s14.mp3",3.514,1.301],"시":["au_f/s14.mp3",5.115,1.46],"아":["au_f/s14.mp3",6.874,1.265],"야":["au_f/s03.mp3",12.231,1.28],"어":["au_f/s14.mp3",8.439,1.404],"여":["au_f/s04.mp3",1.929,1.206],"오":["au_f/s04.mp3",3.434,1.545],"요":["au_f/s04.mp3",5.28,1.332],"우":["au_f/s04.mp3",6.912,1.653],"유":["au_f/s04.mp3",8.865,1.47],"으":["au_f/s14.mp3",10.144,0.685],"이":["au_f/s04.mp3",12.347,1.545],"자":["au_f/s14.mp3",11.129,1.637],"쟈":["au_f/s14.mp3",13.066,0.774],"저":["au_f/s15.mp3",0.0,1.545],"져":["au_f/s15.mp3",1.845,0.751],"조":["au_f/s15.mp3",2.896,1.461],"죠":["au_f/s15.mp3",4.657,0.788],"주":["au_f/s15.mp3",5.745,1.466],"쥬":["au_f/s15.mp3",7.51,0.837],"즈":["au_f/s05.mp3",7.495,0.759],"지":["au_f/s15.mp3",8.647,1.51],"차":["au_f/s15.mp3",10.457,1.422],"챠":["au_f/s15.mp3",12.179,0.774],"처":["au_f/s15.mp3",13.253,0.803],"쳐":["au_f/s16.mp3",0.0,0.803],"초":["au_f/s16.mp3",1.103,1.417],"쵸":["au_f/s16.mp3",2.82,0.812],"추":["au_f/s16.mp3",3.931,0.805],"츄":["au_f/s16.mp3",5.036,0.856],"츠":["au_f/s05.mp3",8.555,0.796],"치":["au_f/s16.mp3",6.192,1.489],"카":["au_f/s16.mp3",7.98,1.498],"캬":["au_f/s16.mp3",9.778,0.785],"커":["au_f/s16.mp3",10.863,1.392],"켜":["au_f/s16.mp3",12.555,0.772],"코":["au_f/s17.mp3",0.0,1.453],"쿄":["au_f/s17.mp3",1.753,0.751],"쿠":["au_f/s17.mp3",2.804,1.593],"큐":["au_f/s17.mp3",4.697,1.555],"크":["au_f/s05.mp3",9.651,0.749],"키":["au_f/s17.mp3",6.553,1.589],"타":["au_f/s17.mp3",8.442,1.335],"탸":["au_f/s17.mp3",10.078,0.761],"터":["au_f/s17.mp3",11.139,1.391],"텨":["au_f/s17.mp3",12.83,0.762],"토":["au_f/s18.mp3",0.0,1.313],"툐":["au_f/s18.mp3",1.613,0.703],"투":["au_f/s18.mp3",2.616,0.751],"튜":["au_f/s18.mp3",3.667,1.25],"트":["au_f/s18.mp3",5.218,1.157],"티":["au_f/s18.mp3",6.675,1.57],"파":["au_f/s18.mp3",8.544,1.462],"퍄":["au_f/s18.mp3",10.306,0.731],"퍼":["au_f/s18.mp3",11.338,1.398],"펴":["au_f/s18.mp3",13.036,0.731],"포":["au_f/s19.mp3",0.0,1.294],"표":["au_f/s19.mp3",1.594,1.436],"푸":["au_f/s19.mp3",3.33,1.27],"퓨":["au_f/s19.mp3",4.9,0.783],"프":["au_f/s19.mp3",5.984,1.476],"피":["au_f/s19.mp3",7.759,1.384],"하":["au_f/s19.mp3",9.443,1.258],"햐":["au_f/s19.mp3",11.001,0.793],"허":["au_f/s19.mp3",12.094,1.618],"혀":["au_f/s20.mp3",0.0,1.209],"호":["au_f/s20.mp3",1.509,1.324],"효":["au_f/s20.mp3",3.133,0.768],"후":["au_f/s20.mp3",4.201,0.739],"휴":["au_f/s20.mp3",5.24,1.541],"흐":["au_f/s05.mp3",12.719,0.755],"히":["au_f/s20.mp3",7.081,0.789]},"ys":{"가":["au_f/s20.mp3",8.17,0.776],"나":["au_f/s20.mp3",9.246,0.733],"다":["au_f/s20.mp3",10.279,0.757],"라":["au_f/s20.mp3",11.335,0.772],"마":["au_f/s20.mp3",12.407,0.732],"바":["au_f/s20.mp3",13.439,0.75],"사":["au_f/s21.mp3",0.0,0.792],"아":["au_f/s21.mp3",1.092,0.77],"자":["au_f/s21.mp3",2.162,0.786],"차":["au_f/s21.mp3",3.249,0.797],"카":["au_f/s21.mp3",4.346,0.768],"타":["au_f/s21.mp3",5.414,0.733],"파":["au_f/s21.mp3",6.447,0.741],"하":["au_f/s21.mp3",7.488,0.778]},"p":[["au_f/s21.mp3",8.565,1.46],["au_f/s21.mp3",10.325,1.148],["au_f/s21.mp3",11.773,1.664],["au_f/s21.mp3",13.737,1.133],["au_f/s22.mp3",0.0,1.74]],"guide":{"consonant":["au_f/s22.mp3",2.04,3.096],"vowel":["au_f/s22.mp3",5.436,3.097],"syllable":["au_f/s22.mp3",8.833,3.347]},"ask":{"consonant":["au_f/s22.mp3",12.48,1.62],"vowel":["au_f/s23.mp3",0.0,1.578],"syllable":["au_f/s23.mp3",1.878,1.684]},"hi":["au_f/s23.mp3",3.863,4.488]}</script>
 <script>
 (function(){
 'use strict';
@@ -544,13 +694,21 @@ function sset(k, v) { try { localStorage.setItem(KEY + k, String(v)); } catch (e
 
 function stars() { var n = parseInt(sget('stars', '0'), 10); return isNaN(n) || n < 0 ? 0 : n; }
 function addStars(n) {
-  var v = stars() + n;
+  var before = stars();
+  var v = before + n;
   sset('stars', v);
   renderStars(v);
   var pill = document.getElementById('starPill');
   pill.classList.remove('pop');
   void pill.offsetWidth;
   pill.classList.add('pop');
+  /* 스티커판을 다 채우면 한 판 더 축하 */
+  if (v >= 24 && Math.floor(before / 24) !== Math.floor(v / 24)) {
+    chime('win');
+    domConfetti(['👑', '⭐', '🎉', '✨', '💖', '🌈'], 34);
+    colorConfetti(40);
+    toast('와! 스티커판을 가득 채웠어요! 👑', 2400);
+  }
   return v;
 }
 
@@ -575,10 +733,8 @@ try { AUDIO_MAP_F = JSON.parse(document.getElementById('audioMapF').textContent)
    앱을 다시 열어도 그대로 쓴다. 소리는 au_f/ · au/ 스프라이트로 갈린다.
    ========================================================= */
 var VOICE_KEY = 'hangul_voice_gender';
-var VOICE_GREET = {
-  f: '안녕! 나는 여자 선생님이야.',
-  m: '안녕! 나는 남자 선생님이야.'
-};
+/* 인사말은 목소리와 상관없이 같은 말 — 성별을 자기소개하지 않고 아이에게 다정하게 */
+var VOICE_GREET = '안녕! 우리 오늘도 신나게 한글 놀이 해 볼까?';
 var voiceGender = 'm';
 
 function voiceGet() {
@@ -630,12 +786,17 @@ function audioPlayer(gapMs) {
     busy: function () {
       return !!waitTimer || !!watchTimer || (el ? !el.paused : false);
     },
-    play: function (segs, onFail, gap) {
+    play: function (segs, onFail, gap, onDone) {
       if (!segs || !segs.length) return false;
       var a = ensure();
       if (!a) return false;
-      var my = ++token, i = 0, failed = false;
+      var my = ++token, i = 0, failed = false, finished = false;
       clearAll();
+      function finish() {
+        if (finished) return;
+        finished = true;
+        if (onDone) onDone();
+      }
       function fail() {
         if (failed || my !== token) return;
         failed = true;
@@ -656,6 +817,7 @@ function audioPlayer(gapMs) {
           clearTimeout(watchTimer); watchTimer = 0;
           try { a.pause(); } catch (e) {}
           if (i < segs.length) next();
+          else finish();          /* 마지막 조각까지 다 들려줬다 */
         }
         function watch() {
           watchTimer = 0;
@@ -729,6 +891,8 @@ function speak(text, opts) {   /* speechSynthesis 보조 경로 */
     u.rate = opts.rate || 0.86;
     u.pitch = opts.pitch || 1.12;
     if (koVoice) u.voice = koVoice;
+    u.onend = function () { if (opts.onDone) opts.onDone(); };
+    u.onerror = function () { if (opts.onDone) opts.onDone(); };
     window.speechSynthesis.speak(u);
     return true;
   } catch (e) { return false; }
@@ -736,11 +900,15 @@ function speak(text, opts) {   /* speechSynthesis 보조 경로 */
 
 /* 조각이 있으면 파일로, 없거나 막히면 speechSynthesis 로 */
 function say(segs, text, opts) {
-  var gap = opts && opts.gap != null ? opts.gap : 150;
+  opts = opts || {};
+  var gap = opts.gap != null ? opts.gap : 150;
+  var done = opts.onDone, called = false;
+  function once() { if (called) return; called = true; if (done) done(); }
+  function subOpts() { return { rate: opts.rate, pitch: opts.pitch, onDone: once }; }
   if (segs && segs.length) {
-    if (voicePlayer.play(segs, function () { speak(text, opts); }, gap)) return true;
+    if (voicePlayer.play(segs, function () { speak(text, subOpts()); }, gap, once)) return true;
   }
-  return speak(text, opts);
+  return speak(text, subOpts());
 }
 
 /* 글자 하나: 자음·모음은 '이름 + 낱말', 글자는 '글자 + 낱말' */
@@ -770,12 +938,12 @@ function soundText(info) {
 }
 function speakSound(info, opts) { return say(soundSegs(info), soundText(info), opts); }
 
-/* 칭찬 한 마디 */
-function speakPraise() {
+/* 칭찬 한 마디 — onDone 은 칭찬을 끝까지 들려준 뒤에 불린다 */
+function speakPraise(onDone) {
   var idx = Math.floor(Math.random() * PRAISE.length);
   var pm = voiceMap();
   var one = pm && pm.p && pm.p[idx] ? [pm.p[idx]] : null;
-  return say(one, PRAISE[idx], { rate: 1, pitch: 1.2 });
+  return say(one, PRAISE[idx], { rate: 1, pitch: 1.2, onDone: onDone });
 }
 
 /* 따라쓰기 완성: '참 잘했어요!' + 글자 */
@@ -806,7 +974,7 @@ function renderVoice() {
 function voiceSample() {
   var vm = voiceMap();
   var seg = vm && vm.hi ? [vm.hi] : null;
-  return say(seg, VOICE_GREET[voiceGender] || '', { gap: 0, rate: 0.95, pitch: voiceGender === 'f' ? 1.15 : 1.05 });
+  return say(seg, VOICE_GREET, { gap: 0, rate: 0.95, pitch: voiceGender === 'f' ? 1.15 : 1.05 });
 }
 
 function setVoice(g, announce) {
@@ -907,11 +1075,11 @@ function showMode(name) {
     document.getElementById('mode-' + m).classList.toggle('active', m === name);
   });
   if (name === 'write') { requestAnimationFrame(function () { sizeCanvas(); startLoop(); }); }
-  if (name === 'quiz') { if (!QZ.target) newRound(); }
+  if (name === 'quiz') { if (!QZ.target) { QZ.needGuide = true; newRound(); } }
   window.scrollTo({ top: 0, behavior: 'auto' });
 }
 tabButtons.forEach(function (b) {
-  b.addEventListener('click', function () { showMode(b.dataset.mode); });
+  b.addEventListener('click', function () { chime('tick'); showMode(b.dataset.mode); });
 });
 
 /* =========================================================
@@ -1126,6 +1294,30 @@ function pathOfStroke(st, upto) {
 }
 
 var confetti = [];
+
+/* 색종이 조각 — 화면 위에서 우수수 */
+function colorConfetti(count) {
+  var fx = document.getElementById('fx');
+  if (!fx) return;
+  var cols = ['#FF6F61', '#FFC93C', '#2ECFA2', '#4FB6F5', '#A78BFA', '#FF89C4'];
+  var w = window.innerWidth, h = window.innerHeight;
+  count = count || 24;
+  for (var i = 0; i < count; i++) {
+    var s = document.createElement('span');
+    s.className = 'piece';
+    s.style.left = (w * 0.5 + (Math.random() - 0.5) * w * 0.9) + 'px';
+    s.style.top = (h * 0.14 + Math.random() * h * 0.22) + 'px';
+    s.style.width = (6 + Math.random() * 7) + 'px';
+    s.style.height = (9 + Math.random() * 11) + 'px';
+    s.style.background = cols[i % cols.length];
+    s.style.setProperty('--dx', ((Math.random() - 0.5) * 280) + 'px');
+    s.style.setProperty('--dy', (160 + Math.random() * 320) + 'px');
+    s.style.setProperty('--rot', (Math.random() * 900 - 450) + 'deg');
+    s.style.animationDelay = (Math.random() * 0.25) + 's';
+    fx.appendChild(s);
+    (function (el) { setTimeout(function () { el.remove(); }, 1950); })(s);
+  }
+}
 
 function burstConfetti() {
   var r = cv.getBoundingClientRect();
@@ -1474,9 +1666,9 @@ function finishLetter() {
   sset('done.' + WR.glyph, '1');
   addStars(1);
   burstConfetti();
-  chime('ok');
+  chime('win');
   var info = infoOf(WR.glyph);
-  praiseThen(info);
+  setTimeout(function () { praiseThen(info); }, 320);
   var stamp = document.getElementById('stamp');
   stamp.classList.add('show');
   updateWritePanel();
@@ -1665,7 +1857,19 @@ document.getElementById('mgWriteGo').addEventListener('click', function () {
 /* =========================================================
    4. 퀴즈 & 스티커
    ========================================================= */
-var QZ = { group: 'consonant', target: null, options: [], locked: false, hint: false };
+var QZ = { group: 'consonant', target: null, options: [], locked: false, hint: false, needGuide: true, afterSpeak: null };
+
+/* 화면 안내 문구와 안내 목소리 */
+var QZ_INSTR = {
+  consonant: '잘 듣고, 알맞은 자음을 골라 보세요!',
+  vowel: '잘 듣고, 알맞은 모음을 골라 보세요!',
+  syllable: '잘 듣고, 알맞은 글자를 골라 보세요!'
+};
+var QZ_ASK = {
+  consonant: '어떤 자음일까요?',
+  vowel: '어떤 모음일까요?',
+  syllable: '어떤 글자일까요?'
+};
 
 function poolOf(group) {
   return group === 'vowel' ? VOWS : group === 'syllable' ? SYLS : CONS;
@@ -1678,7 +1882,9 @@ function newRound() {
   QZ.locked = false;
   QZ.hint = false;
   renderQuiz();
-  setTimeout(function () { quizSpeak(); }, 180);
+  var mode = QZ.needGuide ? 'guide' : 'ask';
+  QZ.needGuide = false;
+  setTimeout(function () { quizSpeak(mode); }, 180);
 }
 
 function renderQuiz() {
@@ -1688,6 +1894,7 @@ function renderQuiz() {
     var b = document.createElement('button');
     b.className = 'opt';
     b.textContent = ch;
+    b.addEventListener('pointerdown', function () { chime('pop'); });
     b.addEventListener('click', function () { answer(ch, b); });
     opts.appendChild(b);
   });
@@ -1701,13 +1908,32 @@ function applyHint() {
     document.getElementById('qzHintEmoji').textContent = info.emoji || '🎵';
     document.getElementById('qzHintWord').textContent = info.word || (info.ch + ' 소리');
   }
-  document.getElementById('qzInstr').textContent = QZ.hint ? '힌트를 보고 골라 보세요' : '소리를 듣고 알맞은 글자를 골라요';
+  document.getElementById('qzInstr').textContent = QZ_INSTR[QZ.group] || QZ_INSTR.consonant;
 }
 
-function quizSpeak() {
+/* 안내 목소리 — 무엇을 고르는지 먼저 말하고, 이어서 문제 소리 */
+function quizSpeech(mode, info) {
+  var vm = voiceMap() || {};
+  var segs = [], parts = [];
+  if (mode === 'guide' && vm.guide && vm.guide[QZ.group]) {
+    segs.push(vm.guide[QZ.group]);
+    parts.push(QZ_INSTR[QZ.group]);
+  }
+  if (mode !== 'sound' && vm.ask && vm.ask[QZ.group]) {
+    segs.push(vm.ask[QZ.group]);
+    parts.push(QZ_ASK[QZ.group]);
+  }
+  var s = soundSegs(info);
+  if (s) segs = segs.concat(s);
+  parts.push(soundText(info));
+  return { segs: segs.length ? segs : null, text: parts.join(' ') };
+}
+
+function quizSpeak(mode) {
   if (!QZ.target) return;
   var info = infoOf(QZ.target);
-  var ok = speakSound(info, { rate: 0.78, pitch: 1.05 });
+  var sp = quizSpeech(mode || 'ask', info);
+  var ok = say(sp.segs, sp.text, { rate: 0.78, pitch: 1.05, gap: 300 });
   if (!ok) {
     QZ.hint = true;
     applyHint();
@@ -1724,8 +1950,18 @@ function answer(ch, btn) {
     addStars(1);
     chime('ok');
     domConfetti(['⭐', '🎉', '✨', '💖', '🌈'], 16);
-    speakPraise();
-    setTimeout(function () { newRound(); }, 1050);
+    colorConfetti(22);
+    /* 칭찬을 끝까지 들려준 다음에 다음 문제로 — 중간에 끊기지 않게 */
+    var moved = false;
+    function moveOn() {
+      if (moved) return;
+      moved = true;
+      newRound();
+    }
+    setTimeout(function () {          /* 효과음이 끝난 뒤 칭찬 시작 */
+      speakPraise(function () { setTimeout(moveOn, 320); });
+    }, 200);
+    setTimeout(moveOn, 6000);         /* 소리 사고로 멈춰도 퀴즈는 이어지게 */
   } else {
     btn.classList.add('wrong', 'shake');
     setTimeout(function () { btn.classList.remove('shake'); btn.classList.add('wrong'); }, 420);
@@ -1734,20 +1970,24 @@ function answer(ch, btn) {
     QZ.hint = true;
     applyHint();
     toast('다시 들어 볼까요?', 1200);
+    setTimeout(function () { if (!QZ.locked) quizSpeak('sound'); }, 760);
   }
 }
 
 document.getElementById('qzSeg').addEventListener('click', function (e) {
   var b = e.target.closest('button');
   if (!b) return;
+  chime('pop');
   QZ.group = b.dataset.g;
+  QZ.needGuide = true;
   Array.prototype.forEach.call(document.querySelectorAll('#qzSeg button'), function (x) {
     x.classList.toggle('on', x === b);
   });
+  applyHint();
   newRound();
 });
-document.getElementById('qzPlay').addEventListener('click', function () { quizSpeak(); });
-document.getElementById('qzAgain').addEventListener('click', function () { quizSpeak(); });
+document.getElementById('qzPlay').addEventListener('click', function () { quizSpeak('ask'); });
+document.getElementById('qzAgain').addEventListener('click', function () { quizSpeak('ask'); });
 document.getElementById('qzHintBtn').addEventListener('click', function () {
   QZ.hint = true;
   applyHint();
@@ -1756,6 +1996,10 @@ document.getElementById('qzHintBtn').addEventListener('click', function () {
 function renderStars(v) {
   var n = v == null ? stars() : v;
   document.getElementById('starCount').textContent = n;
+  var fill = document.getElementById('starBarFill');
+  if (fill) fill.style.width = (Math.min(24, n) / 24 * 100) + '%';
+  var crown = document.getElementById('starCrown');
+  if (crown) crown.textContent = n >= 24 ? '👑' : '⭐';
   var board = document.getElementById('stickerBoard');
   board.innerHTML = '';
   var filled = Math.min(24, n);
