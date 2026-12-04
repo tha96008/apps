@@ -210,6 +210,7 @@
   .seg button:active{transform:scale(.95);}
   .seg button.on{background:var(--panel); color:var(--coral); box-shadow:0 3px 0 rgba(180,150,115,.22);}
   .chips{display:flex; flex-wrap:wrap; gap:7px; margin:10px 0 2px; max-width:100%; min-width:0;}
+  #mode-name .chips::-webkit-scrollbar{display:none;}
   .chip{min-width:48px; min-height:48px; padding:0 6px; border-radius:15px; border:2.5px solid var(--line2);
     background:linear-gradient(180deg,#fff 0%, var(--panel2) 100%); color:var(--ink);
     font-family:"Jua", -apple-system, sans-serif; font-size:22px; cursor:pointer; position:relative;
@@ -367,7 +368,7 @@
   .sheet{position:fixed; inset:0; z-index:95; display:none;}
   .sheet.show{display:block;}
   .sheet .veil{position:absolute; inset:0; background:rgba(60,45,40,.36);}
-  .sheet .card{position:absolute; left:0; right:0; bottom:0; max-height:88dvh; overflow-y:auto; -webkit-overflow-scrolling:touch;
+  .sheet .card{position:absolute; left:0; right:0; bottom:0; max-width:560px; margin:0 auto; max-height:88dvh; overflow-y:auto; -webkit-overflow-scrolling:touch;
     background:var(--panel); border-radius:28px 28px 0 0; padding:8px 16px calc(22px + var(--safe-b));
     box-shadow:0 -12px 40px rgba(80,50,20,.22); animation:sheetUp .3s cubic-bezier(.2,1.2,.4,1);}
   @keyframes sheetUp{from{transform:translateY(48px); opacity:.6}to{transform:none; opacity:1}}
@@ -411,7 +412,7 @@
   @media (min-width:820px){ .nmwrap{grid-template-columns:minmax(300px,420px) 1fr; align-items:start;} }
   .nmlist{display:flex; flex-direction:column; gap:9px;}
   .nmempty{background:var(--panel2); border:2.5px dashed var(--line2); border-radius:18px; padding:16px 14px;
-    font-size:13px; color:var(--muted); line-height:1.6; text-align:center;}
+    font-size:13px; color:var(--muted); line-height:1.6; text-align:center; grid-column:1 / -1;}
   .nmrow{display:flex; align-items:center; gap:8px; background:var(--panel2); border:2.5px solid var(--line2);
     border-radius:18px; padding:7px 9px 7px 13px;}
   .nmrow .nmtext{flex:1; min-width:0; font-family:"Jua", sans-serif; font-size:25px; color:var(--ink);
@@ -433,7 +434,8 @@
     box-shadow:0 4px 0 var(--sky-d);}
   .nmfield .save:active{transform:translateY(4px); box-shadow:none;}
   .jlab{display:flex; align-items:center; justify-content:space-between; font-size:11.5px; font-weight:800; color:var(--muted); margin:2px 2px -2px;}
-  .jrow{display:flex; gap:5px; overflow-x:auto; -webkit-overflow-scrolling:touch; padding:2px 0 6px;}
+  .jrow{display:flex; gap:5px; overflow-x:auto; -webkit-overflow-scrolling:touch; padding:2px 0 6px; scrollbar-width:none;}
+  .jrow::-webkit-scrollbar{display:none;}
   .jbtn{flex:0 0 auto; min-width:42px; min-height:42px; padding:0 4px; border-radius:13px; border:2.5px solid var(--line2);
     background:#fff; font-family:"Jua", sans-serif; font-size:19px; color:var(--ink); cursor:pointer;}
   .jbtn.on{border-color:var(--coral); background:var(--coral-soft); color:var(--coral-d); box-shadow:0 0 0 3px #FFE7E1;}
@@ -452,7 +454,8 @@
   .namebar.show{display:flex;}
   .namebar .nbname{font-family:"Jua", sans-serif; font-size:19px; color:var(--ink); flex:0 0 auto; max-width:38%;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-  .namebar .nbsyls{flex:1; display:flex; gap:6px; overflow-x:auto; -webkit-overflow-scrolling:touch; min-width:0;}
+  .namebar .nbsyls{flex:1; display:flex; gap:6px; overflow-x:auto; -webkit-overflow-scrolling:touch; min-width:0; scrollbar-width:none;}
+  .namebar .nbsyls::-webkit-scrollbar{display:none;}
   .namebar .nsyl{flex:0 0 auto; min-width:40px; height:40px; padding:0 8px; border-radius:12px; border:2px solid #FFD79B;
     background:#fff; font-family:"Jua", sans-serif; font-size:19px; color:var(--ink); cursor:pointer; position:relative;}
   .namebar .nsyl.now{border-color:var(--coral); color:var(--coral-d); box-shadow:0 0 0 3px #FFE7E1;}
@@ -487,9 +490,9 @@
   .rw.did{opacity:.45;}
   .rdctl{display:flex; gap:8px; flex-wrap:wrap; justify-content:center;}
   .rdctl .btn{flex:1; min-width:110px;}
-  .rdtip{font-size:11.5px; color:var(--muted); text-align:center; line-height:1.5;}
-  .rddots{display:flex; gap:5px; justify-content:center;}
-  .rddots i{width:8px; height:8px; border-radius:50%; background:var(--line2);}
+  .rdtip{font-size:11.5px; color:var(--muted); text-align:center; line-height:1.5; margin-top:2px;}
+  .rddots{display:flex; gap:6px; justify-content:center; margin:2px 0 0;}
+  .rddots i{width:9px; height:9px; border-radius:50%; background:var(--line2); transition:transform .2s;}
   .rddots i.on{background:var(--coral); transform:scale(1.2);}
   .rddots i.ok{background:var(--mint);}
   .rdpaste{display:flex; flex-direction:column; gap:8px;}
@@ -2208,7 +2211,7 @@ function finishLetter() {
     setTimeout(function () {
       domConfetti(['🎉', '⭐', '💖', '🌈', '✨', '👏'], 26);
       colorConfetti(30);
-      toast('와! ‘' + WR.word + '’를 다 썼어요 👏', 2200);
+      toast('와! ‘' + WR.word + '’' + josa(WR.word, '을', '를') + ' 다 썼어요 👏', 2200);
     }, 380);
   }
   updateWritePanel();
@@ -2606,6 +2609,15 @@ function hangulClean(s) {
   out = out.replace(/\s+$/, '').slice(0, 12);
   return out;
 }
+/* 받침에 맞는 조사 (을/를, 이/가, 은/는, 으로/로) */
+function josa(word, withB, withoutB) {
+  var t = String(word || '').replace(/\s+$/, '');
+  if (!t.length) return withoutB;
+  var c = t.charCodeAt(t.length - 1);
+  if (c < 0xAC00 || c > 0xD7A3) return withoutB;
+  return ((c - 0xAC00) % 28) ? withB : withoutB;
+}
+
 function syllOf(s) {
   var out = [];
   s = String(s || '');
@@ -2632,7 +2644,7 @@ function renderNames() {
   if (!list.length) {
     var em = document.createElement('div');
     em.className = 'nmempty';
-    em.textContent = '아직 만든 이름이 없어요. 오른쪽에서 아이 이름이나 ‘엄마’, ‘아빠’ 같은 낱말을 만들어 주세요.';
+    em.textContent = '아직 만든 이름이 없어요. 아래에서 아이 이름이나 ‘엄마’, ‘아빠’ 같은 낱말을 만들어 주세요.';
     box.appendChild(em);
     return;
   }
@@ -2658,7 +2670,7 @@ function renderNames() {
       if (del.dataset.armed === '1') {
         storeDel(NM_STORE, NM_ITEM, it.id);
         renderNames();
-        toast('이름을 지웠어요', 1400);
+        toast('이름' + josa(it.text, '을', '를') + ' 지웠어요', 1400);
       } else {
         del.dataset.armed = '1';
         del.textContent = '지움?';
@@ -2822,7 +2834,7 @@ var STORIES = [
   ] }
 ];
 
-var RD = { piece: null, idx: 0, words: [], spans: [], timer: 0, playing: false, seq: 0, pause: 1250 };
+var RD = { piece: null, idx: 0, words: [], spans: [], timer: 0, watch: 0, playing: false, seq: 0, pause: 1250 };
 
 function rdSplitWords(s) {
   return String(s || '').split(/\s+/).filter(function (w) { return !!w; });
@@ -2943,6 +2955,7 @@ function rdStop() {
   RD.seq++;
   RD.playing = false;
   if (RD.timer) { clearTimeout(RD.timer); RD.timer = 0; }
+  if (RD.watch) { clearTimeout(RD.watch); RD.watch = 0; }
   stopAudio();
   if (RD.spans && RD.spans.length) rdHighlight(-1);
 }
@@ -2963,12 +2976,25 @@ function rdSyllableSegs(text) {
 function rdFallbackMs(text) { return Math.max(700, String(text || '').length * 270); }
 function rdSayWord(w, done) {
   var called = false;
-  function once() { if (called) return; called = true; if (done) done(); }
+  function once() {
+    if (called) return;
+    called = true;
+    if (RD.watch) { clearTimeout(RD.watch); RD.watch = 0; }
+    if (done) done();
+  }
+  var started = false;
   var seg = clipSeg('rd', w);
-  if (seg && say(seg, w, { gap: 90, onDone: once })) return;
-  var segs = rdSyllableSegs(w);
-  if (segs && segs.length && say(segs, w, { gap: 70, onDone: once })) return;
-  if (speak(w, { rate: 0.84, pitch: 1.06, onDone: once })) return;
+  if (seg) started = say(seg, w, { gap: 90, onDone: once });
+  if (!started) {
+    var segs = rdSyllableSegs(w);
+    if (segs && segs.length) started = say(segs, w, { gap: 70, onDone: once });
+  }
+  if (!started) started = speak(w, { rate: 0.84, pitch: 1.06, onDone: once });
+  if (started) {
+    /* 소리가 막혀 끝 신호가 오지 않아도 다음 낱말로 넘어가게 */
+    RD.watch = setTimeout(once, rdFallbackMs(w) + 2500);
+    return;
+  }
   RD.timer = setTimeout(once, rdFallbackMs(w));
 }
 
@@ -3229,7 +3255,7 @@ function initExtra() {
     if (inp) inp.value = '';
     renderNames();
     chime('ok');
-    toast('‘' + text + '’를 저장했어요', 1600);
+    toast('‘' + text + '’' + josa(text, '을', '를') + ' 저장했어요', 1600);
   });
   var nmInput = document.getElementById('nmInput');
   if (nmInput) nmInput.addEventListener('keydown', function (e) { if (e.key === 'Enter' && save) save.click(); });
@@ -3242,7 +3268,7 @@ function initExtra() {
     if (syllOf(cur).length >= NM_MAX) { toast('글자는 ' + NM_MAX + '개까지 넣을 수 있어요', 1600); return; }
     inp.value = cur + syl;
     chime('pop');
-    toast('‘' + syl + '’를 넣었어요', 900);
+    toast('‘' + syl + '’' + josa(syl, '을', '를') + ' 넣었어요', 900);
   });
   var nbExit = document.getElementById('nbExit');
   if (nbExit) nbExit.addEventListener('click', function () { endName(); toast('이름 연습을 마쳤어요', 1200); });
@@ -3349,6 +3375,7 @@ if (typeof window !== 'undefined') {
     words: rdSplitWords,
     sentences: splitSentences,
     clean: hangulClean,
+    josa: josa,
     stamp: renderStampPhoto
   };
 }
