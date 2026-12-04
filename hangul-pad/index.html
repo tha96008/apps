@@ -1377,6 +1377,7 @@ function render(now) {
   ctx.restore();
 
   var strokes = WR.strokes;
+  var marks = [];   /* 번호·화살표는 획을 다 그린 뒤에 맨 위에 올린다 */
   var anim = WR.anim;
   var animStroke = -1, animT = 0;
   if (anim) {
@@ -1436,11 +1437,20 @@ function render(now) {
     if (isNow) {
       /* 지금 쓸 획: 점선 + 출발점 번호 + 방향 화살표 */
       drawDashed(st, col('current'), WR.pen * g.s, [0.01, 1.30], now);
-      drawStartMarker(st, i + 1, now);
+      marks.push({ st: st, num: i + 1, now: true });
     } else {
       drawDashed(st, col('guide'), WR.pen * g.s, [0.01, 1.55]);
-      drawMutedBadge(st, i + 1);
+      marks.push({ st: st, num: i + 1, now: false });
     }
+  }
+  /* 같은 점에서 시작하는 획이 서로의 번호·화살표를 가리지 않게 마지막에 찍는다 */
+  for (var mi = 0; mi < marks.length; mi++) {
+    if (marks[mi].now) continue;
+    drawMutedBadge(marks[mi].st, marks[mi].num);
+  }
+  for (var mj = 0; mj < marks.length; mj++) {
+    if (!marks[mj].now) continue;
+    drawStartMarker(marks[mj].st, marks[mj].num, now);
   }
 
   /* 사용자가 그린 선 */
@@ -1580,6 +1590,10 @@ function drawStartMarker(st, num, now) {
   ctx.globalAlpha = 0.9;
   ctx.fill();
   ctx.globalAlpha = 1;
+  /* 점선 위에서도 화살표가 보이도록 흰 테두리 */
+  ctx.lineWidth = Math.max(1.2, 1.6 * (geo.s / 3));
+  ctx.strokeStyle = isDark() ? '#171C25' : '#FFFFFF';
+  ctx.stroke();
 
   /* 번호 배지 */
   ctx.beginPath();
