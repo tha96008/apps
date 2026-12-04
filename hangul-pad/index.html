@@ -211,14 +211,14 @@
 
   /* ---------- buttons (통통 튀는 입체) ---------- */
   .btnrow{display:flex; gap:10px; flex-wrap:wrap; justify-content:center; width:100%;}
-  .btn{min-height:48px; padding:0 20px; border-radius:16px; border:0;
-    background:var(--panel); color:var(--ink); font-family:inherit; font-size:14px; font-weight:800;
+  .btn{min-height:48px; padding:0 20px; border-radius:16px; border:2px solid var(--line2);
+    background:var(--panel2); color:var(--ink); font-family:inherit; font-size:14px; font-weight:800;
     cursor:pointer; box-shadow:0 4px 0 var(--line2);
     transition:transform .1s cubic-bezier(.2,1.6,.4,1), box-shadow .1s;}
   .btn:active{transform:translateY(4px); box-shadow:0 0 0 var(--line2);}
-  .btn.primary{background:linear-gradient(180deg,#FF8878 0%, var(--coral) 100%); color:#fff; box-shadow:0 5px 0 var(--coral-d);}
+  .btn.primary{background:linear-gradient(180deg,#FF8878 0%, var(--coral) 100%); color:#fff; border-color:transparent; box-shadow:0 5px 0 var(--coral-d);}
   .btn.primary:active{box-shadow:0 0 0 var(--coral-d);}
-  .btn.soft{background:var(--mint-soft); color:var(--mint-d); box-shadow:0 4px 0 #BFEADE;}
+  .btn.soft{background:var(--mint-soft); color:var(--mint-d); border-color:transparent; box-shadow:0 4px 0 #BFEADE;}
   .btn.soft:active{box-shadow:0 0 0 #BFEADE;}
   .btn.sm{min-height:40px; padding:0 14px; font-size:13px; border-radius:13px;}
   .btn[disabled]{opacity:.45;}
