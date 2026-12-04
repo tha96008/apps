@@ -251,8 +251,8 @@
   .canvas-wrap{position:relative; width:100%; max-width:620px; margin:0 auto; aspect-ratio:1/1;
     width:min(100%, 64dvh, 620px);
     border-radius:24px; background:
-      repeating-linear-gradient(0deg, transparent 0 39px, rgba(150,130,110,.10) 39px 40px),
-      repeating-linear-gradient(90deg, transparent 0 39px, rgba(150,130,110,.10) 39px 40px),
+      repeating-linear-gradient(0deg, transparent 0 39px, rgba(150,130,110,.18) 39px 40px),
+      repeating-linear-gradient(90deg, transparent 0 39px, rgba(150,130,110,.18) 39px 40px),
       var(--panel2);
     overflow:hidden; border:2.5px solid var(--line2); touch-action:none; -webkit-touch-callout:none;}
   .canvas-wrap canvas{position:absolute; inset:0; width:100%; height:100%; touch-action:none; display:block;
@@ -345,6 +345,11 @@
 
   @media (max-width:759px){
     .split.wide-rev{grid-template-columns:1fr;}
+    /* 따라쓰기: 글자 고르는 줄을 한 줄 가로 스크롤로 접어 캔버스를 위로 올린다 */
+    #mode-write .chips{flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; padding-bottom:8px;}
+    #mode-write .chip{flex:0 0 auto; min-width:44px; min-height:44px; font-size:19px;}
+    #mode-write .wordcard.small{margin-top:2px;}
+    #mode-write .canvas-wrap{width:min(100%, 52dvh, 620px);}
     .hintline{display:none;}
     .brand{font-size:22px;}
     .brand .logo{width:32px; height:32px;}
