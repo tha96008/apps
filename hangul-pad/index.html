@@ -1366,12 +1366,21 @@ function say(segs, text, opts) {
 /* 글자 하나: 자음·모음은 '이름 + 낱말', 글자는 '글자 + 낱말' */
 function glyphSegs(info) {
   if (!info) return null;
+  if (info.kind !== 'syllable') return clipSeg('n', info.ch);
+  /* 이름 연습 중에는 낱말 없이 그 글자만 — '류. 루돌프'처럼 읽지 않게 */
+  if (WR.word) {
+    var only = clipSeg('sy', info.ch);
+    if (only) return only;
+  }
   /* 미리 만든 '글자+낱말'이 없으면 이름 음절 팩(sy) → 없으면 화면 글자 */
-  return info.kind === 'syllable' ? (clipSeg('y', info.ch) || clipSeg('sy', info.ch)) : clipSeg('n', info.ch);
+  return clipSeg('y', info.ch) || clipSeg('sy', info.ch);
 }
 function glyphText(info) {
   if (!info) return '';
-  if (info.kind === 'syllable') return info.word ? info.ch + '. ' + info.word : info.ch;
+  if (info.kind === 'syllable') {
+    if (WR.word && clipSeg('sy', info.ch)) return info.ch;
+    return info.word ? info.ch + '. ' + info.word : info.ch;
+  }
   return info.word ? info.name + '. ' + info.word : info.name;
 }
 function speakInfo(info) {
