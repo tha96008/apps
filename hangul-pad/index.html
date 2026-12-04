@@ -7,11 +7,11 @@
 <meta name="theme-color" content="#F5F7FB" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0F1319" media="(prefers-color-scheme: dark)">
 <title>한글 놀이</title>
+<style>
 /* ============================================================
    한글 놀이 — 아이가 만지고 싶은 놀이방
    크림색 종이 위에 하늘빛·노랑·코랄·민트. 통통 튀는 입체 버튼.
    ============================================================ */
-<style>
   :root{
     --bg:#FFF6E9; --bg2:#E9F6FF;
     --panel:#FFFFFF; --panel2:#FFFAF2;
@@ -111,7 +111,7 @@
   /* ---------- tabs ---------- */
   .tabs{display:flex; gap:6px; background:var(--panel); border:2.5px solid var(--line); padding:6px;
     border-radius:22px; box-shadow:var(--shadow-sm); position:sticky; top:6px; z-index:20;}
-  .tab{flex:1; min-height:52px; border:0; background:transparent; color:var(--muted); font-size:20px;
+  .tab{flex:1; min-height:54px; border:0; background:transparent; color:var(--muted); font-size:23px;
     font-family:"Jua", -apple-system, sans-serif; font-weight:400; border-radius:16px; cursor:pointer;
     padding:0 2px; white-space:nowrap; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
     transition:transform .14s cubic-bezier(.2,1.6,.4,1), background .18s;}
@@ -168,17 +168,25 @@
   .lcard .stampdot{position:absolute; top:-4px; right:-2px; font-size:13px; filter:drop-shadow(0 1px 1px rgba(0,0,0,.15));}
 
   /* ---------- display panel ---------- */
-  .display{display:flex; flex-direction:column; align-items:center; gap:12px; text-align:center;
+  .display{position:relative; display:flex; flex-direction:column; align-items:center; gap:12px; text-align:center;
     background:
       radial-gradient(320px 200px at 50% 0%, var(--sun-soft) 0%, transparent 70%),
       var(--panel);
     overflow:hidden;}
-  .bigch{font-family:"Jua", -apple-system, "Apple SD Gothic Neo", sans-serif; font-size:min(34vw, 136px);
-    line-height:1.02; color:var(--sky); text-shadow:0 6px 0 rgba(79,182,245,.16);
-    animation:dropIn .45s cubic-bezier(.2,1.6,.4,1) both;}
-  @keyframes dropIn{0%{transform:translateY(-14px) scale(.82); opacity:0}100%{transform:none; opacity:1}}
-  .bigch.vowel{color:#F0A600; text-shadow:0 6px 0 rgba(255,201,60,.22);}
-  .bigch.syllable{color:var(--ink); text-shadow:0 6px 0 rgba(60,53,82,.08);}
+  .bigch{position:relative; display:flex; align-items:center; justify-content:center;
+    min-width:min(52vw, 196px); min-height:min(52vw, 196px); padding:6px 18px;
+    font-family:"Jua", -apple-system, "Apple SD Gothic Neo", sans-serif; font-size:min(30vw, 124px);
+    line-height:1; color:var(--sky-d); border-radius:50%;
+    background:radial-gradient(circle at 38% 28%, #FFFFFF 0%, var(--sky-soft) 62%, #CFEBFF 100%);
+    border:5px solid #fff; box-shadow:0 10px 0 rgba(79,182,245,.20), 0 18px 30px rgba(79,182,245,.18);
+    animation:dropIn .5s cubic-bezier(.2,1.6,.4,1) both;}
+  @keyframes dropIn{0%{transform:translateY(-16px) scale(.78) rotate(-6deg); opacity:0}100%{transform:none; opacity:1}}
+  .bigch.vowel{color:#D98F00; background:radial-gradient(circle at 38% 28%, #FFFFFF 0%, var(--sun-soft) 62%, #FFE39B 100%);
+    box-shadow:0 10px 0 rgba(232,167,14,.22), 0 18px 30px rgba(255,201,60,.22);}
+  .bigch.syllable{color:var(--coral-d); background:radial-gradient(circle at 38% 28%, #FFFFFF 0%, var(--mint-soft) 62%, #BFF0E0 100%);
+    box-shadow:0 10px 0 rgba(46,207,162,.20), 0 18px 30px rgba(46,207,162,.18);}
+  .mascot{position:absolute; top:8px; right:10px; width:56px; height:56px; animation:mascotBob 2.8s ease-in-out infinite;}
+  @keyframes mascotBob{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-8px) rotate(8deg)}}
   .sdmeta{display:flex; flex-direction:column; gap:6px; align-items:center;}
   .tag{font-size:11px; font-weight:900; padding:4px 12px; border-radius:999px; background:var(--sky-soft); color:var(--sky-d);}
   .tag.vowel{background:var(--sun-soft); color:#B87900;}
@@ -188,12 +196,13 @@
   .soundline b{font-size:17px; color:var(--coral);}
   .wordcard{display:flex; align-items:center; gap:14px; width:100%; background:var(--panel2);
     border:2.5px dashed var(--line2); border-radius:20px; padding:12px 16px; text-align:left;}
-  .wordcard .emoji{font-size:38px; line-height:1; animation:bob 3s ease-in-out infinite;}
+  .wordcard .emoji{flex:0 0 auto; width:58px; height:58px; border-radius:20px; display:flex; align-items:center; justify-content:center;
+    font-size:32px; line-height:1; background:var(--sun-soft); box-shadow:inset 0 -4px 0 rgba(0,0,0,.05); animation:bob 3s ease-in-out infinite;}
   @keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-5px) rotate(3deg)}}
   .wordcard .w{font-family:"Jua", -apple-system, sans-serif; font-size:24px;}
   .wordcard .sub{font-size:11px; color:var(--muted); margin-top:3px;}
   .wordcard.small{padding:10px 12px; gap:10px; border-style:solid;}
-  .wordcard.small .emoji{font-size:26px;}
+  .wordcard.small .emoji{width:44px; height:44px; border-radius:15px; font-size:24px;}
   .wordcard.small .w{font-size:17px;}
   .wordcard.none .w{color:var(--muted); font-weight:700;}
 
@@ -395,6 +404,15 @@
     <section class="mode active" id="mode-sound">
       <div class="split">
         <div class="panel display">
+          <svg class="mascot" viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M32 6l7.4 15.1 16.7 2.4-12.1 11.8 2.9 16.6L32 43.9 17.1 52l2.9-16.6L7.9 23.5l16.7-2.4z"
+                  fill="#FFC93C" stroke="#E8A70E" stroke-width="3" stroke-linejoin="round"/>
+            <circle cx="26" cy="29" r="2.4" fill="#3C3552"/>
+            <circle cx="38" cy="29" r="2.4" fill="#3C3552"/>
+            <path d="M27 35c2.7 3 7.3 3 10 0" fill="none" stroke="#3C3552" stroke-width="2.4" stroke-linecap="round"/>
+            <circle cx="21" cy="34" r="2.8" fill="#FF8FB8" opacity=".8"/>
+            <circle cx="43" cy="34" r="2.8" fill="#FF8FB8" opacity=".8"/>
+          </svg>
           <div class="bigch" id="sdBig">ㄱ</div>
           <div class="sdmeta">
             <span class="tag" id="sdTag">자음</span>
@@ -1112,6 +1130,10 @@ function selectSound(ch, silent) {
   var big = document.getElementById('sdBig');
   big.textContent = ch;
   big.className = 'bigch ' + info.kind;
+  void big.offsetWidth;
+  big.style.animation = 'none';
+  void big.offsetWidth;
+  big.style.animation = '';
   var tag = document.getElementById('sdTag');
   tag.textContent = info.kindLabel;
   tag.className = 'tag ' + info.kind;
