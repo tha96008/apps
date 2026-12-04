@@ -328,7 +328,7 @@
   @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px) rotate(-2deg)}40%{transform:translateX(8px) rotate(2deg)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
 
   /* ---------- 스티커판 ---------- */
-  .stickerboard{display:grid; grid-template-columns:repeat(6, 1fr); gap:8px;}
+  .stickerboard{display:grid; grid-template-columns:repeat(6, 1fr); gap:8px; max-width:420px; margin:0 auto;}
   .slot{aspect-ratio:1/1; border-radius:16px; background:var(--panel2); border:2.5px dashed var(--line2);
     display:flex; align-items:center; justify-content:center; font-size:22px; transition:transform .2s;}
   .slot.on{background:linear-gradient(180deg,#FFF6D6 0%, var(--sun-soft) 100%); border:2.5px solid var(--sun);
