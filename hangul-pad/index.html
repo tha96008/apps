@@ -136,6 +136,7 @@
   .mode.active{display:block; animation:fadeUp .32s ease both;}
   @keyframes fadeUp{from{opacity:0; transform:translateY(8px)}to{opacity:1; transform:none}}
   .split{display:grid; gap:14px; grid-template-columns:1fr;}
+  .split > *{min-width:0;}
   .panel{background:var(--panel); border:2.5px solid var(--line); border-radius:var(--radius);
     box-shadow:var(--shadow); padding:16px;}
   .grouphdr{display:flex; align-items:center; gap:8px; font-family:"Jua", -apple-system, sans-serif;
@@ -226,7 +227,7 @@
     font-family:inherit; font-size:13px; font-weight:800; cursor:pointer; padding:0 6px; transition:transform .12s;}
   .seg button:active{transform:scale(.95);}
   .seg button.on{background:var(--panel); color:var(--coral); box-shadow:0 3px 0 rgba(180,150,115,.22);}
-  .chips{display:flex; flex-wrap:wrap; gap:7px; margin:10px 0 2px;}
+  .chips{display:flex; flex-wrap:wrap; gap:7px; margin:10px 0 2px; max-width:100%; min-width:0;}
   .chip{min-width:48px; min-height:48px; padding:0 6px; border-radius:15px; border:2.5px solid var(--line2);
     background:linear-gradient(180deg,#fff 0%, var(--panel2) 100%); color:var(--ink);
     font-family:"Jua", -apple-system, sans-serif; font-size:22px; cursor:pointer; position:relative;
