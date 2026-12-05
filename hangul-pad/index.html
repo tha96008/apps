@@ -1541,6 +1541,8 @@ function voiceMap() {
 
 var hasSpeech = (typeof window !== 'undefined') && !!window.speechSynthesis && typeof SpeechSynthesisUtterance === 'function';
 var koVoice = null;
+var speechOk = null;     /* speechSynthesis 가 실제로 소리를 내는지 — 'onstart' 가 오면 true */
+var speechProbe = 0;
 
 function pickVoice() {
   if (!hasSpeech) return;
@@ -1696,6 +1698,7 @@ function clipSeg(map, key) {
 
 function speak(text, opts) {   /* speechSynthesis 보조 경로 */
   if (!hasSpeech || !text) return false;
+  if (speechOk === false) return false;   /* 350ms 안에 시작 신호가 없던 기기 — 먹통으로 보고 건너뛴다 */
   opts = opts || {};
   try {
     var ss = window.speechSynthesis;
@@ -1705,11 +1708,22 @@ function speak(text, opts) {   /* speechSynthesis 보조 경로 */
     u.rate = opts.rate || 0.86;
     u.pitch = opts.pitch || 1.12;
     if (koVoice) u.voice = koVoice;
+    u.onstart = function () {
+      speechOk = true;
+      if (speechProbe) { clearTimeout(speechProbe); speechProbe = 0; }
+      if (opts.onStart) opts.onStart();
+    };
     u.onend = function () { if (opts.onDone) opts.onDone(); };
-    u.onerror = function () { if (opts.onDone) opts.onDone(); };
+    u.onerror = function () { if (speechOk === null) speechOk = false; if (opts.onDone) opts.onDone(); };
     window.speechSynthesis.speak(u);
+    if (speechOk === null && !speechProbe) {
+      speechProbe = setTimeout(function () {
+        speechProbe = 0;
+        if (speechOk === null) speechOk = false;   /* 아이폰 웹뷰: 말은 걸었는데 소리가 없다 */
+      }, 350);
+    }
     return true;
-  } catch (e) { return false; }
+  } catch (e) { speechOk = false; return false; }
 }
 
 /* 조각이 있으면 파일로, 없거나 막히면 speechSynthesis 로 */
@@ -3345,7 +3359,7 @@ function splitSentences(text) {
   for (var i = 0; i < text.length; i++) {
     var c = text.charAt(i);
     buf += c;
-    if (c === '\n' || c === '.' || c === '!' || c === '?' || c === '…') {
+    if (c === '\n' || c === '.' || c === '!' || c === '?' || c === '…' || c === ',' || c === '，') {
       if (buf.replace(/\s+/g, '')) out.push(buf.replace(/^\s+|\s+$/g, ''));
       buf = '';
     }
@@ -3460,18 +3474,32 @@ function rdStop() {
   if (RD.spans && RD.spans.length) rdHighlight(-1);
 }
 
-/* 한 낱말: 준비된 낭독 → 이름 음절 잇기 → 화면 목소리 → 시간만큼 기다림 */
+/* 한 낱말: 준비된 낭독 → 글자 소리(2,350자 이름 음절) 잇기 → 화면 목소리
+   ---------------------------------------------------------
+   아이폰(Pickle 앱 WKWebView)은 speechSynthesis 가 먹통이라, 아이가 붙여 넣은
+   ‘내가 넣은 글’은 반드시 글자 소리(au/y*, au_f/y*)를 이어 붙여 읽는다.
+   낱말 안 글자는 짧게(35ms) 이어 붙이고, 낱말 사이는 띄어 읽는다. */
+var RD_SYL_GAP = 30;      /* 낱말 안 글자 사이(ms) */
 function rdSyllableSegs(text) {
   var out = [], n = 0;
   for (var i = 0; i < text.length; i++) {
-    var code = text.charCodeAt(i);
-    if (code < 0xAC00 || code > 0xD7A3) continue;
-    var seg = clipSeg('sy', text.charAt(i)) || clipSeg('y', text.charAt(i));
-    if (!seg) return null;
-    out = out.concat(seg);
+    var ch = text.charAt(i), code = ch.charCodeAt(0);
+    if (code < 0xAC00 || code > 0xD7A3) continue;   /* 띄어쓰기·문장부호·숫자·영문은 건너뛴다 */
+    var seg = clipSeg('sy', ch) || clipSeg('y', ch);
+    if (!seg) continue;                              /* 2,350자에 없는 드문 글자도 건너뛴다 */
+    /* 이름 음절 조각은 뒤에 0.26초 무음이 붙어 있다 — 그중 0.18초를 잘라
+       글자 사이가 끓기지 않고 낱말처럼 이어지게 한다(발음은 그대로 남는다). */
+    var s = seg[0];
+    out.push([s[0], s[1], Math.max(0.15, (s[2] || 0.6) - 0.18)]);
     n++;
   }
   return n ? out : null;
+}
+/* 조각을 이어 들려줄 때 걸리는 시간(ms) — 하이라이트·다음 낱말 시각을 여기에 맞춘다 */
+function segsMs(segs, gap) {
+  var ms = 0;
+  for (var i = 0; i < segs.length; i++) ms += (segs[i][2] || 0.6) * 1000 + (i ? (gap || 0) : 0);
+  return ms;
 }
 function rdFallbackMs(text) { return Math.max(700, String(text || '').length * 270); }
 function rdSayWord(w, done) {
@@ -3482,16 +3510,30 @@ function rdSayWord(w, done) {
     if (RD.watch) { clearTimeout(RD.watch); RD.watch = 0; }
     if (done) done();
   }
-  var started = false;
-  var seg = clipSeg('rd', w);
-  if (seg) started = say(seg, w, { gap: 90, onDone: once });
-  if (!started) {
-    var segs = rdSyllableSegs(w);
-    if (segs && segs.length) started = say(segs, w, { gap: 70, onDone: once });
+  var plan = null, gap = 90;
+  var seg = clipSeg('rd', w);                 /* 미리 녹음된 낭독(동화)이 있으면 그것부터 */
+  if (seg) plan = seg;
+  if (!plan) {
+    var segs = rdSyllableSegs(w);              /* 내가 넣은 글 — 글자 소리를 이어 붙인다 */
+    if (segs) { plan = segs; gap = RD_SYL_GAP; }
   }
-  if (!started) started = speak(w, { rate: 0.84, pitch: 1.06, onDone: once });
-  if (started) {
-    /* 소리가 막혀 끝 신호가 오지 않아도 다음 낱말로 넘어가게 */
+  if (plan && plan.length) {
+    /* 재생기가 아직 돌고 있으면 감시를 미루고, 멈쳤는데 끝 신호가 없을 때만 다음으로 넘어간다 —
+       긴 낱말이 중간에 끊기지 않고, 하이라이트도 실제 소리에 맞춰 움직인다. */
+    var left = 0;
+    for (var k = 0; k < plan.length; k++) left += (plan[k][2] || 0.6) * 1000 + (k ? (gap || 0) : 0);
+    var guard = function () {
+      RD.watch = 0;
+      if (called) return;
+      if (voicePlayer.busy()) { RD.watch = setTimeout(guard, 900); return; }
+      once();
+    };
+    if (say(plan, w, { gap: gap, onDone: once })) {
+      RD.watch = setTimeout(guard, left + 1500);
+      return;
+    }
+  }
+  if (speak(w, { rate: 0.84, pitch: 1.06, onDone: once })) {
     RD.watch = setTimeout(once, rdFallbackMs(w) + 2500);
     return;
   }
@@ -3817,7 +3859,7 @@ function initExtra() {
    목소리는 아이폰이 첫 손가락 접촉 전에는 소리를 낼 수 없으므로,
    바로 들려줄 수 있는 기기에서는 바로, 아니면 '첫 터치로 오디오가 풀린 직후'에 들려준다.
    ========================================================= */
-var INTRO = { done: false, spoke: false, armed: false, live: '', startedAt: 0, awaitClick: false, via: '', starting: false, timer: 0, heard: false };
+var INTRO = { done: false, spoke: false, armed: false, live: '', startedAt: 0, awaitClick: false, via: '', starting: false, timer: 0, heard: false, hintTimer: 0 };
 
 /* 처음 인사는 탭마다 조각을 따로 들려준다(탭에 적힌 글자를 그대로 읽는다).
    조각과 탭이 1:1이라 말과 바운스가 어긋나지 않는다(한 문장 안에서 낱말 위치를
@@ -3894,7 +3936,21 @@ function introHint(show) {
   if (!el) return false;
   if (show) { introHintPos(); el.classList.add('show'); }
   else el.classList.remove('show');
+  if (!show && INTRO.hintTimer) { clearTimeout(INTRO.hintTimer); INTRO.hintTimer = 0; }
   return el.classList.contains('show');
+}
+
+/* 알약을 잠깐만 더 보여 준다(아이가 다른 것을 먼저 눌렀을 때) —
+   그 사이 빈 곳을 누르면 인사가 나가고, 시간이 지나면 조용히 접는다. */
+function introHintStay(ms) {
+  introHint(true);
+  if (INTRO.hintTimer) clearTimeout(INTRO.hintTimer);
+  INTRO.hintTimer = setTimeout(function () {
+    INTRO.hintTimer = 0;
+    if (INTRO.done || INTRO.spoke) return;
+    INTRO.done = true;
+    introHint(false);
+  }, ms || 9000);
 }
 
 function introSpeak() {
@@ -3953,10 +4009,10 @@ function introFirstTouch(ev) {
   var t = ev && ev.target;
   /* 아이가 이미 무엇인가를 골랐다(탭·글자·버튼) — 그 소리를 인사로 끊지 않는다 */
   if (t && t.closest && t.closest('.tab, button, a, label, input, select, textarea')) {
-    INTRO.done = true;
+    /* 아이가 이미 무엇인가를 골랐다(탭·글자·버튼) — 그 소리를 인사로 끊지 않는다.
+       알약은 잠깐(9초) 더 두어, 이따 빈 곳을 누르면 인사를 들을 수 있게 한다. */
     INTRO.armed = true;
-    introMark('');
-    introHint(false);
+    introHintStay(9000);
     return;
   }
   INTRO.armed = true;
@@ -4079,6 +4135,7 @@ if (typeof window !== 'undefined') {
     parts: sylParts,
     compose: composeSyl,
     words: rdSplitWords,
+    read: { syl: rdSyllableSegs, ms: segsMs, say: rdSayWord },
     sentences: splitSentences,
     clean: hangulClean,
     josa: josa,
