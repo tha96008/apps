@@ -3577,7 +3577,18 @@ function introFirstTouch() {
   if (INTRO.done || INTRO.spoke || INTRO.armed) return;
   INTRO.armed = true;
   /* 첫 터치가 무음 조각으로 오디오 잠금을 푼 다음에 안내 목소리 */
-  setTimeout(function () { if (!INTRO.done && !INTRO.spoke) introSpeak(); }, 420);
+  setTimeout(introSpeakSoon, 420);
+}
+
+/* 지금 다른 소리(글자를 읽는 중)가 나고 있으면 그게 끝난 뒤에 인사한다 */
+function introSpeakSoon(tries) {
+  if (INTRO.done || INTRO.spoke) return;
+  tries = tries || 0;
+  if (tries < 24 && voicePlayer.busy()) {
+    setTimeout(function () { introSpeakSoon(tries + 1); }, 250);
+    return;
+  }
+  introSpeak();
 }
 
 /* 무슨 것이든 눌렀다면 아이는 이미 고른 것이다 — 인사는 바로 멈춘다 */
@@ -3590,7 +3601,7 @@ function introBegin() {
   document.addEventListener('touchstart', introFirstTouch, true);
   document.addEventListener('click', introTapAny, true);
   /* 이미 소리를 낼 수 있는 기기(데스크톱·전에 눌렀던 화면)에서는 바로 들려준다 */
-  setTimeout(function () { if (!INTRO.done && !INTRO.armed) introSpeak(); }, 700);
+  setTimeout(function () { if (!INTRO.done && !INTRO.armed) introSpeakSoon(); }, 700);
 }
 
 /* =========================================================
