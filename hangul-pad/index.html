@@ -461,7 +461,7 @@
   .tab:nth-child(6).active .tl{color:#B87900;}
   /* 탭 이름이 '글자 만들기'로 길어져 좁은 탭 안에 한 줄로 들어가게 */
   .tab[data-mode="merge"] .tl{font-size:9.5px; letter-spacing:-.45px;}
-  @media (max-width:380px){ .tab[data-mode="merge"] .tl{font-size:9px; letter-spacing:-.5px;} }
+  @media (max-width:380px){ .tab[data-mode="merge"] .tl{font-size:9px; letter-spacing:-.5px; white-space:normal; line-height:1.02;} }
 
   /* ---------- 꾸미기 버튼 · 응원 배지 ---------- */
   .top-right{display:flex; align-items:center; gap:8px;}
@@ -475,14 +475,14 @@
   /* ---------- 처음 인사 힌트 (아이폰이 자동 재생을 막았을 때만) ----------
      탭 바로 아래에 작게 떠 있다. 손가락을 받지 않고(pointer-events:none)
      화면 배치도 밀지 않는다(position:fixed — 자리는 스크립트가 탭 아래로 잡는다). */
-  .intro-hint{position:fixed; left:50%; top:84px; transform:translateX(-50%); z-index:70;
+  .intro-hint{position:fixed; left:0; right:0; margin:0 auto; width:max-content; top:84px; z-index:70;
     display:none; align-items:center; gap:8px; max-width:calc(100vw - 24px);
     padding:8px 15px 9px; border-radius:999px; background:var(--panel);
     border:2.5px solid var(--accent); box-shadow:0 4px 0 var(--accent-d), 0 12px 24px rgba(120,90,60,.18);
     color:var(--ink); font-size:12.5px; font-weight:800; letter-spacing:-.25px; line-height:1.25;
     text-align:center; pointer-events:none;}
   .intro-hint.show{display:flex; animation:hintIn .32s cubic-bezier(.2,1.5,.4,1) both;}
-  @keyframes hintIn{from{opacity:0; transform:translate(-50%,-8px) scale(.94)}to{opacity:1; transform:translate(-50%,0) scale(1)}}
+  @keyframes hintIn{from{opacity:0; transform:translateY(-8px) scale(.94)}to{opacity:1; transform:none}}
   .intro-hint .ih-ic{font-size:16px; line-height:1; animation:hintKnock 1.8s ease-in-out infinite;}
   @keyframes hintKnock{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(10deg)}}
 
@@ -3889,7 +3889,6 @@ function introHintPos() {
   if (!el || !nav || !nav.getBoundingClientRect) return;
   var r = nav.getBoundingClientRect();
   if (r && r.bottom) el.style.top = Math.round(r.bottom + 8) + 'px';
-  el.style.left = '50%';
 }
 function introHint(show) {
   var el = document.getElementById('introHint');
