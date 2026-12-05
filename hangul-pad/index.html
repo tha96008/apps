@@ -1092,12 +1092,14 @@ var V_HORZ = { 'ㅗ': 1, 'ㅛ': 1, 'ㅜ': 1, 'ㅠ': 1, 'ㅡ': 1 };
 
 /* 초·중·종성이 놓이는 상자 [x, y, 너비, 높이]. v0 는 기존 글자 데이터와 같은 비율 */
 var SYL_LAYOUT = {
-  v0: { init: [7, 29.84, 43, 40.32], vow: [73, 14.8, 13.6, 70.4] },
-  h0: { init: [24, 6, 52, 34], vow: [8, 50, 84, 38] },
-  m0: { init: [6, 10, 38, 34], vow: [48, 6, 44, 84] },
-  v1: { init: [6, 4, 44, 36], vow: [68, 2, 18, 58], fin: [24, 64, 52, 28] },
-  h1: { init: [24, 4, 52, 32], vow: [8, 42, 84, 18], fin: [24, 66, 52, 26] },
-  m1: { init: [6, 4, 36, 30], vow: [46, 2, 44, 52], fin: [24, 64, 52, 28] }
+  /* 한 글자를 100×100 정사각형으로 볼 때의 자리.
+     초성과 모음은 서로 닿을 듯 가깝게, 받침은 초성+중성 전체 폭의 가운데에 놓는다. */
+  v0: { init: [7, 29.84, 43, 40.32], vow: [73, 14.8, 13.6, 70.4] },     /* 가 — 기존 14글자와 같은 비율 */
+  h0: { init: [22, 4, 56, 30], vow: [8, 44, 84, 48] },                   /* 고·류 — 받침 없음 */
+  m0: { init: [4, 14, 38, 44], vow: [46, 6, 46, 84] },                   /* 화·의 — 복합모음 */
+  v1: { init: [6, 6, 44, 50], vow: [64, 4, 19, 54], fin: [14, 60, 64, 32] },   /* 겸·김 — 세로모음+받침 */
+  h1: { init: [26, 8, 52, 32], vow: [10, 42, 80, 16], fin: [18, 64, 64, 30] }, /* 곰·눈 — 가로모음+받침 */
+  m1: { init: [6, 6, 36, 30], vow: [44, 4, 46, 50], fin: [14, 62, 68, 30] }    /* 원·월 — 복합모음+받침 */
 };
 
 /* 겹자모 = [[기본자모, x, y, 너비, 높이, 맞춤], ...] (0~1 상자 기준) */
@@ -1154,10 +1156,11 @@ function mapStrokes(st, box, into, mode) {
   var sy = box.h > 0.001 ? into[3] / box.h : 0;
   var ox, oy;
   if (mode === 'f') {
-    /* 받침: 높이에 맞추되 가로로 25%까지만 더 넓힌다(인쇄체 받침처럼) */
+    /* 받침: 높이에 맞추되 가로로 40%까지 더 넓힌다(인쇄체 받침처럼 납작하고 넓게).
+       ㅁ·ㅂ처럼 본디 넓은 받침이 작고 왼쪽으로 치우쳐 보이지 않게. */
     var hv = box.h > 0.001 ? into[3] / box.h : (box.w > 0.001 ? into[2] / box.w : 1);
     sx = sy = hv;
-    if (box.w * hv * 1.25 < into[2]) sx = Math.min(box.w > 0.001 ? into[2] / box.w : hv, hv * 1.25);
+    if (box.w * hv * 1.4 < into[2]) sx = Math.min(box.w > 0.001 ? into[2] / box.w : hv, hv * 1.4);
     ox = into[0] + (into[2] - box.w * sx) / 2;
     oy = into[1] + (into[3] - box.h * sy) / 2;
   } else if (mode === 'w') {
@@ -1174,7 +1177,8 @@ function mapStrokes(st, box, into, mode) {
   } else {
     ox = into[0]; oy = into[1];
   }
-  var cx = into[0] + into[2] / 2, cy = into[1] + into[3] / 2;
+  /* 폭이 0인 획(ㅣ 같은 세로줄)은 상자 가운데보다 살짝 오른쪽에 — 인쇄체처럼 */
+  var cx = into[0] + into[2] * (box.w > 0.001 ? 0.5 : 0.82), cy = into[1] + into[3] / 2;
   return st.map(function (line) {
     return line.map(function (p) {
       return {
@@ -1230,7 +1234,9 @@ function synthSyllable(ch) {
   if (!ini || !med || !lay) return null;
   /* 받침 없는 세로모음 글자(v0)만 가로 기준 비율 — 기존 14글자와 같은 모양이 되도록.
      나머지는 상자 안에 비율 지켜 넣어 위아래 상자와 겹치지 않게 한다. */
-  var out = mapStrokes(ini, strokeBBox(ini), lay.init, key === 'v0' ? 'w' : 'c');
+  /* 초성: 세로모음(v0·v1)·복합모음(m1)은 본디 비율로, 가로모음(h0·h1)은 인쇄체처럼 넓게 */
+  var out = mapStrokes(ini, strokeBBox(ini), lay.init,
+                       key === 'v0' ? 'w' : (key === 'h0' || key === 'h1') ? 's' : 'c');
   var vst = mapStrokes(med, strokeBBox(med), lay.vow, 's');
   /* ㅏ·ㅑ의 짧은 가로획은 오른쪽으로 넉넉히 — 14글자 데이터(build_data.py)와 같은 규칙 */
   if (p.jung === 'ㅏ' || p.jung === 'ㅑ') {
@@ -2483,15 +2489,21 @@ function drawStartMarker(st, num, now) {
   ctx.restore();
 }
 
-/* ---- 입력 ---- */
+/* ---- 입력 ----
+   아이는 손가락으로 쓰다 보니 손바닥·다른 손가락이 같이 닿는다.
+   그릴 때는 처음 닿은 손가락(activeId) 하나만 따라가고, 접촉 면이 넓은
+   손바닥·손목은 아예 그리기 시작하지 않는다. */
 var drawing = false;
 var activeId = null;
+var PALM_MAX = 45;      /* 접촉 면이 이보다 넓으면(px) 손가락이 아니라 손바닥·손목 */
 
-function clampPenTol() { return WR.pen * 1.35 + 3.5; }
+function clampPenTol() { return WR.pen * 1.45 + 5; }
 
 function onDown(ev) {
   if (WR.anim) return;
+  if (drawing) return;                     /* 이미 쓰는 손가락이 있으면 다른 손가락은 무시 */
   if (ev.button !== undefined && ev.button !== 0 && ev.pointerType === 'mouse') return;
+  if ((ev.width || 0) > PALM_MAX || (ev.height || 0) > PALM_MAX) return;   /* 손바닥이 닿은 것 */
   ev.preventDefault();
   try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
   gestureRect = cv.getBoundingClientRect();
@@ -2520,9 +2532,10 @@ function onMove(ev) {
 }
 
 function onUp(ev) {
-  if (!drawing || ev.pointerId !== activeId) return;
+  if (!drawing || ev.pointerId !== activeId) return;   /* 다른 손가락을 떼도 쓰던 획은 그대로 */
   drawing = false;
   activeId = null;
+  try { cv.releasePointerCapture(ev.pointerId); } catch (e) {}
   gestureRect = null;
   var live = WR.live;
   WR.live = null;
@@ -2561,8 +2574,8 @@ function completeStroke(i) {
    ③ 그 획의 끝점까지 실제로 손이 닿았을 때만 인정한다.
    다음 획은 손을 떼지 않고 그 획 끝까지 이어 그었을 때만 함께 인정한다.
    (짧은 획이 앞 획 옆에 나란히 있어도, 지나가기만 해서는 인정되지 않게) */
-var START_TOL = 22;      /* 시작 동그라미에서 이만큼 안에서 출발 */
-var COVER_MIN = 0.78;    /* 점선을 덮은 비율 — 아이 손가락이 살짝 짧아도 통과하게 */
+var START_TOL = 26;      /* 시작 동그라미에서 이만큼 안에서 출발 */
+var COVER_MIN = 0.72;    /* 점선을 덮은 비율 — 아이 손가락이 살짝 짧아도 통과하게 */
 var JOIN_END_TOL = 10;   /* 이어 그은 다음 획의 끝점 허용 거리 */
 var JOIN_START_TOL = 10; /* 이어 그은 다음 획의 시작점 통과 허용 거리 */
 var JOIN_COVER_MIN = 0.93;
@@ -2574,7 +2587,7 @@ function nearestTo(pts, target) {
 }
 /* 획 끝점에 "닿았다"고 보는 거리 — 짧은 획은 짧게, 긴 획은 조금 넉넉하게 */
 function endTolOf(st) {
-  return Math.max(9, Math.min(20, trailLength(st) * 0.22));
+  return Math.max(12, Math.min(24, trailLength(st) * 0.26));
 }
 /* 끝점 도달 판정 — 동그라미(ㅇ·ㅎ)처럼 시작점과 끝점이 같은 획은
    끝에서 손을 뗀 자리로 본다(중간에서 멈추면 아직 안 닫힌 것) */
