@@ -3818,7 +3818,7 @@ function initExtra() {
    목소리는 아이폰이 첫 손가락 접촉 전에는 소리를 낼 수 없으므로,
    바로 들려줄 수 있는 기기에서는 바로, 아니면 '첫 터치로 오디오가 풀린 직후'에 들려준다.
    ========================================================= */
-var INTRO = { done: false, spoke: false, armed: false, live: '', startedAt: 0, awaitClick: false, via: '', starting: false, timer: 0 };
+var INTRO = { done: false, spoke: false, armed: false, live: '', startedAt: 0, awaitClick: false, via: '', starting: false, timer: 0, heard: false };
 
 /* 처음 인사는 탭마다 조각을 따로 들려준다(탭에 적힌 글자를 그대로 읽는다).
    조각과 탭이 1:1이라 말과 바운스가 어긋나지 않는다(한 문장 안에서 낱말 위치를
@@ -3903,6 +3903,7 @@ function introSpeak() {
   if (INTRO.spoke || INTRO.done) return false;
   if (INTRO.timer) { clearTimeout(INTRO.timer); INTRO.timer = 0; }   /* 기다리던 자동 재생 시도는 접는다 */
   INTRO.spoke = true;
+  INTRO.heard = false;                 /* 정말 소리가 흘렀는지(시간이 흐르는지) */
   INTRO.startedAt = Date.now();
   introHint(false);
   INTRO.starting = true;              /* 이 안에서 시작하는 소리는 인사 자신이다 */
@@ -3910,14 +3911,28 @@ function introSpeak() {
     var plan = introPlan();
     if (plan) {
       var ok = voicePlayer.play(plan.segs, introFail, 0, introFinish,
-        function (idx) { introMark(plan.gos[idx] || ''); });
-      if (ok) { INTRO.via = 'player'; return true; }
+        function (idx, elapsed) {
+          if (elapsed > 0.02) INTRO.heard = true;   /* 재생기가 실제로 흘러가고 있다 */
+          introMark(plan.gos[idx] || '');
+        });
+      if (ok) { INTRO.via = 'player'; introStallCheck(); return true; }
     }
     INTRO.via = 'synth';
     return introFallback();
   } finally {
     INTRO.starting = false;
   }
+}
+
+/* 재생기가 '켜졌다'고 답해도 아이폰이 조용히 막아 시간이 흐르지 않는 수가 있다.
+   잠시 뒤에도 소리가 한 번도 안 흘렀으면 실패로 보고 손가락을 다시 기다린다. */
+function introStallCheck() {
+  setTimeout(function () {
+    if (INTRO.done || !INTRO.spoke || INTRO.via !== 'player' || INTRO.heard) return;
+    INTRO.spoke = false;
+    INTRO.armed = false;
+    introFail();
+  }, 1600);
 }
 
 /* 아직 손가락이 닿기 전이라 소리를 못 냈을 수 있다 — 다음 터치에 다시 들려준다 */
@@ -3993,9 +4008,7 @@ function introBegin() {
        잠시 뒤에도 인사가 시작되지 않았으면 손가락을 기다리는 알약을 띄운다 */
     setTimeout(function () {
       if (INTRO.done) return;
-      if (!INTRO.spoke) { introHint(true); return; }
-      /* 재생기가 켜졌다고 답했는데 아무 소리도 나고 있지 않으면(조용한 차단) 다시 손가락을 기다린다 */
-      if (INTRO.via === 'player' && !voicePlayer.busy()) { INTRO.spoke = false; introFail(); }
+      if (!INTRO.spoke) introHint(true);
     }, 900);
   }, 700);
 }
