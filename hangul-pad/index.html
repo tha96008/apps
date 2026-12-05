@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko" data-wide>
 <head>
+<!-- 내가 넣은 글 통문장 TTS (app.py) 연동 중 2 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <meta name="color-scheme" content="light">
@@ -1648,7 +1649,7 @@ function audioPlayer(gapMs) {
             }
           } else if (dur && t >= end - 0.04) { advance(); return; }
           tick();
-          if (++polls > 400) { advance(); return; }
+          if (++polls > Math.max(400, Math.ceil((dur || 0) * 25) + 200)) { advance(); return; }
           watchTimer = setTimeout(watch, 40);
         }
         try {
@@ -1740,6 +1741,216 @@ function say(segs, text, opts) {
     if (voicePlayer.play(segs, function () { speak(text, subOpts()); }, gap, once)) return true;
   }
   return speak(text, subOpts());
+}
+
+/* =========================================================
+   내가 넣은 글 — 백엔드 통문장 목소리 (app.py 의 POST api/tts)
+   ---------------------------------------------------------
+   미리 녹음해 둔 조각(au/, au_f/)이 없는 글은 피클 미니앱 백엔드에 맡겨,
+   앱의 두 목소리와 같은 신경망 목소리(ko-KR-SunHiNeural / ko-KR-InJoonNeural)로
+   문장을 통째로 받아 읽는다. 받은 소리는 화면에 들고 있어(blob) 두 번째부터
+   곧바로 나고, 백엔드도 같은 문장을 다시 만들지 않는다.
+
+   백엔드가 없는 곳 — GitHub Pages 로 올린 정적 웹, 뷰 전용 링크, 잠든 사이 —
+   에서는 첫 시도가 실패하고, 그때부터는 예전처럼 2,350자 글자 소리를 이어 붙여
+   읽는다(rdSyllableSegs). 소리 길이는 미리 재 두었다가 재생기에 넘긴다.
+   ========================================================= */
+var TTS = {
+  state: 'unknown',   /* unknown → ok / off(이 화면에서는 백엔드가 없다) */
+  cache: {},          /* '목소리|글' → {url, dur} */
+  order: [],          /* 캐시에서 밀어낼 순서 */
+  pending: {},        /* 같은 글을 두 번 받지 않게 */
+  queue: [],          /* 미리 받아 둘 글 */
+  pumping: false,
+  token: 0,           /* 멈추면 올린다 — 늦게 온 소리를 버리는 표 */
+  fails: 0,
+  offAt: 0,
+  last: ''
+};
+var TTS_MAX_CACHE = 60;   /* 한 화면에 들고 있을 문장 수(넘으면 먼저 받은 것부터) */
+
+function ttsKey(text) { return voiceGender + '|' + text; }
+
+/* 이 화면에는 백엔드가 없다고 표시 — 한참 뒤 새 글을 열면 한 번쯤 다시 물어본다 */
+function ttsOff() { TTS.state = 'off'; TTS.offAt = nowMs(); }
+
+/* 이 화면이 백엔드에 물어볼 수 있는지(fetch·Promise·blob 주소).
+   옛 웹뷰나 검사용 스텁처럼 없는 곳도 있다. */
+function ttsFetchFn() {
+  try { if (typeof fetch === 'function') return fetch; } catch (e) {}
+  try { if (typeof window !== 'undefined' && window && typeof window.fetch === 'function') return window.fetch; } catch (e) {}
+  return null;
+}
+function ttsPromiseFn() {
+  try { if (typeof Promise === 'function') return Promise; } catch (e) {}
+  try { if (typeof window !== 'undefined' && window && typeof window.Promise === 'function') return window.Promise; } catch (e) {}
+  return null;
+}
+function ttsURLFn() {
+  try { if (typeof URL !== 'undefined' && URL && URL.createObjectURL) return URL; } catch (e) {}
+  try { if (typeof window !== 'undefined' && window && window.URL && window.URL.createObjectURL) return window.URL; } catch (e) {}
+  return null;
+}
+function ttsCapable() { return !!(ttsFetchFn() && ttsPromiseFn() && ttsURLFn()); }
+
+/* 오래된 소리부터 버린다 — 문장을 많이 읽어도 메모리가 불어나지 않게 */
+function ttsTrim() {
+  var U = ttsURLFn();
+  while (TTS.order.length > TTS_MAX_CACHE) {
+    var k = TTS.order.shift(), rec = TTS.cache[k];
+    if (!rec) continue;
+    try { if (U && rec.url && rec.url.indexOf('blob:') === 0) U.revokeObjectURL(rec.url); } catch (e) {}
+    delete TTS.cache[k];
+  }
+}
+
+/* 소리 길이(초) 재기 — 재생기가 조각 끝을 알 수 있게. 모르면 0 */
+function ttsDuration(url) {
+  var P = ttsPromiseFn();
+  if (!P || typeof Audio !== 'function') return { then: function (ok) { ok(0); return this; } };
+  return new P(function (resolve) {
+    var probe = null, done = false;
+    function fin(v) {
+      if (done) return;
+      done = true;
+      try { if (probe) { probe.onloadedmetadata = null; probe.onerror = null; probe.src = ''; } } catch (e) {}
+      resolve(v > 0 && isFinite(v) ? v : 0);
+    }
+    try { probe = new Audio(); } catch (e) { fin(0); return; }
+    probe.onloadedmetadata = function () { fin(probe.duration); };
+    probe.onerror = function () { fin(0); };
+    setTimeout(function () { fin(probe ? probe.duration : 0); }, 3000);
+    try { probe.preload = 'metadata'; probe.src = url; } catch (e) { fin(0); }
+  });
+}
+
+/* 문장 하나를 받아 온다. 같은 글이 이미 오고 있으면 그 약속을 같이 쓴다. */
+function ttsFetch(text) {
+  var k = ttsKey(text);
+  if (TTS.pending[k]) return TTS.pending[k];
+  var P = ttsPromiseFn(), U = ttsURLFn(), F = ttsFetchFn();
+  if (!P || !U || !F) return null;
+  var body = JSON.stringify({ text: text.slice(0, 120), voice: voiceGender === 'f' ? 'f' : 'm' });
+  var p = new P(function (resolve, reject) {
+    var settled = false, timer = 0;
+    function no(err) { if (settled) return; settled = true; clearTimeout(timer); reject(err); }
+    timer = setTimeout(function () { no(new Error('timeout')); }, 12000);
+    F('api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: body
+    }).then(function (res) {
+      if (!res || !res.ok) throw new Error('http ' + (res ? res.status : 0));
+      return res.blob();
+    }).then(function (blob) {
+      if (settled) return;
+      if (!blob || !blob.size || blob.size < 500) throw new Error('empty');
+      clearTimeout(timer);          /* 응답은 왔다 — 길이를 재는 동안 시간 초과로 취소하지 않는다 */
+      var url = U.createObjectURL(blob);
+      return ttsDuration(url).then(function (dur) {
+        if (settled) { try { U.revokeObjectURL(url); } catch (e) {} return; }
+        settled = true;
+        clearTimeout(timer);
+        TTS.cache[k] = { url: url, dur: dur };
+        TTS.order.push(k);
+        ttsTrim();
+        resolve(TTS.cache[k]);
+      });
+    })['catch'](function (err) { no(err); });
+  });
+  TTS.pending[k] = p;
+  var clear = function () { if (TTS.pending[k] === p) delete TTS.pending[k]; };
+  p.then(clear, clear);
+  return p;
+}
+
+/* 문장 하나를 백엔드 목소리로 들려준다.
+   시작했으면 true — 늦게 실패하면 onFail 로 예전 방식(글자 소리 잇기)에 맡긴다.
+   이미 백엔드가 없다고 판단했으면 false 를 곧바로 돌려준다. */
+function ttsSay(text, opts, onFail) {
+  opts = opts || {};
+  var t = String(text || '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+  if (!t) { if (onFail) onFail(); return false; }
+  if (TTS.state === 'off' || !ttsCapable()) {
+    if (!ttsCapable()) ttsOff();
+    if (onFail) onFail();
+    return false;
+  }
+  var k = ttsKey(t);
+  var my = ++TTS.token;
+  var done = opts.onDone || null, called = false;
+  function once() { if (called) return; called = true; if (done) done(); }
+  function play(rec) {
+    if (my !== TTS.token) return;
+    TTS.last = t;
+    var seg = [[rec.url, 0, rec.dur || 0]];
+    /* 재생기는 미리 녹음한 조각과 같은 <audio> 를 쓴다 — 아이폰에서 이미
+       첫 손가락 접촉으로 잠금이 풀린 그 요소라 여기서도 소리가 난다. */
+    var ok = voicePlayer.play(seg, function () {
+      /* blob 을 못 여는 기기 — 소리 없이 넘기지 말고 글자 소리로 */
+      if (my === TTS.token && onFail) onFail(); else once();
+    }, 0, once);
+    if (!ok) { if (onFail) onFail(); return; }
+    if (opts.onStart) { try { opts.onStart(rec.dur || 0); } catch (e) {} }
+  }
+  var hit = TTS.cache[k];
+  if (hit) { play(hit); return true; }
+  try {
+    var pr = ttsFetch(t);
+    if (!pr) { ttsOff(); if (onFail) onFail(); return false; }
+    pr.then(function (rec) {
+      TTS.state = 'ok';
+      TTS.fails = 0;
+      play(rec);
+    }, function () {
+      TTS.fails++;
+      if (TTS.fails >= 2) ttsOff();
+      if (my !== TTS.token) return;
+      if (onFail) onFail();
+    });
+  } catch (e) {
+    ttsOff();
+    if (onFail) onFail();
+    return false;
+  }
+  return true;
+}
+
+/* 앞으로 읽을 문장·낱말을 미리 받아 둔다 — 눌렀을 때 곧바로 나게 */
+function ttsPrefetch(texts) {
+  if (TTS.state === 'off' || !ttsCapable() || !texts || !texts.length) return;
+  for (var i = 0; i < texts.length && i < 24; i++) {
+    var t = String(texts[i] || '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+    if (!t) continue;
+    if (TTS.cache[ttsKey(t)] || TTS.pending[ttsKey(t)]) continue;
+    if (TTS.queue.indexOf(t) >= 0) continue;
+    TTS.queue.push(t);
+  }
+  ttsPump();
+}
+function ttsPump() {
+  if (TTS.pumping) return;
+  if (TTS.state === 'off') { TTS.queue = []; return; }
+  if (!TTS.queue.length) return;
+  TTS.pumping = true;
+  var t = TTS.queue.shift();
+  var pr = null;
+  try { pr = ttsFetch(t); } catch (e) { pr = null; }
+  if (!pr) { TTS.pumping = false; ttsOff(); TTS.queue = []; return; }
+  pr.then(function () {
+    TTS.state = 'ok'; TTS.fails = 0;
+  }, function () {
+    TTS.fails++;
+    if (TTS.fails >= 2) ttsOff();
+  }).then(function () {
+    TTS.pumping = false;
+    if (TTS.state !== 'off') setTimeout(ttsPump, 120);
+    else TTS.queue = [];
+  });
+}
+/* 소리를 멈추면 늦게 도착한 소리가 뒤이어 나지 않게 표를 올린다 */
+function ttsStop() {
+  TTS.token++;
 }
 
 /* 글자 하나: 자음·모음은 '이름 + 낱말', 글자는 '글자 + 낱말' */
@@ -1881,6 +2092,7 @@ function praiseThen(info) {
 function stopAudio() {
   voicePlayer.stop();
   fxPlayer.stop();
+  ttsStop();
   try { if (hasSpeech) window.speechSynthesis.cancel(); } catch (e) {}
 }
 
@@ -3413,6 +3625,8 @@ function renderShelf() {
 
 function rdOpen(piece) {
   rdStop();
+  /* 백엔드가 없다고 접어 두었어도, 한참 뒤 새 글을 열면 한 번쯤 다시 물어본다 */
+  if (TTS.state === 'off' && nowMs() - (TTS.offAt || 0) > 60000) TTS.state = 'unknown';
   RD.piece = piece;
   RD.idx = 0;
   var shelf = document.getElementById('rdShelfPanel');
@@ -3447,6 +3661,10 @@ function rdRenderSentence() {
     sp.textContent = RD.words[i];
     box.appendChild(sp);
     RD.spans.push(sp);
+  }
+  /* 내가 넣은 글은 문장과 낱말 소리를 미리 받아 둔다 — 누르면 곧바로 나게 */
+  if (p.kind === 'mine') {
+    try { ttsPrefetch([text].concat(RD.words)); } catch (e) {}
   }
   var pg = document.getElementById('rdPage');
   if (pg) pg.textContent = (RD.idx + 1) + '/' + p.sent.length;
@@ -3507,37 +3725,45 @@ function rdSayWord(w, done) {
   function once() {
     if (called) return;
     called = true;
+    once.done = true;
     if (RD.watch) { clearTimeout(RD.watch); RD.watch = 0; }
     if (done) done();
   }
-  var plan = null, gap = 90;
   var seg = clipSeg('rd', w);                 /* 미리 녹음된 낭독(동화)이 있으면 그것부터 */
-  if (seg) plan = seg;
-  if (!plan) {
-    var segs = rdSyllableSegs(w);              /* 내가 넣은 글 — 글자 소리를 이어 붙인다 */
-    if (segs) { plan = segs; gap = RD_SYL_GAP; }
-  }
-  if (plan && plan.length) {
-    /* 재생기가 아직 돌고 있으면 감시를 미루고, 멈쳤는데 끝 신호가 없을 때만 다음으로 넘어간다 —
-       긴 낱말이 중간에 끊기지 않고, 하이라이트도 실제 소리에 맞춰 움직인다. */
-    var left = 0;
-    for (var k = 0; k < plan.length; k++) left += (plan[k][2] || 0.6) * 1000 + (k ? (gap || 0) : 0);
-    var guard = function () {
-      RD.watch = 0;
-      if (called) return;
-      if (voicePlayer.busy()) { RD.watch = setTimeout(guard, 900); return; }
-      once();
-    };
-    if (say(plan, w, { gap: gap, onDone: once })) {
-      RD.watch = setTimeout(guard, left + 1500);
-      return;
-    }
-  }
+  if (seg) { rdSaySegs(seg, w, 90, once); return; }
+  /* 미리 녹음본이 없는 글 — 백엔드가 문장을 통째로 자연스럽게 읽어 준다.
+     늦게 실패하면(백엔드가 없는 화면) 글자 소리 잇기로 되돌아간다. */
+  if (ttsSay(w, { onDone: once }, function () { rdSayWordSegs(w, once); })) return;
+  rdSayWordSegs(w, once);
+}
+/* 글자 소리(2,350자 이름 음절) 이어 붙이기 — 백엔드가 없을 때의 방식 */
+function rdSayWordSegs(w, once) {
+  var segs = rdSyllableSegs(w);
+  if (segs && rdSaySegs(segs, w, RD_SYL_GAP, once)) return;
   if (speak(w, { rate: 0.84, pitch: 1.06, onDone: once })) {
     RD.watch = setTimeout(once, rdFallbackMs(w) + 2500);
     return;
   }
   RD.timer = setTimeout(once, rdFallbackMs(w));
+}
+/* 조각 여러 개(또는 받아 온 소리 하나)를 이어 들려주고, 끝나면 once */
+function rdSaySegs(plan, text, gap, once) {
+  if (!plan || !plan.length) return false;
+  /* 재생기가 아직 돌고 있으면 감시를 미루고, 멈췄는데 끝 신호가 없을 때만 다음으로 넘어간다 —
+     긴 낱말이 중간에 끊기지 않고, 하이라이트도 실제 소리에 맞춰 움직인다. */
+  var left = 0;
+  for (var k = 0; k < plan.length; k++) left += (plan[k][2] || 0.6) * 1000 + (k ? (gap || 0) : 0);
+  var guard = function () {
+    RD.watch = 0;
+    if (once.done) return;
+    if (voicePlayer.busy()) { RD.watch = setTimeout(guard, 900); return; }
+    once();
+  };
+  if (say(plan, text, { gap: gap, onDone: once })) {
+    RD.watch = setTimeout(guard, left + 1500);
+    return true;
+  }
+  return false;
 }
 
 /* 전체 듣기 */
@@ -3549,6 +3775,12 @@ function rdPlayAll() {
   var text = RD.piece.sent[RD.idx] || '';
   var words = RD.words;
   var seg = clipSeg('rd', text);
+  /* 미리 녹음본이 없는 문장 — 백엔드가 문장을 통째로 읽어 준다.
+     소리 길이를 알면 그 길이에 맞춰 낱말 하이라이트를 고르게 옮긴다. */
+  if (!seg && ttsSay(text, {
+        onDone: function () { if (my === RD.seq) { rdHighlight(-1); RD.playing = false; } },
+        onStart: function (dur) { rdSpreadHighlight(my, words, dur); }
+      }, function () { if (my === RD.seq) rdPlayWords(my, words); })) return;
   if (seg) {
     var total = (seg[0][2] || 2.5) * 1000;
     var chars = 0, i;
@@ -3565,7 +3797,11 @@ function rdPlayAll() {
       return;
     }
   }
-  /* 준비된 문장 소리가 없으면 낱말마다 이어 읽기 */
+  /* 준비된 문장 소리도 백엔드 목소리도 없으면 낱말마다 이어 읽기 */
+  rdPlayWords(my, words);
+}
+/* 낱말마다 이어 읽기 — 마지막 낱말 뒤에 화면 표시를 지운다 */
+function rdPlayWords(my, words) {
   var k = 0;
   function step() {
     if (my !== RD.seq) return;
@@ -3578,6 +3814,19 @@ function rdPlayAll() {
     });
   }
   step();
+}
+/* 통문장 소리 하나를 들으며 낱말을 글자 수에 비례해 짚어 준다(길이를 모르면 0.34초/자) */
+function rdSpreadHighlight(my, words, dur) {
+  var chars = 0, i;
+  for (i = 0; i < words.length; i++) chars += words[i].length;
+  var total = (dur > 0 ? dur : Math.max(1.2, chars * 0.34)) * 1000;
+  var acc = 0;
+  for (i = 0; i < words.length; i++) {
+    (function (idx, at) {
+      setTimeout(function () { if (my === RD.seq && RD.playing) rdHighlight(idx); }, at);
+    })(i, acc);
+    acc += (words[i].length / Math.max(1, chars)) * total * 0.92;
+  }
 }
 
 /* 따라 읽기: ‘따라 해 보세요!’ → 한 낱말씩 + 아이가 따라 말할 틈 */
