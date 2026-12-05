@@ -238,7 +238,9 @@
       repeating-linear-gradient(0deg, transparent 0 39px, rgba(150,130,110,.18) 39px 40px),
       repeating-linear-gradient(90deg, transparent 0 39px, rgba(150,130,110,.18) 39px 40px),
       var(--panel2);
-    overflow:hidden; border:2.5px solid var(--line2); touch-action:none; -webkit-touch-callout:none;}
+    overflow:hidden; border:2.5px solid var(--line2); touch-action:pan-y; -webkit-touch-callout:none;}
+  /* 캔버스 자신은 touch-action:none 그대로라 그림 그리기 터치는 페이지 스크롤로 새지 않는다.
+     판(부모)까지 pan-y로 열어야 완료 도장(.stamp) 위에서 잡고 위아래로 스크롤할 수 있다. */
   .canvas-wrap canvas{position:absolute; inset:0; width:100%; height:100%; touch-action:none; display:block;
     -webkit-touch-callout:none; user-select:none;}
   .tools{display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:center; margin-top:12px;}
@@ -251,7 +253,7 @@
   .swatch.on{border-color:var(--ink); transform:scale(1.12);}
   .stamp{position:absolute; inset:0; display:none; align-items:center; justify-content:center; flex-direction:column;
     gap:16px; background:rgba(255,246,233,.92); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px);
-    touch-action:none; pointer-events:auto;}
+    touch-action:pan-y; pointer-events:auto;}
   .stamp.show{display:flex;}
   .stamp-in{font-family:"Jua", -apple-system, sans-serif; font-size:clamp(24px, 6.2vw, 38px); color:#fff;
     background:linear-gradient(180deg,#FF8878 0%, var(--coral) 100%);
