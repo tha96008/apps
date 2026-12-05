@@ -102,15 +102,15 @@
   .brand .logo{width:38px; height:38px; flex:0 0 auto; display:block; animation:twinkle 3.6s ease-in-out infinite;}
   @keyframes twinkle{0%,100%{transform:rotate(-6deg) scale(1)}50%{transform:rotate(6deg) scale(1.06)}}
   .star-pill{display:flex; align-items:center; gap:9px; background:var(--panel);
-    border:2.5px solid var(--sun); padding:6px 12px 6px 8px; border-radius:999px; box-shadow:0 4px 0 var(--sun-d);}
+    border:2.5px solid var(--accent); padding:6px 12px 6px 8px; border-radius:999px; box-shadow:0 4px 0 var(--accent-d);}
   .star-pill .crown{font-size:20px; line-height:1; filter:drop-shadow(0 2px 2px rgba(0,0,0,.12));}
   .star-pill .pt{display:flex; flex-direction:column; gap:3px; min-width:74px;}
   .star-pill .num{display:flex; align-items:baseline; gap:2px; font-family:"Jua", sans-serif;}
-  .star-pill .num b{font-size:19px; font-weight:400; color:var(--coral);}
+  .star-pill .num b{font-size:19px; font-weight:400; color:var(--accent-d);}
   .star-pill .num span{font-size:12px; color:var(--muted);}
-  .star-pill .bar{height:8px; border-radius:999px; background:var(--sun-soft); overflow:hidden;}
+  .star-pill .bar{height:8px; border-radius:999px; background:var(--accent-soft); overflow:hidden;}
   .star-pill .bar i{display:block; height:100%; width:0%; border-radius:999px;
-    background:linear-gradient(90deg, var(--sun) 0%, var(--coral) 100%); transition:width .45s cubic-bezier(.2,1.4,.4,1);}
+    background:linear-gradient(90deg, var(--accent) 0%, var(--coral) 100%); transition:width .45s cubic-bezier(.2,1.4,.4,1);}
   .star-pill.pop{animation:pop .55s cubic-bezier(.2,1.7,.4,1);}
   @keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.16) rotate(-2deg)}100%{transform:scale(1)}}
 
