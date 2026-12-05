@@ -168,7 +168,9 @@
   }
 
   /* ---------- letter cards ---------- */
-  .lgrid{display:grid; grid-template-columns:repeat(auto-fill, minmax(66px,1fr)); gap:9px; margin-bottom:14px;}
+  .lgrid{display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:8px; margin-bottom:14px;}
+  /* 모음 10자는 5칸 × 2줄 — 자음(7×2)과 함께 줄이 딱 떨어지게 */
+  #sdGridVow{grid-template-columns:repeat(5, minmax(0,1fr));}
   .lcard{position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
     min-height:72px; padding:6px 2px; border-radius:18px; border:2.5px solid var(--line2);
     background:linear-gradient(180deg,#fff 0%, var(--panel2) 100%); color:var(--ink); cursor:pointer;
@@ -177,6 +179,11 @@
   .lcard:active{transform:translateY(4px) scale(.97); box-shadow:0 0 0 rgba(0,0,0,0);}
   .lcard .ch{font-family:"Jua", -apple-system, "Apple SD Gothic Neo", sans-serif; font-size:28px; line-height:1.05;}
   .lcard .nm{font-size:10px; color:var(--muted); font-weight:700;}
+  /* 7칸 격자에서는 카드도 정사각형으로 — 세로로 늘어나 보이지 않게 */
+  .lgrid .lcard{aspect-ratio:1 / 1; min-height:0; padding:3px 1px; gap:1px; border-radius:15px;}
+  .lgrid .lcard .ch{font-size:clamp(18px, 5vw, 27px);}
+  .lgrid .lcard .nm{font-size:9px; line-height:1.1; letter-spacing:-.3px;}
+  @media (max-width:420px){ .lgrid .lcard .nm{font-size:8.5px;} }
   .lcard.consonant{border-color:#BFE3FB; background:linear-gradient(180deg,#F4FBFF 0%, var(--sky-soft) 100%);}
   .lcard.consonant .ch{color:var(--sky-d);}
   .lcard.vowel{border-color:#FFD79B; background:linear-gradient(180deg,#FFFAEE 0%, var(--sun-soft) 100%);}
@@ -257,6 +264,16 @@
   .chip.on{border-color:var(--coral); background:var(--coral-soft); color:var(--coral-d);
     transform:translateY(-2px) rotate(-2deg); box-shadow:0 3px 0 var(--coral-d);}
   .chip .ck{position:absolute; top:-5px; right:-3px; font-size:11px;}
+  /* ---------- 글자 고르기: 글자 수에 딱 떨어지는 격자 ----------
+     자음·글자 14 = 7칸 × 2줄, 모음 10 = 5칸 × 2줄. 모든 칸을 같은 크기 정사각형으로 두어
+     줄마다 들쭉날쭉하지 않고, 폰에서 가로로 잘려 스크롤되지도 않는다. */
+  #pickChips, #mgCons{display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:8px;}
+  #mgVow{display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:8px;}
+  #pickChips.g5{grid-template-columns:repeat(5, minmax(0, 1fr));}
+  #pickChips .chip, #mgCons .chip, #mgVow .chip{
+    min-width:0; width:100%; min-height:0; aspect-ratio:1 / 1; padding:0;
+    display:flex; align-items:center; justify-content:center;
+    font-size:clamp(17px, 5.4vw, 27px);}
   .board{background:var(--panel); border:2.5px solid var(--line); border-radius:var(--radius);
     box-shadow:var(--shadow); padding:14px;}
   .board-head{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;}
@@ -432,9 +449,9 @@
 
   @media (max-width:759px){
     .split.wide-rev{grid-template-columns:1fr;}
-    /* 따라쓰기: 글자 고르는 줄을 한 줄 가로 스크롤로 접어 캔버스를 위로 올린다 */
-    #mode-write .chips{flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; padding-bottom:8px;}
-    #mode-write .chip{flex:0 0 auto; min-width:44px; min-height:44px; font-size:19px;}
+    /* 따라쓰기: 글자 고르기 판을 위로 올리되 7칸(모음 5칸) 격자 그대로 보이게 */
+    #mode-write .chips{gap:6px;}
+    #mode-write .chip{font-size:clamp(17px, 5.2vw, 22px);}
     #mode-write .wordcard.small{margin-top:2px;}
     #mode-write .canvas-wrap{width:min(100%, 52dvh, 620px);}
     .hintline{display:none;}
@@ -871,7 +888,7 @@
           <div class="grouphdr">새 이름 만들기 <span>부모님</span></div>
           <div class="nmmake">
             <div class="nmfield">
-              <input id="nmInput" type="text" maxlength="12" placeholder="예: 류이겸" aria-label="이름 입력">
+              <input id="nmInput" type="text" maxlength="12" placeholder="예: 김하늘" aria-label="이름 입력">
               <button class="save" id="nmSave">저장</button>
             </div>
             <div class="jlab"><span>자모로 한 글자씩 만들기</span><span>누르면 아래에 조립돼요</span></div>
@@ -1559,9 +1576,48 @@ if (hasSpeech) {
   try { window.speechSynthesis.onvoiceschanged = pickVoice; } catch (e) {}
 }
 
-/* ---- <audio> 재생기: 조각 하나씩, 여러 개는 사이를 두고 잇달아 ---- */
+/* ---- 소리 파일을 통째로 받아 두기(blob) ----
+   서버가 Range(부분 요청)를 지원하지 않으면 브라우저는 mp3 안에서 위치를 옮기지 못해
+   늘 파일 처음부터 재생한다 — 엉뚱한 글자 소리가 나거나 끊긴 것처럼 들린다.
+   그럴 때만 파일을 한 번 받아 blob 주소로 바꿔 주면 위치 옮기기가 정확해진다.
+   받지 못하는 곳(미니앱이 fetch 를 막는 경우)에서는 예전처럼 그대로 재생한다. */
+var BLOBS = {};        /* url → blob 주소 | null(안 됨) */
+var BLOB_TRY = {};     /* url → 이미 시도했음 */
+var BLOB_ORDER = [];
+var BLOB_MAX = 8;
+function blobFor(url, cb) {
+  if (!url) return cb(null);
+  if (BLOBS[url] !== undefined) return cb(BLOBS[url]);
+  if (typeof fetch !== 'function' || typeof URL === 'undefined' || !URL.createObjectURL) { BLOBS[url] = null; return cb(null); }
+  var done = false;
+  function fin(v) { if (done) return; done = true; BLOBS[url] = v; cb(v); }
+  try {
+    fetch(url, { credentials: 'same-origin' }).then(function (r) {
+      if (!r || !r.ok) return fin(null);
+      return r.blob().then(function (bl) {
+        if (!bl || !bl.size) return fin(null);
+        var u;
+        try { u = URL.createObjectURL(bl); } catch (e) { return fin(null); }
+        BLOB_ORDER.push(url);
+        while (BLOB_ORDER.length > BLOB_MAX) {
+          var old = BLOB_ORDER.shift(), ou = BLOBS[old];
+          if (ou) { try { URL.revokeObjectURL(ou); } catch (e) {} }
+          delete BLOBS[old];
+        }
+        fin(u);
+      });
+    }).catch(function () { fin(null); });
+  } catch (e) { fin(null); }
+  setTimeout(function () { fin(null); }, 2500);   /* 너무 늦으면 기다리지 않는다 */
+}
+
+/* ---- <audio> 재생기: 조각 하나씩, 여러 개는 사이를 두고 잇달아 ----
+   아이폰(WKWebView)은 파일을 바꾼 직후에 위치(currentTime)를 옮기면 그 요청을 버리고
+   파일 처음부터 재생하는 일이 잦다. 그러면 엉뚱한 조각이 0.5~1초 나다가 제자리로
+   튀어서 '소리가 끊기는' 것처럼 들린다. 그래서 소리는 위치가 잡힌 것을 확인한 다음에만
+   낸다 — 메타데이터를 기다리고 → 위치를 옮기고 → 실제로 옮겨졌는지 되읽어 보고 → 재생. */
 function audioPlayer(gapMs) {
-  var el = null, token = 0, waitTimer = 0, watchTimer = 0;
+  var el = null, token = 0, waitTimer = 0, watchTimer = 0, seekTimer = 0, warm = null;
   function ensure() {
     if (el) return el;
     try {
@@ -1571,7 +1627,19 @@ function audioPlayer(gapMs) {
     } catch (e) { el = null; }
     return el;
   }
-  function clearAll() { clearTimeout(waitTimer); clearTimeout(watchTimer); waitTimer = 0; watchTimer = 0; }
+  /* 다음 조각의 파일을 미리 받아 둔다 — 파일이 바뀔 때 첫 대기(끊김)를 줄인다.
+     소리를 내지 않는 보조 요소라 아이폰 자동재생 잠금과 상관없다. */
+  function prefetch(url) {
+    if (!url) return;
+    try {
+      if (!warm) { warm = new Audio(); warm.preload = 'auto'; warm.muted = true; }
+      if ((warm.src || '').indexOf(url) < 0) warm.src = url;
+    } catch (e) {}
+  }
+  function clearAll() {
+    clearTimeout(waitTimer); clearTimeout(watchTimer); clearTimeout(seekTimer);
+    waitTimer = watchTimer = seekTimer = 0;
+  }
   return {
     stop: function () {
       token++;
@@ -1579,7 +1647,20 @@ function audioPlayer(gapMs) {
       if (el) { try { el.pause(); } catch (e) {} }
     },
     busy: function () {
-      return !!waitTimer || !!watchTimer || (el ? !el.paused : false);
+      return !!waitTimer || !!watchTimer || !!seekTimer || (el ? !el.paused : false);
+    },
+    /* 손가락 접촉과 같은 호출 안에서 곧바로 재생해 아이폰 자동재생 잠금을 푼다.
+       (위치를 기다렸다 재생하면 그 첫 재생이 제스처 밖이 되어 막힐 수 있다.) */
+    prime: function (seg) {
+      var a = ensure();
+      if (!a || !seg) return false;
+      try {
+        if (!a.src || a.src.indexOf(seg[0]) < 0) a.src = seg[0];
+        try { a.currentTime = seg[1] || 0; } catch (e) {}
+        var p = a.play();
+        if (p && p.catch) p.catch(function () {});
+        return true;
+      } catch (e) { return false; }
     },
     play: function (segs, onFail, gap, onDone, onStep) {
       if (!segs || !segs.length) return false;
@@ -1605,24 +1686,12 @@ function audioPlayer(gapMs) {
         if (my !== token || i >= segs.length) return;
         var seg = segs[i++];
         var url = seg[0], start = seg[1] || 0, dur = seg[2] || 0, end = start + dur;
-        var done = false, armed = false, waits = 0, polls = 0, resc = 0;
-        /* 시작 위치를 늦게 잡았을 때(아이폰이 원격 mp3 의 위치를 어림잡아 옮기면 몇백 ms 늦기도 한다)
-           그냥 두면 조각 앞 첫 음절이 잘린다("토끼와" → "끼와"). 조각 앞 무음 구간으로 되돌려 다시 시작한다. */
-        function reseek() {
-          resc++;
-          waits = 0;
-          armed = false;
-          try { a.pause(); } catch (e) {}
-          try { a.currentTime = start; } catch (e) {}
-          try {
-            var rp = a.play();
-            if (rp && rp.catch) rp.catch(function () { if (my === token) fail(); });
-          } catch (e) {}
-        }
+        var done = false, armed = false, tries = 0, polls = 0, resc = 0;
+        if (i < segs.length) prefetch(segs[i][0]);      /* 다음 조각 파일 미리 받기 */
         function advance() {
           if (done || my !== token) return;
           done = true;
-          clearTimeout(watchTimer); watchTimer = 0;
+          clearAll();
           try { a.pause(); } catch (e) {}
           if (i < segs.length) next();
           else finish();          /* 마지막 조각까지 다 들려줬다 */
@@ -1632,35 +1701,81 @@ function audioPlayer(gapMs) {
           if (!onStep) return;
           try { onStep(i - 1, Math.max(0, a.currentTime - start), dur); } catch (e) {}
         }
+        /* 재생 시작 — 위치가 잡힌 뒤에만 부른다 */
+        function startNow() {
+          if (my !== token || done) return;
+          try {
+            var p = a.play();
+            if (p && p.catch) p.catch(function () { if (my === token) fail(); });
+          } catch (e) { fail(); return; }
+          watchTimer = setTimeout(watch, 60);
+        }
+        /* 옮긴 위치가 실제로 먹었는지 되읽어 본다 — 안 먹었으면 소리를 내지 않고 다시 잡는다 */
+        function confirm() {
+          seekTimer = 0;
+          if (my !== token || done) return;
+          if (!a.paused) { watchTimer = setTimeout(watch, 60); return; }   /* 이미 재생 중(아이폰이 먼저 시작) */
+          var t = a.currentTime;
+          if (t >= start - 0.16 && t <= start + 0.24) { startNow(); return; }
+          if (resc++ < 8) { place(); return; }
+          startNow();                        /* 끝내 안 옮겨지면 그냥 들려준다 */
+        }
+        /* 위치 잡기 — 메타데이터가 생기기 전에 옮긴 currentTime 은 무시되므로 기다린다 */
+        function place() {
+          if (my !== token || done) return;
+          if (a.readyState < 1) {
+            if (tries++ > 90) { advance(); return; }   /* 4.5초 — 파일이 끝내 안 열리면 넘긴다 */
+            seekTimer = setTimeout(place, 50);
+            return;
+          }
+          /* 이 기기·서버가 위치 옮기기를 못 하면 파일을 통째로 받아 blob 으로 바꿔 본다 */
+          var canSeek = true;
+          try {
+            var sk = a.seekable;
+            canSeek = !!(sk && sk.length && sk.end(sk.length - 1) >= start + 0.4);
+          } catch (e) {}
+          if (!canSeek && start > 0.05 && !BLOB_TRY[url]) {
+            BLOB_TRY[url] = 1;
+            seekTimer = setTimeout(function () {
+              blobFor(url, function (bu) {
+                if (my !== token || done) return;
+                if (bu) { try { a.src = bu; } catch (e) {} tries = 0; place(); }
+                else { try { a.currentTime = start; } catch (e) {} seekTimer = setTimeout(confirm, 60); }
+              });
+            }, 0);
+            return;
+          }
+          try { a.currentTime = start; } catch (e) {}
+          /* 이미 제자리로 옮겨졌으면 곧바로(같은 호출 안에서) 재생 — 첫소리 지연을 줄인다 */
+          if (a.currentTime >= start - 0.16 && a.currentTime <= start + 0.24) { startNow(); return; }
+          seekTimer = setTimeout(confirm, 60);
+        }
         function watch() {
           watchTimer = 0;
           if (my !== token || done) return;
           var t = a.currentTime;
           if (!armed) {
-            /* 조각 앞 무음 안에서 시작했으면 그대로 듣는다 */
-            if (t >= start - 0.10 && t <= start + 0.16) {
-              armed = true;
-            } else if (t > start + 0.16 && resc < 2) {
-              reseek();                 /* 늦게 시작 — 첫 음절을 먹기 전에 되돌린다 */
-            } else {
-              waits++;
-              if (waits === 20) { try { a.currentTime = start; } catch (e) {} }  /* 0.8초 뒤 한 번 더 맞춰 본다 */
-              if (waits > 80) { advance(); return; }   /* 3초 안에 시작 위치로 못 가면 넘긴다 */
+            if (t >= start - 0.16 && t <= start + 0.24) armed = true;
+            else {
+              /* 재생 중에 되감으면 그 자체가 '끊김' — 소리를 멈추고 자리를 다시 잡는다 */
+              try { a.pause(); } catch (e) {}
+              if (resc++ < 8) { place(); return; }
+              startNow();
+              return;
             }
-          } else if (dur && t >= end - 0.04) { advance(); return; }
+          } else if (dur && t >= end - 0.03) { advance(); return; }
           tick();
-          if (++polls > Math.max(400, Math.ceil((dur || 0) * 25) + 200)) { advance(); return; }
+          if (++polls > Math.max(600, Math.ceil((dur || 0) * 25) + 400)) { advance(); return; }
           watchTimer = setTimeout(watch, 40);
         }
         try {
-          if (!a.src || a.src.indexOf(url) < 0) a.src = url;
           a.onerror = function () { fail(); };
           a.onended = function () { advance(); };
-          try { a.currentTime = start; } catch (e) {}
-          var p = a.play();
-          if (p && p.catch) p.catch(function () { if (my === token) fail(); });
+          /* 이미 파일을 통째로 받아 둔(blob) 주소가 있으면 그것을 쓴다 — 위치 옮기기가 정확하다 */
+          var useUrl = (typeof BLOBS[url] === 'string') ? BLOBS[url] : url;
+          if (!a.src || a.src.indexOf(useUrl) < 0) { a.src = useUrl; tries = 0; }
+          place();
         } catch (e) { fail(); return; }
-        watchTimer = setTimeout(watch, 30);
       }
       step();
       return true;
@@ -1677,8 +1792,9 @@ function unlockAudio() {
   audioUnlocked = true;
   var s = AUDIO_MAP && AUDIO_MAP.fx ? AUDIO_MAP.fx.silent : null;
   if (!s) return;
-  try { if (!voicePlayer.busy()) voicePlayer.play([s], null, 0); } catch (e) {}
-  try { if (!fxPlayer.busy()) fxPlayer.play([s], null, 0); } catch (e) {}
+  /* 제스처 안에서 곧바로 재생해야 잠금이 풀린다(위치를 기다리면 늦어 막힐 수 있다) */
+  try { if (!voicePlayer.busy()) voicePlayer.prime(s); } catch (e) {}
+  try { if (!fxPlayer.busy()) fxPlayer.prime(s); } catch (e) {}
 }
 document.addEventListener('pointerdown', unlockAudio, true);
 document.addEventListener('touchstart', unlockAudio, true);
@@ -2376,6 +2492,7 @@ function updateWritePanel() {
 function buildChips(group) {
   var box = document.getElementById('pickChips');
   box.innerHTML = '';
+  box.classList.toggle('g5', group === 'vowel');
   var list = group === 'vowel' ? VOWS : group === 'syllable' ? SYLS : CONS;
   list.forEach(function (ch) {
     var b = document.createElement('button');
@@ -3077,7 +3194,7 @@ function stepAnim(now) {
 /* =========================================================
    3. 글자 만들기(자음+모음 조합)
    ========================================================= */
-var MG = { c: 'ㄱ', v: 'ㅏ' };
+var MG = { c: 'ㄱ', v: 'ㅏ', said: '', saidAt: -1e9 };
 
 function buildMergeChips() {
   var bc = document.getElementById('mgCons'), bv = document.getElementById('mgVow');
@@ -3101,8 +3218,7 @@ function buildMergeChips() {
 }
 
 function mergeRefresh(withSound) {
-  var syl = syllableOf(MG.c, MG.v);
-  document.getElementById('mgC').textContent = MG.c;
+  var syl = syllableOf(MG.c, MG.v);  document.getElementById('mgC').textContent = MG.c;
   document.getElementById('mgV').textContent = MG.v;
   document.getElementById('mgR').textContent = syl;
   var eq = document.getElementById('mgEq');
@@ -3124,7 +3240,11 @@ function mergeRefresh(withSound) {
     document.getElementById('mgWord').textContent = syl + ' 소리';
     document.getElementById('mgWordSub').textContent = '이 소리로 시작하는 낱말은 잘 쓰지 않아요';
   }
-  if (withSound) speakInfo(info);
+  if (withSound) {
+    /* 자음과 모음을 잇따라 누르면 같은 소리가 두 번 나 앞의 것이 잘린다 — 같은 글자는 한 번만 */
+    var now = nowMs();
+    if (syl !== MG.said || now - MG.saidAt > 700) { MG.said = syl; MG.saidAt = now; speakInfo(info); }
+  }
 }
 
 document.getElementById('mgSpeak').addEventListener('click', function () {
@@ -3705,10 +3825,11 @@ function rdSyllableSegs(text) {
     if (code < 0xAC00 || code > 0xD7A3) continue;   /* 띄어쓰기·문장부호·숫자·영문은 건너뛴다 */
     var seg = clipSeg('sy', ch) || clipSeg('y', ch);
     if (!seg) continue;                              /* 2,350자에 없는 드문 글자도 건너뛴다 */
-    /* 이름 음절 조각은 뒤에 0.26초 무음이 붙어 있다 — 그중 0.18초를 잘라
-       글자 사이가 끓기지 않고 낱말처럼 이어지게 한다(발음은 그대로 남는다). */
+    /* 이름 음절 조각은 뒤에 0.2~0.29초 무음이 붙어 있다 — 그중 0.14초만 잘라
+       글자 사이가 끊기지 않고 낱말처럼 이어지게 한다. 더 자르면 말끝(받침 숨결)이
+       재생기 정지선에 걸려 잘릴 수 있다. */
     var s = seg[0];
-    out.push([s[0], s[1], Math.max(0.15, (s[2] || 0.6) - 0.18)]);
+    out.push([s[0], s[1], Math.max(0.15, (s[2] || 0.6) - 0.14)]);
     n++;
   }
   return n ? out : null;
