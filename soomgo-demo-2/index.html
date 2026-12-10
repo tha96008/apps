@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>모아신청 | 2026 겨울방학 초등 영어 레벨테스트 &amp; 설명회 신청</title>
+  <meta name="description" content="구글폼보다 깔끔하고 카톡 공지보다 체계적인 우리 기관 전용 신청 페이지. 시간대별 잔여석 확인 및 즉시 접수증 발급." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4fbf8;
+      --bg-alt: #e8f5ef;
+      --surface: #ffffff;
+      --text: #1e293b;
+      --text-muted: #526071;
+      --border: #d2e4dc;
+      --primary: #0f766e;
+      --primary-hover: #0d5e58;
+      --primary-soft: #dcf5ef;
+      --primary-text: #0b524c;
+      --accent: #e87a5d;
+      --accent-soft: #ffe8de;
+      --accent-text: #9a3412;
+      --disabled-bg: #eef2f5;
+      --disabled-text: #94a3b8;
+      --error: #c93b3b;
+      --error-bg: #fdecec;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --max-w: 960px;
+      --header-h: 60px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #11181c;
+      --bg-alt: #182228;
+      --surface: #1e2a31;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #2e3f49;
+      --primary: #2dd4bf;
+      --primary-hover: #5eead4;
+      --primary-soft: #133b38;
+      --primary-text: #99f6e4;
+      --accent: #ffa07a;
+      --accent-soft: #3d251e;
+      --accent-text: #ffd0bc;
+      --disabled-bg: #172026;
+      --disabled-text: #64748b;
+      --error: #ff7b7b;
+      --error-bg: #3b1e1e;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: calc(var(--header-h) + 16px);
+    }
+
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Header */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      height: var(--header-h);
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 1.0625rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-size: 0.875rem;
+      font-weight: 700;
+    }
+
+    [data-theme="dark"] .brand-badge {
+      color: #11181c;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--primary);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 12px 18px;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    [data-theme="dark"] .btn-primary {
+      color: #11181c;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-outline {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .btn-sm {
+      padding: 8px 12px;
+      font-size: 0.8125rem;
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    /* Banner */
+    .banner {
+      padding: 36px 0 28px;
+    }
+
+    .banner-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 24px;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .pill-primary {
+      background: var(--primary-soft);
+      color: var(--primary-text);
+    }
+
+    .pill-accent {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+
+    .banner-title {
+      font-size: 1.625rem;
+      line-height: 1.3;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+
+    .banner-desc {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-bottom: 20px;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      font-size: 0.875rem;
+    }
+
+    .info-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-muted);
+    }
+
+    .info-chip strong {
+      color: var(--text);
+    }
+
+    /* Main Layout */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+      padding-bottom: 64px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .panel-title {
+      font-size: 1.125rem;
+      font-weight: 700;
+    }
+
+    .panel-sub {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    /* Slots */
+    .slot-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .slot-btn {
+      width: 100%;
+      text-align: left;
+      padding: 16px;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .slot-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+    }
+
+    .slot-btn.is-selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .slot-btn:disabled {
+      background: var(--disabled-bg);
+      color: var(--disabled-text);
+      border-color: var(--border);
+      cursor: not-allowed;
+    }
+
+    .slot-date {
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: block;
+    }
+
+    .slot-note {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    .slot-btn:disabled .slot-note {
+      color: var(--disabled-text);
+    }
+
+    .slot-status {
+      font-size: 0.8125rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .slot-status.is-low {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      border-color: transparent;
+    }
+
+    .slot-status.is-full {
+      background: transparent;
+      color: var(--disabled-text);
+    }
+
+    /* Form */
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .req {
+      color: var(--accent);
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      font-size: 0.9375rem;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .form-control[aria-invalid="true"] {
+      border-color: var(--error);
+      background: var(--error-bg);
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .selected-slot-display {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--primary-soft);
+      color: var(--primary-text);
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: 1px solid var(--primary);
+    }
+
+    .selected-slot-display.is-empty {
+      background: var(--bg);
+      color: var(--text-muted);
+      border-color: var(--border);
+      font-weight: 400;
+    }
+
+    .error-msg {
+      display: none;
+      font-size: 0.8rem;
+      color: var(--error);
+      margin-top: 5px;
+    }
+
+    .error-msg.is-visible {
+      display: block;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      margin-top: 3px;
+      width: 17px;
+      height: 17px;
+      accent-color: var(--primary);
+    }
+
+    /* Receipt */
+    .receipt-box {
+      display: none;
+      border: 2px dashed var(--primary);
+      border-radius: var(--radius);
+      padding: 24px 20px;
+      background: var(--bg);
+    }
+
+    .receipt-box.is-visible {
+      display: block;
+    }
+
+    .receipt-code {
+      display: inline-block;
+      font-family: monospace;
+      font-size: 1.05rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: var(--primary-soft);
+      color: var(--primary-text);
+      margin: 8px 0 16px;
+    }
+
+    .receipt-rows {
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 0;
+      margin-bottom: 16px;
+      font-size: 0.875rem;
+    }
+
+    .receipt-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 0;
+      gap: 12px;
+    }
+
+    .receipt-row span:first-child {
+      color: var(--text-muted);
+    }
+
+    .receipt-row span:last-child {
+      font-weight: 600;
+      text-align: right;
+    }
+
+    .receipt-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Progress & Admin Widget */
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      background: var(--bg-alt);
+      overflow: hidden;
+      margin: 10px 0 8px;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      transition: width 0.3s ease;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    /* History List */
+    .history-item {
+      padding: 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.85rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--text);
+      color: var(--bg);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 200;
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0 40px;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    @media (min-width: 768px) {
+      .banner-title {
+        font-size: 2rem;
+      }
+      .info-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .main-grid {
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: start;
+      }
+      .form-row-2 {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="container header-inner">
+      <a href="#top" class="brand">
+        <span class="brand-badge" aria-hidden="true">모</span>
+        <span>모아신청 · 브라이트 영어학원</span>
+      </a>
+      <div class="header-actions">
+        <a href="#myHistory" class="btn btn-outline btn-sm">내 신청 확인</a>
+        <button type="button" id="themeToggle" class="icon-btn" aria-label="다크모드 전환" title="다크모드 전환">
+          <span id="themeIcon" aria-hidden="true">🌙</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <!-- Event Banner -->
+    <section class="banner">
+      <div class="banner-card">
+        <div class="badge-row">
+          <span class="pill pill-primary">선착순 정원제</span>
+          <span class="pill pill-accent" id="ddayBadge">마감 D-5</span>
+        </div>
+        <h1 class="banner-title">2026 겨울방학 초등 영어 레벨테스트 &amp; 학부모 설명회</h1>
+        <p class="banner-desc">
+          예비 초3~초6 학생 대상 1:1 정밀 진단 평가(40분)와 겨울방학 커리큘럼 안내를 진행합니다.
+          원하는 시간대를 선택하시면 접수증이 즉시 발급됩니다.
+        </p>
+        <div class="info-grid">
+          <div class="info-chip">⏱️ <span><strong>소요 시간</strong> 약 40분 (무료)</span></div>
+          <div class="info-chip">🎁 <span><strong>제공 혜택</strong> 영역별 진단 리포트</span></div>
+          <div class="info-chip">📍 <span><strong>장소</strong> 정릉역 2번 출구 본관 4층</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Two-Column -->
+    <div class="main-grid">
+      <!-- Left: Slots + Admin Progress -->
+      <div style="display: flex; flex-direction: column; gap: 20px;">
+        <section class="panel" aria-labelledby="slotTitle">
+          <div class="panel-head">
+            <h2 id="slotTitle" class="panel-title">1. 희망 일정 선택</h2>
+            <span style="font-size: 0.8rem; color: var(--text-muted);">실시간 잔여석 반영</span>
+          </div>
+          <p class="panel-sub">마감된 시간대는 자동 비활성화됩니다. 취소 시 잔여석이 즉시 복구됩니다.</p>
+          <div id="slotList" class="slot-list" role="radiogroup" aria-label="희망 일정 목록"></div>
+        </section>
+
+        <!-- Progress Sharing Widget -->
+        <section class="panel" aria-labelledby="progressTitle">
+          <div class="panel-head">
+            <h2 id="progressTitle" class="panel-title">📊 실시간 접수 현황 (관리자 미리보기)</h2>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="progressBar">
+            <div class="progress-fill" id="progressFill" style="width: 0%;"></div>
+          </div>
+          <div class="progress-meta">
+            <span id="progressCount">총 0명 / 24명 신청</span>
+            <strong id="progressPercent">0%</strong>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" id="exportCsvBtn" class="btn btn-outline btn-sm">📥 신청자 명단 CSV 다운로드</button>
+            <button type="button" id="resetDemoBtn" class="btn btn-outline btn-sm">🔄 데모 데이터 초기화</button>
+          </div>
+        </section>
+
+        <!-- My History -->
+        <section id="myHistory" class="panel" aria-labelledby="historyTitle">
+          <div class="panel-head" style="margin-bottom: 8px;">
+            <h2 id="historyTitle" class="panel-title">내 신청 내역</h2>
+            <span id="historyCount" style="font-size: 0.8125rem; color: var(--text-muted);">0건</span>
+          </div>
+          <p class="panel-sub" style="margin-bottom: 8px;">취소 버튼을 누르면 해당 시간대 잔여석이 1석 복구됩니다.</p>
+          <div id="historyList"></div>
+        </section>
+      </div>
+
+      <!-- Right: Application Form & Receipt -->
+      <section class="panel" aria-labelledby="formTitle">
+        <h2 id="formTitle" class="panel-title" style="margin-bottom: 16px;">2. 신청서 작성</h2>
+
+        <form id="applyForm" novalidate>
+          <div class="form-group">
+            <span class="form-label">선택한 일정 <span class="req">*</span></span>
+            <div id="selectedSlotDisplay" class="selected-slot-display is-empty">
+              왼쪽에서 희망 일정을 먼저 선택해 주세요.
+            </div>
+            <p id="slotError" class="error-msg" role="alert">희망 일정을 선택해 주세요.</p>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="parentName" class="form-label">학부모 성함 <span class="req">*</span></label>
+              <input type="text" id="parentName" class="form-control" placeholder="예: 김민수" required aria-describedby="parentError" />
+              <p id="parentError" class="error-msg" role="alert">성함을 2자 이상 입력해 주세요.</p>
+            </div>
+
+            <div class="form-group">
+              <label for="phone" class="form-label">연락처 <span class="req">*</span></label>
+              <input type="tel" id="phone" class="form-control" placeholder="010-1234-5678" required aria-describedby="phoneError" />
+              <p id="phoneError" class="error-msg" role="alert">휴대폰 번호를 정확히 입력해 주세요.</p>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="studentName" class="form-label">학생 이름 <span class="req">*</span></label>
+              <input type="text" id="studentName" class="form-control" placeholder="예: 김서준" required aria-describedby="studentError" />
+              <p id="studentError" class="error-msg" role="alert">학생 이름을 입력해 주세요.</p>
+            </div>
+
+            <div class="form-group">
+              <label for="studentGrade" class="form-label">2026년 기준 학년 <span class="req">*</span></label>
+              <select id="studentGrade" class="form-control">
+                <option value="예비 초3">예비 초3</option>
+                <option value="예비 초4">예비 초4</option>
+                <option value="예비 초5">예비 초5</option>
+                <option value="예비 초6">예비 초6</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="question" class="form-label">사전 질문 또는 참고사항 (선택)</label>
+            <textarea id="question" rows="3" class="form-control" placeholder="예: 파닉스는 마쳤고 리딩 위주로 진단받고 싶습니다."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="checkbox-row">
+              <input type="checkbox" id="agree" required aria-describedby="agreeError" />
+              <span>행사 안내 및 결과 리포트 발송을 위한 개인정보 수집에 동의합니다. <span class="req">*</span></span>
+            </label>
+            <p id="agreeError" class="error-msg" role="alert">개인정보 수집에 동의해 주세요.</p>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-full">신청 완료 및 접수증 받기</button>
+        </form>
+
+        <!-- Receipt Screen -->
+        <div id="receiptBox" class="receipt-box" role="status" aria-live="polite">
+          <div style="text-align: center;">
+            <div style="font-size: 2rem;" aria-hidden="true">🎟️</div>
+            <h3 style="font-size: 1.15rem; margin-top: 6px;">신청이 정상 접수되었습니다</h3>
+            <div id="receiptCode" class="receipt-code">MOA-2026-0000</div>
+          </div>
+          <div id="receiptRows" class="receipt-rows"></div>
+          <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 14px; text-align: center;">
+            * 방문 당일 안내 데스크에서 접수번호 또는 성함을 말씀해 주세요.
+          </p>
+          <div class="receipt-actions">
+            <button type="button" id="copyReceiptBtn" class="btn btn-primary btn-sm">📋 접수증 복사</button>
+            <button type="button" id="newApplyBtn" class="btn btn-outline btn-sm">추가 신청하기</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      모아신청 데모 페이지 · 학원 상담 / 교회 행사 / 동호회 정원제 신청 웹앱 (서버비 0원 GitHub Pages 배포용)
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const KEY_THEME = 'moa_theme';
+      const KEY_SLOTS = 'moa_slots_v1';
+      const KEY_APPS = 'moa_apps_v1';
+
+      const DEFAULT_SLOTS = [
+        { id: 's1', label: '12/14(토) 10:00', note: '1차 테스트 + 학부모 설명회', capacity: 6, booked: 4 },
+        { id: 's2', label: '12/14(토) 14:00', note: '2차 테스트 + 학부모 설명회', capacity: 6, booked: 6 },
+        { id: 's3', label: '12/15(일) 11:00', note: '주말 오전 집중 진단반', capacity: 6, booked: 2 },
+        { id: 's4', label: '12/17(화) 16:30', note: '평일 방과 후 개별 테스트', capacity: 6, booked: 5 }
+      ];
+
+      let slots = loadJson(KEY_SLOTS, DEFAULT_SLOTS);
+      let apps = loadJson(KEY_APPS, []);
+      let selectedSlotId = null;
+      let lastReceiptText = '';
+
+      function loadJson(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(fallback));
+        } catch {
+          return JSON.parse(JSON.stringify(fallback));
+        }
+      }
+
+      function saveState() {
+        localStorage.setItem(KEY_SLOTS, JSON.stringify(slots));
+        localStorage.setItem(KEY_APPS, JSON.stringify(apps));
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // Toast
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('is-visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 2400);
+      }
+
+      // Dark Mode
+      const root = document.documentElement;
+      const themeToggle = document.getElementById('themeToggle');
+      const themeIcon = document.getElementById('themeIcon');
+
+      function applyTheme(theme) {
+        if (theme === 'dark') {
+          root.setAttribute('data-theme', 'dark');
+          themeIcon.textContent = '☀️';
+        } else {
+          root.removeAttribute('data-theme');
+          themeIcon.textContent = '🌙';
+        }
+      }
+
+      applyTheme(localStorage.getItem(KEY_THEME) || 'light');
+      themeToggle.addEventListener('click', () => {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
+        localStorage.setItem(KEY_THEME, next);
+      });
+
+      // Render Slots
+      const slotListEl = document.getElementById('slotList');
+      const selectedSlotDisplay = document.getElementById('selectedSlotDisplay');
+      const slotError = document.getElementById('slotError');
+
+      function renderSlots() {
+        slotListEl.innerHTML = '';
+        slots.forEach((slot) => {
+          const remain = Math.max(0, slot.capacity - slot.booked);
+          const isFull = remain === 0;
+          const isSelected = selectedSlotId === slot.id && !isFull;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `slot-btn${isSelected ? ' is-selected' : ''}`;
+          btn.disabled = isFull;
+          btn.setAttribute('role', 'radio');
+          btn.setAttribute('aria-checked', String(isSelected));
+
+          let statusClass = 'slot-status';
+          let statusText = `잔여 ${remain}석`;
+          if (isFull) {
+            statusClass += ' is-full';
+            statusText = '마감';
+          } else if (remain <= 2) {
+            statusClass += ' is-low';
+            statusText = `마감임박 · ${remain}석`;
+          }
+
+          btn.innerHTML = `
+            <div>
+              <span class="slot-date">${escapeHtml(slot.label)}</span>
+              <span class="slot-note">${escapeHtml(slot.note)}</span>
+            </div>
+            <span class="${statusClass}">${statusText}</span>
+          `;
+
+          btn.addEventListener('click', () => {
+            selectedSlotId = slot.id;
+            slotError.classList.remove('is-visible');
+            renderSlots();
+            updateSelectedDisplay();
+          });
+
+          slotListEl.appendChild(btn);
+        });
+        updateSelectedDisplay();
+        renderProgress();
+      }
+
+      function updateSelectedDisplay() {
+        const current = slots.find((s) => s.id === selectedSlotId);
+        if (current && current.capacity - current.booked > 0) {
+          selectedSlotDisplay.textContent = `✓ ${current.label} (${current.note})`;
+          selectedSlotDisplay.classList.remove('is-empty');
+        } else {
+          selectedSlotId = null;
+          selectedSlotDisplay.textContent = '왼쪽에서 희망 일정을 먼저 선택해 주세요.';
+          selectedSlotDisplay.classList.add('is-empty');
+        }
+      }
+
+      // Render Progress
+      const progressFill = document.getElementById('progressFill');
+      const progressBar = document.getElementById('progressBar');
+      const progressCount = document.getElementById('progressCount');
+      const progressPercent = document.getElementById('progressPercent');
+
+      function renderProgress() {
+        const totalCap = slots.reduce((sum, s) => sum + s.capacity, 0);
+        const totalBooked = slots.reduce((sum, s) => sum + s.booked, 0);
+        const pct = totalCap ? Math.round((totalBooked / totalCap) * 100) : 0;
+        progressFill.style.width = `${pct}%`;
+        progressBar.setAttribute('aria-valuenow', String(pct));
+        progressCount.textContent = `총 ${totalBooked}명 / ${totalCap}명 신청`;
+        progressPercent.textContent = `${pct}%`;
+      }
+
+      // Render History
+      const historyListEl = document.getElementById('historyList');
+      const historyCountEl = document.getElementById('historyCount');
+
+      function renderHistory() {
+        historyCountEl.textContent = `${apps.length}건`;
+        if (!apps.length) {
+          historyListEl.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted); padding:8px 0;">아직 신청 내역이 없습니다.</p>';
+          return;
+        }
+        historyListEl.innerHTML = '';
+        apps.forEach((app) => {
+          const div = document.createElement('div');
+          div.className = 'history-item';
+          div.innerHTML = `
+            <div>
+              <strong>${escapeHtml(app.slotLabel)}</strong> · <span style="font-family:monospace;">${escapeHtml(app.code)}</span><br />
+              <span style="color:var(--text-muted);">${escapeHtml(app.parentName)} / ${escapeHtml(app.studentName)} (${escapeHtml(app.grade)})</span>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" data-cancel-code="${escapeHtml(app.code)}">신청 취소</button>
+          `;
+          historyListEl.appendChild(div);
+        });
+
+        historyListEl.querySelectorAll('[data-cancel-code]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const code = btn.getAttribute('data-cancel-code');
+            const target = apps.find((a) => a.code === code);
+            if (!target) return;
+            const slot = slots.find((s) => s.id === target.slotId);
+            if (slot && slot.booked > 0) {
+              slot.booked -= 1;
+            }
+            apps = apps.filter((a) => a.code !== code);
+            saveState();
+            renderSlots();
+            renderHistory();
+            showToast('신청이 취소되어 잔여석이 1석 복구되었습니다.');
+          });
+        });
+      }
+
+      // Phone auto-hyphen
+      const phoneInput = document.getElementById('phone');
+      phoneInput.addEventListener('input', (e) => {
+        const d = e.target.value.replace(/\D/g, '').slice(0, 11);
+        if (d.length <= 3) e.target.value = d;
+        else if (d.length <= 7) e.target.value = `${d.slice(0, 3)}-${d.slice(3)}`;
+        else e.target.value = `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}`;
+      });
+
+      // Form Submit
+      const form = document.getElementById('applyForm');
+      const parentName = document.getElementById('parentName');
+      const studentName = document.getElementById('studentName');
+      const studentGrade = document.getElementById('studentGrade');
+      const question = document.getElementById('question');
+      const agree = document.getElementById('agree');
+      const receiptBox = document.getElementById('receiptBox');
+      const receiptCodeEl = document.getElementById('receiptCode');
+      const receiptRowsEl = document.getElementById('receiptRows');
+
+      function setErr(input, errId, isErr) {
+        if (input) input.setAttribute('aria-invalid', String(isErr));
+        document.getElementById(errId).classList.toggle('is-visible', isErr);
+      }
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const slot = slots.find((s) => s.id === selectedSlotId);
+        const slotErr = !slot || slot.booked >= slot.capacity;
+        const parentErr = parentName.value.trim().length < 2;
+        const phoneErr = !/^01[016789]-\d{3,4}-\d{4}$/.test(phoneInput.value.trim());
+        const studentErr = studentName.value.trim().length < 1;
+        const agreeErr = !agree.checked;
+
+        setErr(null, 'slotError', slotErr);
+        setErr(parentName, 'parentError', parentErr);
+        setErr(phoneInput, 'phoneError', phoneErr);
+        setErr(studentName, 'studentError', studentErr);
+        setErr(agree, 'agreeError', agreeErr);
+
+        if (slotErr || parentErr || phoneErr || studentErr || agreeErr) return;
+
+        slot.booked += 1;
+        const rand = String(Math.floor(1000 + Math.random() * 9000));
+        const record = {
+          code: `MOA-2026-${rand}`,
+          slotId: slot.id,
+          slotLabel: slot.label,
+          parentName: parentName.value.trim(),
+          phone: phoneInput.value.trim(),
+          studentName: studentName.value.trim(),
+          grade: studentGrade.value,
+          question: question.value.trim() || '-',
+          createdAt: new Date().toLocaleString('ko-KR')
+        };
+
+        apps.unshift(record);
+        saveState();
+        renderSlots();
+        renderHistory();
+
+        receiptCodeEl.textContent = record.code;
+        receiptRowsEl.innerHTML = `
+          <div class="receipt-row"><span>선택 일정</span><span>${escapeHtml(record.slotLabel)}</span></div>
+          <div class="receipt-row"><span>학부모 / 연락처</span><span>${escapeHtml(record.parentName)} (${escapeHtml(record.phone)})</span></div>
+          <div class="receipt-row"><span>학생 정보</span><span>${escapeHtml(record.studentName)} · ${escapeHtml(record.grade)}</span></div>
+          <div class="receipt-row"><span>접수 일시</span><span>${escapeHtml(record.createdAt)}</span></div>
+        `;
+
+        lastReceiptText = `[브라이트 영어학원 접수증]\n접수번호: ${record.code}\n일정: ${record.slotLabel}\n학부모: ${record.parentName} (${record.phone})\n학생: ${record.studentName} (${record.grade})\n장소: 정릉역 2번 출구 본관 4층`;
+
+        form.style.display = 'none';
+        receiptBox.classList.add('is-visible');
+        showToast('접수가 완료되었습니다!');
+      });
+
+      // Copy Receipt
+      document.getElementById('copyReceiptBtn').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(lastReceiptText);
+          showToast('접수증 내용이 클립보드에 복사되었습니다.');
+        } catch {
+          showToast('복사에 실패했습니다. 화면을 캡처해 주세요.');
+        }
+      });
+
+      // New Apply
+      document.getElementById('newApplyBtn').addEventListener('click', () => {
+        form.reset();
+        selectedSlotId = null;
+        renderSlots();
+        form.style.display = 'block';
+        receiptBox.classList.remove('is-visible');
+      });
+
+      // Export CSV
+      document.getElementById('exportCsvBtn').addEventListener('click', () => {
+        if (!apps.length) {
+          showToast('다운로드할 신청 내역이 없습니다. 먼저 1건 신청해 보세요.');
+          return;
+        }
+        const headers = ['접수번호', '선택일정', '학부모성함', '연락처', '학생이름', '학년', '사전질문', '접수일시'];
+        const rows = apps.map((a) => [a.code, a.slotLabel, a.parentName, a.phone, a.studentName, a.grade, a.question, a.createdAt]);
+        const csvContent = '\uFEFF' + [headers, ...rows]
+          .map((row) => row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
+          .join('\n');
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = '모아신청_접수명단.csv';
+        link.click();
+        URL.revokeObjectURL(url);
+        showToast('엑셀용 CSV 파일이 다운로드되었습니다.');
+      });
+
+      // Reset Demo
+      document.getElementById('resetDemoBtn').addEventListener('click', () => {
+        slots = JSON.parse(JSON.stringify(DEFAULT_SLOTS));
+        apps = [];
+        selectedSlotId = null;
+        saveState();
+        renderSlots();
+        renderHistory();
+        form.reset();
+        form.style.display = 'block';
+        receiptBox.classList.remove('is-visible');
+        showToast('데모 데이터가 초기 상태로 리셋되었습니다.');
+      });
+
+      renderSlots();
+      renderHistory();
+    })();
+  </script>
+</body>
+</html>

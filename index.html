@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>K앱박스 웹앱 모음</title>
+<meta name="description" content="설치 없이 바로 쓰는 한국인을 위한 실용 웹앱 모음 — K앱박스">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{
+  --bg:#eceff2; --surface:#fff; --ink:#14181d; --muted:#59636e; --line:#d3d9df;
+  --paint:#f2b807; --paint-ink:#1a1500; --blue:#1d4ed8;
+  --font-body:'Noto Sans KR',system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  --font-disp:'Do Hyeon','Noto Sans KR',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0f1216; --surface:#171b21; --ink:#e9edf1; --muted:#98a3af; --line:#2a313a; --paint:#f5c518; --blue:#6ea0ff; color-scheme:dark; }
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--ink); font-family:var(--font-body);
+  font-size:16px; line-height:1.65;
+  padding:32px max(20px,env(safe-area-inset-right,0px)) 56px max(20px,env(safe-area-inset-left,0px));
+}
+.app{max-width:760px;margin:0 auto}
+h1,h2{font-family:var(--font-disp);font-weight:400;margin:0;text-wrap:balance}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+.mark{width:40px;height:40px;border-radius:10px;background:#4a5159;position:relative;flex:none;overflow:hidden}
+.mark::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:5px;margin-left:-2.5px;
+  background:repeating-linear-gradient(to bottom,var(--paint) 0 8px,transparent 8px 15px)}
+h1{font-size:30px;line-height:1.15}
+.sub{color:var(--muted);margin:0 0 28px;font-size:14px}
+.sub a{color:var(--blue);text-decoration:none;font-weight:500}
+.sub a:hover{text-decoration:underline}
+.section{font-size:15px;color:var(--muted);letter-spacing:.02em;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.card{
+  display:block;background:var(--surface);border:1px solid var(--line);border-radius:12px;
+  padding:18px 18px 16px;text-decoration:none;color:inherit;
+  transition:transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.card:hover,.card:focus-visible{transform:translateY(-2px);border-color:var(--muted);box-shadow:0 6px 20px rgba(0,0,0,.08)}
+.card .ico{font-size:26px;line-height:1;margin-bottom:10px}
+.card h2{font-size:21px;margin-bottom:6px}
+.card p{margin:0;color:var(--muted);font-size:14px;line-height:1.55}
+.tag{display:inline-block;margin-top:12px;font-size:12px;font-weight:700;color:var(--paint-ink);
+  background:var(--paint);padding:.3em .7em;border-radius:999px}
+@media (prefers-color-scheme: dark){.tag{color:#1a1500}}
+footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+footer a{color:var(--blue);text-decoration:none}
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="top">
+    <div class="mark" aria-hidden="true"></div>
+    <div>
+      <h1>K앱박스 웹앱 모음</h1>
+    </div>
+  </div>
+  <p class="sub">설치 없이 바로 쓰는 한국인을 위한 실용 웹앱 모음입니다. · <a href="https://k-appbox.tistory.com">K앱박스 블로그 →</a></p>
+
+  <p class="section">웹앱</p>
+  <div class="grid">
+    <a class="card" href="./hangul-pad/">
+      <div class="ico" aria-hidden="true">✏️</div>
+      <h2>한글 놀이</h2>
+      <p>자음·모음·글자·단어를 획순대로 따라 쓰고, 남자·여자 선생님 목소리로 듣고, 합체 놀이와 퀴즈로 복습하는 무료 한글 연습 앱.</p>
+      <span class="tag">바로 열기</span>
+    </a>
+    <a class="card" href="./drive-course/">
+      <div class="ico" aria-hidden="true">🚗</div>
+      <h2>도로주행 코스 암기장</h2>
+      <p>창동학원·도봉운전면허시험장 A·B·C·D 코스를 지도 위에서 외우고, 탈락 없이 클릭만으로 1인칭 3D 주행까지 해 보는 연습 앱.</p>
+      <span class="tag">바로 열기</span>
+    </a>
+    <a class="card" href="./pdf-box/">
+      <div class="ico" aria-hidden="true">📄</div>
+      <h2>간편 PDF 정리함</h2>
+      <p>PDF와 사진을 하나로 합치고, 페이지를 빼거나 돌리거나 순서를 바꾸는 무료 PDF 도구. 파일은 서버로 보내지 않고 브라우저 안에서만 처리합니다.</p>
+      <span class="tag">바로 열기</span>
+    </a>
+  </div>
+
+  <footer>© K앱박스 · <a href="https://k-appbox.tistory.com">k-appbox.tistory.com</a></footer>
+</main>
+</body>
+</html>

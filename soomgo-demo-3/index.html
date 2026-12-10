@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>클린견적 | 입주청소·부분시공 10초 자동 견적 계산기</title>
+  <meta name="description" content="전화 문의 전에 평수와 옵션만 고르면 10초 만에 예상 견적이 나오는 실시간 자동 견적 웹앱." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --bg-alt: #f1f5f9;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #e2e8f0;
+      --accent: #ea580c;
+      --accent-hover: #c2410c;
+      --accent-soft: #fff3e6;
+      --accent-border: #ffa94d;
+      --accent-text: #9a3412;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --error: #dc2626;
+      --error-bg: #fee2e2;
+      --kakao: #fee500;
+      --kakao-text: #191600;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --max-w: 1040px;
+      --header-h: 60px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --bg-alt: #1e293b;
+      --surface: #162032;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #2d3b50;
+      --accent: #ffa94d;
+      --accent-hover: #ffb38a;
+      --accent-soft: #332214;
+      --accent-border: #ffa94d;
+      --accent-text: #ffd8a8;
+      --success: #4ade80;
+      --success-bg: #143322;
+      --error: #f87171;
+      --error-bg: #3b1c1c;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: calc(var(--header-h) + 16px);
+    }
+
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    button, input, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Header */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      height: var(--header-h);
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 1.0625rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-size: 0.875rem;
+      font-weight: 700;
+    }
+
+    [data-theme="dark"] .brand-mark {
+      color: #0f172a;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--accent);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 12px 18px;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    [data-theme="dark"] .btn-primary {
+      color: #0f172a;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-kakao {
+      background: var(--kakao);
+      color: var(--kakao-text);
+    }
+
+    .btn-kakao:hover {
+      filter: brightness(0.95);
+    }
+
+    .btn-outline {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-sm {
+      padding: 8px 12px;
+      font-size: 0.8125rem;
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    /* Hero Intro */
+    .intro {
+      padding: 32px 0 24px;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      margin-bottom: 10px;
+    }
+
+    .intro-title {
+      font-size: 1.625rem;
+      line-height: 1.3;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+
+    .intro-desc {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    /* Main Grid */
+    .calc-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+      padding-bottom: 48px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+
+    .step-badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .panel-title {
+      font-size: 1.125rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    /* Building Type Selector */
+    .type-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .type-btn {
+      padding: 14px 10px;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+      text-align: center;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .type-btn:hover {
+      border-color: var(--accent-border);
+    }
+
+    .type-btn.is-active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .type-icon {
+      display: block;
+      font-size: 1.35rem;
+      margin-bottom: 4px;
+    }
+
+    .type-label {
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: block;
+    }
+
+    .type-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* Area Slider */
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .slider-val {
+      font-size: 1.375rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .range-input {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .range-marks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+      margin-bottom: 24px;
+    }
+
+    /* Steppers */
+    .stepper-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .stepper-box {
+      padding: 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stepper-label {
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    .stepper-sub {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .stepper-ctrl {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .step-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .step-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .step-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .step-num {
+      font-weight: 700;
+      min-width: 20px;
+      text-align: center;
+    }
+
+    /* Options */
+    .option-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .option-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .option-card:hover {
+      border-color: var(--accent-border);
+    }
+
+    .option-card.is-checked {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .option-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .option-left input {
+      margin-top: 4px;
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+    }
+
+    .option-name {
+      font-weight: 700;
+      font-size: 0.9375rem;
+      display: block;
+    }
+
+    .option-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .option-price {
+      font-weight: 700;
+      font-size: 0.9rem;
+      white-space: nowrap;
+      color: var(--accent-text);
+    }
+
+    .discount-banner {
+      margin-top: 14px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-alt);
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      border: 1px dashed var(--border);
+    }
+
+    .discount-banner.is-applied {
+      background: var(--success-bg);
+      color: var(--success);
+      border-color: var(--success);
+      font-weight: 600;
+    }
+
+    /* Summary Panel */
+    .summary-sticky {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .total-box {
+      background: var(--bg-alt);
+      border: 2px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .total-label {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .total-price {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .vat-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8125rem;
+      cursor: pointer;
+      color: var(--text-muted);
+    }
+
+    .vat-toggle input {
+      accent-color: var(--accent);
+      width: 16px;
+      height: 16px;
+    }
+
+    /* Details Accordion */
+    details.breakdown {
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+      margin-top: 14px;
+    }
+
+    details.breakdown summary {
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    details.breakdown summary::after {
+      content: "▾";
+    }
+
+    details.breakdown[open] summary::after {
+      content: "▴";
+    }
+
+    .breakdown-rows {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.85rem;
+    }
+
+    .b-row {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-muted);
+    }
+
+    .b-row.is-discount {
+      color: var(--success);
+      font-weight: 600;
+    }
+
+    .summary-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Quick Consult Form */
+    .consult-form {
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+      margin-top: 4px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      font-size: 0.9rem;
+      margin-bottom: 8px;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .consult-done {
+      display: none;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      background: var(--success-bg);
+      color: var(--success);
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .consult-done.is-visible {
+      display: block;
+    }
+
+    /* Compare Section */
+    .compare-section {
+      padding-bottom: 64px;
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .compare-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .compare-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    .compare-price {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .compare-meta {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--text);
+      color: var(--bg);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 200;
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0 40px;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    @media (min-width: 840px) {
+      .intro-title {
+        font-size: 2rem;
+      }
+      .calc-grid {
+        grid-template-columns: 1.2fr 0.8fr;
+        align-items: start;
+      }
+      .summary-sticky {
+        position: sticky;
+        top: calc(var(--header-h) + 20px);
+      }
+      .compare-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="container header-inner">
+      <a href="#top" class="brand">
+        <span class="brand-mark" aria-hidden="true">클</span>
+        <span>클린견적 · 10초 자동 견적기</span>
+      </a>
+      <div class="header-actions">
+        <a href="#compareSection" class="btn btn-outline btn-sm">비교함 (<span id="compareBadge">0</span>)</a>
+        <button type="button" id="themeToggle" class="icon-btn" aria-label="다크모드 전환" title="다크모드 전환">
+          <span id="themeIcon" aria-hidden="true">🌙</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <section class="intro">
+      <span class="eyebrow">입주청소 · 부분시공 실시간 단가표</span>
+      <h1 class="intro-title">평수와 옵션만 고르면 10초 만에 예상 견적이 나옵니다</h1>
+      <p class="intro-desc">복잡한 전화 문의 없이 조건별 예상 금액을 바로 확인하고, 비교함에 담아 비교해 보세요.</p>
+    </section>
+
+    <div class="calc-grid">
+      <!-- Left: Inputs -->
+      <div style="display: flex; flex-direction: column; gap: 20px;">
+        <!-- Step 1 -->
+        <section class="panel" aria-labelledby="step1Title">
+          <span class="step-badge">STEP 01</span>
+          <h2 id="step1Title" class="panel-title">건물 유형과 기본 면적</h2>
+
+          <div class="type-grid" role="radiogroup" aria-label="건물 유형 선택">
+            <button type="button" class="type-btn is-active" data-type="apt" role="radio" aria-checked="true">
+              <span class="type-icon" aria-hidden="true">🏢</span>
+              <span class="type-label">아파트</span>
+              <span class="type-sub">평당 12,000원</span>
+            </button>
+            <button type="button" class="type-btn" data-type="villa" role="radio" aria-checked="false">
+              <span class="type-icon" aria-hidden="true">🏠</span>
+              <span class="type-label">빌라·주택</span>
+              <span class="type-sub">평당 13,000원</span>
+            </button>
+            <button type="button" class="type-btn" data-type="officetel" role="radio" aria-checked="false">
+              <span class="type-icon" aria-hidden="true">🏙️</span>
+              <span class="type-label">오피스텔</span>
+              <span class="type-sub">평당 11,000원</span>
+            </button>
+          </div>
+
+          <div class="slider-head">
+            <label for="areaSlider" style="font-weight: 600;">공급 평수</label>
+            <span class="slider-val"><span id="areaText">32</span>평</span>
+          </div>
+          <input type="range" id="areaSlider" class="range-input" min="10" max="60" step="1" value="32" aria-label="공급 평수 선택" />
+          <div class="range-marks">
+            <span>10평</span>
+            <span>25평</span>
+            <span>32평</span>
+            <span>45평</span>
+            <span>60평</span>
+          </div>
+
+          <div class="stepper-grid">
+            <div class="stepper-box">
+              <div>
+                <span class="stepper-label">방 개수</span>
+                <span class="stepper-sub">기본 3개 초과 시 +2만</span>
+              </div>
+              <div class="stepper-ctrl">
+                <button type="button" class="step-btn" id="roomMinus" aria-label="방 개수 감소">−</button>
+                <span class="step-num" id="roomVal">3</span>
+                <button type="button" class="step-btn" id="roomPlus" aria-label="방 개수 증가">+</button>
+              </div>
+            </div>
+
+            <div class="stepper-box">
+              <div>
+                <span class="stepper-label">화장실</span>
+                <span class="stepper-sub">기본 2개 초과 시 +3만</span>
+              </div>
+              <div class="stepper-ctrl">
+                <button type="button" class="step-btn" id="bathMinus" aria-label="화장실 개수 감소">−</button>
+                <span class="step-num" id="bathVal">2</span>
+                <button type="button" class="step-btn" id="bathPlus" aria-label="화장실 개수 증가">+</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Step 2 -->
+        <section class="panel" aria-labelledby="step2Title">
+          <span class="step-badge">STEP 02</span>
+          <h2 id="step2Title" class="panel-title">추가 시공 옵션 (선택)</h2>
+          <div id="optionList" class="option-list"></div>
+          <div id="discountBanner" class="discount-banner">
+            💡 추가 옵션을 <strong>2개 이상</strong> 선택하시면 전체 견적의 <strong>5% 패키지 할인</strong>이 자동 적용됩니다.
+          </div>
+        </section>
+      </div>
+
+      <!-- Right: Live Summary -->
+      <aside class="panel summary-sticky" aria-labelledby="summaryTitle">
+        <h2 id="summaryTitle" class="panel-title" style="margin-bottom: 0;">실시간 예상 견적</h2>
+
+        <div class="total-box">
+          <div class="total-label">
+            <span id="summarySpec">아파트 32평 · 방 3 / 화장실 2</span>
+          </div>
+          <div id="totalPrice" class="total-price">384,000원</div>
+          <label class="vat-toggle">
+            <input type="checkbox" id="vatCheck" checked />
+            <span>부가세(VAT 10%) 포함 금액으로 보기</span>
+          </label>
+
+          <details class="breakdown" open>
+            <summary>항목별 상세 내역 보기</summary>
+            <div id="breakdownRows" class="breakdown-rows"></div>
+          </details>
+        </div>
+
+        <div class="summary-actions">
+          <button type="button" id="copyKakaoBtn" class="btn btn-kakao btn-full">💬 이 견적 그대로 카톡 상담하기 (복사)</button>
+          <button type="button" id="saveCompareBtn" class="btn btn-outline btn-full">📌 비교함에 견적 저장 (최대 3건)</button>
+        </div>
+
+        <form id="consultForm" class="consult-form" novalidate>
+          <p style="font-size: 0.85rem; font-weight: 600; margin-bottom: 8px;">📞 전화 상담이 필요하신가요?</p>
+          <input type="tel" id="consultPhone" class="form-control" placeholder="연락처 입력 (010-0000-0000)" required aria-label="상담받을 연락처" />
+          <button type="submit" class="btn btn-primary btn-sm btn-full">이 견적으로 상담 요청하기</button>
+          <div id="consultDone" class="consult-done" role="status" aria-live="polite">
+            ✅ 상담 요청이 접수되었습니다! 입력하신 견적 기준으로 연락드리겠습니다.
+          </div>
+        </form>
+      </aside>
+    </div>
+
+    <!-- Compare Section -->
+    <section id="compareSection" class="compare-section" aria-labelledby="compareTitle">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+        <div>
+          <h2 id="compareTitle" class="panel-title" style="margin-bottom: 2px;">📌 저장한 견적 비교함</h2>
+          <p style="font-size: 0.85rem; color: var(--text-muted);">옵션 조합별 금액을 최대 3건까지 나란히 비교할 수 있습니다.</p>
+        </div>
+        <button type="button" id="clearCompareBtn" class="btn btn-outline btn-sm">전체 비우기</button>
+      </div>
+      <div id="compareGrid" class="compare-grid"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      클린견적 데모 페이지 · 업종별 단가표 JSON만 교체하면 이사·인테리어·에어컨 세척 등에 즉시 적용 가능
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      // 업종별 단가표 설정 (이 객체만 수정하면 타 업종으로 10분 만에 커스텀 가능)
+      const PRICING_CONFIG = {
+        types: {
+          apt: { name: '아파트', perPyeong: 12000, minPrice: 180000 },
+          villa: { name: '빌라·주택', perPyeong: 13000, minPrice: 190000 },
+          officetel: { name: '오피스텔', perPyeong: 11000, minPrice: 160000 }
+        },
+        baseRooms: 3,
+        extraRoomPrice: 20000,
+        baseBaths: 2,
+        extraBathPrice: 30000,
+        packageDiscountThreshold: 2,
+        packageDiscountRate: 0.05,
+        options: [
+          { id: 'veranda', name: '베란다 확장부 집중 청소', desc: '확장 창틀·결로 곰팡이 제거 포함', price: 40000 },
+          { id: 'phytoncide', name: '피톤치드 항균 시공', desc: '새집증후군 냄새 완화 연무 시공', price: 50000 },
+          { id: 'grout', name: '화장실 줄눈 시공 (바닥)', desc: '오염·곰팡이 방지 친환경 폴리우레아', price: 150000 },
+          { id: 'appliance', name: '가전 내부 청소 (냉장고/오븐)', desc: '빌트인 가전 분해 살균 세척', price: 60000 }
+        ]
+      };
+
+      const KEY_THEME = 'clean_theme';
+      const KEY_COMPARE = 'clean_compare_v1';
+
+      const state = {
+        type: 'apt',
+        area: 32,
+        rooms: 3,
+        baths: 2,
+        selectedOptions: new Set(),
+        includeVat: true
+      };
+
+      let savedQuotes = loadCompare();
+
+      function loadCompare() {
+        try {
+          return JSON.parse(localStorage.getItem(KEY_COMPARE)) || [];
+        } catch {
+          return [];
+        }
+      }
+
+      function formatKRW(num) {
+        return Math.round(num).toLocaleString('ko-KR') + '원';
+      }
+
+      // Toast
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('is-visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 2400);
+      }
+
+      // Dark Mode
+      const root = document.documentElement;
+      const themeToggle = document.getElementById('themeToggle');
+      const themeIcon = document.getElementById('themeIcon');
+
+      function applyTheme(theme) {
+        if (theme === 'dark') {
+          root.setAttribute('data-theme', 'dark');
+          themeIcon.textContent = '☀️';
+        } else {
+          root.removeAttribute('data-theme');
+          themeIcon.textContent = '🌙';
+        }
+      }
+
+      applyTheme(localStorage.getItem(KEY_THEME) || 'light');
+      themeToggle.addEventListener('click', () => {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
+        localStorage.setItem(KEY_THEME, next);
+      });
+
+      // Render Options
+      const optionListEl = document.getElementById('optionList');
+      PRICING_CONFIG.options.forEach((opt) => {
+        const label = document.createElement('label');
+        label.className = 'option-card';
+        label.innerHTML = `
+          <div class="option-left">
+            <input type="checkbox" value="${opt.id}" />
+            <div>
+              <span class="option-name">${opt.name}</span>
+              <span class="option-desc">${opt.desc}</span>
+            </div>
+          </div>
+          <span class="option-price">+${formatKRW(opt.price)}</span>
+        `;
+        const checkbox = label.querySelector('input');
+        checkbox.addEventListener('change', () => {
+          if (checkbox.checked) {
+            state.selectedOptions.add(opt.id);
+            label.classList.add('is-checked');
+          } else {
+            state.selectedOptions.delete(opt.id);
+            label.classList.remove('is-checked');
+          }
+          calculate();
+        });
+        optionListEl.appendChild(label);
+      });
+
+      // Building Type Buttons
+      document.querySelectorAll('.type-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.type-btn').forEach((b) => {
+            b.classList.remove('is-active');
+            b.setAttribute('aria-checked', 'false');
+          });
+          btn.classList.add('is-active');
+          btn.setAttribute('aria-checked', 'true');
+          state.type = btn.getAttribute('data-type');
+          calculate();
+        });
+      });
+
+      // Area Slider
+      const areaSlider = document.getElementById('areaSlider');
+      const areaText = document.getElementById('areaText');
+      areaSlider.addEventListener('input', () => {
+        state.area = Number(areaSlider.value);
+        areaText.textContent = state.area;
+        calculate();
+      });
+
+      // Steppers
+      function bindStepper(minusId, plusId, valId, key, min, max) {
+        const minusBtn = document.getElementById(minusId);
+        const plusBtn = document.getElementById(plusId);
+        const valEl = document.getElementById(valId);
+
+        function sync() {
+          valEl.textContent = state[key];
+          minusBtn.disabled = state[key] <= min;
+          plusBtn.disabled = state[key] >= max;
+          calculate();
+        }
+
+        minusBtn.addEventListener('click', () => {
+          if (state[key] > min) { state[key] -= 1; sync(); }
+        });
+        plusBtn.addEventListener('click', () => {
+          if (state[key] < max) { state[key] += 1; sync(); }
+        });
+        sync();
+      }
+
+      bindStepper('roomMinus', 'roomPlus', 'roomVal', 'rooms', 1, 6);
+      bindStepper('bathMinus', 'bathPlus', 'bathVal', 'baths', 1, 4);
+
+      // VAT Toggle
+      const vatCheck = document.getElementById('vatCheck');
+      vatCheck.addEventListener('change', () => {
+        state.includeVat = vatCheck.checked;
+        calculate();
+      });
+
+      // Calculate Logic
+      const summarySpec = document.getElementById('summarySpec');
+      const totalPriceEl = document.getElementById('totalPrice');
+      const breakdownRows = document.getElementById('breakdownRows');
+      const discountBanner = document.getElementById('discountBanner');
+
+      let currentQuote = null;
+
+      function calculate() {
+        const typeCfg = PRICING_CONFIG.types[state.type];
+        const basePrice = Math.max(typeCfg.minPrice, state.area * typeCfg.perPyeong);
+        const extraRooms = Math.max(0, state.rooms - PRICING_CONFIG.baseRooms);
+        const extraBaths = Math.max(0, state.baths - PRICING_CONFIG.baseBaths);
+        const extraSpacePrice = (extraRooms * PRICING_CONFIG.extraRoomPrice) + (extraBaths * PRICING_CONFIG.extraBathPrice);
+
+        const chosenOpts = PRICING_CONFIG.options.filter((o) => state.selectedOptions.has(o.id));
+        const optionsPrice = chosenOpts.reduce((sum, o) => sum + o.price, 0);
+
+        const subtotal = basePrice + extraSpacePrice + optionsPrice;
+        const hasDiscount = chosenOpts.length >= PRICING_CONFIG.packageDiscountThreshold;
+        const discountAmt = hasDiscount ? Math.round(subtotal * PRICING_CONFIG.packageDiscountRate) : 0;
+
+        const afterDiscount = subtotal - discountAmt;
+        const vatAmt = state.includeVat ? Math.round(afterDiscount * 0.1) : 0;
+        const finalTotal = afterDiscount + vatAmt;
+
+        currentQuote = {
+          id: Date.now(),
+          typeName: typeCfg.name,
+          area: state.area,
+          rooms: state.rooms,
+          baths: state.baths,
+          options: chosenOpts.map((o) => o.name),
+          includeVat: state.includeVat,
+          total: finalTotal,
+          savedAt: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
+        };
+
+        summarySpec.textContent = `${typeCfg.name} ${state.area}평 · 방 ${state.rooms} / 화장실 ${state.baths}`;
+        totalPriceEl.textContent = formatKRW(finalTotal);
+
+        if (hasDiscount) {
+          discountBanner.classList.add('is-applied');
+          discountBanner.innerHTML = `🎉 옵션 ${chosenOpts.length}개 선택 완료! <strong>5% 패키지 할인 (-${formatKRW(discountAmt)})</strong>이 적용되었습니다.`;
+        } else {
+          discountBanner.classList.remove('is-applied');
+          discountBanner.innerHTML = `💡 추가 옵션을 <strong>2개 이상</strong> 선택하시면 전체 견적의 <strong>5% 패키지 할인</strong>이 자동 적용됩니다.`;
+        }
+
+        let rowsHtml = `<div class="b-row"><span>기본 청소 (${typeCfg.name} ${state.area}평)</span><span>${formatKRW(basePrice)}</span></div>`;
+        if (extraSpacePrice > 0) {
+          rowsHtml += `<div class="b-row"><span>추가 공간 (방+${extraRooms}, 화장실+${extraBaths})</span><span>+${formatKRW(extraSpacePrice)}</span></div>`;
+        }
+        chosenOpts.forEach((o) => {
+          rowsHtml += `<div class="b-row"><span>옵션: ${o.name}</span><span>+${formatKRW(o.price)}</span></div>`;
+        });
+        if (hasDiscount) {
+          rowsHtml += `<div class="b-row is-discount"><span>패키지 5% 할인</span><span>-${formatKRW(discountAmt)}</span></div>`;
+        }
+        if (state.includeVat) {
+          rowsHtml += `<div class="b-row"><span>부가세 (10%)</span><span>+${formatKRW(vatAmt)}</span></div>`;
+        }
+        breakdownRows.innerHTML = rowsHtml;
+      }
+
+      // Copy for Kakao
+      document.getElementById('copyKakaoBtn').addEventListener('click', async () => {
+        if (!currentQuote) return;
+        const optText = currentQuote.options.length ? currentQuote.options.join(', ') : '없음';
+        const text = `[클린견적 자동 산출 내역]\n- 조건: ${currentQuote.typeName} ${currentQuote.area}평 (방 ${currentQuote.rooms} / 화장실 ${currentQuote.baths})\n- 추가 옵션: ${optText}\n- 예상 견적: ${formatKRW(currentQuote.total)} (${currentQuote.includeVat ? 'VAT 포함' : 'VAT 별도'})\n위 견적으로 일정 상담 부탁드립니다.`;
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('견적 내역이 복사되었습니다! 카톡 채팅방에 붙여넣기 하세요.');
+        } catch {
+          showToast('복사에 실패했습니다. 화면을 캡처해 전달해 주세요.');
+        }
+      });
+
+      // Compare Box
+      const compareGrid = document.getElementById('compareGrid');
+      const compareBadge = document.getElementById('compareBadge');
+
+      function renderCompare() {
+        compareBadge.textContent = savedQuotes.length;
+        if (!savedQuotes.length) {
+          compareGrid.innerHTML = '<div class="panel" style="grid-column: 1 / -1; text-align:center; color:var(--text-muted); font-size:0.875rem;">아직 저장된 견적이 없습니다. 위에서 조건을 고른 뒤 [비교함에 견적 저장]을 눌러 보세요.</div>';
+          return;
+        }
+        compareGrid.innerHTML = '';
+        savedQuotes.forEach((q, idx) => {
+          const card = document.createElement('article');
+          card.className = 'compare-card';
+          card.innerHTML = `
+            <div>
+              <div class="compare-head">
+                <strong>견적안 #${idx + 1} (${q.savedAt})</strong>
+                <button type="button" class="btn btn-outline btn-sm" style="padding:3px 8px; font-size:0.75rem;" data-remove-id="${q.id}">삭제</button>
+              </div>
+              <div class="compare-price">${formatKRW(q.total)}</div>
+              <div class="compare-meta">${q.typeName} ${q.area}평 · 방 ${q.rooms} / 화장실 ${q.baths} (${q.includeVat ? 'VAT 포함' : 'VAT 별도'})</div>
+              <div class="compare-meta" style="margin-top:6px;">옵션: ${q.options.length ? q.options.join(', ') : '기본만 선택'}</div>
+            </div>
+          `;
+          compareGrid.appendChild(card);
+        });
+
+        compareGrid.querySelectorAll('[data-remove-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = Number(btn.getAttribute('data-remove-id'));
+            savedQuotes = savedQuotes.filter((q) => q.id !== id);
+            localStorage.setItem(KEY_COMPARE, JSON.stringify(savedQuotes));
+            renderCompare();
+          });
+        });
+      }
+
+      document.getElementById('saveCompareBtn').addEventListener('click', () => {
+        if (!currentQuote) return;
+        savedQuotes.unshift({ ...currentQuote, id: Date.now() });
+        savedQuotes = savedQuotes.slice(0, 3);
+        localStorage.setItem(KEY_COMPARE, JSON.stringify(savedQuotes));
+        renderCompare();
+        showToast('비교함에 견적이 저장되었습니다.');
+      });
+
+      document.getElementById('clearCompareBtn').addEventListener('click', () => {
+        savedQuotes = [];
+        localStorage.removeItem(KEY_COMPARE);
+        renderCompare();
+        showToast('비교함을 비웠습니다.');
+      });
+
+      // Consult Form
+      const consultPhone = document.getElementById('consultPhone');
+      const consultForm = document.getElementById('consultForm');
+      const consultDone = document.getElementById('consultDone');
+
+      consultPhone.addEventListener('input', (e) => {
+        const d = e.target.value.replace(/\D/g, '').slice(0, 11);
+        if (d.length <= 3) e.target.value = d;
+        else if (d.length <= 7) e.target.value = `${d.slice(0, 3)}-${d.slice(3)}`;
+        else e.target.value = `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}`;
+      });
+
+      consultForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!/^01[016789]-\d{3,4}-\d{4}$/.test(consultPhone.value.trim())) {
+          showToast('올바른 휴대폰 번호(010-0000-0000)를 입력해 주세요.');
+          consultPhone.focus();
+          return;
+        }
+        consultDone.classList.add('is-visible');
+        consultPhone.value = '';
+        showToast('상담 요청이 접수되었습니다.');
+      });
+
+      calculate();
+      renderCompare();
+    })();
+  </script>
+</body>
+</html>

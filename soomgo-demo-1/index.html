@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>온결 필라테스 | 1:1 기구 필라테스 & 체형교정 스튜디오</title>
+  <meta name="description" content="내 몸의 결을 바로 세우는 1:1 기구 필라테스 스튜디오 온결. 체형 분석 기반 맞춤 레슨, 첫 방문 1회 체험 29,000원." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #fffaf5;
+      --bg-alt: #fff2e8;
+      --surface: #ffffff;
+      --text: #1f1d1b;
+      --text-muted: #625b54;
+      --border: #ecdcd0;
+      --accent: #e87a5d;
+      --accent-hover: #d46548;
+      --accent-soft: #ffe8de;
+      --accent-text: #8c341d;
+      --success: #2a7f62;
+      --success-bg: #e7f6f0;
+      --error: #c93b3b;
+      --error-bg: #fdecec;
+      --kakao: #fee500;
+      --kakao-text: #191600;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --max-w: 1120px;
+      --header-h: 64px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #161412;
+      --bg-alt: #1f1c19;
+      --surface: #25211e;
+      --text: #f5efe9;
+      --text-muted: #b8aea5;
+      --border: #3a342e;
+      --accent: #ffa07a;
+      --accent-hover: #ffb38a;
+      --accent-soft: #3a2720;
+      --accent-text: #ffd0bc;
+      --success: #5cd1a8;
+      --success-bg: #183229;
+      --error: #ff7b7b;
+      --error-bg: #3b1e1e;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: calc(var(--header-h) + 16px);
+    }
+
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Header */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      height: var(--header-h);
+      background-color: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 1.125rem;
+      letter-spacing: -0.02em;
+    }
+
+    .logo-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-size: 0.875rem;
+      font-weight: 700;
+    }
+
+    [data-theme="dark"] .logo-mark {
+      color: #161412;
+    }
+
+    .nav-desktop {
+      display: none;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .nav-desktop a {
+      font-size: 0.9375rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: color 0.15s ease;
+    }
+
+    .nav-desktop a:hover {
+      color: var(--accent);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .mobile-menu {
+      display: none;
+      position: fixed;
+      top: var(--header-h);
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 20px 24px;
+      z-index: 99;
+    }
+
+    .mobile-menu.is-open {
+      display: block;
+    }
+
+    .mobile-menu ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mobile-menu a {
+      display: block;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      font-weight: 500;
+    }
+
+    .mobile-menu a:hover {
+      background: var(--bg-alt);
+      color: var(--accent);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 22px;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+      text-align: center;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    [data-theme="dark"] .btn-primary {
+      color: #161412;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-outline {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-kakao {
+      background: var(--kakao);
+      color: var(--kakao-text);
+    }
+
+    .btn-kakao:hover {
+      filter: brightness(0.95);
+    }
+
+    .btn-sm {
+      padding: 9px 14px;
+      font-size: 0.875rem;
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    /* Sections */
+    section {
+      padding: 64px 0;
+    }
+
+    .section-alt {
+      background: var(--bg-alt);
+    }
+
+    .section-head {
+      margin-bottom: 32px;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.8125rem;
+      font-weight: 700;
+      color: var(--accent-text);
+      background: var(--accent-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-size: 1.625rem;
+      line-height: 1.3;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    .section-desc {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 48px 0 64px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 32px;
+      align-items: center;
+    }
+
+    .hero-title {
+      font-size: 2rem;
+      line-height: 1.28;
+      letter-spacing: -0.03em;
+      margin-bottom: 16px;
+    }
+
+    .hero-title span {
+      color: var(--accent);
+    }
+
+    .hero-desc {
+      color: var(--text-muted);
+      font-size: 1rem;
+      margin-bottom: 24px;
+      max-width: 520px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+
+    .hero-visual {
+      background: linear-gradient(135deg, #ffe5d4 0%, #ffd0b5 50%, #ffb38a 100%);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      min-height: 280px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    [data-theme="dark"] .hero-visual {
+      background: linear-gradient(135deg, #3a261e 0%, #4d3024 60%, #633b2a 100%);
+    }
+
+    .hero-visual-badge {
+      align-self: flex-start;
+      background: var(--surface);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+    }
+
+    .hero-svg-wrap {
+      display: flex;
+      justify-content: center;
+      padding: 16px 0;
+    }
+
+    .hero-visual-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      font-size: 0.875rem;
+    }
+
+    /* Cards & Grids */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+
+    .card-featured {
+      border-color: var(--accent);
+      border-width: 2px;
+    }
+
+    .card-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      display: grid;
+      place-items: center;
+      font-size: 1.25rem;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-size: 1.125rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .card-text {
+      color: var(--text-muted);
+      font-size: 0.9375rem;
+    }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 16px;
+    }
+
+    .tag {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: var(--bg-alt);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    /* Pricing */
+    .price-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .price-amount {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+    }
+
+    .price-unit {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .check-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 20px;
+      font-size: 0.9rem;
+    }
+
+    .check-list li::before {
+      content: "✓ ";
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* Instructor */
+    .profile-box {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      align-items: flex-start;
+    }
+
+    .avatar-svg {
+      width: 96px;
+      height: 96px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #ffd8be, #ffa94d);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+    }
+
+    .career-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 12px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    /* Reviews */
+    .review-stars {
+      color: #f59e0b;
+      font-size: 0.9rem;
+      margin-bottom: 10px;
+      letter-spacing: 2px;
+    }
+
+    .review-author {
+      margin-top: 14px;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Location */
+    .map-placeholder {
+      background: linear-gradient(135deg, var(--bg-alt), var(--accent-soft));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 12px;
+      min-height: 240px;
+    }
+
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9375rem;
+      gap: 12px;
+    }
+
+    .info-row:last-of-type {
+      border-bottom: none;
+    }
+
+    .info-label {
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .info-value {
+      font-weight: 600;
+      text-align: right;
+    }
+
+    .link-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    /* Form */
+    .form-wrap {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .req {
+      color: var(--accent);
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      font-size: 0.95rem;
+      transition: border-color 0.15s ease;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .form-control[aria-invalid="true"] {
+      border-color: var(--error);
+      background: var(--error-bg);
+    }
+
+    .error-msg {
+      display: none;
+      font-size: 0.8125rem;
+      color: var(--error);
+      margin-top: 6px;
+    }
+
+    .error-msg.is-visible {
+      display: block;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      margin-top: 4px;
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+    }
+
+    .success-box {
+      display: none;
+      background: var(--success-bg);
+      border: 1px solid var(--success);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      text-align: center;
+    }
+
+    .success-box.is-visible {
+      display: block;
+    }
+
+    .success-icon {
+      font-size: 2.25rem;
+      margin-bottom: 10px;
+    }
+
+    .saved-list {
+      margin-top: 24px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+    }
+
+    .saved-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-top: 10px;
+      font-size: 0.875rem;
+    }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .reveal {
+        opacity: 1;
+        transform: none;
+        transition: none;
+      }
+      html {
+        scroll-behavior: auto;
+      }
+    }
+
+    /* Footer */
+    .footer {
+      border-top: 1px solid var(--border);
+      padding: 36px 0 48px;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Responsive Breakpoints */
+    @media (min-width: 768px) {
+      .nav-desktop {
+        display: flex;
+      }
+      #menuToggle {
+        display: none;
+      }
+      .hero {
+        padding: 72px 0 88px;
+      }
+      .hero-grid {
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 48px;
+      }
+      .hero-title {
+        font-size: 2.625rem;
+      }
+      .hero-actions {
+        flex-direction: row;
+      }
+      .grid-3 {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+      }
+      .grid-2 {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 24px;
+      }
+      .profile-box {
+        flex-direction: row;
+        align-items: center;
+      }
+      .section-title {
+        font-size: 2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="container header-inner">
+      <a href="#top" class="logo" aria-label="온결 필라테스 홈으로 이동">
+        <span class="logo-mark" aria-hidden="true">온</span>
+        <span>온결 필라테스</span>
+      </a>
+
+      <nav class="nav-desktop" aria-label="주 메뉴">
+        <a href="#programs">프로그램</a>
+        <a href="#pricing">수강료</a>
+        <a href="#instructor">강사 소개</a>
+        <a href="#location">오시는 길</a>
+        <a href="#reserve" class="btn btn-primary btn-sm">1회 체험 예약</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" id="themeToggle" class="icon-btn" aria-label="다크모드 전환" title="다크모드 전환">
+          <span id="themeIcon" aria-hidden="true">🌙</span>
+        </button>
+        <button type="button" id="menuToggle" class="icon-btn" aria-label="모바일 메뉴 열기" aria-expanded="false" aria-controls="mobileMenu">
+          <span aria-hidden="true">☰</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav id="mobileMenu" class="mobile-menu" aria-label="모바일 메뉴">
+    <ul>
+      <li><a href="#programs">프로그램 안내</a></li>
+      <li><a href="#pricing">투명한 수강료</a></li>
+      <li><a href="#instructor">강사 소개</a></li>
+      <li><a href="#reviews">회원 후기</a></li>
+      <li><a href="#location">오시는 길</a></li>
+      <li><a href="#reserve" style="color: var(--accent); font-weight: 700;">1회 체험 예약하기</a></li>
+    </ul>
+  </nav>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <span class="eyebrow">성북구 정릉 · 100% 프라이빗 예약제</span>
+          <h1 class="hero-title">내 몸의 결을 바로 세우는<br /><span>1:1 기구 필라테스</span></h1>
+          <p class="hero-desc">
+            무리한 동작 대신, 체형 분석 기반의 맞춤 레슨을 진행합니다.
+            거북목·굽은 등·산후 회복까지 내 몸에 딱 맞는 움직임을 경험해 보세요.
+          </p>
+          <div class="hero-actions">
+            <a href="#reserve" class="btn btn-primary">1회 체험 예약하기 (29,000원)</a>
+            <a href="https://open.kakao.com/o/example" target="_blank" rel="noopener noreferrer" class="btn btn-kakao">💬 카카오톡 빠른 상담</a>
+          </div>
+          <div class="hero-meta">
+            <span>✓ 체형 측정 리포트 무료 제공</span>
+            <span>✓ 당일 등록 시 체험비 환급</span>
+            <span>✓ 건물 내 2시간 무료 주차</span>
+          </div>
+        </div>
+
+        <div class="hero-visual" aria-label="온결 필라테스 스튜디오 일러스트">
+          <span class="hero-visual-badge">✨ 신규 회원 첫 방문 이벤트</span>
+          <div class="hero-svg-wrap" aria-hidden="true">
+            <svg width="220" height="140" viewBox="0 0 220 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="20" y="96" width="180" height="16" rx="8" fill="#FFFFFF" fill-opacity="0.9"/>
+              <rect x="34" y="112" width="10" height="18" rx="4" fill="#E87A5D"/>
+              <rect x="176" y="112" width="10" height="18" rx="4" fill="#E87A5D"/>
+              <rect x="52" y="84" width="76" height="12" rx="6" fill="#E87A5D"/>
+              <circle cx="148" cy="48" r="14" fill="#1F1D1B"/>
+              <path d="M96 74C112 62 128 60 144 68" stroke="#1F1D1B" stroke-width="8" stroke-linecap="round"/>
+              <path d="M144 68L174 86" stroke="#1F1D1B" stroke-width="8" stroke-linecap="round"/>
+              <path d="M96 74L68 84" stroke="#1F1D1B" stroke-width="8" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="hero-visual-footer">
+            <strong>1:1 체험 레슨 50분</strong>
+            <span style="color: var(--accent); font-weight: 700;">체형 분석 + 기구 레슨</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Strengths -->
+    <section class="section-alt">
+      <div class="container">
+        <div class="grid-3">
+          <article class="card reveal">
+            <div class="card-icon" aria-hidden="true">📐</div>
+            <h2 class="card-title">체형 측정 리포트 제공</h2>
+            <p class="card-text">첫 방문 시 정면·측면 밸런스를 측정해 현재 통증의 원인과 개선 방향을 리포트로 드립니다.</p>
+          </article>
+          <article class="card reveal">
+            <div class="card-icon" aria-hidden="true">🧘</div>
+            <h2 class="card-title">100% 프라이빗 예약제</h2>
+            <p class="card-text">다른 사람 시선 없이 독립된 공간에서 오직 내 호흡과 근육 움직임에만 집중할 수 있습니다.</p>
+          </article>
+          <article class="card reveal">
+            <div class="card-icon" aria-hidden="true">🚗</div>
+            <h2 class="card-title">주차 2시간 무료 지원</h2>
+            <p class="card-text">역 도보 3분 거리에 위치하며, 자차 방문 시 건물 지하 주차장 2시간 무료 등록을 도와드립니다.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Programs -->
+    <section id="programs">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">PROGRAM</span>
+          <h2 class="section-title">목적에 맞춘 3가지 맞춤 프로그램</h2>
+          <p class="section-desc">모든 레슨은 50분 기준이며, 국제 공인 기구(리포머·캐딜락·체어·바렐)를 사용합니다.</p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card reveal">
+            <div class="card-icon" aria-hidden="true">🌿</div>
+            <h3 class="card-title">1:1 프라이빗 레슨</h3>
+            <p class="card-text">거북목, 라운드숄더, 허리 불편감 등 개인별 체형 고민을 집중적으로 교정하는 대표 클래스입니다.</p>
+            <div class="tag-list">
+              <span class="tag">체형교정</span>
+              <span class="tag">산전·산후</span>
+              <span class="tag">재활운동</span>
+            </div>
+          </article>
+
+          <article class="card reveal">
+            <div class="card-icon" aria-hidden="true">🤝</div>
+            <h3 class="card-title">2:1 듀엣 레슨</h3>
+            <p class="card-text">부부, 가족, 친구와 함께 합리적인 비용으로 즐기는 세미 프라이빗 기구 필라테스입니다.</p>
+            <div class="tag-list">
+              <span class="tag">지인 동반</span>
+              <span class="tag">부부 추천</span>
+              <span class="tag">맞춤 난이도</span>
+            </div>
+          </article>
+
+          <article class="card reveal">
+            <div class="card-icon" aria-hidden="true">✨</div>
+            <h3 class="card-title">4:1 소그룹 기구</h3>
+            <p class="card-text">최대 4인 정원으로 강사의 세심한 핸즈온 티칭을 받으며 코어 근력과 유연성을 기릅니다.</p>
+            <div class="tag-list">
+              <span class="tag">소수정예</span>
+              <span class="tag">코어 강화</span>
+              <span class="tag">바디라인</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pricing -->
+    <section id="pricing" class="section-alt">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">PRICING</span>
+          <h2 class="section-title">숨김없는 투명한 수강료</h2>
+          <p class="section-desc">추가 결제 유도 없이 정찰제로 운영합니다. 모든 금액은 부가세 포함입니다.</p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card reveal">
+            <div class="price-head">
+              <h3 class="card-title" style="margin:0;">1:1 첫 방문 체험</h3>
+              <span class="tag">1인 1회</span>
+            </div>
+            <div class="price-amount">29,000원</div>
+            <div class="price-unit">50분 기준 (체형 분석 포함)</div>
+            <ul class="check-list">
+              <li>1:1 체형 밸런스 측정</li>
+              <li>맞춤 기구 필라테스 체험</li>
+              <li>당일 정규 등록 시 체험비 전액 환급</li>
+            </ul>
+            <a href="#reserve" class="btn btn-outline btn-full" data-select-program="1:1 첫 방문 체험 (29,000원)">체험 신청하기</a>
+          </article>
+
+          <article class="card card-featured reveal">
+            <div class="price-head">
+              <h3 class="card-title" style="margin:0;">1:1 프라이빗 10회</h3>
+              <span class="eyebrow" style="margin:0;">BEST</span>
+            </div>
+            <div class="price-amount">650,000원</div>
+            <div class="price-unit">회당 65,000원 · 유효기간 3개월</div>
+            <ul class="check-list">
+              <li>전담 강사 배정 및 기록 관리</li>
+              <li>매월 1회 체형 변화 재측정</li>
+              <li>수업 24시간 전 무료 일정 변경</li>
+            </ul>
+            <a href="#reserve" class="btn btn-primary btn-full" data-select-program="1:1 프라이빗 10회 상담">10회권 상담하기</a>
+          </article>
+
+          <article class="card reveal">
+            <div class="price-head">
+              <h3 class="card-title" style="margin:0;">2:1 듀엣 10회</h3>
+              <span class="tag">1인 기준</span>
+            </div>
+            <div class="price-amount">420,000원</div>
+            <div class="price-unit">회당 42,000원 · 유효기간 3개월</div>
+            <ul class="check-list">
+              <li>지인·가족과 함께 맞춤 진도</li>
+              <li>리포머·캐딜락 전 기구 활용</li>
+              <li>운동복 및 토삭스 첫 회 대여</li>
+            </ul>
+            <a href="#reserve" class="btn btn-outline btn-full" data-select-program="2:1 듀엣 10회 상담">듀엣권 상담하기</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Instructor -->
+    <section id="instructor">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">INSTRUCTOR</span>
+          <h2 class="section-title">검증된 전문 강사가 직접 지도합니다</h2>
+        </div>
+
+        <div class="card reveal">
+          <div class="profile-box">
+            <div class="avatar-svg" aria-hidden="true">
+              <svg width="56" height="56" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="28" cy="20" r="10" fill="#1F1D1B"/>
+                <path d="M12 46C12 37.1634 19.1634 30 28 30C36.8366 30 44 37.1634 44 46" stroke="#1F1D1B" stroke-width="5" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div>
+              <h3 class="card-title">김서연 대표 원장</h3>
+              <p class="card-text">"운동을 잘하는 몸보다, 하루를 통증 없이 가볍게 버티는 건강한 몸을 만들어 드립니다."</p>
+              <ul class="career-list">
+                <li>• 물리치료사 면허 보유 / 전 재활의학과 도수치료실 근무</li>
+                <li>• 국제 필라테스 지도자 자격(STOTT PILATES) Full Certified</li>
+                <li>• 산전·산후 필라테스 및 척추측만 운동 전문가 과정 수료</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Reviews -->
+    <section id="reviews" class="section-alt">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">REVIEWS</span>
+          <h2 class="section-title">회원님들이 직접 남긴 변화</h2>
+        </div>
+
+        <div class="grid-3">
+          <article class="card reveal">
+            <div class="review-stars" aria-label="별점 5점">★★★★★</div>
+            <p class="card-text">"하루 종일 컴퓨터 앞에서 일해서 어깨가 늘 뭉쳐 있었는데, 5회차부터 아침에 일어날 때 목이 훨씬 가벼워졌어요."</p>
+            <div class="review-author">이*지 회원님 · 1:1 프라이빗 20회 수강</div>
+          </article>
+          <article class="card reveal">
+            <div class="review-stars" aria-label="별점 5점">★★★★★</div>
+            <p class="card-text">"출산 후 골반 틀어짐 때문에 시작했습니다. 물리치료사 출신 원장님이라 무리하지 않게 코어를 잡아주셔서 믿음이 가요."</p>
+            <div class="review-author">박*현 회원님 · 산후 회복 프로그램</div>
+          </article>
+          <article class="card reveal">
+            <div class="review-stars" aria-label="별점 5점">★★★★★</div>
+            <p class="card-text">"운동 완전 초보라 걱정했는데, 호흡법부터 차근차근 알려주셔서 재미있게 다니고 있습니다. 공간도 쾌적해요."</p>
+            <div class="review-author">정*우 회원님 · 2:1 듀엣 레슨</div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Location -->
+    <section id="location">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">LOCATION</span>
+          <h2 class="section-title">오시는 길 및 운영 시간</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="map-placeholder reveal">
+            <span style="font-size: 2.5rem;" aria-hidden="true">📍</span>
+            <strong>서울 성북구 정릉로 123, 온결빌딩 3층</strong>
+            <p class="card-text">우이신설선 정릉역 2번 출구 도보 3분</p>
+            <div class="link-group" style="width: 100%; max-width: 320px;">
+              <a href="https://map.naver.com/p/search/%EC%A0%95%EB%A6%89%EC%97%AD" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">네이버 지도</a>
+              <a href="https://map.kakao.com/?q=%EC%A0%95%EB%A6%89%EC%97%AD" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">카카오맵</a>
+            </div>
+          </div>
+
+          <div class="card reveal">
+            <div class="info-row">
+              <span class="info-label">평일 운영</span>
+              <span class="info-value">08:00 – 22:00</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">토요일 운영</span>
+              <span class="info-value">09:00 – 17:00</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">휴무일</span>
+              <span class="info-value">매주 일요일 · 공휴일</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">전화 문의</span>
+              <span class="info-value">02-1234-5678</span>
+            </div>
+            <div class="link-group">
+              <a href="tel:02-1234-5678" class="btn btn-outline">📞 전화 걸기</a>
+              <a href="https://open.kakao.com/o/example" target="_blank" rel="noopener noreferrer" class="btn btn-kakao">💬 카톡 상담</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Reservation Form -->
+    <section id="reserve" class="section-alt">
+      <div class="container">
+        <div class="form-wrap">
+          <div class="section-head reveal" style="text-align: center;">
+            <span class="eyebrow">RESERVATION</span>
+            <h2 class="section-title">1회 체험 · 상담 예약하기</h2>
+            <p class="section-desc">남겨주신 연락처로 30분 이내(운영시간 기준) 확정 안내를 드립니다.</p>
+          </div>
+
+          <div class="card reveal">
+            <form id="reserveForm" novalidate>
+              <div class="form-group">
+                <label for="userName" class="form-label">성함 <span class="req">*</span></label>
+                <input type="text" id="userName" name="userName" class="form-control" placeholder="예: 홍길동" autocomplete="name" required aria-describedby="nameError" />
+                <p id="nameError" class="error-msg" role="alert">성함을 2자 이상 입력해 주세요.</p>
+              </div>
+
+              <div class="form-group">
+                <label for="userPhone" class="form-label">연락처 <span class="req">*</span></label>
+                <input type="tel" id="userPhone" name="userPhone" class="form-control" placeholder="010-1234-5678" autocomplete="tel" required aria-describedby="phoneError" />
+                <p id="phoneError" class="error-msg" role="alert">올바른 휴대폰 번호(010-0000-0000)를 입력해 주세요.</p>
+              </div>
+
+              <div class="form-group">
+                <label for="programSelect" class="form-label">희망 프로그램 <span class="req">*</span></label>
+                <select id="programSelect" name="programSelect" class="form-control" required>
+                  <option value="1:1 첫 방문 체험 (29,000원)">1:1 첫 방문 체험 (29,000원)</option>
+                  <option value="1:1 프라이빗 10회 상담">1:1 프라이빗 10회 상담</option>
+                  <option value="2:1 듀엣 10회 상담">2:1 듀엣 10회 상담</option>
+                  <option value="4:1 소그룹 기구 상담">4:1 소그룹 기구 상담</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="timeSelect" class="form-label">희망 시간대</label>
+                <select id="timeSelect" name="timeSelect" class="form-control">
+                  <option value="평일 오전 (08:00~12:00)">평일 오전 (08:00~12:00)</option>
+                  <option value="평일 오후 (13:00~17:00)">평일 오후 (13:00~17:00)</option>
+                  <option value="평일 저녁 (18:00~22:00)">평일 저녁 (18:00~22:00)</option>
+                  <option value="토요일 (09:00~17:00)">토요일 (09:00~17:00)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="userMemo" class="form-label">체형 고민 또는 문의사항 (선택)</label>
+                <textarea id="userMemo" name="userMemo" rows="3" class="form-control" placeholder="예: 거북목이 심하고 운동은 처음입니다."></textarea>
+              </div>
+
+              <div class="form-group">
+                <label class="checkbox-row">
+                  <input type="checkbox" id="privacyAgree" required aria-describedby="agreeError" />
+                  <span>예약 확인 및 상담 안내를 위한 개인정보(성함, 연락처) 수집에 동의합니다. <span class="req">*</span></span>
+                </label>
+                <p id="agreeError" class="error-msg" role="alert">개인정보 수집에 동의해 주세요.</p>
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-full">예약 신청 완료하기</button>
+            </form>
+
+            <div id="successBox" class="success-box" role="status" aria-live="polite">
+              <div class="success-icon" aria-hidden="true">✅</div>
+              <h3 class="card-title">예약 신청이 접수되었습니다!</h3>
+              <p id="successSummary" class="card-text" style="margin-bottom: 18px;"></p>
+              <button type="button" id="resetFormBtn" class="btn btn-outline btn-sm">추가 예약하기</button>
+            </div>
+
+            <div id="savedListWrap" class="saved-list" style="display: none;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <strong style="font-size: 0.9375rem;">내 최근 예약 내역 (브라우저 저장)</strong>
+                <button type="button" id="clearHistoryBtn" class="btn btn-outline btn-sm" style="padding: 5px 10px; font-size: 0.75rem;">전체 삭제</button>
+              </div>
+              <div id="savedList"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <strong>온결 필라테스 스튜디오</strong>
+      <p>서울 성북구 정릉로 123, 온결빌딩 3층 | 대표: 김서연 | 사업자등록번호: 123-45-67890 | 전화: 02-1234-5678</p>
+      <p>© 2026 Ongyeol Pilates. All rights reserved. (포트폴리오 데모 페이지)</p>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const STORAGE_THEME = 'ongyeol_theme';
+      const STORAGE_RESERVATIONS = 'ongyeol_reservations';
+
+      // 1. Dark Mode
+      const root = document.documentElement;
+      const themeToggle = document.getElementById('themeToggle');
+      const themeIcon = document.getElementById('themeIcon');
+
+      function applyTheme(theme) {
+        if (theme === 'dark') {
+          root.setAttribute('data-theme', 'dark');
+          themeIcon.textContent = '☀️';
+          themeToggle.setAttribute('aria-label', '라이트모드로 전환');
+        } else {
+          root.removeAttribute('data-theme');
+          themeIcon.textContent = '🌙';
+          themeToggle.setAttribute('aria-label', '다크모드로 전환');
+        }
+      }
+
+      const savedTheme = localStorage.getItem(STORAGE_THEME);
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      applyTheme(savedTheme || (prefersDark ? 'dark' : 'light'));
+
+      themeToggle.addEventListener('click', () => {
+        const isDark = root.getAttribute('data-theme') === 'dark';
+        const next = isDark ? 'light' : 'dark';
+        applyTheme(next);
+        localStorage.setItem(STORAGE_THEME, next);
+      });
+
+      // 2. Mobile Menu Toggle
+      const menuToggle = document.getElementById('menuToggle');
+      const mobileMenu = document.getElementById('mobileMenu');
+
+      function closeMenu() {
+        mobileMenu.classList.remove('is-open');
+        menuToggle.setAttribute('aria-expanded', 'false');
+        menuToggle.setAttribute('aria-label', '모바일 메뉴 열기');
+      }
+
+      menuToggle.addEventListener('click', () => {
+        const isOpen = mobileMenu.classList.toggle('is-open');
+        menuToggle.setAttribute('aria-expanded', String(isOpen));
+        menuToggle.setAttribute('aria-label', isOpen ? '모바일 메뉴 닫기' : '모바일 메뉴 열기');
+      });
+
+      mobileMenu.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', closeMenu);
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && mobileMenu.classList.contains('is-open')) {
+          closeMenu();
+          menuToggle.focus();
+        }
+      });
+
+      // 3. Scroll Reveal Animation
+      const reveals = document.querySelectorAll('.reveal');
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver((entries, obs) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              obs.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.12 });
+        reveals.forEach((el) => observer.observe(el));
+      } else {
+        reveals.forEach((el) => el.classList.add('is-visible'));
+      }
+
+      // 4. Pricing button -> Pre-select program
+      const programSelect = document.getElementById('programSelect');
+      document.querySelectorAll('[data-select-program]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          programSelect.value = btn.getAttribute('data-select-program');
+        });
+      });
+
+      // 5. Phone auto-hyphen
+      const phoneInput = document.getElementById('userPhone');
+      phoneInput.addEventListener('input', (e) => {
+        const digits = e.target.value.replace(/\D/g, '').slice(0, 11);
+        if (digits.length <= 3) {
+          e.target.value = digits;
+        } else if (digits.length <= 7) {
+          e.target.value = `${digits.slice(0, 3)}-${digits.slice(3)}`;
+        } else {
+          e.target.value = `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`;
+        }
+      });
+
+      // 6. Form Validation + localStorage
+      const form = document.getElementById('reserveForm');
+      const nameInput = document.getElementById('userName');
+      const timeSelect = document.getElementById('timeSelect');
+      const memoInput = document.getElementById('userMemo');
+      const agreeInput = document.getElementById('privacyAgree');
+      const nameError = document.getElementById('nameError');
+      const phoneError = document.getElementById('phoneError');
+      const agreeError = document.getElementById('agreeError');
+      const successBox = document.getElementById('successBox');
+      const successSummary = document.getElementById('successSummary');
+      const resetFormBtn = document.getElementById('resetFormBtn');
+      const savedListWrap = document.getElementById('savedListWrap');
+      const savedList = document.getElementById('savedList');
+      const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+      function getReservations() {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_RESERVATIONS)) || [];
+        } catch {
+          return [];
+        }
+      }
+
+      function renderReservations() {
+        const items = getReservations();
+        if (!items.length) {
+          savedListWrap.style.display = 'none';
+          return;
+        }
+        savedListWrap.style.display = 'block';
+        savedList.innerHTML = '';
+        items.forEach((item) => {
+          const row = document.createElement('div');
+          row.className = 'saved-item';
+          row.innerHTML = `
+            <div>
+              <strong>${escapeHtml(item.name)}</strong> · ${escapeHtml(item.program)}<br />
+              <span style="color: var(--text-muted);">${escapeHtml(item.time)} · ${escapeHtml(item.createdAt)}</span>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" style="padding: 5px 10px; font-size: 0.75rem;" data-del-id="${item.id}">취소</button>
+          `;
+          savedList.appendChild(row);
+        });
+
+        savedList.querySelectorAll('[data-del-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-del-id');
+            const next = getReservations().filter((x) => String(x.id) !== id);
+            localStorage.setItem(STORAGE_RESERVATIONS, JSON.stringify(next));
+            renderReservations();
+          });
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function setFieldError(input, errorEl, hasError) {
+        input.setAttribute('aria-invalid', String(hasError));
+        errorEl.classList.toggle('is-visible', hasError);
+      }
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nameVal = nameInput.value.trim();
+        const phoneVal = phoneInput.value.trim();
+        const phoneValid = /^01[016789]-\d{3,4}-\d{4}$/.test(phoneVal);
+
+        const nameErr = nameVal.length < 2;
+        const phoneErr = !phoneValid;
+        const agreeErr = !agreeInput.checked;
+
+        setFieldError(nameInput, nameError, nameErr);
+        setFieldError(phoneInput, phoneError, phoneErr);
+        setFieldError(agreeInput, agreeError, agreeErr);
+
+        if (nameErr) { nameInput.focus(); return; }
+        if (phoneErr) { phoneInput.focus(); return; }
+        if (agreeErr) { agreeInput.focus(); return; }
+
+        const now = new Date();
+        const record = {
+          id: Date.now(),
+          name: nameVal,
+          phone: phoneVal,
+          program: programSelect.value,
+          time: timeSelect.value,
+          memo: memoInput.value.trim(),
+          createdAt: `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+        };
+
+        const list = getReservations();
+        list.unshift(record);
+        localStorage.setItem(STORAGE_RESERVATIONS, JSON.stringify(list.slice(0, 5)));
+
+        successSummary.textContent = `${record.name}님 (${record.phone}) · ${record.program} / ${record.time} 신청이 저장되었습니다.`;
+        form.style.display = 'none';
+        successBox.classList.add('is-visible');
+        renderReservations();
+      });
+
+      resetFormBtn.addEventListener('click', () => {
+        form.reset();
+        form.style.display = 'block';
+        successBox.classList.remove('is-visible');
+        nameInput.focus();
+      });
+
+      clearHistoryBtn.addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_RESERVATIONS);
+        renderReservations();
+      });
+
+      renderReservations();
+    })();
+  </script>
+</body>
+</html>
