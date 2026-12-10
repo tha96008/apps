@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>돋보기 — Mac 파일 이름 검색 · 웹 맛보기</title>
+<meta name="description" content="내 Mac, 외장 디스크, 구글드라이브의 파일을 이름으로 바로 찾는 Mac 앱. 설치 전에 웹에서 폴더 하나를 골라 바로 체험해 보세요.">
+<link rel="icon" href="img/icon180.png">
+<meta property="og:title" content="돋보기 — 파일 이름만으로 바로 찾는 Mac 앱">
+<meta property="og:description" content="폴더 정리 없이, 파일 이름 일부만 쳐도 바로 나옵니다. 설치 전에 웹에서 맛보기.">
+<meta property="og:image" content="https://tha96008.github.io/apps/dotbogi/img/app.png">
+
+<!-- 방문자 통계(Google Analytics 4) · 익명 집계만. 파일 이름·경로는 절대 보내지 않습니다. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){ dataLayer.push(arguments); }
+  gtag('js', new Date());
+  gtag('config', 'G-SKQZEFH4ZR');
+</script>
+<style>
+:root{
+  --bg:#F4F6F9; --card:#fff; --ink:#12161C; --muted:#5C6878; --line:#E3E7EC;
+  --blue:#1668E3; --blue-d:#0F53BC; --navy:#12294B; --coral:#F0512F;
+  --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#0E1218;--card:#161B22;--ink:#E9EDF2;--muted:#9AA6B4;--line:#28303A;--blue:#4C93FF;--blue-d:#2E76E8;--navy:#9FC3F5;}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  font-size:16px;line-height:1.65;letter-spacing:-.01em;
+}
+a{color:var(--blue);text-decoration:none}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px}
+.top{display:flex;align-items:center;gap:12px;padding:18px 0}
+.top img{width:38px;height:38px;border-radius:9px}
+.top b{font-size:17px}
+.top .sp{flex:1}
+.top a.btn-s{font-size:14px;font-weight:600;color:var(--ink);border:1px solid var(--line);background:var(--card);
+  padding:8px 14px;border-radius:9px}
+h1{font-size:34px;line-height:1.28;margin:22px 0 10px;letter-spacing:-.035em}
+h1 em{font-style:normal;color:var(--blue)}
+.lead{font-size:17px;color:var(--muted);margin:0 0 22px}
+.hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:11px;padding:13px 20px;font-size:16px;font-weight:650;
+  border:1px solid transparent;cursor:pointer;font-family:inherit;letter-spacing:-.02em}
+.btn-primary{background:var(--blue);color:#fff;box-shadow:0 6px 16px rgba(22,104,227,.28)}
+.btn-primary:hover{background:var(--blue-d)}
+.btn-ghost{background:var(--card);color:var(--ink);border-color:var(--line)}
+.btn-ghost:hover{border-color:#C7CFD9}
+.hint{font-size:13.5px;color:var(--muted);margin:0 0 26px}
+.hint b{color:var(--navy)}
+
+/* ── 앱 카드 */
+.app{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;
+  box-shadow:0 18px 44px rgba(16,32,56,.10)}
+.app-bar{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.dot{width:10px;height:10px;border-radius:50%}
+.app-bar .t{margin-left:8px;font-size:13px;font-weight:600;color:var(--muted)}
+.app-bar .src{margin-left:auto;font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px;max-width:52%;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pad{padding:14px}
+.search{display:flex;align-items:center;gap:10px;height:46px;border-radius:11px;background:var(--bg);
+  border:1px solid var(--line);padding:0 12px}
+.search svg{flex:none;color:var(--muted)}
+.search input{flex:1;border:0;background:transparent;font:inherit;font-size:17px;color:var(--ink);outline:none;min-width:0}
+.search input::placeholder{color:#98A3B2}
+.xbtn{border:0;background:transparent;color:var(--muted);font-size:15px;cursor:pointer;padding:4px;border-radius:6px;display:none}
+.xbtn.on{display:block}
+.seg{display:flex;gap:4px;margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:4px;overflow-x:auto}
+.seg button{flex:1 0 auto;border:0;background:transparent;font:inherit;font-size:13.5px;color:var(--muted);
+  padding:6px 10px;border-radius:7px;cursor:pointer;white-space:nowrap}
+.seg button.on{background:var(--card);color:var(--ink);font-weight:650;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.tbl{margin-top:12px;border-top:1px solid var(--line);max-height:420px;overflow:auto}
+.hd,.row{display:flex;align-items:center;font-size:13.5px;gap:10px}
+.hd{position:sticky;top:0;background:var(--card);height:30px;font-size:12.5px;font-weight:600;color:var(--muted);
+  border-bottom:1px solid var(--line);z-index:2}
+.hd button{border:0;background:transparent;font:inherit;color:inherit;cursor:pointer;padding:0;display:flex;align-items:center;gap:4px}
+.row{height:36px;border-bottom:1px solid var(--line);cursor:default}
+.row:hover{background:rgba(22,104,227,.05)}
+.row.sel{background:rgba(22,104,227,.12)}
+.c1{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:9px}
+.c2{flex:0 1 300px;min-width:0;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c3{flex:0 0 74px;color:var(--muted);text-align:right}
+.c4{flex:0 0 150px;color:var(--muted)}
+.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fi{width:18px;height:18px;border-radius:4px;flex:none;display:inline-flex;align-items:flex-end;justify-content:center;
+  color:#fff;font-size:6.5px;font-weight:800;letter-spacing:0;position:relative;overflow:hidden}
+.fi::after{content:"";position:absolute;right:0;top:0;border-width:0 6px 6px 0;border-style:solid;
+  border-color:#fff #fff rgba(255,255,255,.32) rgba(255,255,255,.32)}
+.empty{padding:44px 16px;text-align:center;color:var(--muted);font-size:14px;line-height:1.8}
+.status{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.status .sp{flex:1}
+.kbd{font-family:inherit;font-size:11.5px;font-weight:600;background:var(--bg);border:1px solid var(--line);
+  border-radius:5px;padding:1px 6px;color:var(--ink)}
+
+/* ── 안내 */
+.note{margin:26px 0;padding:16px 18px;border-radius:13px;background:rgba(22,104,227,.07);border:1px solid rgba(22,104,227,.18)}
+.note b{color:var(--navy)}
+.note p{margin:0;font-size:14.5px;color:var(--muted)}
+.note p+p{margin-top:6px}
+h2{font-size:22px;letter-spacing:-.03em;margin:44px 0 12px}
+.dl{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0 6px}
+.dl .btn{flex:1 1 240px;justify-content:center}
+.dl small{display:block;font-size:12.5px;font-weight:500;opacity:.85;margin-top:2px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:16px 0}
+.step{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 16px}
+.step b{display:block;font-size:15px;margin-bottom:4px}
+.step span{font-size:13.5px;color:var(--muted)}
+.step span strong{color:var(--ink);font-weight:650}
+.step i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;
+  background:var(--blue);color:#fff;font-size:12.5px;font-weight:700;margin-right:7px;vertical-align:2px}
+.priv{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:14px 0}
+.priv div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 16px;font-size:14px;color:var(--muted)}
+.priv b{color:var(--ink);display:block;margin-bottom:3px;font-size:14.5px}
+/* ── 후원 */
+.support{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:17px 19px}
+.support p{margin:0 0 14px;font-size:14.5px;color:var(--muted)}
+.support p b{color:var(--ink)}
+.sbtns{display:flex;flex-wrap:wrap;gap:10px}
+.sbtns .btn{font-size:15px;padding:11px 18px}
+.sbtns .btn[hidden]{display:none}
+.s-bmc{background:#FFDD00;color:#12161C}
+.s-bmc:hover{background:#F0D000}
+.s-kp{background:var(--card);color:var(--ink);border-color:var(--line)}
+.s-kp:hover{border-color:#C7CFD9}
+.support small{display:block;margin-top:12px;font-size:12.5px;color:var(--muted)}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+details summary{cursor:pointer;font-weight:650;font-size:14.5px;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details p{margin:9px 0 0;font-size:14px;color:var(--muted)}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:11px 13px;overflow:auto;font-family:var(--mono);font-size:12.5px}
+code{font-family:var(--mono);font-size:.94em;background:rgba(127,127,127,.12);padding:1px 5px;border-radius:4px}
+footer{margin:56px 0 40px;padding-top:20px;border-top:1px solid var(--line);font-size:13.5px;color:var(--muted);
+  display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+footer .sp{flex:1}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);background:#0E1520;color:#fff;
+  padding:11px 18px;border-radius:11px;font-size:14px;opacity:0;transition:.22s;pointer-events:none;z-index:50;max-width:90vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.busy{display:none;align-items:center;gap:8px;font-size:13px;color:var(--muted);padding:8px 2px}
+.busy.on{display:flex}
+.spin{width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (max-width:720px){
+  h1{font-size:26px} h1 .brk{display:none}
+  .top{gap:9px;padding:14px 0}
+  .top b{font-size:16px;white-space:nowrap}
+  .top span[style]{display:none}
+  .top a.btn-s{white-space:nowrap;padding:7px 11px;font-size:13px}
+  .seg button{font-size:11.5px;padding:6px 5px}
+  .lead{font-size:15.5px}
+  .c2,.c4{display:none}
+  .c3{flex:0 0 58px}
+  .tbl{max-height:360px}
+  .hd .c2,.hd .c4{display:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <img src="img/icon.png" alt="돋보기 아이콘">
+    <b>돋보기</b>
+    <span style="font-size:13px;color:var(--muted)">Mac 파일 이름 검색</span>
+    <span class="sp"></span>
+    <a class="btn-s" href="#download">Mac 앱 받기</a>
+  </div>
+
+  <h1>폴더 정리 없이, <br class="brk">파일 <em>이름만</em>으로 바로 찾기</h1>
+  <p class="lead">내 Mac, 외장 디스크, 구글드라이브에 흩어진 파일을 한 검색창에서. 글자를 칠 때마다 결과가 바로 바뀝니다.</p>
+
+  <div class="hero-actions">
+    <button class="btn btn-primary" id="pickDir">
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2.5 5.5c0-.8.7-1.5 1.5-1.5h3.6l1.6 1.8h6.8c.8 0 1.5.7 1.5 1.5v6.2c0 .8-.7 1.5-1.5 1.5H4c-.8 0-1.5-.7-1.5-1.5V5.5z"/></svg>
+      폴더 선택해서 검색하기
+    </button>
+    <button class="btn btn-ghost" id="useSample">샘플 파일로 바로 체험하기</button>
+  </div>
+  <p class="hint">설치 없이 브라우저에서 바로 · 고른 폴더의 <b>파일 이름·확장자·크기·수정일만</b> 이 브라우저 안에서 읽고, <b>어떤 목록도 서버로 보내지 않습니다.</b></p>
+
+  <div class="app">
+    <div class="app-bar">
+      <span class="dot" style="background:#FF5F57"></span>
+      <span class="dot" style="background:#FEBC2E"></span>
+      <span class="dot" style="background:#28C840"></span>
+      <span class="t">돋보기 · 웹 맛보기</span>
+      <span class="src" id="srcLabel">샘플 파일 목록</span>
+    </div>
+    <div class="pad">
+      <div class="search">
+        <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="8.6" cy="8.6" r="5.6"/><path d="M12.9 12.9l4 4" stroke-linecap="round"/></svg>
+        <input id="q" type="text" autocomplete="off" spellcheck="false" placeholder="파일 이름 검색  (예: 보고서 2026, 회의록 ext:pdf)">
+        <button class="xbtn" id="clear" title="지우기">✕</button>
+      </div>
+      <div class="seg" id="seg"></div>
+      <div class="busy" id="busy"><span class="spin"></span><span id="busyText">폴더를 읽는 중…</span></div>
+      <div class="tbl" id="tbl">
+        <div class="hd">
+          <div class="c1"><button data-sort="name">이름</button></div>
+          <div class="c2"><button data-sort="path">경로</button></div>
+          <div class="c3"><button data-sort="size">크기</button></div>
+          <div class="c4"><button data-sort="date">추가·수정한 날짜</button></div>
+        </div>
+        <div id="rows"></div>
+      </div>
+    </div>
+    <div class="status">
+      <span id="stat">샘플 파일 40개</span>
+      <span class="sp"></span>
+      <span class="kbd">⌥ Space</span> 단축키 호출은 Mac 앱에서
+    </div>
+  </div>
+
+  <div class="note">
+    <p><b>웹 맛보기는 브라우저가 허용하는 범위까지만</b> 됩니다. 직접 고른 폴더 <b>1개</b>만 검색되고, 창을 닫으면 목록이 사라집니다.</p>
+    <p>내 Mac 전체·외장 디스크·구글드라이브를 한꺼번에 검색하고, 파일이 생기면 몇 초 안에 반영하며, <b>⌥ Space</b>로 어디서든 부르는 것은 <b>Mac 앱</b>이 합니다.</p>
+  </div>
+
+  <h2 id="download">Mac 앱 받기 ($4.99)</h2>
+  <div class="dl">
+    <a class="btn btn-primary" id="buyBtn" href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener">
+      <span>Gumroad에서 받기 · $4.99<small>출시 기념 가격 · 결제와 다운로드는 Gumroad에서 진행됩니다</small></span>
+    </a>
+  </div>
+  <p class="hint">macOS 14 이상 · Apple 칩 / Intel Mac 모두 지원 · Apple 인증 전 버전이라 처음 열 때 경고창이 한 번 뜹니다(아래 설치 3단계).</p>
+
+  <h2>설치 3단계</h2>
+  <div class="steps">
+    <div class="step"><b><i>1</i>Applications로 옮기기</b><span>내려받은 zip을 더블클릭해 나온 <code>돋보기</code>를 <strong>응용 프로그램</strong> 폴더로 옮깁니다.</span></div>
+    <div class="step"><b><i>2</i>경고창은 ‘완료’</b><span>“열지 않음” 창이 뜨면 <strong>완료</strong>를 누르고, 시스템 설정 → 개인정보 보호 및 보안 맨 아래 <strong>그래도 열기</strong>.</span></div>
+    <div class="step"><b><i>3</i>전체 디스크 접근 권한</b><span>전체 디스크 접근 권한에서 <strong>+</strong>로 돋보기를 추가하고 스위치를 켭니다.</span></div>
+  </div>
+  <p class="hint">파란 <b>“휴지통으로 이동”</b>은 누르지 마세요. 앱이 지워집니다. 더 빠른 방법은 터미널에 <code>xattr -dr com.apple.quarantine /Applications/돋보기.app</code></p>
+
+  <h2>파일은 어디로도 가지 않습니다</h2>
+  <div class="priv">
+    <div><b>이름과 위치만</b>파일 내용은 읽지 않습니다. 열지도, 올리지도 않습니다.</div>
+    <div><b>이 컴퓨터 안에서</b>목록은 내 Mac(웹 맛보기는 브라우저 메모리)에만 있습니다.</div>
+    <div><b>계정·광고 없음</b>로그인 없이 그냥 씁니다. 방문자 수만 익명으로 세고, 파일 이름·경로는 보내지 않습니다.</div>
+  </div>
+
+  <h2>자주 묻는 질문</h2>
+  <details><summary>파일 내용으로도 찾을 수 있나요?</summary><p>아니요. <b>파일 이름만</b> 검색합니다. 그 대신 빠릅니다.</p></details>
+  <details><summary>구글드라이브·외장 디스크·NAS도 되나요?</summary><p>Mac에 폴더로 보이는 곳이면 설정(⌘,) → 폴더 추가로 등록해 같이 검색합니다. 클라우드·NAS는 부담을 줄이려고 하루에 한 번 목록을 갱신하고, 바로 갱신하려면 <b>다시 훑기</b>를 누르면 됩니다.</p></details>
+  <details><summary>창을 닫으면 검색이 안 되나요?</summary><p>Mac 앱은 <b>⌥ Space</b>로 어디서든 부릅니다. 다른 앱이 그 조합을 쓰고 있으면 설정에서 바꿀 수 있습니다.</p></details>
+  <details><summary>웹 맛보기는 왜 폴더 하나만 되나요?</summary><p>브라우저 보안 정책 때문입니다. 사용자가 직접 고른 폴더만 읽을 수 있고, 페이지를 닫으면 읽은 목록도 사라집니다. 전체 검색과 자동 반영은 Mac 앱에서 합니다.</p></details>
+
+  <footer>
+    <span>돋보기 0.1</span>
+    <span class="sp"></span>
+    <a href="https://www.instagram.com/kappbox.kr/">인스타그램 @kappbox.kr</a>
+    <a href="mailto:tha96008+kappbox@gmail.com">문의 메일</a>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<input type="file" id="dirInput" webkitdirectory directory multiple hidden>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ─────────────── 방문자 통계: 이벤트만 보냅니다. 파일 이름·경로·검색어는 절대 넣지 않습니다. */
+  function track(name, params){
+    try { if (typeof gtag === "function") gtag("event", name, params || {}); } catch (e) {}
+  }
+
+  /* ─────────────── 종류 분류 (Mac 앱과 같은 규칙) */
+  var EXT = {
+    document: "pdf doc docx hwp hwpx txt rtf pages xls xlsx numbers ppt pptx key md csv odt epub gdoc gsheet gslides".split(" "),
+    image: "jpg jpeg png gif heic webp bmp tiff tif svg raw psd ai cr2 nef".split(" "),
+    video: "mp4 mov mkv avi wmv m4v webm flv mpg mpeg".split(" "),
+    audio: "mp3 m4a wav flac aac ogg aiff wma".split(" "),
+    archive: "zip rar 7z tar gz tgz bz2 xz dmg iso".split(" ")
+  };
+  var CAT = ["전체","문서","이미지","영상","음악","압축","폴더"];
+  var CATKEY = {document:"문서",image:"이미지",video:"영상",audio:"음악",archive:"압축"};
+  var EXTSET = {}, EXT2CAT = {};
+  Object.keys(EXT).forEach(function(k){
+    EXTSET[k] = {}; EXT[k].forEach(function(e){ EXTSET[k][e] = true; EXT2CAT[e] = k; });
+  });
+  var COLOR = {pdf:"#E5484D",docx:"#2B6CD4",doc:"#2B6CD4",hwp:"#2E8BC0",hwpx:"#2E8BC0",xlsx:"#1E8E4E",xls:"#1E8E4E",
+    numbers:"#1E8E4E",pptx:"#D9691B",ppt:"#D9691B",key:"#D9691B",txt:"#6B7280",md:"#6B7280",csv:"#1E8E4E",
+    jpg:"#8B5CF6",jpeg:"#8B5CF6",png:"#8B5CF6",gif:"#8B5CF6",heic:"#8B5CF6",webp:"#8B5CF6",psd:"#1D4ED8",svg:"#8B5CF6",
+    mp4:"#DB2777",mov:"#DB2777",mkv:"#DB2777",avi:"#DB2777",m4v:"#DB2777",
+    mp3:"#0E9F6E",m4a:"#0E9F6E",wav:"#0E9F6E",flac:"#0E9F6E",aac:"#0E9F6E",
+    zip:"#64748B",rar:"#64748B","7z":"#64748B",tar:"#64748B",gz:"#64748B",dmg:"#64748B",iso:"#64748B"};
+
+  function extOf(name){ var i = name.lastIndexOf("."); return i > 0 ? name.slice(i+1).toLowerCase() : ""; }
+  function catOf(f){ if (f.isDir) return "folder"; var e = extOf(f.name); return EXT2CAT[e] || ""; }
+
+  /* ─────────────── 상태 */
+  var files = [];          // {name, path, location, size, date(ms), isDir}
+  var query = "";
+  var cat = "전체";
+  var sortKey = "date", asc = false;
+  var sourceLabel = "샘플 파일 목록";
+
+  var $q = document.getElementById("q"), $rows = document.getElementById("rows"),
+      $stat = document.getElementById("stat"), $seg = document.getElementById("seg"),
+      $src = document.getElementById("srcLabel"), $busy = document.getElementById("busy"),
+      $busyText = document.getElementById("busyText"), $toast = document.getElementById("toast");
+
+  /* ─────────────── 샘플 파일 */
+  function sampleData(){
+    var now = Date.now(), M = 60000, H = 3600000, D = 86400000;
+    var S = [
+      ["2026 연간 보고서.hwp","~/Documents/업무/보고서",1258291,M*24],
+      ["보고서 초안 v3.docx","~/Google Drive/나의 드라이브/기획",497664,M*95],
+      ["11월 실적 보고서.pdf","~/Downloads",2936012,M*60*18],
+      ["보고서_최종_검토.pdf","~/Desktop/12월",1992294,M*60*26],
+      ["주간 업무 보고서 2026.xlsx","~/Documents/업무",325632,M*60*44],
+      ["2026 보고서 발표자료.pptx","~/Google Drive/나의 드라이브/발표",7759462,D*3],
+      ["회의록 2026-12-04.docx","~/Documents/회의",88064,H*9],
+      ["회의록 2026-11-27.docx","~/Documents/회의",91136,D*6],
+      ["계약서_최종서명.pdf","~/Documents/계약",524288,D*2],
+      ["2027 사업계획(안).hwpx","~/Google Drive/나의 드라이브/기획",318464,D*1.4],
+      ["가계부 2026.xlsx","~/Documents/가계부",982016,D*0.6],
+      ["주민등록등본_2026.pdf","~/Downloads",180224,D*4],
+      ["여행_제주_2026.jpg","~/Pictures/여행",4404019,D*8],
+      ["여행_제주_가족.jpg","~/Pictures/여행",3984588,D*8],
+      ["아이 사진 모음.png","~/Pictures/2026",1835008,D*12],
+      ["증명사진_배경제거.png","~/Desktop",734003,D*9],
+      ["스캔_20261209.pdf","~/Documents/스캔",2621440,M*60*30],
+      ["스캔_20261202.pdf","~/Documents/스캔",2097152,D*8],
+      ["회의노트_템플릿.hwp","~/Documents/서식",45056,D*30],
+      ["발표_리허설.mov","~/Movies",104857600,D*5],
+      ["가족 영상 2026.mp4","~/Movies",524288000,D*20],
+      ["아이 첫걸음.mp4","~/Movies/가족",268435456,D*120],
+      ["배경음악_잔잔.mp3","~/Music",5242880,D*15],
+      ["녹음_회의.m4a","~/Music/녹음",14680064,D*2],
+      ["연습 악보 모음.zip","~/Downloads",33554432,D*7],
+      ["2026 자료 백업.zip","~/Documents/백업",1073741824,D*11],
+      ["업무자료_최종.zip","~/Desktop",157286400,D*3],
+      ["한글 폰트 모음","~/Library/Fonts",0,D*60],
+      ["계약 관련","~/Documents",0,D*14],
+      ["2026 사진","~/Pictures",0,D*9],
+      ["회의록","~/Documents",0,D*3],
+      ["프로젝트 A 요약.md","~/Documents/프로젝트A",12288,H*5],
+      ["프로젝트 A 일정.csv","~/Documents/프로젝트A",4096,H*7],
+      ["견적서_거래처A.xlsx","~/Documents/견적",61440,D*4],
+      ["견적서_거래처B.xlsx","~/Documents/견적",62464,D*4],
+      ["영수증_2026_12.pdf","~/Documents/영수증",892928,D*2.2],
+      ["책_원고_초안.docx","~/Google Drive/나의 드라이브/원고",176128,D*18],
+      ["책_원고_2고.docx","~/Google Drive/나의 드라이브/원고",188416,D*6],
+      ["표지시안.png","~/Desktop/표지",1572864,D*13],
+      ["백업_2026-11.dmg","~/Downloads",52428800,D*10]
+    ];
+    return S.map(function(r){
+      var isDir = /\.\w+$/.test(r[0]) ? false : true;
+      return {name:r[0], path:r[1]+"/"+r[0], location:r[1], size:r[2], date:now-r[3], isDir:isDir};
+    });
+  }
+
+  /* ─────────────── 표시 도우미 */
+  function bytes(n){
+    if (!n) return "—";
+    var u = ["B","KB","MB","GB","TB"], i = 0, v = n;
+    while (v >= 1024 && i < u.length-1) { v /= 1024; i++; }
+    return (i === 0 ? v : v.toFixed(v < 10 ? 1 : 0)) + " " + u[i];
+  }
+  function when(ms){
+    var d = new Date(ms), t = Date.now(), diff = t - ms;
+    if (diff < 60000) return "방금";
+    if (diff < 3600000) return Math.floor(diff/60000) + "분 전";
+    if (diff < 86400000) return Math.floor(diff/3600000) + "시간 전";
+    if (diff < 86400000*7) return Math.floor(diff/86400000) + "일 전";
+    var p = function(x){ return (x<10?"0":"")+x; };
+    return d.getFullYear() + ". " + (d.getMonth()+1) + ". " + d.getDate() + ".";
+  }
+  function badge(f){
+    if (f.isDir) {
+      return '<svg class="fi" viewBox="0 0 20 20" style="background:none"><path d="M1.6 5.2c0-1 .8-1.8 1.8-1.8h4l1.7 1.9h7.5c1 0 1.8.8 1.8 1.8v7.9c0 1-.8 1.8-1.8 1.8H3.4c-1 0-1.8-.8-1.8-1.8V5.2z" fill="#5BA3F0"/><path d="M1.6 7.6h16.8v6.9c0 1-.8 1.8-1.8 1.8H3.4c-1 0-1.8-.8-1.8-1.8V7.6z" fill="#7BBBF7"/></svg>';
+    }
+    var e = extOf(f.name);
+    return '<span class="fi" style="background:' + (COLOR[e]||"#8892A0") + '">' + (e ? e.slice(0,3).toUpperCase() : "·") + '</span>';
+  }
+
+  /* ─────────────── 검색 (띄어쓰기 AND · ext:) */
+  function search(){
+    var toks = [], exts = {};
+    query.toLowerCase().split(/[\s]+/).forEach(function(t){
+      if (!t) return;
+      if (t.indexOf("ext:") === 0) {
+        var e = t.slice(4).replace(/^\.+/, "");
+        if (e) exts[e] = true;
+      } else toks.push(t);
+    });
+    var catKey = null;
+    Object.keys(CATKEY).forEach(function(k){ if (CATKEY[k] === cat) catKey = k; });
+    var extFilter = catKey ? EXTSET[catKey] : null;
+    var out = [];
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i];
+      if (cat === "폴더") { if (!f.isDir) continue; }
+      else if (catKey && f.isDir) continue;   /* 종류를 고르면 폴더는 빠진다 (전체에서는 함께 보임) */
+      var low = f.name.toLowerCase();
+      var ok = true;
+      for (var k = 0; k < toks.length; k++) { if (low.indexOf(toks[k]) < 0) { ok = false; break; } }
+      if (!ok) continue;
+      var e = extOf(f.name);
+      if (extFilter) { if (!extFilter[e]) continue; }
+      if (Object.keys(exts).length) { if (!exts[e]) continue; }
+      out.push(f);
+    }
+    /* 폴더는 '전체'에서만 남기고, 종류 필터가 있으면 이미 걸러졌다 */
+    out.sort(function(a,b){
+      var r;
+      if (sortKey === "name") r = a.name.localeCompare(b.name, "ko");
+      else if (sortKey === "path") r = a.path.localeCompare(b.path, "ko");
+      else if (sortKey === "size") r = a.size - b.size;
+      else r = a.date - b.date;
+      return asc ? r : -r;
+    });
+    return out;
+  }
+
+  /* ─────────────── 그리기 */
+  var selected = null;
+  function render(){
+    var res = search(), LIMIT = 400;
+    var html = "";
+    if (!res.length) {
+      html = '<div class="empty">' + (query || cat !== "전체"
+        ? '조건에 맞는 파일이 없습니다.<br>검색어를 줄이거나 종류를 <b>전체</b>로 바꿔 보세요.'
+        : '표시할 파일이 없습니다. 다른 폴더를 골라 보세요.') + '</div>';
+    } else {
+      for (var i = 0; i < res.length && i < LIMIT; i++) {
+        var f = res[i];
+        html += '<div class="row' + (selected === f.path ? " sel" : "") + '" data-path="' + encodeURIComponent(f.path) + '">'
+          + '<div class="c1">' + badge(f) + '<span class="nm">' + esc(f.name) + '</span></div>'
+          + '<div class="c2">' + esc(f.location) + '</div>'
+          + '<div class="c3">' + (f.isDir ? "—" : bytes(f.size)) + '</div>'
+          + '<div class="c4">' + when(f.date) + '</div>'
+          + '</div>';
+      }
+    }
+    $rows.innerHTML = html;
+    $stat.textContent = (res.length > LIMIT ? res.length.toLocaleString() + "개 중 " + LIMIT.toLocaleString() + "개 표시" : res.length.toLocaleString() + "개")
+      + " · 전체 목록 " + files.length.toLocaleString() + "개";
+    $src.textContent = sourceLabel;
+  }
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]; }); }
+
+  function toast(msg){
+    $toast.textContent = msg; $toast.classList.add("on");
+    clearTimeout(toast._t); toast._t = setTimeout(function(){ $toast.classList.remove("on"); }, 1800);
+  }
+
+  /* ─────────────── 종류 버튼 */
+  CAT.forEach(function(name){
+    var b = document.createElement("button");
+    b.textContent = name; b.className = name === "전체" ? "on" : "";
+    b.addEventListener("click", function(){
+      cat = name;
+      Array.prototype.forEach.call($seg.children, function(x){ x.classList.remove("on"); });
+      b.classList.add("on");
+      render();
+    });
+    $seg.appendChild(b);
+  });
+
+  /* ─────────────── 입력 */
+  $q.addEventListener("input", function(){
+    query = $q.value;
+    document.getElementById("clear").classList.toggle("on", !!query);
+    render();
+  });
+  document.getElementById("clear").addEventListener("click", function(){
+    $q.value = ""; query = ""; this.classList.remove("on"); $q.focus(); render();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-sort]"), function(b){
+    b.addEventListener("click", function(){
+      var k = b.getAttribute("data-sort");
+      if (sortKey === k) asc = !asc; else { sortKey = k; asc = (k === "name" || k === "path"); }
+      render();
+    });
+  });
+  $rows.addEventListener("click", function(e){
+    var row = e.target.closest(".row"); if (!row) return;
+    selected = decodeURIComponent(row.getAttribute("data-path"));
+    render();
+  });
+  $rows.addEventListener("dblclick", function(e){
+    var row = e.target.closest(".row"); if (!row) return;
+    var p = decodeURIComponent(row.getAttribute("data-path"));
+    copyText(p).then(function(){ toast("경로를 복사했습니다 · " + p); });
+  });
+  function copyText(t){
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).catch(function(){ fallbackCopy(t); });
+    fallbackCopy(t); return Promise.resolve();
+  }
+  function fallbackCopy(t){
+    var ta = document.createElement("textarea");
+    ta.value = t; ta.style.position = "fixed"; ta.style.top = "-1000px";
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  /* ─────────────── 샘플 */
+  document.getElementById("useSample").addEventListener("click", function(){
+    track("dotbogi_load_sample");
+    files = sampleData(); sourceLabel = "샘플 파일 목록 (예시)";
+    selected = null; query = ""; $q.value = ""; document.getElementById("clear").classList.remove("on");
+    cat = "전체"; Array.prototype.forEach.call($seg.children, function(x,i){ x.classList.toggle("on", i === 0); });
+    render();
+    document.querySelector(".app").scrollIntoView({ behavior: "smooth", block: "center" });
+    $q.focus();
+  });
+
+  /* ─────────────── 폴더 고르기 */
+  function showBusy(on, text){
+    $busyText.textContent = text || "폴더를 읽는 중…";
+    $busy.classList.toggle("on", !!on);
+  }
+
+  async function walk(dir, prefix, out, budget){
+    for await (var entry of dir.values()) {
+      if (out.length >= budget) return;
+      var name = entry.name;
+      if (name === ".DS_Store" || name === "node_modules" || name === ".git") continue;
+      var path = prefix + "/" + name;
+      if (entry.kind === "directory") {
+        out.push({ name: name, path: path, location: prefix || "~", size: 0, date: Date.now(), isDir: true });
+        try { await walk(entry, path, out, budget); } catch (e) {}
+      } else {
+        var f = null;
+        try { f = await entry.getFile(); } catch (e) {}
+        out.push({
+          name: name, path: path, location: prefix || "~",
+          size: f ? f.size : 0, date: f ? f.lastModified : Date.now(), isDir: false
+        });
+      }
+      if (out.length % 400 === 0) showBusy(true, "폴더를 읽는 중… " + out.length.toLocaleString() + "개");
+    }
+  }
+
+  document.getElementById("pickDir").addEventListener("click", async function(){
+    if (window.showDirectoryPicker) {
+      var handle;
+      try {
+        handle = await window.showDirectoryPicker({ mode: "read", id: "dotbogi" });
+      } catch (e) {
+        if (e && e.name === "AbortError") return;
+        toast("이 브라우저에서는 폴더 선택 창을 열 수 없습니다. 아래 안내를 참고하세요.");
+        return;
+      }
+      showBusy(true, "폴더를 읽는 중…");
+      var out = [];
+      try { await walk(handle, "~/" + handle.name, out, 60000); }
+      catch (e) { showBusy(false); toast("폴더를 읽지 못했습니다: " + (e && e.message ? e.message : "권한을 허용해 주세요")); return; }
+      files = out;
+      sourceLabel = handle.name + " · " + out.length.toLocaleString() + "개";
+      selected = null;
+      showBusy(false);
+      render();
+      track("dotbogi_pick_folder", { file_count: out.length, source: "directory_picker" });
+      $q.focus();
+    } else {
+      document.getElementById("dirInput").click();
+    }
+  });
+
+  document.getElementById("dirInput").addEventListener("change", function(e){
+    var list = e.target.files; if (!list || !list.length) return;
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var f = list[i];
+      var rel = f.webkitRelativePath || f.name;
+      var parts = rel.split("/");
+      var name = parts.pop();
+      var loc = "~/" + parts.join("/");
+      out.push({ name: name, path: "~/" + rel, location: loc, size: f.size, date: f.lastModified, isDir: false });
+    }
+    files = out;
+    sourceLabel = (out[0] ? out[0].path.split("/")[1] : "고른 폴더") + " · " + out.length.toLocaleString() + "개";
+    selected = null;
+    render();
+    track("dotbogi_pick_folder", { file_count: out.length, source: "file_input" });
+    $q.focus();
+  });
+
+  /* ─────────────── Gumroad로 가는 버튼 클릭 (누른 횟수만 익명으로 센다) */
+  var $buy = document.getElementById("buyBtn");
+  if ($buy) $buy.addEventListener("click", function(){ track("dotbogi_buy_click"); });
+
+  /* ─────────────── 시작: 샘플로 채워 둔다 */
+  files = sampleData();
+  render();
+})();
+</script>
+</body>
+</html>
