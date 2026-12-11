@@ -110,6 +110,20 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
   .panel{order:3;width:100%;max-height:38dvh;border-left:0;padding:9px;gap:9px}
   .foot{padding:5px 8px;font-size:11px;justify-content:center;text-align:center}
 }
+.viewport{align-items:safe center;justify-content:safe center}
+.viewport.pan-ready,.viewport.pan-ready *{cursor:grab!important}
+.viewport.pan-drag,.viewport.pan-drag *{cursor:grabbing!important}
+.key-flash{outline:2px solid var(--acc);outline-offset:3px;border-radius:8px}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.68);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
+.modal-bg.show{display:flex}
+.modal-card{width:100%;max-width:540px;max-height:84dvh;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 18px 48px rgba(0,0,0,.6)}
+.modal-hd{display:flex;align-items:center;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid var(--line);font-weight:700;font-size:14px}
+.key-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.key-sec{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 10px;display:flex;flex-direction:column;gap:6px}
+.key-sec h4{font-size:12px;color:var(--acc);margin-bottom:2px}
+.key-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:#d6daea}
+.key-row kbd{background:#14161c;border:1px solid #3f4558;border-radius:5px;padding:2px 6px;font-family:inherit;font-size:11px;color:#fff;white-space:nowrap}
+@media(max-width:768px){#btnKeys{display:none}.key-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -129,6 +143,7 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
       <button class="tb-btn" id="btnZFit" disabled>맞춤</button>
       <button class="tb-btn" id="btnLayersTop" disabled title="레이어 패널 열기/접기">📚 레이어</button>
       <button class="tb-btn dng" id="btnResetAll" disabled title="전체 초기화">↺</button>
+      <button class="tb-btn" id="btnKeys" title="단축키 보기 (?)">⌨️ ?</button>
       <button class="tb-btn pri" id="btnGoSave" disabled>💾 저장</button>
     </div>
   </header>
@@ -367,6 +382,51 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
   </footer>
 </div>
 
+<div class="modal-bg" id="keyModal" role="dialog" aria-modal="true" aria-label="키보드 단축키">
+  <div class="modal-card">
+    <div class="modal-hd">
+      <span>⌨️ 키보드 단축키 <small style="color:var(--sub);font-weight:400">(Mac은 Ctrl 대신 Cmd)</small></span>
+      <button type="button" class="l-btn" id="btnKeyClose">✖</button>
+    </div>
+    <div class="key-grid">
+      <div class="key-sec">
+        <h4>도구 전환</h4>
+        <div class="key-row"><span>자르기</span><kbd>C</kbd></div>
+        <div class="key-row"><span>이동 (텍스트·이미지)</span><kbd>V</kbd></div>
+        <div class="key-row"><span>브러시·모자이크·블러</span><kbd>B</kbd></div>
+        <div class="key-row"><span>도장 복제 (Alt+클릭 기준점)</span><kbd>S</kbd></div>
+        <div class="key-row"><span>도형 (사각·원·화살표)</span><kbd>U</kbd></div>
+        <div class="key-row"><span>텍스트</span><kbd>T</kbd></div>
+        <div class="key-row"><span>성형 (리퀴파이)</span><kbd>Shift+Ctrl+X</kbd></div>
+      </div>
+      <div class="key-sec">
+        <h4>편집 · 레이어</h4>
+        <div class="key-row"><span>실행 취소</span><kbd>Ctrl+Z</kbd></div>
+        <div class="key-row"><span>다시 실행</span><kbd>Ctrl+Shift+Z / Y</kbd></div>
+        <div class="key-row"><span>레이어 복제</span><kbd>Ctrl+J</kbd></div>
+        <div class="key-row"><span>선택 레이어 삭제</span><kbd>Del / Backspace</kbd></div>
+        <div class="key-row"><span>새 빈 레이어</span><kbd>Ctrl+Shift+N</kbd></div>
+        <div class="key-row"><span>레이어 순서 올림/내림</span><kbd>Ctrl+] / [</kbd></div>
+        <div class="key-row"><span>회전·반전 메뉴</span><kbd>Ctrl+T</kbd></div>
+      </div>
+      <div class="key-sec">
+        <h4>브러시 · 불투명도</h4>
+        <div class="key-row"><span>브러시 크기 줄임/키움</span><kbd>[ / ]</kbd></div>
+        <div class="key-row"><span>레이어 불투명도 10~90%</span><kbd>1 ~ 9</kbd></div>
+        <div class="key-row"><span>레이어 불투명도 100%</span><kbd>0</kbd></div>
+      </div>
+      <div class="key-sec">
+        <h4>화면 · 저장 · 기타</h4>
+        <div class="key-row"><span>확대 / 축소</span><kbd>Ctrl + / -</kbd></div>
+        <div class="key-row"><span>화면 맞춤 / 실제 크기</span><kbd>Ctrl+0 / 1</kbd></div>
+        <div class="key-row"><span>화면 이동 (손 도구)</span><kbd>Space + 드래그</kbd></div>
+        <div class="key-row"><span>원본 비교 (누르는 동안)</span><kbd>\</kbd></div>
+        <div class="key-row"><span>저장 / 형식 선택</span><kbd>Ctrl+S / Ctrl+Shift+S</kbd></div>
+        <div class="key-row"><span>확정 / 취소 / 도움말</span><kbd>Enter / Esc / ?</kbd></div>
+      </div>
+    </div>
+  </div>
+</div>
 <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" class="hide">
 <input type="file" id="layerFileInput" accept="image/jpeg,image/png,image/webp" class="hide">
 
@@ -1343,10 +1403,195 @@ $('btnDelTxt').onclick=()=>{
 
 $('btnUndo').onclick=()=>restoreHist(S.hIdx-1);
 $('btnRedo').onclick=()=>restoreHist(S.hIdx+1);
+const keyModal=$('keyModal');
+const toggleKeyModal=on=>keyModal.classList.toggle('show',typeof on==='boolean'?on:!keyModal.classList.contains('show'));
+$('btnKeys').onclick=()=>toggleKeyModal();
+$('btnKeyClose').onclick=()=>toggleKeyModal(false);
+keyModal.addEventListener('click',e=>{if(e.target===keyModal)toggleKeyModal(false);});
+
+
+const isTyping=el=>!!el&&((el.tagName==='INPUT'&&/^(text|number|search|email|url|password|tel)$/i.test(el.type||'text'))||el.tagName==='TEXTAREA'||el.tagName==='SELECT'||el.isContentEditable);
+
+
+function dupSelLayer(){
+  const l=getSelLayer(); if(!l)return;
+  const i=S.layers.indexOf(l);
+  const cp={...l,id:S.nextId++,type:l.type==='bg'?'paint':l.type,name:l.name+' 복사',_snap:null};
+  if(l.canvas)cp.canvas=cloneCanvas(l.canvas);
+  if(cp.type==='image'||cp.type==='text'){cp.x+=20;cp.y+=20;}
+  S.layers.splice(i+1,0,cp); S.selLayerId=cp.id;
+  syncTxtUI(); renderLayersUI(); render(); pushHist();
+  track('photo_layer',{action:'duplicate'});
+}
+function delSelLayer(){
+  const l=getSelLayer(); if(!l||l.type==='bg')return;
+  const i=S.layers.indexOf(l);
+  S.layers.splice(i,1); S.selLayerId=S.layers[Math.max(0,i-1)].id;
+  S.moveLayer=false; syncTxtUI(); updateCropDOM(); renderLayersUI(); render(); pushHist();
+  track('photo_layer',{action:'delete'});
+}
+function moveSelLayerOrder(dir){
+  const l=getSelLayer(); if(!l)return;
+  const i=S.layers.indexOf(l), ni=i+dir;
+  if(ni<0||ni>=S.layers.length)return;
+  [S.layers[i],S.layers[ni]]=[S.layers[ni],S.layers[i]];
+  renderLayersUI(); render(); pushHist();
+  track('photo_layer',{action:'reorder'});
+}
+function selectDrawTool(d){
+  setTab('draw');
+  const b=$('drawBtns').querySelector(`[data-d="${d}"]`);
+  if(b)b.click();
+}
+
+
+let spacePan=false, panAct=null;
+function stopPan(){spacePan=false;panAct=null;vp.classList.remove('pan-ready','pan-drag');}
+vp.addEventListener('pointerdown',e=>{
+  if(!spacePan||!S.loaded)return;
+  e.preventDefault(); e.stopPropagation();
+  vp.setPointerCapture(e.pointerId);
+  panAct={x:e.clientX,y:e.clientY,sl:vp.scrollLeft,st:vp.scrollTop};
+  vp.classList.add('pan-drag');
+},true);
+vp.addEventListener('pointermove',e=>{
+  if(!panAct)return;
+  e.preventDefault();
+  vp.scrollLeft=panAct.sl-(e.clientX-panAct.x);
+  vp.scrollTop=panAct.st-(e.clientY-panAct.y);
+});
+['pointerup','pointercancel'].forEach(ev=>vp.addEventListener(ev,()=>{
+  if(!panAct)return;
+  panAct=null; vp.classList.remove('pan-drag');
+}));
+window.addEventListener('blur',stopPan);
+
+
 document.addEventListener('keydown',e=>{
-  if(!S.loaded||['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;
-  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();restoreHist(e.shiftKey?S.hIdx+1:S.hIdx-1);}
-  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();restoreHist(S.hIdx+1);}
+  const ae=document.activeElement, mod=e.ctrlKey||e.metaKey, code=e.code;
+  if(e.key==='Escape'){
+    if(keyModal.classList.contains('show')){e.preventDefault();toggleKeyModal(false);return;}
+    if(isTyping(ae)){ae.blur();return;}
+    if(!S.loaded)return;
+    e.preventDefault();
+    if(S.clonePicking){S.clonePicking=false;$('btnClonePick').classList.remove('act');updateOverlay();}
+    else if(S.moveLayer){S.moveLayer=false;$('btnMoveImgLayer').classList.remove('act');vc.style.touchAction='auto';updateCropDOM();render();}
+    else if(S.tab==='crop'){resetCropBox();}
+    else if(S.tab==='text'){S.selLayerId=getBg().id;renderLayersUI();render();}
+    return;
+  }
+  if(isTyping(ae))return;
+  if((e.key==='?'||(e.shiftKey&&code==='Slash'))&&!mod&&!e.altKey){
+    e.preventDefault(); toggleKeyModal(); return;
+  }
+  if(keyModal.classList.contains('show')||!S.loaded)return;
+
+
+  if(code==='Space'&&!mod&&!e.altKey){
+    e.preventDefault();
+    if(ae&&ae!==document.body)ae.blur();
+    if(!spacePan){spacePan=true;vp.classList.add('pan-ready');}
+    return;
+  }
+  if((code==='Backslash'||e.key==='\\')&&!mod&&!e.altKey){
+    e.preventDefault(); if(!e.repeat)startCmp(e); return;
+  }
+
+
+  if(mod){
+    if(code==='KeyZ'){e.preventDefault();restoreHist(e.shiftKey?S.hIdx+1:S.hIdx-1);return;}
+    if(code==='KeyY'){e.preventDefault();restoreHist(S.hIdx+1);return;}
+    if(code==='KeyX'&&e.shiftKey){
+      e.preventDefault(); setTab('retouch');
+      if(S.retouchMode==='clone')$('retouchBtns').querySelector('[data-m="pinch"]').click();
+      return;
+    }
+    if(code==='KeyJ'){e.preventDefault();dupSelLayer();return;}
+    if(code==='KeyN'&&e.shiftKey){e.preventDefault();addPaintLayer();return;}
+    if(code==='BracketRight'){e.preventDefault();moveSelLayerOrder(1);return;}
+    if(code==='BracketLeft'){e.preventDefault();moveSelLayerOrder(-1);return;}
+    if(code==='KeyT'){
+      e.preventDefault(); setTab('crop');
+      const box=$('btnRotL').parentElement;
+      box.scrollIntoView({behavior:'smooth',block:'center'});
+      box.classList.add('key-flash'); setTimeout(()=>box.classList.remove('key-flash'),650);
+      return;
+    }
+    if(code==='KeyS'){
+      e.preventDefault(); setTab('export');
+      if(e.shiftKey)$('expFmt').focus();
+      return;
+    }
+    if(code==='Equal'||code==='NumpadAdd'||e.key==='+'||e.key==='='){e.preventDefault();$('btnZIn').click();return;}
+    if(code==='Minus'||code==='NumpadSubtract'||e.key==='-'){e.preventDefault();$('btnZOut').click();return;}
+    if(code==='Digit0'||code==='Numpad0'){e.preventDefault();fitZoom();return;}
+    if(code==='Digit1'||code==='Numpad1'){e.preventDefault();S.zoom='manual';S.zoomVal=1;updateFrameSize();return;}
+    return;
+  }
+  if(e.altKey)return;
+
+
+  if(e.key==='Enter'){
+    e.preventDefault();
+    if(ae&&ae!==document.body)ae.blur();
+    if(S.tab==='crop')$('btnCropApply').click();
+    else if(S.moveLayer){S.moveLayer=false;$('btnMoveImgLayer').classList.remove('act');vc.style.touchAction='auto';updateCropDOM();render();}
+    else if(S.tab==='text'){S.selLayerId=getBg().id;renderLayersUI();render();}
+    return;
+  }
+  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();delSelLayer();return;}
+
+
+  if(code==='KeyC'){setTab('crop');return;}
+  if(code==='KeyV'){
+    const sel=getSelLayer();
+    if(sel&&sel.type==='image'){S.moveLayer=true;vc.style.touchAction='none';updateCropDOM();renderLayersUI();render();return;}
+    if(sel&&sel.type==='text'){setTab('text');return;}
+    const topImg=[...S.layers].reverse().find(l=>l.type==='image');
+    if(topImg){S.selLayerId=topImg.id;S.moveLayer=true;vc.style.touchAction='none';updateCropDOM();renderLayersUI();render();}
+    else setTab('text');
+    return;
+  }
+  if(code==='KeyB'){
+    const bs=['brush','mosaic','blur'];
+    selectDrawTool(S.tab==='draw'&&bs.includes(S.drawTool)?bs[(bs.indexOf(S.drawTool)+1)%bs.length]:'brush');
+    return;
+  }
+  if(code==='KeyS'){setTab('retouch');$('retouchBtns').querySelector('[data-m="clone"]').click();return;}
+  if(code==='KeyU'){
+    const sh=['rect','circle','arrow'];
+    selectDrawTool(S.tab==='draw'&&sh.includes(S.drawTool)?sh[(sh.indexOf(S.drawTool)+1)%sh.length]:'rect');
+    return;
+  }
+  if(code==='KeyT'){setTab('text');return;}
+
+
+  if(code==='BracketLeft'||code==='BracketRight'){
+    const dir=code==='BracketRight'?1:-1;
+    if(S.tab==='retouch'){
+      S.liqSize=clamp(S.liqSize+dir*10,15,260);
+      $('sLiqSize').value=S.liqSize; $('vLiqSize').textContent=S.liqSize; updateOverlay();
+    }else if(S.tab==='draw'){
+      S.brush=clamp(S.brush+dir*4,2,120);
+      $('sBrush').value=S.brush; $('vBrush').textContent=S.brush+'px';
+    }
+    return;
+  }
+
+
+  const dm=/^(?:Digit|Numpad)([0-9])$/.exec(code);
+  if(dm&&!e.shiftKey){
+    const l=getSelLayer(); if(!l)return;
+    const pct=dm[1]==='0'?100:Number(dm[1])*10;
+    l.opacity=pct/100; $('sLayerOp').value=pct; $('vLayerOp').textContent=pct+'%';
+    render(); pushHist(); track('photo_layer',{action:'opacity'});
+  }
+});
+
+
+document.addEventListener('keyup',e=>{
+  if(e.code==='Space'){if(spacePan)e.preventDefault();spacePan=false;vp.classList.remove('pan-ready');}
+  if(e.code==='Backslash'||e.key==='\\')endCmp();
 });
 
 const startCmp=e=>{if(!S.loaded)return;e.preventDefault();S.comparing=true;$('cmpBadge').classList.add('show');updateCropDOM();updateOverlay();render();};
