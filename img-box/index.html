@@ -854,6 +854,11 @@
       min-height: 220px;
     }
 
+    .modal-body.is-opaque {
+      background-image: none;
+      background-color: #eef1f5;
+    }
+
     .modal-body img {
       max-width: 100%;
       max-height: 60vh;
@@ -1899,6 +1904,9 @@
         modalTitle.textContent = item.name;
         modalImage.src = item.resultUrl;
         modalImage.alt = `${item.name} 변환 결과 미리보기`;
+        if (modalImage.parentElement) {
+          modalImage.parentElement.classList.toggle('is-opaque', item.outputMime === 'image/jpeg');
+        }
         modalStats.innerHTML =
           `<strong>${formatBytes(item.origSize)} → ${formatBytes(item.resultSize)}</strong> ` +
           `(${reduction.text}) · ${mimeToLabel(item.outputMime)} · ${item.width}×${item.height} · 위치정보·촬영정보 제거됨`;
