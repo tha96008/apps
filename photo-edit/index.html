@@ -34,11 +34,12 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
 .tb-btn{padding:5px 8px;font-size:12px;white-space:nowrap;user-select:none;-webkit-user-select:none}
 .zoom-lbl{min-width:44px;text-align:center;font-size:12px;color:var(--sub)}
 .main{flex:1;display:flex;min-height:0;overflow:hidden;position:relative}
-.rail{width:68px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:8px 6px;gap:6px;flex-shrink:0}
-.rail button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;font-size:11px;border-color:transparent;background:transparent;color:var(--sub)}
+.rail{width:68px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:8px 6px;gap:5px;flex-shrink:0;overflow-y:auto}
+.rail button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 4px;font-size:11px;border-color:transparent;background:transparent;color:var(--sub)}
 .rail button span{font-size:17px;line-height:1}
 .rail button.act,.rail button:hover{background:var(--card);color:#fff;border-color:var(--line)}
 .rail button.act{border-color:var(--acc);background:rgba(79,140,255,.18)}
+#viewCanvas.clone-pick{cursor:crosshair!important}
 .stage-wrap{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
 .viewport{flex:1;min-width:0;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:18px;position:relative;background:radial-gradient(circle at center,#1d202b 0%,#121318 100%)}
 .canvas-frame{position:relative;display:none;background-color:#f4f5f7;background-image:linear-gradient(45deg,#dcdfe6 25%,transparent 25%),linear-gradient(-45deg,#dcdfe6 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#dcdfe6 75%),linear-gradient(-45deg,transparent 75%,#dcdfe6 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0;box-shadow:0 12px 36px rgba(0,0,0,.55);border:2px solid #fff;overflow:hidden;flex-shrink:0}
@@ -153,7 +154,10 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
       <button data-tab="crop" class="act"><span>✂️</span>자르기</button>
       <button data-tab="color"><span>🌈</span>색감</button>
       <button data-tab="retouch"><span>✨</span>성형</button>
+      <button data-tab="clone"><span>🎯</span>도장</button>
+      <button data-tab="heal"><span>🩹</span>복구</button>
       <button data-tab="draw"><span>✏️</span>그리기</button>
+      <button data-tab="erase"><span>🧽</span>지우개</button>
       <button data-tab="text"><span>🔤</span>텍스트</button>
       <button data-tab="export"><span>💾</span>저장</button>
     </nav>
@@ -251,33 +255,62 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
       </section>
 
       <section class="sec" data-sec="retouch">
-        <div class="sec-t">✨ 성형(리퀴파이) · 도장</div>
-        <div class="grid2" id="retouchBtns">
-          <button data-m="pinch" class="act">🤏 축소 (얼굴)</button>
-          <button data-m="bloat">👁️ 확대 (눈)</button>
-          <button data-m="warp">👆 밀기 (윤곽)</button>
-          <button data-m="clone">🎯 도장 (복제)</button>
+        <div class="sec-t">✨ 성형(리퀴파이)</div>
+        <div class="grid3" id="retouchBtns">
+          <button data-m="pinch" class="act">🤏 축소</button>
+          <button data-m="bloat">👁️ 확대</button>
+          <button data-m="warp">👆 밀기</button>
         </div>
         <div class="sl-box">
           <div class="sl-top"><span>브러시 크기</span><b id="vLiqSize">70</b></div>
           <input type="range" id="sLiqSize" min="15" max="260" value="70">
         </div>
         <div class="sl-box">
-          <div class="sl-top"><span id="lblLiqStr">강도</span><b id="vLiqStr">55</b></div>
+          <div class="sl-top"><span>강도</span><b id="vLiqStr">55</b></div>
           <input type="range" id="sLiqStr" min="1" max="100" value="55">
         </div>
-        <div id="liqOnlyBox" style="display:flex;flex-direction:column;gap:8px">
-          <button class="dng" id="btnLiqReset" disabled>↺ 변형 초기화 (성형만)</button>
-          <div class="info-tag">축소·확대는 누르거나 문지르기, 밀기는 드래그로 배경을 보정합니다</div>
+        <button class="dng" id="btnLiqReset" disabled>↺ 변형 초기화 (성형만)</button>
+        <div class="info-tag">축소·확대는 누르거나 문지르기, 밀기는 드래그로 배경을 보정합니다</div>
+      </section>
+
+      <section class="sec" data-sec="clone">
+        <div class="sec-t">🎯 도장 복제</div>
+        <div class="sl-box">
+          <div class="sl-top"><span>브러시 크기</span><b id="vCloneSize">60</b></div>
+          <input type="range" id="sCloneSize" min="10" max="260" value="60">
         </div>
-        <div id="cloneOnlyBox" class="hide" style="display:flex;flex-direction:column;gap:8px">
-          <div class="sl-box">
-            <div class="sl-top"><span>가장자리 부드러움</span><b id="vCloneSoft">50%</b></div>
-            <input type="range" id="sCloneSoft" min="0" max="100" value="50">
-          </div>
-          <button id="btnClonePick">🎯 기준점 찍기 (모바일/클릭)</button>
-          <div class="info-tag" id="cloneHint">Alt+클릭 또는 '기준점 찍기'로 복제 원본을 먼저 지정하세요</div>
+        <div class="sl-box">
+          <div class="sl-top"><span>강도 (불투명도)</span><b id="vCloneStr">100%</b></div>
+          <input type="range" id="sCloneStr" min="1" max="100" value="100">
         </div>
+        <div class="sl-box">
+          <div class="sl-top"><span>가장자리 부드러움</span><b id="vCloneSoft">50%</b></div>
+          <input type="range" id="sCloneSoft" min="0" max="100" value="50">
+        </div>
+        <button id="btnClonePick">🎯 기준점 찍기 (모바일/클릭)</button>
+        <div class="info-tag" id="cloneHint">Alt+클릭 또는 '기준점 찍기'로 복제 원본을 먼저 지정하세요 (Esc 초기화)</div>
+      </section>
+
+      <section class="sec" data-sec="heal">
+        <div class="sec-t">🩹 스팟 복구 브러시</div>
+        <div class="sl-box">
+          <div class="sl-top"><span>브러시 크기</span><b id="vHealSize">30</b></div>
+          <input type="range" id="sHealSize" min="5" max="200" value="30">
+        </div>
+        <div class="info-tag">잡티 위를 꾹 누르거나 문지르면 주변 색과 질감으로 메워요</div>
+      </section>
+
+      <section class="sec" data-sec="erase">
+        <div class="sec-t">🧽 지우개</div>
+        <div class="sl-box">
+          <div class="sl-top"><span>브러시 크기</span><b id="vEraseSize">40</b></div>
+          <input type="range" id="sEraseSize" min="4" max="200" value="40">
+        </div>
+        <div class="sl-box">
+          <div class="sl-top"><span>강도 (불투명도)</span><b id="vEraseStr">100%</b></div>
+          <input type="range" id="sEraseStr" min="1" max="100" value="100">
+        </div>
+        <div class="info-tag" id="eraseHint">선택한 레이어 위를 드래그해 지웁니다</div>
       </section>
 
       <section class="sec" data-sec="draw">
@@ -394,7 +427,9 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
         <div class="key-row"><span>자르기</span><kbd>C</kbd></div>
         <div class="key-row"><span>이동 (텍스트·이미지)</span><kbd>V</kbd></div>
         <div class="key-row"><span>브러시·모자이크·블러</span><kbd>B</kbd></div>
-        <div class="key-row"><span>도장 복제 (Alt+클릭 기준점)</span><kbd>S</kbd></div>
+        <div class="key-row"><span>지우개</span><kbd>E</kbd></div>
+        <div class="key-row"><span>도장 복제 (Alt+클릭 기준점, Esc 초기화)</span><kbd>S</kbd></div>
+        <div class="key-row"><span>스팟 복구 브러시 (잡티 지우기)</span><kbd>J</kbd></div>
         <div class="key-row"><span>도형 (사각·원·화살표)</span><kbd>U</kbd></div>
         <div class="key-row"><span>텍스트</span><kbd>T</kbd></div>
         <div class="key-row"><span>성형 (리퀴파이)</span><kbd>Shift+Ctrl+X</kbd></div>
@@ -447,7 +482,8 @@ const S={
   crop:{x:0,y:0,w:0,h:0,ratio:'free'},
   drawTool:'brush', brush:14, color:'#ff3b30',
   retouchMode:'pinch', liqSize:70, liqStr:55, liqBase:null,
-  cloneSoft:50, cloneSrc:null, clonePicking:false, hoverPt:null,
+  cloneSize:60, cloneStr:100, cloneSoft:50, cloneSrc:null, clonePicking:false, altDown:false,
+  healSize:30, eraseSize:40, eraseStr:100, hoverPt:null,
   comparing:false, raf:0, baseName:'edited_photo'
 };
 
@@ -669,6 +705,19 @@ function render(){
     }
     vctx.restore();
   }
+  if(act&&act.kind==='heal'&&act.pts.length){
+    vctx.save();
+    vctx.strokeStyle='rgba(255,59,48,.48)';
+    vctx.lineWidth=Math.max(2,act.r*2*sc);
+    vctx.lineCap='round'; vctx.lineJoin='round';
+    vctx.beginPath();
+    vctx.moveTo(act.pts[0].x*sc,act.pts[0].y*sc);
+    if(act.pts.length===1)vctx.lineTo(act.pts[0].x*sc+.01,act.pts[0].y*sc);
+    else for(let i=1;i<act.pts.length;i++)vctx.lineTo(act.pts[i].x*sc,act.pts[i].y*sc);
+    vctx.stroke();
+    vctx.restore();
+  }
+  if(S.tab==='erase')updateEraseHint();
 }
 function scheduleRender(){if(!S.raf)S.raf=requestAnimationFrame(()=>{S.raf=0;render();});}
 
@@ -699,11 +748,23 @@ function bakeAdjOnBg(){
   markDirty(bg); S.adj=defAdj(); syncAdjUI(); rebuildPrev();
 }
 
+function updateCloneCursor(){
+  vc.classList.toggle('clone-pick',S.loaded&&S.tab==='clone'&&(S.altDown||S.clonePicking));
+}
+function updateEraseHint(){
+  const el=$('eraseHint'); if(!el)return;
+  const l=getSelLayer();
+  if(!S.loaded||!l){el.textContent='선택한 레이어 위를 드래그해 지웁니다';return;}
+  if(l.type==='text')el.textContent='⚠️ 텍스트 레이어는 지울 수 없어요. 다른 레이어를 선택하세요';
+  else el.textContent=`지울 대상: ${l.name}${l.type==='bg'?' (지우면 투명해짐)':''}`;
+}
 function updateOverlay(){
-  if(!S.loaded||S.comparing||S.tab!=='retouch'){ov.innerHTML='';return;}
-  const r=workRadius(S.liqSize), cross=10/Math.max(.1,S.zoomVal);
+  updateCloneCursor();
+  if(!S.loaded||S.comparing||!['retouch','clone','heal','erase'].includes(S.tab)){ov.innerHTML='';return;}
+  const sz=S.tab==='clone'?S.cloneSize:S.tab==='heal'?S.healSize:S.tab==='erase'?S.eraseSize:S.liqSize;
+  const r=workRadius(sz), cross=10/Math.max(.1,S.zoomVal);
   let html='';
-  if(S.retouchMode==='clone'&&S.cloneSrc){
+  if(S.tab==='clone'&&S.cloneSrc){
     const sx=act&&act.kind==='clone'?act.cur.x+act.ox:S.cloneSrc.x;
     const sy=act&&act.kind==='clone'?act.cur.y+act.oy:S.cloneSrc.y;
     const tx=act&&act.kind==='clone'?act.cur.x:(S.hoverPt?S.hoverPt.x:null);
@@ -712,9 +773,10 @@ function updateOverlay(){
     html+=`<g stroke="#4f8cff" stroke-width="2" vector-effect="non-scaling-stroke"><line x1="${sx-cross}" y1="${sy}" x2="${sx+cross}" y2="${sy}" vector-effect="non-scaling-stroke"/><line x1="${sx}" y1="${sy-cross}" x2="${sx}" y2="${sy+cross}" vector-effect="non-scaling-stroke"/><circle cx="${sx}" cy="${sy}" r="${cross*.55}" fill="none" stroke="#fff" stroke-width="1.4" vector-effect="non-scaling-stroke"/></g>`;
   }
   const p=act&&act.cur?act.cur:S.hoverPt;
-  if(p&&!S.clonePicking){
+  const picking=S.tab==='clone'&&(S.clonePicking||S.altDown);
+  if(p&&!picking){
     html+=`<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="none" stroke="#000" stroke-width="2.6" opacity=".6" vector-effect="non-scaling-stroke"/>`;
-    html+=`<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="none" stroke="#fff" stroke-width="1.4" stroke-dasharray="${S.retouchMode==='clone'?'4 3':'none'}" vector-effect="non-scaling-stroke"/>`;
+    html+=`<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="none" stroke="#fff" stroke-width="1.4" stroke-dasharray="${S.tab==='clone'?'4 3':'none'}" vector-effect="non-scaling-stroke"/>`;
   }
   ov.innerHTML=html;
 }
@@ -722,12 +784,12 @@ function updateOverlay(){
 $('rail').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)setTab(b.dataset.tab);});
 function setTab(t){
   S.tab=t;
-  if(t!=='retouch'){S.clonePicking=false;$('btnClonePick').classList.remove('act');}
-  if(['crop','retouch','draw','text'].includes(t)){S.moveLayer=false;$('btnMoveImgLayer').classList.remove('act');}
+  if(t!=='clone'){S.clonePicking=false;S.altDown=false;$('btnClonePick').classList.remove('act');}
+  if(['crop','retouch','clone','heal','draw','erase','text'].includes(t)){S.moveLayer=false;$('btnMoveImgLayer').classList.remove('act');}
   document.querySelectorAll('#rail button').forEach(b=>b.classList.toggle('act',b.dataset.tab===t));
   document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('act',s.dataset.sec===t));
-  vc.style.touchAction=(t==='draw'||t==='text'||t==='crop'||t==='retouch'||S.moveLayer)?'none':'auto';
-  updateCropDOM(); updateOverlay(); render();
+  vc.style.touchAction=(['crop','retouch','clone','heal','draw','erase','text'].includes(t)||S.moveLayer)?'none':'auto';
+  updateCropDOM(); updateEraseHint(); updateOverlay(); render();
 }
 $('btnGoSave').onclick=()=>setTab('export');
 
@@ -1013,16 +1075,14 @@ $('btnColorReset').onclick=()=>{if(!S.loaded)return;S.adj=defAdj();syncAdjUI();r
 
 $('retouchBtns').addEventListener('click',e=>{
   const b=e.target.closest('button[data-m]'); if(!b)return;
-  S.retouchMode=b.dataset.m; S.clonePicking=false; $('btnClonePick').classList.remove('act');
+  S.retouchMode=b.dataset.m;
   document.querySelectorAll('#retouchBtns button').forEach(x=>x.classList.toggle('act',x===b));
-  const isClone=S.retouchMode==='clone';
-  $('liqOnlyBox').classList.toggle('hide',isClone);
-  $('cloneOnlyBox').classList.toggle('hide',!isClone);
-  $('lblLiqStr').textContent=isClone?'강도 (불투명도)':'강도';
   updateOverlay();
 });
 $('sLiqSize').oninput=()=>{S.liqSize=parseInt($('sLiqSize').value);$('vLiqSize').textContent=S.liqSize;updateOverlay();};
 $('sLiqStr').oninput=()=>{S.liqStr=parseInt($('sLiqStr').value);$('vLiqStr').textContent=S.liqStr;};
+$('sCloneSize').oninput=()=>{S.cloneSize=parseInt($('sCloneSize').value);$('vCloneSize').textContent=S.cloneSize;updateOverlay();};
+$('sCloneStr').oninput=()=>{S.cloneStr=parseInt($('sCloneStr').value);$('vCloneStr').textContent=S.cloneStr+'%';};
 $('sCloneSoft').oninput=()=>{S.cloneSoft=parseInt($('sCloneSoft').value);$('vCloneSoft').textContent=S.cloneSoft+'%';};
 $('btnClonePick').onclick=()=>{
   if(!S.loaded)return;
@@ -1031,6 +1091,9 @@ $('btnClonePick').onclick=()=>{
   $('cloneHint').textContent=S.clonePicking?'복제할 원본 위치(기준점)를 사진 위에서 탭하세요':'Alt+클릭 또는 기준점 버튼으로 원본을 지정하세요';
   updateOverlay();
 };
+$('sHealSize').oninput=()=>{S.healSize=parseInt($('sHealSize').value);$('vHealSize').textContent=S.healSize;updateOverlay();};
+$('sEraseSize').oninput=()=>{S.eraseSize=parseInt($('sEraseSize').value);$('vEraseSize').textContent=S.eraseSize;updateOverlay();};
+$('sEraseStr').oninput=()=>{S.eraseStr=parseInt($('sEraseStr').value);$('vEraseStr').textContent=S.eraseStr+'%';};
 $('btnLiqReset').onclick=()=>{
   if(!S.loaded||!S.liqBase)return;
   const bg=getBg(); bg.canvas=cloneCanvas(S.liqBase); markDirty(bg);
@@ -1160,6 +1223,176 @@ function getPaintTarget(preferBg){
   if(!preferBg&&sel&&(sel.type==='paint'||sel.type==='bg'))return sel;
   return getBg();
 }
+function eraseStroke(ctx,tgt,x1,y1,x2,y2,r,isDot){
+  ctx.save();
+  if(tgt.type==='image'){ctx.scale(tgt.canvas.width/tgt.w,tgt.canvas.height/tgt.h);ctx.translate(-tgt.x,-tgt.y);}
+  ctx.fillStyle='#000'; ctx.strokeStyle='#000'; ctx.lineWidth=r*2; ctx.lineCap='round'; ctx.lineJoin='round';
+  if(isDot){ctx.beginPath();ctx.arc(x1,y1,r,0,Math.PI*2);ctx.fill();}
+  else{ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
+  ctx.restore();
+}
+function applyErase(a,x1,y1,x2,y2,isDot){
+  const {tgt,tctx,r,op}=a;
+  if(op>=.99){
+    tctx.save(); tctx.globalCompositeOperation='destination-out'; tctx.globalAlpha=1;
+    eraseStroke(tctx,tgt,x1,y1,x2,y2,r,isDot);
+    tctx.restore();
+  }else{
+    eraseStroke(a.mctx,tgt,x1,y1,x2,y2,r,isDot);
+    tctx.save();
+    tctx.globalCompositeOperation='source-over'; tctx.globalAlpha=1;
+    tctx.clearRect(0,0,tgt.canvas.width,tgt.canvas.height);
+    tctx.drawImage(a.snap,0,0);
+    tctx.globalCompositeOperation='destination-out'; tctx.globalAlpha=op;
+    tctx.drawImage(a.mask,0,0);
+    tctx.restore();
+  }
+  if(tgt.type==='bg'){
+    pctx.clearRect(0,0,S.bgPrev.width,S.bgPrev.height);
+    pctx.drawImage(tgt.canvas,0,0,S.bgPrev.width,S.bgPrev.height);
+  }
+}
+function applySpotHeal(a){
+  const {tgt,pts,r}=a;
+  if(!pts.length)return;
+  if(tgt.type==='bg'){bakeAdjOnBg();S.liqBase=null;}
+  const tctx=tgt.canvas.getContext('2d',{willReadFrequently:true});
+  const W=tgt.canvas.width, H=tgt.canvas.height;
+  let x0=W, y0=H, x1=0, y1=0;
+  for(const p of pts){
+    if(p.x<x0)x0=p.x; if(p.y<y0)y0=p.y;
+    if(p.x>x1)x1=p.x; if(p.y>y1)y1=p.y;
+  }
+  const pad=clamp(Math.ceil(r*1.3)+16,24,160);
+  const bx=Math.max(0,Math.floor(x0-r-pad)), by=Math.max(0,Math.floor(y0-r-pad));
+  const bx1=Math.min(W,Math.ceil(x1+r+pad)), by1=Math.min(H,Math.ceil(y1+r+pad));
+  const bw=bx1-bx, bh=by1-by;
+  if(bw<4||bh<4)return;
+
+  const mc=makeBlankCanvas(bw,bh), mctx=mc.getContext('2d',{willReadFrequently:true});
+  mctx.strokeStyle='#fff'; mctx.lineWidth=Math.max(2,r*2);
+  mctx.lineCap='round'; mctx.lineJoin='round';
+  mctx.beginPath();
+  mctx.moveTo(pts[0].x-bx,pts[0].y-by);
+  if(pts.length===1)mctx.lineTo(pts[0].x-bx+.01,pts[0].y-by);
+  else for(let i=1;i<pts.length;i++)mctx.lineTo(pts[i].x-bx,pts[i].y-by);
+  mctx.stroke();
+
+  const md=mctx.getImageData(0,0,bw,bh).data, n=bw*bh;
+  const origMask=new Uint8Array(n), known=new Uint8Array(n), dist=new Int16Array(n);
+  const masked=[];
+  for(let i=0;i<n;i++){
+    if(md[i*4+3]>=128){origMask[i]=1;masked.push(i);}
+    else known[i]=1;
+  }
+  if(!masked.length||masked.length===n)return;
+
+  const img=tctx.getImageData(bx,by,bw,bh), d=img.data;
+  const origD=new Uint8ClampedArray(d);
+  const R=new Float32Array(n), G=new Float32Array(n), B=new Float32Array(n), A=new Float32Array(n);
+  for(let i=0;i<n;i++){const j=i*4;R[i]=d[j];G[i]=d[j+1];B[i]=d[j+2];A[i]=d[j+3];}
+
+  const inQ=new Uint8Array(n), nb4=[-1,1,-bw,bw];
+  let front=[];
+  for(let k=0;k<masked.length;k++){
+    const p=masked[k], x=p%bw, y=(p/bw)|0;
+    if((x>0&&known[p-1])||(x<bw-1&&known[p+1])||(y>0&&known[p-bw])||(y<bh-1&&known[p+bw])){
+      inQ[p]=1; front.push(p);
+    }
+  }
+  const tmpR=new Float32Array(n), tmpG=new Float32Array(n), tmpB=new Float32Array(n), tmpA=new Float32Array(n);
+  let wave=1;
+  while(front.length){
+    const next=[];
+    for(let k=0;k<front.length;k++){
+      const p=front[k], x=p%bw, y=(p/bw)|0;
+      let sr=0,sg=0,sb=0,sa=0,sw=0;
+      for(let dy=-1;dy<=1;dy++){
+        const ny=y+dy; if(ny<0||ny>=bh)continue;
+        for(let dx=-1;dx<=1;dx++){
+          if(!dx&&!dy)continue;
+          const nx=x+dx; if(nx<0||nx>=bw)continue;
+          const q=ny*bw+nx; if(!known[q])continue;
+          const w=(dx&&dy)?.7071:1;
+          sr+=R[q]*w; sg+=G[q]*w; sb+=B[q]*w; sa+=A[q]*w; sw+=w;
+        }
+      }
+      if(sw>0){tmpR[p]=sr/sw;tmpG[p]=sg/sw;tmpB[p]=sb/sw;tmpA[p]=sa/sw;}
+      dist[p]=wave;
+    }
+    for(let k=0;k<front.length;k++){
+      const p=front[k];
+      R[p]=tmpR[p]; G[p]=tmpG[p]; B[p]=tmpB[p]; A[p]=tmpA[p]; known[p]=1;
+    }
+    for(let k=0;k<front.length;k++){
+      const p=front[k], x=p%bw, y=(p/bw)|0;
+      for(let t=0;t<4;t++){
+        if((t===0&&x===0)||(t===1&&x===bw-1)||(t===2&&y===0)||(t===3&&y===bh-1))continue;
+        const q=p+nb4[t];
+        if(!known[q]&&!inQ[q]){inQ[q]=1;next.push(q);}
+      }
+    }
+    front=next; wave++;
+  }
+
+  for(let pass=0;pass<8;pass++){
+    for(let k=0;k<masked.length;k++){
+      const p=masked[k], x=p%bw, y=(p/bw)|0;
+      let sr=0,sg=0,sb=0,sa=0,c=0;
+      if(x>0){sr+=R[p-1];sg+=G[p-1];sb+=B[p-1];sa+=A[p-1];c++;}
+      if(x<bw-1){sr+=R[p+1];sg+=G[p+1];sb+=B[p+1];sa+=A[p+1];c++;}
+      if(y>0){sr+=R[p-bw];sg+=G[p-bw];sb+=B[p-bw];sa+=A[p-bw];c++;}
+      if(y<bh-1){sr+=R[p+bw];sg+=G[p+bw];sb+=B[p+bw];sa+=A[p+bw];c++;}
+      R[p]=sr/c; G[p]=sg/c; B[p]=sb/c; A[p]=sa/c;
+    }
+  }
+
+  const lum=new Float32Array(n), det=new Float32Array(n), clean=new Uint8Array(n);
+  for(let i=0;i<n;i++){const j=i*4;lum[i]=.299*origD[j]+.587*origD[j+1]+.114*origD[j+2];}
+  for(let y=1;y<bh-1;y++){
+    const row=y*bw;
+    for(let x=1;x<bw-1;x++){
+      const p=row+x; if(origMask[p])continue;
+      let sl=0, c=0, ok=1;
+      for(let dy=-1;dy<=1;dy++){
+        for(let dx=-1;dx<=1;dx++){
+          const q=(y+dy)*bw+(x+dx);
+          if(origMask[q]){ok=0;continue;}
+          sl+=lum[q]; c++;
+        }
+      }
+      if(ok&&c===9){clean[p]=1;det[p]=lum[p]-sl/9;}
+    }
+  }
+
+  const s1=clamp(Math.ceil(r*1.25)+4,5,pad-3);
+  const dirs=[[0,-s1],[0,s1],[-s1,0],[s1,0],[-s1,-s1],[s1,s1],[s1,-s1],[-s1,s1]];
+  for(let k=0;k<masked.length;k++){
+    const p=masked[k], x=p%bw, y=(p/bw)|0;
+    let td=0, tc=0;
+    for(let m=1;m<=2&&tc<2;m++){
+      for(let di=0;di<dirs.length;di++){
+        const sx=x+dirs[di][0]*m, sy=y+dirs[di][1]*m;
+        if(sx>0&&sx<bw-1&&sy>0&&sy<bh-1){
+          const q=sy*bw+sx;
+          if(clean[q]){td+=det[q];tc++;if(tc>=3)break;}
+        }
+      }
+    }
+    const tex=tc?clamp((td/tc)*.85,-22,22):0;
+    const bl=dist[p]>=4?1:dist[p]===3?.92:dist[p]===2?.7:.35;
+    const j=p*4;
+    d[j]=clamp(origD[j]+(clamp(R[p]+tex,0,255)-origD[j])*bl,0,255);
+    d[j+1]=clamp(origD[j+1]+(clamp(G[p]+tex,0,255)-origD[j+1])*bl,0,255);
+    d[j+2]=clamp(origD[j+2]+(clamp(B[p]+tex,0,255)-origD[j+2])*bl,0,255);
+    d[j+3]=clamp(origD[j+3]+(clamp(A[p],0,255)-origD[j+3])*bl,0,255);
+  }
+  tctx.putImageData(img,bx,by);
+  markDirty(tgt);
+  if(tgt.type==='bg')rebuildPrev();
+  render(); pushHist();
+  track('photo_draw',{tool:'heal'});
+}
 
 function mosaicAt(ctx,cx,cy,rad){
   const W=S.w, H=S.h, blk=Math.max(6,Math.round(rad*.45));
@@ -1238,28 +1471,51 @@ vc.addEventListener('pointerdown',e=>{
     }
     return;
   }
-  if(S.tab==='retouch'){
-    if(S.retouchMode==='clone'){
-      if(e.altKey||S.clonePicking){
-        S.cloneSrc={x:pt.x,y:pt.y}; S.clonePicking=false;
-        $('btnClonePick').classList.remove('act');
-        $('cloneHint').textContent=`기준점 지정됨 (${Math.round(pt.x)}, ${Math.round(pt.y)}) — 이제 문질러 복제하세요`;
-        updateOverlay(); return;
-      }
-      if(!S.cloneSrc){$('cloneHint').textContent='⚠️ 먼저 Alt+클릭 또는 기준점 찍기 버튼으로 원본을 지정하세요';return;}
-      vc.setPointerCapture(e.pointerId);
-      const tgt=getPaintTarget(false);
-      if(tgt.type==='bg')bakeAdjOnBg();
-      const tctx=tgt.canvas.getContext('2d',{willReadFrequently:true});
-      const snap=compositeFull(), r=workRadius(S.liqSize);
-      const ox=S.cloneSrc.x-pt.x, oy=S.cloneSrc.y-pt.y;
-      const op=S.liqStr/100, dabA=op>=.99?1:clamp(op*.58,.04,.95);
-      act={kind:'clone',tgt,tctx,snap,ox,oy,r,dabA,last:pt,cur:pt};
-      cloneDab(tctx,snap,pt.x,pt.y,ox,oy,r,dabA,S.cloneSoft);
-      if(tgt.type==='bg'){pctx.drawImage(tgt.canvas,0,0,S.bgPrev.width,S.bgPrev.height);S.liqBase=null;}
-      markDirty(tgt); render(); updateOverlay();
+  if(S.tab==='clone'){
+    if(e.altKey||S.altDown||S.clonePicking){
+      S.cloneSrc={x:pt.x,y:pt.y}; S.clonePicking=false;
+      $('btnClonePick').classList.remove('act');
+      $('cloneHint').textContent=`기준점 지정됨 (${Math.round(pt.x)}, ${Math.round(pt.y)}) — 이제 문질러 복제하세요`;
+      updateOverlay(); return;
+    }
+    if(!S.cloneSrc){$('cloneHint').textContent='⚠️ 먼저 Alt+클릭 또는 기준점 찍기 버튼으로 원본을 지정하세요';return;}
+    vc.setPointerCapture(e.pointerId);
+    const tgt=getPaintTarget(false);
+    if(tgt.type==='bg')bakeAdjOnBg();
+    const tctx=tgt.canvas.getContext('2d',{willReadFrequently:true});
+    const snap=compositeFull(), r=workRadius(S.cloneSize);
+    const ox=S.cloneSrc.x-pt.x, oy=S.cloneSrc.y-pt.y;
+    const op=S.cloneStr/100, dabA=op>=.99?1:clamp(op*.58,.04,.95);
+    act={kind:'clone',tgt,tctx,snap,ox,oy,r,dabA,last:pt,cur:pt};
+    cloneDab(tctx,snap,pt.x,pt.y,ox,oy,r,dabA,S.cloneSoft);
+    if(tgt.type==='bg'){pctx.clearRect(0,0,S.bgPrev.width,S.bgPrev.height);pctx.drawImage(tgt.canvas,0,0,S.bgPrev.width,S.bgPrev.height);S.liqBase=null;}
+    markDirty(tgt); render(); updateOverlay();
+    return;
+  }
+  if(S.tab==='heal'){
+    vc.setPointerCapture(e.pointerId);
+    const tgt=getPaintTarget(false);
+    act={kind:'heal',tgt,r:workRadius(S.healSize),pts:[pt],cur:pt};
+    render(); updateOverlay();
+    return;
+  }
+  if(S.tab==='erase'){
+    const tgt=getSelLayer();
+    if(!tgt||tgt.type==='text'){
+      $('eraseHint').textContent='⚠️ 텍스트 레이어는 지울 수 없어요. 다른 레이어를 선택하세요';
       return;
     }
+    vc.setPointerCapture(e.pointerId);
+    if(tgt.type==='bg'){bakeAdjOnBg();S.liqBase=null;}
+    const tctx=tgt.canvas.getContext('2d',{willReadFrequently:true});
+    const r=workRadius(S.eraseSize), op=S.eraseStr/100;
+    const mask=op<.99?makeBlankCanvas(tgt.canvas.width,tgt.canvas.height):null;
+    act={kind:'erase',tgt,tctx,r,op,snap:mask?cloneCanvas(tgt.canvas):null,mask,mctx:mask?mask.getContext('2d'):null,last:pt,cur:pt};
+    applyErase(act,pt.x,pt.y,pt.x,pt.y,true);
+    markDirty(tgt); render(); updateOverlay();
+    return;
+  }
+  if(S.tab==='retouch'){
     vc.setPointerCapture(e.pointerId);
     const liq=initLiquifyStroke(S.retouchMode);
     const sc=liq.pw/S.w, pr=Math.max(4,workRadius(S.liqSize)*sc);
@@ -1293,7 +1549,7 @@ vc.addEventListener('pointerdown',e=>{
 vc.addEventListener('pointermove',e=>{
   if(!S.loaded)return;
   const pt=toWorkPt(e);
-  if(S.tab==='retouch'){S.hoverPt=pt;if(!act)updateOverlay();}
+  if(S.tab==='retouch'||S.tab==='clone'||S.tab==='heal'||S.tab==='erase'){S.hoverPt=pt;if(!act)updateOverlay();}
   if(!act)return;
   if(act.kind==='moveimg'){act.layer.x=pt.x-act.ox;act.layer.y=pt.y-act.oy;act.moved=true;scheduleRender();return;}
   if(act.kind==='newcrop'){
@@ -1326,7 +1582,17 @@ vc.addEventListener('pointermove',e=>{
       cloneDab(act.tctx,act.snap,ix,iy,act.ox,act.oy,act.r,act.dabA,S.cloneSoft);
     }
     act.last=pt; act.cur=pt;
-    if(act.tgt.type==='bg')pctx.drawImage(act.tgt.canvas,0,0,S.bgPrev.width,S.bgPrev.height);
+    if(act.tgt.type==='bg'){pctx.clearRect(0,0,S.bgPrev.width,S.bgPrev.height);pctx.drawImage(act.tgt.canvas,0,0,S.bgPrev.width,S.bgPrev.height);}
+    scheduleRender(); updateOverlay(); return;
+  }
+  if(act.kind==='heal'){
+    const last=act.pts[act.pts.length-1];
+    if(Math.hypot(pt.x-last.x,pt.y-last.y)>=Math.max(1.5,act.r*.2))act.pts.push(pt);
+    act.cur=pt; scheduleRender(); updateOverlay(); return;
+  }
+  if(act.kind==='erase'){
+    applyErase(act,act.last.x,act.last.y,pt.x,pt.y,false);
+    act.last=pt; act.cur=pt;
     scheduleRender(); updateOverlay(); return;
   }
   if(act.kind==='draw'){
@@ -1364,6 +1630,12 @@ vc.addEventListener('pointerleave',()=>{if(!act){S.hoverPt=null;updateOverlay();
   else if(cur.kind==='clone'){
     if(cur.tgt.type==='bg')rebuildPrev();
     render(); pushHist(); track('photo_clone',{soft:S.cloneSoft});
+  }else if(cur.kind==='heal'){
+    applySpotHeal(cur);
+  }else if(cur.kind==='erase'){
+    if(cur.tgt.type==='bg')rebuildPrev();
+    markDirty(cur.tgt); render(); pushHist();
+    track('photo_draw',{tool:'erase'});
   }else if(cur.kind==='draw'){
     if(['rect','circle','arrow'].includes(cur.tool))drawShape(cur.tctx,cur.tool,cur.start.x,cur.start.y,cur.last.x,cur.last.y,cur.lw,S.color);
     if(cur.tgt.type==='bg')rebuildPrev();
@@ -1467,14 +1739,33 @@ vp.addEventListener('pointermove',e=>{
 window.addEventListener('blur',stopPan);
 
 
+window.addEventListener('blur',()=>{if(S.altDown){S.altDown=false;updateOverlay();}});
+document.addEventListener('keyup',e=>{
+  if(e.key==='Alt'){
+    if(S.loaded&&S.tab==='clone')e.preventDefault();
+    if(S.altDown){S.altDown=false;updateOverlay();}
+  }
+});
+
 document.addEventListener('keydown',e=>{
   const ae=document.activeElement, mod=e.ctrlKey||e.metaKey, code=e.code;
+  if(e.key==='Alt'){
+    if(S.loaded&&S.tab==='clone'&&!isTyping(ae)){
+      e.preventDefault();
+      if(!S.altDown){S.altDown=true;updateOverlay();}
+    }
+    return;
+  }
   if(e.key==='Escape'){
     if(keyModal.classList.contains('show')){e.preventDefault();toggleKeyModal(false);return;}
     if(isTyping(ae)){ae.blur();return;}
     if(!S.loaded)return;
     e.preventDefault();
-    if(S.clonePicking){S.clonePicking=false;$('btnClonePick').classList.remove('act');updateOverlay();}
+    if(S.tab==='clone'&&(S.cloneSrc||S.clonePicking)){
+      S.cloneSrc=null; S.clonePicking=false; $('btnClonePick').classList.remove('act');
+      $('cloneHint').textContent="Alt+클릭 또는 '기준점 찍기'로 기준점을 다시 찍으세요";
+      updateOverlay();
+    }
     else if(S.moveLayer){S.moveLayer=false;$('btnMoveImgLayer').classList.remove('act');vc.style.touchAction='auto';updateCropDOM();render();}
     else if(S.tab==='crop'){resetCropBox();}
     else if(S.tab==='text'){S.selLayerId=getBg().id;renderLayersUI();render();}
@@ -1501,11 +1792,7 @@ document.addEventListener('keydown',e=>{
   if(mod){
     if(code==='KeyZ'){e.preventDefault();restoreHist(e.shiftKey?S.hIdx+1:S.hIdx-1);return;}
     if(code==='KeyY'){e.preventDefault();restoreHist(S.hIdx+1);return;}
-    if(code==='KeyX'&&e.shiftKey){
-      e.preventDefault(); setTab('retouch');
-      if(S.retouchMode==='clone')$('retouchBtns').querySelector('[data-m="pinch"]').click();
-      return;
-    }
+    if(code==='KeyX'&&e.shiftKey){e.preventDefault();setTab('retouch');return;}
     if(code==='KeyJ'){e.preventDefault();dupSelLayer();return;}
     if(code==='KeyN'&&e.shiftKey){e.preventDefault();addPaintLayer();return;}
     if(code==='BracketRight'){e.preventDefault();moveSelLayerOrder(1);return;}
@@ -1557,7 +1844,9 @@ document.addEventListener('keydown',e=>{
     selectDrawTool(S.tab==='draw'&&bs.includes(S.drawTool)?bs[(bs.indexOf(S.drawTool)+1)%bs.length]:'brush');
     return;
   }
-  if(code==='KeyS'){setTab('retouch');$('retouchBtns').querySelector('[data-m="clone"]').click();return;}
+  if(code==='KeyE'){setTab('erase');return;}
+  if(code==='KeyS'){setTab('clone');return;}
+  if(code==='KeyJ'){setTab('heal');return;}
   if(code==='KeyU'){
     const sh=['rect','circle','arrow'];
     selectDrawTool(S.tab==='draw'&&sh.includes(S.drawTool)?sh[(sh.indexOf(S.drawTool)+1)%sh.length]:'rect');
@@ -1565,12 +1854,20 @@ document.addEventListener('keydown',e=>{
   }
   if(code==='KeyT'){setTab('text');return;}
 
-
   if(code==='BracketLeft'||code==='BracketRight'){
     const dir=code==='BracketRight'?1:-1;
     if(S.tab==='retouch'){
       S.liqSize=clamp(S.liqSize+dir*10,15,260);
       $('sLiqSize').value=S.liqSize; $('vLiqSize').textContent=S.liqSize; updateOverlay();
+    }else if(S.tab==='clone'){
+      S.cloneSize=clamp(S.cloneSize+dir*10,10,260);
+      $('sCloneSize').value=S.cloneSize; $('vCloneSize').textContent=S.cloneSize; updateOverlay();
+    }else if(S.tab==='heal'){
+      S.healSize=clamp(S.healSize+dir*6,5,200);
+      $('sHealSize').value=S.healSize; $('vHealSize').textContent=S.healSize; updateOverlay();
+    }else if(S.tab==='erase'){
+      S.eraseSize=clamp(S.eraseSize+dir*8,4,200);
+      $('sEraseSize').value=S.eraseSize; $('vEraseSize').textContent=S.eraseSize; updateOverlay();
     }else if(S.tab==='draw'){
       S.brush=clamp(S.brush+dir*4,2,120);
       $('sBrush').value=S.brush; $('vBrush').textContent=S.brush+'px';
