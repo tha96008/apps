@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>간편 사진 편집기 — 설치 없는 브라우저 포토샵</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+<script>
+window.dataLayer=window.dataLayer||[];
+function gtag(){dataLayer.push(arguments);}
+gtag('js',new Date());
+gtag('config','G-SKQZEFH4ZR',{anonymize_ip:true});
+</script>
+<style>
+:root{--bg:#121318;--panel:#1b1d24;--card:#242731;--line:#313544;--txt:#eef0f6;--sub:#9aa0b4;--acc:#4f8cff;--acc2:#356ee0;--danger:#ef5350;--stage:#d9dde6}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;max-width:100%;height:100%;overflow-x:hidden;background:var(--bg);color:var(--txt);font-family:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,sans-serif;font-size:13px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:7px;padding:6px 10px;transition:.12s}
+button:hover:not(:disabled){border-color:var(--acc);background:#2b2f3c}
+button:disabled{opacity:.38;cursor:not-allowed}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button.pri:hover:not(:disabled){background:var(--acc2)}
+button.act{background:rgba(79,140,255,.22);border-color:var(--acc);color:#fff}
+button.dng{border-color:#5b2b2b;color:#ff8a80}
+input[type=range]{width:100%;accent-color:var(--acc);cursor:pointer}
+input[type=text],input[type=number],select{width:100%;min-width:0;background:#14161c;border:1px solid var(--line);border-radius:6px;padding:6px 8px;color:var(--txt)}
+input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-radius:6px;background:none;padding:2px;cursor:pointer}
+.app{display:flex;flex-direction:column;height:100dvh;width:100%;max-width:100%;overflow:hidden}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);min-height:46px;flex-wrap:wrap}
+.tb-g{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px;margin-right:4px}
+.tb-btn{padding:5px 8px;font-size:12px;white-space:nowrap;user-select:none;-webkit-user-select:none}
+.zoom-lbl{min-width:44px;text-align:center;font-size:12px;color:var(--sub)}
+.main{flex:1;display:flex;min-height:0;overflow:hidden;position:relative}
+.rail{width:68px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:8px 6px;gap:6px;flex-shrink:0}
+.rail button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px;font-size:11px;border-color:transparent;background:transparent;color:var(--sub)}
+.rail button span{font-size:18px;line-height:1}
+.rail button.act,.rail button:hover{background:var(--card);color:#fff;border-color:var(--line)}
+.rail button.act{border-color:var(--acc);background:rgba(79,140,255,.18)}
+.stage-wrap{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
+.viewport{flex:1;min-width:0;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:18px;position:relative;background:radial-gradient(circle at center,#1d202b 0%,#121318 100%)}
+.canvas-frame{position:relative;display:none;background-color:#f4f5f7;background-image:linear-gradient(45deg,#dcdfe6 25%,transparent 25%),linear-gradient(-45deg,#dcdfe6 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#dcdfe6 75%),linear-gradient(-45deg,transparent 75%,#dcdfe6 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0;box-shadow:0 12px 36px rgba(0,0,0,.55);border:2px solid #fff;overflow:hidden;flex-shrink:0}
+.canvas-frame.show{display:block}
+#viewCanvas{display:block;width:100%;height:100%;image-rendering:auto}
+.cmp-badge{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.78);color:#fff;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:600;display:none;pointer-events:none;z-index:20}
+.cmp-badge.show{display:block}
+#cropBox{position:absolute;display:none;border:1.5px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.55);cursor:move;touch-action:none;z-index:10}
+#cropBox.show{display:block}
+#cropBox::before,#cropBox::after{content:'';position:absolute;inset:0;pointer-events:none}
+#cropBox::before{border-top:1px dashed rgba(255,255,255,.45);border-bottom:1px dashed rgba(255,255,255,.45);top:33.33%;bottom:33.33%}
+#cropBox::after{border-left:1px dashed rgba(255,255,255,.45);border-right:1px dashed rgba(255,255,255,.45);left:33.33%;right:33.33%}
+.ch{position:absolute;width:22px;height:22px;z-index:12}
+.ch::after{content:'';position:absolute;width:12px;height:12px;background:#fff;border:2px solid var(--acc);border-radius:2px}
+.ch[data-h=nw]{top:-8px;left:-8px;cursor:nwse-resize}.ch[data-h=nw]::after{top:4px;left:4px}
+.ch[data-h=ne]{top:-8px;right:-8px;cursor:nesw-resize}.ch[data-h=ne]::after{top:4px;right:4px}
+.ch[data-h=sw]{bottom:-8px;left:-8px;cursor:nesw-resize}.ch[data-h=sw]::after{bottom:4px;left:4px}
+.ch[data-h=se]{bottom:-8px;right:-8px;cursor:nwse-resize}.ch[data-h=se]::after{bottom:4px;right:4px}
+.start-screen{width:100%;max-width:540px;margin:auto;text-align:center;display:flex;flex-direction:column;gap:14px;padding:12px}
+.dropzone{border:2px dashed #4a5168;background:#191c25;border-radius:16px;padding:34px 18px;display:flex;flex-direction:column;align-items:center;gap:10px;cursor:pointer;transition:.15s}
+.dropzone:hover,.dropzone.over{border-color:var(--acc);background:#1e2436}
+.dz-ico{font-size:38px}
+.dz-title{font-size:17px;font-weight:700}
+.dz-sub{color:var(--sub);font-size:12px}
+.blank-row{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+.blank-row input{width:76px;text-align:center}
+.guide{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-align:left;display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:#cfd4e2;line-height:1.45}
+.panel{width:280px;background:var(--panel);border-left:1px solid var(--line);padding:12px;overflow-y:auto;flex-shrink:0;display:flex;flex-direction:column;gap:12px}
+.sec{display:none;flex-direction:column;gap:10px}
+.sec.act{display:flex}
+.sec-t{font-weight:700;font-size:13.5px;color:#fff;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:6px}
+.row>*{min-width:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.sl-box{display:flex;flex-direction:column;gap:3px}
+.sl-top{display:flex;justify-content:space-between;font-size:12px;color:#d6daea}
+.sl-top b{color:var(--acc);font-weight:600}
+.chk{display:flex;align-items:center;gap:6px;font-size:12px;color:#d6daea;cursor:pointer}
+.chk input{width:auto}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;background:#161820;border-top:1px solid var(--line);font-size:11.5px;color:var(--sub);flex-wrap:wrap}
+.foot a{color:#ffd54f;text-decoration:none;font-weight:600;white-space:nowrap}
+.foot a:hover{text-decoration:underline}
+.info-tag{font-size:11.5px;color:var(--sub);background:var(--card);padding:4px 8px;border-radius:6px;text-align:center}
+.hide{display:none!important}
+@media(max-width:768px){
+  .topbar{padding:5px 7px;gap:4px}
+  .brand{font-size:13px}
+  .brand small{display:none}
+  .tb-btn{padding:5px 7px;font-size:11.5px}
+  .main{flex-direction:column}
+  .rail{width:100%;flex-direction:row;border-right:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px;gap:4px;order:2;justify-content:space-between}
+  .rail button{flex:1;padding:6px 2px;font-size:10.5px;min-width:0}
+  .rail button span{font-size:15px}
+  .stage-wrap{order:1;min-height:40dvh;flex:1}
+  .viewport{padding:10px}
+  .panel{order:3;width:100%;max-height:36dvh;border-left:0;padding:10px}
+  .foot{padding:5px 8px;font-size:11px;justify-content:center;text-align:center}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="tb-g">
+      <div class="brand">🎨 간편 사진 편집 <small style="color:var(--sub);font-weight:400">로컬 스튜디오</small></div>
+      <button class="tb-btn" id="btnOpenTop" title="새 사진 열기">📂 열기</button>
+    </div>
+    <div class="tb-g" id="editBar">
+      <button class="tb-btn" id="btnUndo" disabled title="되돌리기">↩</button>
+      <button class="tb-btn" id="btnRedo" disabled title="다시실행">↪</button>
+      <button class="tb-btn" id="btnCmp" disabled title="누르는 동안 원본 보기">👁 원본</button>
+      <button class="tb-btn" id="btnZOut" disabled>➖</button>
+      <span class="zoom-lbl" id="zoomLbl">맞춤</span>
+      <button class="tb-btn" id="btnZIn" disabled>➕</button>
+      <button class="tb-btn" id="btnZFit" disabled>맞춤</button>
+      <button class="tb-btn dng" id="btnResetAll" disabled title="전체 초기화">↺ 초기화</button>
+      <button class="tb-btn pri" id="btnGoSave" disabled>💾 저장</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <nav class="rail" id="rail">
+      <button data-tab="crop" class="act"><span>✂️</span>자르기</button>
+      <button data-tab="color"><span>🌈</span>색감</button>
+      <button data-tab="draw"><span>✏️</span>그리기</button>
+      <button data-tab="text"><span>🔤</span>텍스트</button>
+      <button data-tab="export"><span>💾</span>내보내기</button>
+    </nav>
+
+    <div class="stage-wrap">
+      <div class="viewport" id="viewport">
+        <div class="start-screen" id="startScreen">
+          <div class="dropzone" id="dropzone">
+            <div class="dz-ico">🖼️</div>
+            <div class="dz-title">사진을 여기에 끌어다 놓거나 클릭하세요</div>
+            <div class="dz-sub">JPG · PNG · WebP 지원 · 원본 해상도 그대로 편집</div>
+            <button type="button" class="pri" id="btnPick">사진 파일 선택</button>
+          </div>
+          <div class="blank-row">
+            <span style="color:var(--sub)">빈 캔버스</span>
+            <input type="number" id="blankW" value="1200" min="64" max="6000">
+            <span>×</span>
+            <input type="number" id="blankH" value="800" min="64" max="6000">
+            <button id="btnBlank">✨ 만들기</button>
+          </div>
+          <div class="guide">
+            <div>1️⃣ <b>자르기·변형</b>: 비율 자르기, 90° 회전, 좌우·상하 반전, 픽셀 리사이즈</div>
+            <div>2️⃣ <b>색감·필터</b>: 밝기·대비·채도·색온도·선명도 조절과 8종 원클릭 프리셋</div>
+            <div>3️⃣ <b>그리기·보정</b>: 브러시, 도형·화살표, 모자이크·블러, 이동 가능한 텍스트</div>
+          </div>
+        </div>
+
+        <div class="canvas-frame" id="canvasFrame">
+          <canvas id="viewCanvas"></canvas>
+          <div class="cmp-badge" id="cmpBadge">원본 비교 중</div>
+          <div id="cropBox">
+            <div class="ch" data-h="nw"></div>
+            <div class="ch" data-h="ne"></div>
+            <div class="ch" data-h="sw"></div>
+            <div class="ch" data-h="se"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="panel" id="panel">
+      <div class="info-tag" id="imgInfo">사진을 열어 편집을 시작하세요</div>
+
+      <section class="sec act" data-sec="crop">
+        <div class="sec-t">✂️ 자르기 & 변형</div>
+        <div class="grid3" id="ratioBtns">
+          <button data-r="free" class="act">자유</button>
+          <button data-r="1">1:1</button>
+          <button data-r="0.8">4:5</button>
+          <button data-r="1.7778">16:9</button>
+          <button data-r="1.3333">4:3</button>
+          <button id="btnCropFull">전체</button>
+        </div>
+        <div class="grid2">
+          <button class="pri" id="btnCropApply">✔ 자르기 적용</button>
+          <button id="btnCropCancel">✖ 취소</button>
+        </div>
+        <div class="sec-t" style="margin-top:4px">🔄 회전 · 반전</div>
+        <div class="grid4">
+          <button id="btnRotL" title="왼쪽 90도">↺ 90°</button>
+          <button id="btnRotR" title="오른쪽 90도">↻ 90°</button>
+          <button id="btnFlipH" title="좌우 반전">⇄ 좌우</button>
+          <button id="btnFlipV" title="상하 반전">⇅ 상하</button>
+        </div>
+        <div class="sec-t" style="margin-top:4px">📐 픽셀 리사이즈</div>
+        <div class="row">
+          <input type="number" id="rsW" min="16" max="8000" placeholder="가로">
+          <span>×</span>
+          <input type="number" id="rsH" min="16" max="8000" placeholder="세로">
+        </div>
+        <label class="chk"><input type="checkbox" id="rsLock" checked> 가로세로 비율 유지</label>
+        <button id="btnResize">리사이즈 적용</button>
+      </section>
+
+      <section class="sec" data-sec="color">
+        <div class="sec-t">🌈 색감 조절</div>
+        <div class="sl-box"><div class="sl-top"><span>밝기</span><b id="vBright">0</b></div><input type="range" id="sBright" min="-100" max="100" value="0"></div>
+        <div class="sl-box"><div class="sl-top"><span>대비</span><b id="vContrast">0</b></div><input type="range" id="sContrast" min="-100" max="100" value="0"></div>
+        <div class="sl-box"><div class="sl-top"><span>채도</span><b id="vSat">0</b></div><input type="range" id="sSat" min="-100" max="100" value="0"></div>
+        <div class="sl-box"><div class="sl-top"><span>색온도</span><b id="vTemp">0</b></div><input type="range" id="sTemp" min="-100" max="100" value="0"></div>
+        <div class="sl-box"><div class="sl-top"><span>선명도</span><b id="vSharp">0</b></div><input type="range" id="sSharp" min="0" max="100" value="0"></div>
+        <div class="sec-t" style="margin-top:4px">🎞️ 필터 프리셋</div>
+        <div class="grid2" id="presetBtns">
+          <button data-p="none" class="act">원본</button>
+          <button data-p="bw">흑백</button>
+          <button data-p="sepia">세피아</button>
+          <button data-p="vintage">빈티지</button>
+          <button data-p="cinema">시네마</button>
+          <button data-p="vivid">화사하게</button>
+          <button data-p="cool">차갑게</button>
+          <button data-p="film">필름</button>
+        </div>
+        <button id="btnColorReset">↺ 색감 초기화</button>
+      </section>
+
+      <section class="sec" data-sec="draw">
+        <div class="sec-t">✏️ 그리기 · 모자이크 · 블러</div>
+        <div class="grid3" id="drawBtns">
+          <button data-d="brush" class="act">🖌️ 브러시</button>
+          <button data-d="rect">⬜ 사각형</button>
+          <button data-d="circle">⭕ 원</button>
+          <button data-d="arrow">➡️ 화살표</button>
+          <button data-d="mosaic">🏁 모자이크</button>
+          <button data-d="blur">💧 블러</button>
+        </div>
+        <div class="sl-box">
+          <div class="sl-top"><span>굵기 / 브러시 크기</span><b id="vBrush">14px</b></div>
+          <input type="range" id="sBrush" min="2" max="120" value="14">
+        </div>
+        <div class="row">
+          <span style="color:var(--sub)">색상</span>
+          <input type="color" id="drawColor" value="#ff3b30">
+          <div class="row" style="gap:4px;margin-left:auto" id="swatches">
+            <button style="background:#ff3b30;width:22px;height:22px;padding:0" data-c="#ff3b30"></button>
+            <button style="background:#ffcc00;width:22px;height:22px;padding:0" data-c="#ffcc00"></button>
+            <button style="background:#34c759;width:22px;height:22px;padding:0" data-c="#34c759"></button>
+            <button style="background:#007aff;width:22px;height:22px;padding:0" data-c="#007aff"></button>
+            <button style="background:#ffffff;width:22px;height:22px;padding:0" data-c="#ffffff"></button>
+            <button style="background:#111111;width:22px;height:22px;padding:0" data-c="#111111"></button>
+          </div>
+        </div>
+        <div class="info-tag">캔버스 위에서 드래그해 바로 그릴 수 있습니다</div>
+      </section>
+
+      <section class="sec" data-sec="text">
+        <div class="sec-t">🔤 텍스트 추가 · 이동</div>
+        <input type="text" id="txtInput" placeholder="입력할 문구" value="텍스트 입력">
+        <div class="sl-box">
+          <div class="sl-top"><span>글자 크기</span><b id="vTxtSize">48px</b></div>
+          <input type="range" id="sTxtSize" min="14" max="220" value="48">
+        </div>
+        <div class="row">
+          <span style="color:var(--sub)">글자색</span>
+          <input type="color" id="txtColor" value="#ffffff">
+          <span style="color:var(--sub);margin-left:8px">배경색</span>
+          <input type="color" id="txtBg" value="#000000">
+        </div>
+        <label class="chk"><input type="checkbox" id="txtBgOn" checked> 배경 박스 표시</label>
+        <div class="grid2">
+          <button class="pri" id="btnAddTxt">➕ 텍스트 추가</button>
+          <button class="dng" id="btnDelTxt">🗑 선택 삭제</button>
+        </div>
+        <div class="info-tag">캔버스 위 글자를 클릭해 선택하고 드래그해 이동하세요</div>
+      </section>
+
+      <section class="sec" data-sec="export">
+        <div class="sec-t">💾 원본 해상도로 내보내기</div>
+        <label style="font-size:12px;color:var(--sub)">파일명</label>
+        <input type="text" id="expName" value="edited_photo">
+        <label style="font-size:12px;color:var(--sub)">파일 형식</label>
+        <select id="expFmt">
+          <option value="image/png">PNG (무손실 · 투명 유지)</option>
+          <option value="image/jpeg">JPG (용량 절약)</option>
+          <option value="image/webp">WebP (고효율 웹용)</option>
+        </select>
+        <div class="sl-box" id="qualWrap" style="opacity:.45">
+          <div class="sl-top"><span>품질 (JPG/WebP)</span><b id="vQual">92%</b></div>
+          <input type="range" id="sQual" min="10" max="100" value="92" disabled>
+        </div>
+        <div class="info-tag" id="expMeta">저장 해상도: -</div>
+        <button class="pri" id="btnExport" style="padding:10px">⬇️ 내 기기에 저장</button>
+      </section>
+    </aside>
+  </div>
+
+  <footer class="foot">
+    <span>🔒 원본 파일은 절대 외부로 보내지 않으며 100% 내 브라우저에서만 처리됩니다.</span>
+    <a href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener">☕ 개발자에게 커피 한 잔 선물하기</a>
+  </footer>
+</div>
+
+<input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" class="hide">
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const track=(ev,p)=>{try{if(typeof gtag==='function')gtag('event',ev,p||{});}catch(e){}};
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const MAX_PREV=1080, MAX_HIST=20;
+
+const S={
+  loaded:false, tab:'crop', zoom:'fit', zoomVal:1,
+  orig:null, work:document.createElement('canvas'), prevSrc:document.createElement('canvas'),
+  adj:{bright:0,contrast:0,sat:0,temp:0,sharp:0,preset:'none'},
+  texts:[], selTxt:-1,
+  hist:[], hIdx:-1,
+  crop:{x:0,y:0,w:0,h:0,ratio:'free'},
+  drawTool:'brush', brush:14, color:'#ff3b30',
+  comparing:false, raf:0, baseName:'edited_photo'
+};
+
+const vc=$('viewCanvas'), vctx=vc.getContext('2d',{willReadFrequently:true});
+const wctx=S.work.getContext('2d',{willReadFrequently:true});
+const pctx=S.prevSrc.getContext('2d',{willReadFrequently:true});
+const frame=$('canvasFrame'), vp=$('viewport'), cropEl=$('cropBox');
+
+function defAdj(){return{bright:0,contrast:0,sat:0,temp:0,sharp:0,preset:'none'};}
+function hasAdj(a=S.adj){return a.bright||a.contrast||a.sat||a.temp||a.sharp||a.preset!=='none';}
+function cloneCanvas(src){const c=document.createElement('canvas');c.width=src.width;c.height=src.height;c.getContext('2d').drawImage(src,0,0);return c;}
+
+function setControlsEnabled(on){
+  ['btnUndo','btnRedo','btnCmp','btnZOut','btnZIn','btnZFit','btnResetAll','btnGoSave'].forEach(id=>$(id).disabled=!on);
+  updateHistBtns();
+}
+function updateHistBtns(){
+  $('btnUndo').disabled=!S.loaded||S.hIdx<=0;
+  $('btnRedo').disabled=!S.loaded||S.hIdx>=S.hist.length-1;
+}
+
+function pushHist(){
+  S.hist=S.hist.slice(0,S.hIdx+1);
+  S.hist.push({c:cloneCanvas(S.work),adj:{...S.adj},texts:S.texts.map(t=>({...t}))});
+  if(S.hist.length>MAX_HIST)S.hist.shift();
+  S.hIdx=S.hist.length-1;
+  updateHistBtns();
+}
+
+function restoreHist(idx){
+  if(idx<0||idx>=S.hist.length)return;
+  S.hIdx=idx;
+  const h=S.hist[idx];
+  S.work.width=h.c.width; S.work.height=h.c.height;
+  wctx.clearRect(0,0,S.work.width,S.work.height);
+  wctx.drawImage(h.c,0,0);
+  S.adj={...h.adj};
+  S.texts=h.texts.map(t=>({...t}));
+  S.selTxt=S.texts.length?S.texts.length-1:-1;
+  syncAdjUI(); syncTxtUI(); syncMeta();
+  resetCropBox();
+  rebuildPrev();
+  render();
+  updateHistBtns();
+}
+
+function loadCanvas(srcCanvas,name,source){
+  S.orig=cloneCanvas(srcCanvas);
+  S.work.width=srcCanvas.width; S.work.height=srcCanvas.height;
+  wctx.drawImage(srcCanvas,0,0);
+  S.adj=defAdj(); S.texts=[]; S.selTxt=-1;
+  S.loaded=true; S.zoom='fit';
+  S.baseName=(name||'photo').replace(/\.[^.]+$/,'')+'_edited';
+  $('expName').value=S.baseName;
+  $('sTxtSize').value=clamp(Math.round(S.work.height*0.06),16,180);
+  $('vTxtSize').textContent=$('sTxtSize').value+'px';
+  $('startScreen').classList.add('hide');
+  frame.classList.add('show');
+  setControlsEnabled(true);
+  syncAdjUI(); syncMeta();
+  resetCropBox();
+  rebuildPrev();
+  S.hist=[]; S.hIdx=-1; pushHist();
+  fitZoom();
+  render();
+  track('photo_open',{source});
+}
+
+function openFile(file,source){
+  if(!file||!file.type.startsWith('image/'))return;
+  const url=URL.createObjectURL(file);
+  const img=new Image();
+  img.onload=()=>{
+    const c=document.createElement('canvas');
+    c.width=img.naturalWidth; c.height=img.naturalHeight;
+    c.getContext('2d').drawImage(img,0,0);
+    URL.revokeObjectURL(url);
+    loadCanvas(c,file.name,source);
+  };
+  img.onerror=()=>URL.revokeObjectURL(url);
+  img.src=url;
+}
+
+function rebuildPrev(){
+  const w=S.work.width, h=S.work.height;
+  const sc=Math.min(1,MAX_PREV/Math.max(w,h));
+  const pw=Math.max(1,Math.round(w*sc)), ph=Math.max(1,Math.round(h*sc));
+  S.prevSrc.width=pw; S.prevSrc.height=ph;
+  pctx.imageSmoothingEnabled=true; pctx.imageSmoothingQuality='high';
+  pctx.clearRect(0,0,pw,ph);
+  pctx.drawImage(S.work,0,0,pw,ph);
+  vc.width=pw; vc.height=ph;
+  updateFrameSize();
+}
+
+function fitZoom(){
+  if(!S.loaded)return;
+  const pad=28;
+  const aw=Math.max(120,vp.clientWidth-pad), ah=Math.max(120,vp.clientHeight-pad);
+  S.zoom='fit';
+  S.zoomVal=Math.min(aw/S.work.width,ah/S.work.height,1);
+  if(S.work.width<aw&&S.work.height<ah)S.zoomVal=Math.min(aw/S.work.width,ah/S.work.height);
+  updateFrameSize();
+}
+
+function updateFrameSize(){
+  if(!S.loaded)return;
+  const dw=Math.max(20,Math.round(S.work.width*S.zoomVal));
+  const dh=Math.max(20,Math.round(S.work.height*S.zoomVal));
+  frame.style.width=dw+'px';
+  frame.style.height=dh+'px';
+  $('zoomLbl').textContent=S.zoom==='fit'?'맞춤':Math.round(S.zoomVal*100)+'%';
+  updateCropDOM();
+}
+
+function syncMeta(){
+  if(!S.loaded)return;
+  const w=S.work.width, h=S.work.height;
+  $('imgInfo').textContent=`원본 작업 해상도: ${w} × ${h} px`;
+  $('expMeta').textContent=`저장 해상도: ${w} × ${h} px (원본 유지)`;
+  $('rsW').value=w; $('rsH').value=h;
+}
+
+function applyPixels(ctx,w,h,a){
+  if(!hasAdj(a))return;
+  const img=ctx.getImageData(0,0,w,h), d=img.data;
+  const bOff=a.bright*1.8;
+  const cVal=a.contrast*2.55;
+  const cf=(259*(cVal+255))/(255*(259-cVal));
+  const sf=1+a.sat/100;
+  const tR=a.temp*0.75, tG=a.temp*0.1, tB=-a.temp*0.75;
+  const p=a.preset;
+
+  for(let i=0;i<d.length;i+=4){
+    let r=d[i], g=d[i+1], b=d[i+2];
+    if(p==='bw'){const l=.299*r+.587*g+.114*b; r=g=b=(l-128)*1.12+128;}
+    else if(p==='sepia'){const nr=.393*r+.769*g+.189*b, ng=.349*r+.686*g+.168*b, nb=.272*r+.534*g+.131*b; r=nr;g=ng;b=nb;}
+    else if(p==='vintage'){const l=.299*r+.587*g+.114*b; r=l+(r-l)*.75+18; g=l+(g-l)*.75+10; b=l+(b-l)*.65-8; r=r*.92+14; g=g*.92+12; b=b*.88+18;}
+    else if(p==='cinema'){const l=(r+g+b)/765; r=(r-128)*1.15+128+l*16-8; g=(g-128)*1.1+128+2; b=(b-128)*1.15+128+(1-l)*22-8;}
+    else if(p==='vivid'){const l=.299*r+.587*g+.114*b; r=l+(r-l)*1.28+10; g=l+(g-l)*1.28+10; b=l+(b-l)*1.28+10;}
+    else if(p==='cool'){r-=16; g+=2; b+=24; r=(r-128)*1.08+128; g=(g-128)*1.08+128; b=(b-128)*1.08+128;}
+    else if(p==='film'){r=r*.9+18; g=g*.92+15; b=b*.88+12; const l=.299*r+.587*g+.114*b; r=l+(r-l)*.88; g=l+(g-l)*.88; b=l+(b-l)*.88;}
+
+    r+=bOff+tR; g+=bOff+tG; b+=bOff+tB;
+    r=cf*(r-128)+128; g=cf*(g-128)+128; b=cf*(b-128)+128;
+    const lum=.299*r+.587*g+.114*b;
+    d[i]=clamp(lum+(r-lum)*sf,0,255);
+    d[i+1]=clamp(lum+(g-lum)*sf,0,255);
+    d[i+2]=clamp(lum+(b-lum)*sf,0,255);
+  }
+
+  if(a.sharp>0&&w>2&&h>2){
+    const src=new Uint8ClampedArray(d);
+    const amt=a.sharp/55;
+    const w4=w*4;
+    for(let y=1;y<h-1;y++){
+      for(let x=1;x<w-1;x++){
+        const i=(y*w+x)*4;
+        for(let c=0;c<3;c++){
+          const k=i+c;
+          const v=src[k]*(1+4*amt)-amt*(src[k-4]+src[k+4]+src[k-w4]+src[k+w4]);
+          d[k]=clamp(v,0,255);
+        }
+      }
+    }
+  }
+  ctx.putImageData(img,0,0);
+}
+
+function drawTexts(ctx,scale,showSel){
+  ctx.save();
+  ctx.textBaseline='middle';
+  ctx.textAlign='center';
+  S.texts.forEach((t,i)=>{
+    const fs=Math.max(8,t.size*scale), x=t.x*scale, y=t.y*scale;
+    ctx.font=`700 ${fs}px 'Pretendard Variable',Pretendard,sans-serif`;
+    const m=ctx.measureText(t.text||' ');
+    const padX=fs*.38, padY=fs*.22;
+    const bw=m.width+padX*2, bh=fs*1.25+padY*2;
+    t._box={x:t.x-bw/(2*scale),y:t.y-bh/(2*scale),w:bw/scale,h:bh/scale};
+    if(t.bgOn){
+      ctx.fillStyle=t.bg;
+      ctx.globalAlpha=.82;
+      ctx.beginPath();
+      if(ctx.roundRect)ctx.roundRect(x-bw/2,y-bh/2,bw,bh,6*scale);
+      else ctx.rect(x-bw/2,y-bh/2,bw,bh);
+      ctx.fill();
+      ctx.globalAlpha=1;
+    }
+    ctx.fillStyle=t.color;
+    ctx.fillText(t.text,x,y);
+    if(showSel&&S.tab==='text'&&i===S.selTxt){
+      ctx.strokeStyle='#4f8cff';
+      ctx.lineWidth=Math.max(1.5,2*scale);
+      ctx.setLineDash([5,4]);
+      ctx.strokeRect(x-bw/2-2,y-bh/2-2,bw+4,bh+4);
+      ctx.setLineDash([]);
+    }
+  });
+  ctx.restore();
+}
+
+function render(){
+  if(!S.loaded)return;
+  vctx.clearRect(0,0,vc.width,vc.height);
+  if(S.comparing&&S.orig){
+    vctx.drawImage(S.orig,0,0,vc.width,vc.height);
+    return;
+  }
+  vctx.drawImage(S.prevSrc,0,0);
+  applyPixels(vctx,vc.width,vc.height,S.adj);
+  drawTexts(vctx,vc.width/S.work.width,true);
+}
+
+function scheduleRender(){
+  if(S.raf)return;
+  S.raf=requestAnimationFrame(()=>{S.raf=0;render();});
+}
+
+function bakeAdjIfNeeded(){
+  if(!hasAdj())return;
+  applyPixels(wctx,S.work.width,S.work.height,S.adj);
+  S.adj=defAdj();
+  syncAdjUI();
+  rebuildPrev();
+}
+
+function bakeTexts(){
+  if(!S.texts.length)return;
+  drawTexts(wctx,1,false);
+  S.texts=[]; S.selTxt=-1;
+}
+
+// Tabs
+$('rail').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-tab]');
+  if(!b)return;
+  setTab(b.dataset.tab);
+});
+function setTab(t){
+  S.tab=t;
+  document.querySelectorAll('#rail button').forEach(b=>b.classList.toggle('act',b.dataset.tab===t));
+  document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('act',s.dataset.sec===t));
+  vc.style.touchAction=(t==='draw'||t==='text'||t==='crop')?'none':'auto';
+  cropEl.classList.toggle('show',S.loaded&&t==='crop');
+  if(t==='crop'&&S.loaded)updateCropDOM();
+  render();
+}
+$('btnGoSave').onclick=()=>setTab('export');
+
+// File Open & Blank Canvas
+$('btnPick').onclick=e=>{e.stopPropagation();$('fileInput').click();};
+$('dropzone').onclick=()=>$('fileInput').click();
+$('btnOpenTop').onclick=()=>$('fileInput').click();
+$('fileInput').onchange=e=>{if(e.target.files[0])openFile(e.target.files[0],'file');e.target.value='';};
+
+['dragenter','dragover'].forEach(ev=>document.addEventListener(ev,e=>{
+  e.preventDefault(); $('dropzone').classList.add('over');
+}));
+['dragleave','drop'].forEach(ev=>document.addEventListener(ev,e=>{
+  e.preventDefault(); $('dropzone').classList.remove('over');
+}));
+document.addEventListener('drop',e=>{
+  e.preventDefault();
+  const f=e.dataTransfer&&e.dataTransfer.files[0];
+  if(f)openFile(f,'drop');
+});
+
+$('btnBlank').onclick=()=>{
+  const w=clamp(parseInt($('blankW').value)||1200,64,6000);
+  const h=clamp(parseInt($('blankH').value)||800,64,6000);
+  const c=document.createElement('canvas'); c.width=w; c.height=h;
+  const x=c.getContext('2d'); x.fillStyle='#ffffff'; x.fillRect(0,0,w,h);
+  loadCanvas(c,'blank_canvas','blank');
+};
+
+// Crop & Transform
+function resetCropBox(){
+  S.crop.x=0; S.crop.y=0; S.crop.w=S.work.width; S.crop.h=S.work.height;
+  updateCropDOM();
+}
+function updateCropDOM(){
+  if(!S.loaded)return;
+  cropEl.classList.toggle('show',S.tab==='crop'&&!S.comparing);
+  const W=S.work.width, H=S.work.height;
+  cropEl.style.left=(S.crop.x/W*100)+'%';
+  cropEl.style.top=(S.crop.y/H*100)+'%';
+  cropEl.style.width=(S.crop.w/W*100)+'%';
+  cropEl.style.height=(S.crop.h/H*100)+'%';
+}
+function applyCropRatio(r){
+  S.crop.ratio=r;
+  document.querySelectorAll('#ratioBtns button[data-r]').forEach(b=>b.classList.toggle('act',b.dataset.r===r));
+  if(!S.loaded||r==='free')return;
+  const ar=parseFloat(r), W=S.work.width, H=S.work.height;
+  let cw=W, ch=W/ar;
+  if(ch>H){ch=H; cw=H*ar;}
+  S.crop.w=cw; S.crop.h=ch; S.crop.x=(W-cw)/2; S.crop.y=(H-ch)/2;
+  updateCropDOM();
+}
+$('ratioBtns').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-r]');
+  if(b)applyCropRatio(b.dataset.r);
+});
+$('btnCropFull').onclick=()=>{S.crop.ratio='free';document.querySelectorAll('#ratioBtns button[data-r]').forEach(b=>b.classList.toggle('act',b.dataset.r==='free'));resetCropBox();};
+$('btnCropCancel').onclick=()=>resetCropBox();
+$('btnCropApply').onclick=()=>{
+  if(!S.loaded)return;
+  const x=Math.round(S.crop.x), y=Math.round(S.crop.y);
+  const w=Math.max(16,Math.round(S.crop.w)), h=Math.max(16,Math.round(S.crop.h));
+  if(x===0&&y===0&&w===S.work.width&&h===S.work.height)return;
+  const tmp=document.createElement('canvas'); tmp.width=w; tmp.height=h;
+  tmp.getContext('2d').drawImage(S.work,x,y,w,h,0,0,w,h);
+  S.work.width=w; S.work.height=h; wctx.drawImage(tmp,0,0);
+  S.texts.forEach(t=>{t.x-=x;t.y-=y;});
+  syncMeta(); resetCropBox(); rebuildPrev(); fitZoom(); render(); pushHist();
+  track('photo_crop',{action:'crop'});
+};
+
+// Crop drag/resize pointer logic
+let cropAct=null;
+function toWorkPt(e){
+  const r=vc.getBoundingClientRect();
+  return{x:clamp((e.clientX-r.left)/r.width*S.work.width,0,S.work.width),y:clamp((e.clientY-r.top)/r.height*S.work.height,0,S.work.height)};
+}
+cropEl.addEventListener('pointerdown',e=>{
+  if(!S.loaded||S.tab!=='crop')return;
+  e.stopPropagation();
+  const h=e.target.dataset.h||'move';
+  cropEl.setPointerCapture(e.pointerId);
+  cropAct={mode:h,start:toWorkPt(e),init:{...S.crop}};
+});
+cropEl.addEventListener('pointermove',e=>{
+  if(!cropAct)return;
+  const pt=toWorkPt(e), dx=pt.x-cropAct.start.x, dy=pt.y-cropAct.start.y;
+  const I=cropAct.init, W=S.work.width, H=S.work.height, minS=Math.min(40,W*.1,H*.1);
+  if(cropAct.mode==='move'){
+    S.crop.x=clamp(I.x+dx,0,W-I.w);
+    S.crop.y=clamp(I.y+dy,0,H-I.h);
+  }else{
+    let x1=I.x, y1=I.y, x2=I.x+I.w, y2=I.y+I.h;
+    if(cropAct.mode.includes('w'))x1=clamp(I.x+dx,0,x2-minS);
+    if(cropAct.mode.includes('e'))x2=clamp(I.x+I.w+dx,x1+minS,W);
+    if(cropAct.mode.includes('n'))y1=clamp(I.y+dy,0,y2-minS);
+    if(cropAct.mode.includes('s'))y2=clamp(I.y+I.h+dy,y1+minS,H);
+    if(S.crop.ratio!=='free'){
+      const ar=parseFloat(S.crop.ratio);
+      let nw=x2-x1, nh=nw/ar;
+      if(cropAct.mode.includes('n')){
+        y1=y2-nh;
+        if(y1<0){y1=0;nh=y2;nw=nh*ar; if(cropAct.mode.includes('w'))x1=x2-nw; else x2=x1+nw;}
+      }else{
+        y2=y1+nh;
+        if(y2>H){y2=H;nh=H-y1;nw=nh*ar; if(cropAct.mode.includes('w'))x1=x2-nw; else x2=x1+nw;}
+      }
+      if(x1<0){x1=0;nw=x2;nh=nw/ar; if(cropAct.mode.includes('n'))y1=y2-nh; else y2=y1+nh;}
+      if(x2>W){x2=W;nw=W-x1;nh=nw/ar; if(cropAct.mode.includes('n'))y1=y2-nh; else y2=y1+nh;}
+    }
+    S.crop.x=x1; S.crop.y=y1; S.crop.w=x2-x1; S.crop.h=y2-y1;
+  }
+  updateCropDOM();
+});
+['pointerup','pointercancel'].forEach(ev=>cropEl.addEventListener(ev,()=>{cropAct=null;}));
+
+function transformWork(type){
+  if(!S.loaded)return;
+  bakeTexts();
+  const w=S.work.width, h=S.work.height, c=document.createElement('canvas');
+  const ctx=c.getContext('2d');
+  if(type==='rotR'||type==='rotL'){
+    c.width=h; c.height=w;
+    ctx.translate(c.width/2,c.height/2);
+    ctx.rotate((type==='rotR'?90:-90)*Math.PI/180);
+    ctx.drawImage(S.work,-w/2,-h/2);
+  }else{
+    c.width=w; c.height=h;
+    ctx.translate(type==='flipH'?w:0,type==='flipV'?h:0);
+    ctx.scale(type==='flipH'?-1:1,type==='flipV'?-1:1);
+    ctx.drawImage(S.work,0,0);
+  }
+  S.work.width=c.width; S.work.height=c.height;
+  wctx.clearRect(0,0,c.width,c.height); wctx.drawImage(c,0,0);
+  syncMeta(); resetCropBox(); rebuildPrev(); fitZoom(); render(); pushHist();
+  track('photo_crop',{action:type});
+}
+$('btnRotL').onclick=()=>transformWork('rotL');
+$('btnRotR').onclick=()=>transformWork('rotR');
+$('btnFlipH').onclick=()=>transformWork('flipH');
+$('btnFlipV').onclick=()=>transformWork('flipV');
+
+$('rsW').oninput=()=>{
+  if(!$('rsLock').checked||!S.loaded)return;
+  const w=parseInt($('rsW').value);
+  if(w>0)$('rsH').value=Math.max(1,Math.round(w*S.work.height/S.work.width));
+};
+$('rsH').oninput=()=>{
+  if(!$('rsLock').checked||!S.loaded)return;
+  const h=parseInt($('rsH').value);
+  if(h>0)$('rsW').value=Math.max(1,Math.round(h*S.work.width/S.work.height));
+};
+$('btnResize').onclick=()=>{
+  if(!S.loaded)return;
+  const nw=clamp(parseInt($('rsW').value)||S.work.width,16,8000);
+  const nh=clamp(parseInt($('rsH').value)||S.work.height,16,8000);
+  if(nw===S.work.width&&nh===S.work.height)return;
+  const sx=nw/S.work.width, sy=nh/S.work.height;
+  const c=document.createElement('canvas'); c.width=nw; c.height=nh;
+  const ctx=c.getContext('2d'); ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
+  ctx.drawImage(S.work,0,0,nw,nh);
+  S.work.width=nw; S.work.height=nh; wctx.drawImage(c,0,0);
+  S.texts.forEach(t=>{t.x*=sx;t.y*=sy;t.size=Math.max(10,Math.round(t.size*(sx+sy)/2));});
+  syncMeta(); resetCropBox(); rebuildPrev(); fitZoom(); render(); pushHist();
+  track('photo_crop',{action:'resize'});
+};
+
+// Color Adjustments
+const adjMap=[['sBright','vBright','bright'],['sContrast','vContrast','contrast'],['sSat','vSat','sat'],['sTemp','vTemp','temp'],['sSharp','vSharp','sharp']];
+function syncAdjUI(){
+  adjMap.forEach(([s,v,k])=>{$(s).value=S.adj[k];$(v).textContent=S.adj[k];});
+  document.querySelectorAll('#presetBtns button').forEach(b=>b.classList.toggle('act',b.dataset.p===S.adj.preset));
+}
+adjMap.forEach(([s,v,k])=>{
+  $(s).oninput=()=>{
+    if(!S.loaded)return;
+    S.adj[k]=parseInt($(s).value); $(v).textContent=S.adj[k];
+    scheduleRender();
+  };
+  $(s).onchange=()=>{if(!S.loaded)return; pushHist(); track('photo_adjust',{type:k});};
+});
+$('presetBtns').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-p]');
+  if(!b||!S.loaded)return;
+  S.adj.preset=b.dataset.p;
+  syncAdjUI(); render(); pushHist();
+  track('photo_adjust',{preset:b.dataset.p});
+});
+$('btnColorReset').onclick=()=>{
+  if(!S.loaded)return;
+  S.adj=defAdj(); syncAdjUI(); render(); pushHist();
+};
+
+// Draw & Mosaic & Blur & Text drag
+$('drawBtns').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-d]');
+  if(!b)return;
+  S.drawTool=b.dataset.d;
+  document.querySelectorAll('#drawBtns button').forEach(x=>x.classList.toggle('act',x===b));
+});
+$('sBrush').oninput=()=>{S.brush=parseInt($('sBrush').value);$('vBrush').textContent=S.brush+'px';};
+$('drawColor').oninput=()=>{S.color=$('drawColor').value;};
+$('swatches').addEventListener('click',e=>{
+  const c=e.target.dataset.c;
+  if(c){S.color=c;$('drawColor').value=c;}
+});
+
+function mosaicAt(cx,cy,rad){
+  const W=S.work.width, H=S.work.height;
+  const blk=Math.max(6,Math.round(rad*.45));
+  const x0=Math.max(0,Math.floor((cx-rad)/blk)*blk);
+  const y0=Math.max(0,Math.floor((cy-rad)/blk)*blk);
+  const x1=Math.min(W,Math.ceil((cx+rad)/blk)*blk);
+  const y1=Math.min(H,Math.ceil((cy+rad)/blk)*blk);
+  if(x1<=x0||y1<=y0)return;
+  const img=wctx.getImageData(x0,y0,x1-x0,y1-y0), d=img.data, pw=x1-x0;
+  for(let by=y0;by<y1;by+=blk){
+    for(let bx=x0;bx<x1;bx+=blk){
+      const mx=bx+blk/2, my=by+blk/2;
+      if((mx-cx)**2+(my-cy)**2>rad*rad)continue;
+      const sx=clamp(Math.floor(mx-x0),0,pw-1), sy=clamp(Math.floor(my-y0),0,y1-y0-1);
+      const idx=(sy*pw+sx)*4;
+      wctx.fillStyle=`rgb(${d[idx]},${d[idx+1]},${d[idx+2]})`;
+      wctx.fillRect(bx,by,Math.min(blk,W-bx),Math.min(blk,H-by));
+    }
+  }
+}
+
+const blurTmp=document.createElement('canvas'), blurCtx=blurTmp.getContext('2d');
+function blurAt(cx,cy,rad){
+  const W=S.work.width, H=S.work.height;
+  const r=Math.max(6,Math.round(rad));
+  const x0=Math.max(0,Math.floor(cx-r)), y0=Math.max(0,Math.floor(cy-r));
+  const x1=Math.min(W,Math.ceil(cx+r)), y1=Math.min(H,Math.ceil(cy+r));
+  const pw=x1-x0, ph=y1-y0;
+  if(pw<4||ph<4)return;
+  const factor=Math.max(4,Math.round(r/5));
+  const sw=Math.max(2,Math.round(pw/factor)), sh=Math.max(2,Math.round(ph/factor));
+  blurTmp.width=sw; blurTmp.height=sh;
+  blurCtx.imageSmoothingEnabled=true;
+  blurCtx.drawImage(S.work,x0,y0,pw,ph,0,0,sw,sh);
+  wctx.save();
+  wctx.beginPath(); wctx.arc(cx,cy,r,0,Math.PI*2); wctx.clip();
+  wctx.imageSmoothingEnabled=true;
+  wctx.drawImage(blurTmp,0,0,sw,sh,x0,y0,pw,ph);
+  wctx.restore();
+}
+
+function drawShape(ctx,tool,x1,y1,x2,y2,lw,col){
+  ctx.save();
+  ctx.strokeStyle=col; ctx.fillStyle=col; ctx.lineWidth=lw;
+  ctx.lineCap='round'; ctx.lineJoin='round';
+  if(tool==='rect'){
+    ctx.strokeRect(x1,y1,x2-x1,y2-y1);
+  }else if(tool==='circle'){
+    ctx.beginPath();
+    ctx.ellipse((x1+x2)/2,(y1+y2)/2,Math.abs(x2-x1)/2,Math.abs(y2-y1)/2,0,0,Math.PI*2);
+    ctx.stroke();
+  }else if(tool==='arrow'){
+    const ang=Math.atan2(y2-y1,x2-x1), hl=Math.max(12,lw*3.4);
+    const sx=x2-Math.cos(ang)*hl*.7, sy=y2-Math.sin(ang)*hl*.7;
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(sx,sy); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x2,y2);
+    ctx.lineTo(x2-hl*Math.cos(ang-Math.PI/6),y2-hl*Math.sin(ang-Math.PI/6));
+    ctx.lineTo(x2-hl*Math.cos(ang+Math.PI/6),y2-hl*Math.sin(ang+Math.PI/6));
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+
+let act=null;
+vc.addEventListener('pointerdown',e=>{
+  if(!S.loaded||S.comparing)return;
+  const pt=toWorkPt(e);
+  if(S.tab==='crop'){
+    vc.setPointerCapture(e.pointerId);
+    act={kind:'newcrop',start:pt};
+    return;
+  }
+  if(S.tab==='text'){
+    let hit=-1;
+    for(let i=S.texts.length-1;i>=0;i--){
+      const b=S.texts[i]._box;
+      if(b&&pt.x>=b.x&&pt.x<=b.x+b.w&&pt.y>=b.y&&pt.y<=b.y+b.h){hit=i;break;}
+    }
+    S.selTxt=hit; syncTxtUI(); render();
+    if(hit>=0){
+      vc.setPointerCapture(e.pointerId);
+      act={kind:'txt',idx:hit,ox:pt.x-S.texts[hit].x,oy:pt.y-S.texts[hit].y,moved:false};
+    }
+    return;
+  }
+  if(S.tab==='draw'){
+    vc.setPointerCapture(e.pointerId);
+    bakeAdjIfNeeded();
+    const lw=Math.max(2,S.brush*(S.work.width/Math.max(600,vc.clientWidth)));
+    act={kind:'draw',tool:S.drawTool,start:pt,last:pt,lw};
+    if(S.drawTool==='brush'){
+      wctx.save(); wctx.fillStyle=S.color; wctx.beginPath(); wctx.arc(pt.x,pt.y,lw/2,0,Math.PI*2); wctx.fill(); wctx.restore();
+      pctx.drawImage(S.work,0,0,S.prevSrc.width,S.prevSrc.height); render();
+    }else if(S.drawTool==='mosaic'){
+      mosaicAt(pt.x,pt.y,lw); pctx.drawImage(S.work,0,0,S.prevSrc.width,S.prevSrc.height); render();
+    }else if(S.drawTool==='blur'){
+      blurAt(pt.x,pt.y,lw); pctx.drawImage(S.work,0,0,S.prevSrc.width,S.prevSrc.height); render();
+    }
+  }
+});
+
+vc.addEventListener('pointermove',e=>{
+  if(!act)return;
+  const pt=toWorkPt(e);
+  if(act.kind==='newcrop'){
+    let x=Math.min(act.start.x,pt.x), y=Math.min(act.start.y,pt.y);
+    let w=Math.abs(pt.x-act.start.x), h=Math.abs(pt.y-act.start.y);
+    if(S.crop.ratio!=='free'){
+      const ar=parseFloat(S.crop.ratio);
+      h=w/ar;
+      if(pt.y<act.start.y)y=act.start.y-h;
+      if(y<0){y=0;h=act.start.y;w=h*ar;if(pt.x<act.start.x)x=act.start.x-w;}
+      if(y+h>S.work.height){h=S.work.height-y;w=h*ar;if(pt.x<act.start.x)x=act.start.x-w;}
+    }
+    S.crop.x=clamp(x,0,S.work.width); S.crop.y=clamp(y,0,S.work.height);
+    S.crop.w=clamp(w,10,S.work.width-S.crop.x); S.crop.h=clamp(h,10,S.work.height-S.crop.y);
+    updateCropDOM();
+    return;
+  }
+  if(act.kind==='txt'){
+    const t=S.texts[act.idx];
+    t.x=clamp(pt.x-act.ox,0,S.work.width);
+    t.y=clamp(pt.y-act.oy,0,S.work.height);
+    act.moved=true;
+    scheduleRender();
+    return;
+  }
+  if(act.kind==='draw'){
+    const sc=vc.width/S.work.width;
+    if(act.tool==='brush'){
+      wctx.save(); wctx.strokeStyle=S.color; wctx.lineWidth=act.lw; wctx.lineCap='round'; wctx.lineJoin='round';
+      wctx.beginPath(); wctx.moveTo(act.last.x,act.last.y); wctx.lineTo(pt.x,pt.y); wctx.stroke(); wctx.restore();
+      vctx.save(); vctx.strokeStyle=S.color; vctx.lineWidth=act.lw*sc; vctx.lineCap='round';
+      vctx.beginPath(); vctx.moveTo(act.last.x*sc,act.last.y*sc); vctx.lineTo(pt.x*sc,pt.y*sc); vctx.stroke(); vctx.restore();
+      act.last=pt;
+    }else if(act.tool==='mosaic'||act.tool==='blur'){
+      const dist=Math.hypot(pt.x-act.last.x,pt.y-act.last.y);
+      const step=Math.max(4,act.lw*.45), n=Math.max(1,Math.ceil(dist/step));
+      for(let i=1;i<=n;i++){
+        const ix=act.last.x+(pt.x-act.last.x)*i/n, iy=act.last.y+(pt.y-act.last.y)*i/n;
+        if(act.tool==='mosaic')mosaicAt(ix,iy,act.lw); else blurAt(ix,iy,act.lw);
+      }
+      act.last=pt;
+      pctx.drawImage(S.work,0,0,S.prevSrc.width,S.prevSrc.height);
+      scheduleRender();
+    }else{
+      render();
+      drawShape(vctx,act.tool,act.start.x*sc,act.start.y*sc,pt.x*sc,pt.y*sc,act.lw*sc,S.color);
+      act.last=pt;
+    }
+  }
+});
+
+['pointerup','pointercancel'].forEach(ev=>vc.addEventListener(ev,()=>{
+  if(!act)return;
+  if(act.kind==='txt'&&act.moved)pushHist();
+  if(act.kind==='draw'){
+    if(['rect','circle','arrow'].includes(act.tool)){
+      drawShape(wctx,act.tool,act.start.x,act.start.y,act.last.x,act.last.y,act.lw,S.color);
+    }
+    rebuildPrev(); render(); pushHist();
+    track('photo_draw',{tool:act.tool});
+  }
+  act=null;
+}));
+
+// Text Panel
+function syncTxtUI(){
+  const t=S.texts[S.selTxt];
+  if(!t)return;
+  $('txtInput').value=t.text;
+  $('sTxtSize').value=t.size; $('vTxtSize').textContent=t.size+'px';
+  $('txtColor').value=t.color; $('txtBg').value=t.bg; $('txtBgOn').checked=t.bgOn;
+}
+function updateSelTxt(commit){
+  const t=S.texts[S.selTxt]; if(!t)return;
+  t.text=$('txtInput').value||' ';
+  t.size=parseInt($('sTxtSize').value); $('vTxtSize').textContent=t.size+'px';
+  t.color=$('txtColor').value; t.bg=$('txtBg').value; t.bgOn=$('txtBgOn').checked;
+  render();
+  if(commit)pushHist();
+}
+$('btnAddTxt').onclick=()=>{
+  if(!S.loaded)return;
+  S.texts.push({
+    text:$('txtInput').value.trim()||'텍스트',
+    x:S.work.width/2, y:S.work.height/2,
+    size:parseInt($('sTxtSize').value)||48,
+    color:$('txtColor').value, bg:$('txtBg').value, bgOn:$('txtBgOn').checked
+  });
+  S.selTxt=S.texts.length-1;
+  render(); pushHist();
+  track('photo_draw',{tool:'text'});
+};
+$('btnDelTxt').onclick=()=>{
+  if(S.selTxt<0)return;
+  S.texts.splice(S.selTxt,1);
+  S.selTxt=S.texts.length-1;
+  render(); pushHist();
+};
+['txtInput','sTxtSize','txtColor','txtBg','txtBgOn'].forEach(id=>{
+  $(id).addEventListener('input',()=>{$('vTxtSize').textContent=$('sTxtSize').value+'px';updateSelTxt(false);});
+  $(id).addEventListener('change',()=>updateSelTxt(true));
+});
+
+// Topbar utilities: Undo, Redo, Compare, Zoom, Reset All
+$('btnUndo').onclick=()=>restoreHist(S.hIdx-1);
+$('btnRedo').onclick=()=>restoreHist(S.hIdx+1);
+document.addEventListener('keydown',e=>{
+  if(!S.loaded||['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();restoreHist(e.shiftKey?S.hIdx+1:S.hIdx-1);}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();restoreHist(S.hIdx+1);}
+});
+
+const startCmp=e=>{if(!S.loaded)return;e.preventDefault();S.comparing=true;$('cmpBadge').classList.add('show');updateCropDOM();render();};
+const endCmp=()=>{if(!S.comparing)return;S.comparing=false;$('cmpBadge').classList.remove('show');updateCropDOM();render();};
+$('btnCmp').addEventListener('pointerdown',startCmp);
+['pointerup','pointerleave','pointercancel'].forEach(ev=>$('btnCmp').addEventListener(ev,endCmp));
+window.addEventListener('blur',endCmp);
+
+$('btnZIn').onclick=()=>{if(!S.loaded)return;S.zoom='manual';S.zoomVal=clamp(S.zoomVal*1.25,.1,4);updateFrameSize();};
+$('btnZOut').onclick=()=>{if(!S.loaded)return;S.zoom='manual';S.zoomVal=clamp(S.zoomVal/1.25,.1,4);updateFrameSize();};
+$('btnZFit').onclick=()=>fitZoom();
+window.addEventListener('resize',()=>{if(S.loaded&&S.zoom==='fit')fitZoom();});
+
+$('btnResetAll').onclick=()=>{
+  if(!S.loaded||!S.orig)return;
+  S.work.width=S.orig.width; S.work.height=S.orig.height;
+  wctx.clearRect(0,0,S.work.width,S.work.height); wctx.drawImage(S.orig,0,0);
+  S.adj=defAdj(); S.texts=[]; S.selTxt=-1;
+  syncAdjUI(); syncMeta(); resetCropBox(); rebuildPrev(); fitZoom(); render(); pushHist();
+  track('photo_reset');
+};
+
+// Export (Full Original Resolution)
+$('expFmt').onchange=()=>{
+  const isLossy=$('expFmt').value!=='image/png';
+  $('sQual').disabled=!isLossy;
+  $('qualWrap').style.opacity=isLossy?'1':'.45';
+};
+$('sQual').oninput=()=>{$('vQual').textContent=$('sQual').value+'%';};
+$('btnExport').onclick=()=>{
+  if(!S.loaded)return;
+  const fmt=$('expFmt').value, q=parseInt($('sQual').value)/100;
+  const ext=fmt==='image/png'?'png':fmt==='image/jpeg'?'jpg':'webp';
+  const name=($('expName').value.trim()||'edited_photo').replace(/[\\/:*?"<>|]/g,'_');
+  const out=document.createElement('canvas');
+  out.width=S.work.width; out.height=S.work.height;
+  const octx=out.getContext('2d',{willReadFrequently:true});
+  if(fmt==='image/jpeg'){octx.fillStyle='#ffffff';octx.fillRect(0,0,out.width,out.height);}
+  octx.drawImage(S.work,0,0);
+  applyPixels(octx,out.width,out.height,S.adj);
+  drawTexts(octx,1,false);
+  out.toBlob(blob=>{
+    if(!blob)return;
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url; a.download=`${name}.${ext}`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1500);
+    track('photo_export',{format:ext});
+  },fmt,q);
+};
+})();
+</script>
+</body>
+</html>
