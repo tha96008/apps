@@ -1,0 +1,2692 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>간편 증명사진 규격 맞추기</title>
+  <meta name="description" content="여권, 주민등록증, 반명함, 운전면허, 미국 비자 사진 규격을 브라우저 안에서 안전하게 맞추고 인화·A4 판형까지 무료로 저장하세요." />
+
+  <!-- Pretendard Webfont CDN -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
+
+  <!-- Google Analytics 4 (익명 이벤트 전용) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', 'G-SKQZEFH4ZR', {
+      anonymize_ip: true,
+      allow_google_signals: false,
+      allow_ad_personalization_signals: false
+    });
+  </script>
+
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --surface-2: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --primary-border: #bfdbfe;
+      --success: #15803d;
+      --success-bg: #f0fdf4;
+      --success-border: #bbf7d0;
+      --warning: #c2410c;
+      --warning-bg: #fff7ed;
+      --warning-border: #fed7aa;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans KR', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    a:focus-visible,
+    [tabindex]:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    /* Header */
+    .site-header {
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--primary);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.0625rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .privacy-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-sub);
+      flex-shrink: 0;
+    }
+
+    .privacy-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #16a34a;
+    }
+
+    main {
+      padding: 20px 0 40px;
+    }
+
+    .section {
+      margin-bottom: 24px;
+    }
+
+    .section-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* 1. Preset Buttons */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .preset-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      width: 100%;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--primary-border);
+      background: var(--surface);
+    }
+
+    .preset-btn[aria-pressed="true"] {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+
+    .preset-name {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .preset-btn[aria-pressed="true"] .preset-name {
+      color: var(--primary);
+    }
+
+    .preset-sub {
+      font-size: 0.78rem;
+      color: var(--text-sub);
+    }
+
+    .preset-meta-bar {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .meta-item {
+      min-width: 0;
+    }
+
+    .meta-label {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .meta-value {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text);
+      word-break: keep-all;
+    }
+
+    /* 2. Editor Workspace */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .upload-banner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 8px;
+      padding: 16px;
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+      margin-bottom: 12px;
+    }
+
+    .upload-banner:hover,
+    .upload-banner.drag-over {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .upload-banner-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .upload-banner-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .alert-box {
+      display: none;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      font-weight: 500;
+      margin-bottom: 12px;
+      border: 1px solid transparent;
+    }
+
+    .alert-box.show {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .alert-box.error {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+
+    .alert-box.info {
+      background: var(--primary-soft);
+      border-color: var(--primary-border);
+      color: #1e40af;
+    }
+
+    .canvas-stage-wrap {
+      position: relative;
+      width: 100%;
+      background: #0f172a;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .canvas-stage-wrap.drag-over {
+      box-shadow: 0 0 0 3px var(--primary);
+    }
+
+    #editorCanvas {
+      display: block;
+      width: 100%;
+      height: 390px;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #editorCanvas:active {
+      cursor: grabbing;
+    }
+
+    #editorCanvas.measure-mode {
+      cursor: crosshair;
+    }
+
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .stage-hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .toggle-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      cursor: pointer;
+    }
+
+    .toggle-inline input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* Face Size Status Box */
+    .face-status {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .face-status.ok {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+    }
+
+    .face-status.warn {
+      background: var(--warning-bg);
+      border-color: var(--warning-border);
+    }
+
+    .face-status-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .face-status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .face-status.ok .face-status-badge {
+      color: var(--success);
+    }
+
+    .face-status.warn .face-status-badge {
+      color: var(--warning);
+    }
+
+    .face-status-desc {
+      margin: 0;
+      font-size: 0.8rem;
+      color: var(--text-sub);
+    }
+
+    /* Controls Panel */
+    .controls-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.84rem;
+    }
+
+    .control-label {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .control-value {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .btn-row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface);
+      border-color: #94a3b8;
+    }
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-sm {
+      min-height: 32px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+    }
+
+    .btn-icon {
+      min-width: 34px;
+      min-height: 34px;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-outline-primary {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--bg);
+    }
+
+    .btn-outline-primary:hover:not(:disabled) {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+    }
+
+    .btn-active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 2px 0;
+    }
+
+    /* 3. Export Section */
+    .checkbox-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+    }
+
+    .checkbox-card input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .checkbox-card-title {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .checkbox-card-sub {
+      display: block;
+      font-size: 0.77rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .result-info {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      font-size: 0.82rem;
+      color: #1e3a8a;
+      display: none;
+    }
+
+    .result-info.show {
+      display: block;
+    }
+
+    .exif-note {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin: 0;
+      padding: 8px 10px;
+      background: var(--surface);
+      border-radius: var(--radius-sm);
+    }
+
+    /* 4. Print Sheet Section */
+    .sheet-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .sheet-tab {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 2px;
+      padding: 10px 6px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .sheet-tab:hover {
+      border-color: var(--primary-border);
+      background: var(--surface);
+    }
+
+    .sheet-tab[aria-pressed="true"] {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .sheet-tab-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .sheet-tab-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .sheet-tab[aria-pressed="true"] .sheet-tab-sub {
+      color: var(--primary);
+    }
+
+    .sheet-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .sheet-preview-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 260px;
+    }
+
+    #sheetCanvas {
+      max-width: 100%;
+      max-height: 400px;
+      width: auto;
+      height: auto;
+      background: #ffffff;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.12);
+      border-radius: 3px;
+    }
+
+    .sheet-details {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sheet-spec-list {
+      margin: 0;
+      padding: 12px 14px;
+      list-style: none;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.83rem;
+    }
+
+    .sheet-spec-list li {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .sheet-spec-list span {
+      color: var(--text-muted);
+    }
+
+    .sheet-spec-list strong {
+      color: var(--text);
+      text-align: right;
+    }
+
+    .print-tip {
+      margin: 0;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--warning-bg);
+      border: 1px solid var(--warning-border);
+      color: #9a3412;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 28px 0 36px;
+    }
+
+    .footer-privacy {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-align: center;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .promo-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .promo-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      text-decoration: none;
+      color: var(--text);
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .promo-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-1px);
+    }
+
+    .promo-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .promo-desc {
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    .promo-arrow {
+      color: var(--primary);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .footer-credit {
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .footer-credit a {
+      color: var(--primary);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .footer-credit a:hover {
+      text-decoration: underline;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Responsive Breakpoints */
+    @media (min-width: 640px) {
+      .preset-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .promo-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      #editorCanvas {
+        height: 440px;
+      }
+    }
+
+    @media (min-width: 900px) {
+      .workspace-grid {
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+        gap: 20px;
+      }
+
+      .sheet-layout {
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+        gap: 20px;
+      }
+
+      #editorCanvas {
+        height: 480px;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .brand h1 {
+        font-size: 0.98rem;
+      }
+
+      .privacy-pill {
+        padding: 4px 8px;
+        font-size: 0.7rem;
+      }
+
+      .preset-meta-bar {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      .meta-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .meta-label {
+        margin-bottom: 0;
+      }
+
+      .btn {
+        font-size: 0.82rem;
+        padding: 8px 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="3" width="16" height="18" rx="2"></rect>
+            <circle cx="12" cy="10" r="3"></circle>
+            <path d="M7.5 18c.9-2.2 2.6-3.2 4.5-3.2s3.6 1 4.5 3.2"></path>
+          </svg>
+        </div>
+        <h1>간편 증명사진 규격 맞추기</h1>
+      </div>
+      <div class="privacy-pill" title="서버 전송 없이 기기 안에서만 처리됩니다">
+        <span class="privacy-dot" aria-hidden="true"></span>
+        <span>브라우저 내 처리</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 1. 규격 프리셋 -->
+    <section class="section" aria-labelledby="heading-preset">
+      <div class="section-title-row">
+        <h2 id="heading-preset" class="section-title">
+          <span class="step-badge" aria-hidden="true">1</span>
+          규격 선택
+        </h2>
+      </div>
+
+      <div class="card">
+        <div class="preset-grid" role="group" aria-label="증명사진 규격 프리셋 선택">
+          <button type="button" class="preset-btn" data-preset="passport" aria-pressed="true" aria-label="여권 및 주민등록증 규격 35x45mm 선택">
+            <span class="preset-name">여권·주민등록증</span>
+            <span class="preset-sub">35×45mm · 413×531px</span>
+          </button>
+          <button type="button" class="preset-btn" data-preset="resume" aria-pressed="false" aria-label="반명함 및 이력서 규격 30x40mm 선택">
+            <span class="preset-name">반명함·이력서</span>
+            <span class="preset-sub">30×40mm · 354×472px</span>
+          </button>
+          <button type="button" class="preset-btn" data-preset="license" aria-pressed="false" aria-label="운전면허 규격 35x45mm 선택">
+            <span class="preset-name">운전면허</span>
+            <span class="preset-sub">35×45mm · 413×531px</span>
+          </button>
+          <button type="button" class="preset-btn" data-preset="usvisa" aria-pressed="false" aria-label="미국 비자 규격 50x50mm 2x2인치 선택">
+            <span class="preset-name">미국 비자</span>
+            <span class="preset-sub">50×50mm (2×2인치) · 600×600px</span>
+          </button>
+        </div>
+
+        <div class="preset-meta-bar" aria-live="polite">
+          <div class="meta-item">
+            <span class="meta-label">실제 인쇄 크기</span>
+            <span class="meta-value" id="metaPrintSize">35×45mm</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">300dpi 픽셀 크기</span>
+            <span class="meta-value" id="metaPixelSize">413×531px</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">권장 얼굴 길이 (정수리~턱)</span>
+            <span class="meta-value" id="metaFaceRange">32~36mm (71~80%)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 사진 넣고 맞추기 + 3. 저장 -->
+    <section class="section" aria-labelledby="heading-editor">
+      <div class="section-title-row">
+        <h2 id="heading-editor" class="section-title">
+          <span class="step-badge" aria-hidden="true">2</span>
+          사진 넣고 맞추기 &amp; 저장
+        </h2>
+      </div>
+
+      <div class="workspace-grid">
+        <!-- Left: Upload + Canvas + Face Ratio -->
+        <div class="card">
+          <input
+            type="file"
+            id="fileInput"
+            class="sr-only"
+            accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp,.heic,.heif"
+            aria-label="사진 파일 선택"
+          />
+
+          <div
+            id="dropZone"
+            class="upload-banner"
+            role="button"
+            tabindex="0"
+            aria-label="사진 파일 선택 또는 끌어다 놓기"
+          >
+            <div class="upload-banner-title" id="uploadTitle">사진 선택 또는 여기로 끌어다 놓기</div>
+            <div class="upload-banner-sub">JPG · PNG · WebP 지원 (아이폰 HEIC 사진은 JPG로 변환해 올려 주세요)</div>
+          </div>
+
+          <div id="alertBox" class="alert-box" role="alert" aria-live="assertive"></div>
+
+          <div id="canvasStageWrap" class="canvas-stage-wrap">
+            <canvas
+              id="editorCanvas"
+              tabindex="0"
+              aria-label="증명사진 편집 영역. 드래그로 이동, 휠 또는 두 손가락으로 확대 및 축소, 방향키로 미세 이동할 수 있습니다."
+            ></canvas>
+          </div>
+
+          <div class="stage-toolbar">
+            <span class="stage-hint" id="stageHint">드래그 이동 · 휠/핀치 확대·축소 · 방향키 미세 이동</span>
+            <label class="toggle-inline">
+              <input type="checkbox" id="toggleGuide" checked aria-label="얼굴 가이드 오버레이 표시" />
+              <span>얼굴 가이드 표시</span>
+            </label>
+          </div>
+
+          <div id="faceStatusBox" class="face-status" aria-live="polite">
+            <div class="face-status-top">
+              <span class="face-status-badge" id="faceStatusBadge">사진을 올리면 얼굴 크기를 확인할 수 있습니다</span>
+              <button
+                type="button"
+                id="btnMeasureFace"
+                class="btn btn-sm"
+                disabled
+                aria-label="사진에서 정수리와 턱 위치를 직접 클릭해 얼굴 길이 측정"
+              >
+                정수리·턱 직접 재기
+              </button>
+            </div>
+            <p class="face-status-desc" id="faceStatusDesc">
+              타원 가이드에 얼굴을 맞춘 뒤, 필요하면 ‘정수리·턱 직접 재기’로 실제 얼굴 길이를 정확히 측정할 수 있습니다.
+            </p>
+          </div>
+        </div>
+
+        <!-- Right: Adjust Controls + Save Controls -->
+        <div class="card controls-panel">
+          <div class="control-group">
+            <div class="control-header">
+              <label for="zoomRange" class="control-label">확대 / 축소</label>
+              <span class="control-value" id="zoomValue">100%</span>
+            </div>
+            <div class="slider-row">
+              <button type="button" id="btnZoomOut" class="btn btn-icon" disabled aria-label="사진 축소">−</button>
+              <input type="range" id="zoomRange" min="40" max="400" step="1" value="100" disabled aria-label="사진 확대 및 축소 비율" />
+              <button type="button" id="btnZoomIn" class="btn btn-icon" disabled aria-label="사진 확대">+</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label for="rotateRange" class="control-label">미세 회전</label>
+              <span class="control-value" id="rotateValue">0.0°</span>
+            </div>
+            <input type="range" id="rotateRange" min="-15" max="15" step="0.5" value="0" disabled aria-label="사진 미세 회전 각도 -15도에서 +15도" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label for="brightnessRange" class="control-label">밝기</label>
+              <span class="control-value" id="brightnessValue">0</span>
+            </div>
+            <input type="range" id="brightnessRange" min="-50" max="50" step="1" value="0" disabled aria-label="사진 밝기 조절 -50에서 +50" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label for="contrastRange" class="control-label">대비</label>
+              <span class="control-value" id="contrastValue">0</span>
+            </div>
+            <input type="range" id="contrastRange" min="-50" max="50" step="1" value="0" disabled aria-label="사진 대비 조절 -50에서 +50" />
+          </div>
+
+          <div class="btn-row-3">
+            <button type="button" id="btnFlip" class="btn" disabled aria-pressed="false" aria-label="사진 좌우 반전">좌우 반전</button>
+            <button type="button" id="btnCenter" class="btn" disabled aria-label="사진 가운데 정렬">가운데 정렬</button>
+            <button type="button" id="btnReset" class="btn" disabled aria-label="모든 편집을 처음 상태로 초기화">처음 상태로</button>
+          </div>
+
+          <div class="divider"></div>
+
+          <h3 class="section-title" style="font-size: 0.94rem;">
+            <span class="step-badge" aria-hidden="true">3</span>
+            고해상도 저장 (300dpi)
+          </h3>
+
+          <label class="checkbox-card" for="chkUnder500kb">
+            <input type="checkbox" id="chkUnder500kb" aria-label="온라인 제출용 500KB 이하로 자동 맞추기" />
+            <span>
+              <span class="checkbox-card-title">온라인 제출용 500KB 이하로 자동 맞추기</span>
+              <span class="checkbox-card-sub">JPG 품질을 단계적으로 낮추고, 필요 시 해상도를 미세하게 조정해 500KB 이하로 저장합니다.</span>
+            </span>
+          </label>
+
+          <div class="btn-row">
+            <button type="button" id="btnSaveJpg" class="btn btn-primary" disabled aria-label="고해상도 JPG 파일로 저장">JPG 저장</button>
+            <button type="button" id="btnSavePng" class="btn btn-outline-primary" disabled aria-label="고해상도 PNG 파일로 저장">PNG 저장</button>
+          </div>
+
+          <div id="exportResultInfo" class="result-info" aria-live="polite"></div>
+
+          <p class="exif-note">
+            <span aria-hidden="true">🔒</span>
+            <span><strong>EXIF·위치정보 자동 제거:</strong> 캔버스에 새로 그려 저장하므로 카메라 기종, 촬영 일시, GPS 위치 메타데이터가 남지 않습니다.</span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 인쇄 판형 (인화·출력용) -->
+    <section class="section" aria-labelledby="heading-sheet">
+      <div class="section-title-row">
+        <h2 id="heading-sheet" class="section-title">
+          <span class="step-badge" aria-hidden="true">4</span>
+          인쇄 판형 (인화·출력용)
+        </h2>
+      </div>
+
+      <div class="card">
+        <div class="sheet-tabs" role="group" aria-label="인쇄 판형 종류 선택">
+          <button type="button" class="sheet-tab" data-sheet="4x6_4" aria-pressed="true" aria-label="4x6 인화지 4장 배치 선택">
+            <span class="sheet-tab-title">4×6 인화지 (4장)</span>
+            <span class="sheet-tab-sub">10×15cm · 300dpi</span>
+          </button>
+          <button type="button" class="sheet-tab" data-sheet="4x6_8" aria-pressed="false" aria-label="4x6 인화지 8장 배치 선택">
+            <span class="sheet-tab-title">4×6 인화지 (8장)</span>
+            <span class="sheet-tab-sub">10×15cm · 300dpi</span>
+          </button>
+          <button type="button" class="sheet-tab" data-sheet="a4" aria-pressed="false" aria-label="A4 인쇄용 최대 배치 선택">
+            <span class="sheet-tab-title">A4 인쇄용</span>
+            <span class="sheet-tab-sub">210×297mm · 300dpi</span>
+          </button>
+        </div>
+
+        <div class="sheet-layout">
+          <div class="sheet-preview-box">
+            <canvas id="sheetCanvas" aria-label="인쇄 판형 미리보기"></canvas>
+          </div>
+
+          <div class="sheet-details">
+            <ul class="sheet-spec-list" aria-live="polite">
+              <li><span>판형 크기</span><strong id="sheetSpecSize">4×6 인화지 (1200×1800px)</strong></li>
+              <li><span>배치 수량</span><strong id="sheetSpecCount">4장 (2×2)</strong></li>
+              <li><span>개별 사진 크기</span><strong id="sheetSpecPhoto">35×45mm (413×531px)</strong></li>
+              <li><span>자르기 안내선</span><strong>포함 (실선·모서리 표시)</strong></li>
+            </ul>
+
+            <p id="sheetExtraNote" class="alert-box info" role="status"></p>
+
+            <p class="print-tip">인쇄할 때 여백 없이 100% 크기로 출력하세요</p>
+
+            <div class="btn-row">
+              <button type="button" id="btnSheetJpg" class="btn btn-primary" disabled aria-label="인쇄 판형 JPG 파일로 다운로드">판형 JPG 저장</button>
+              <button type="button" id="btnSheetPng" class="btn btn-outline-primary" disabled aria-label="인쇄 판형 PNG 파일로 다운로드">판형 PNG 저장</button>
+            </div>
+
+            <div id="sheetResultInfo" class="result-info" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-privacy">
+        <span aria-hidden="true">🛡️</span>
+        <span>사진은 브라우저 안에서만 처리되고 서버로 전송되지 않습니다</span>
+      </div>
+
+      <div class="promo-grid">
+        <a
+          class="promo-card"
+          href="https://kappbox.gumroad.com/l/dotbogi"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="돋보기 $4.99 Mac 파일 초고속 검색 앱 새 창에서 열기"
+        >
+          <div>
+            <div class="promo-title">돋보기 $4.99</div>
+            <div class="promo-desc">Mac 파일 초고속 검색 앱</div>
+          </div>
+          <span class="promo-arrow" aria-hidden="true">↗</span>
+        </a>
+
+        <a
+          class="promo-card"
+          href="https://www.buymeacoffee.com/kappbox"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Buy Me a Coffee 후원 페이지 새 창에서 열기"
+        >
+          <div>
+            <div class="promo-title">Buy Me a Coffee 후원</div>
+            <div class="promo-desc">무료 도구 운영에 커피 한 잔 응원하기</div>
+          </div>
+          <span class="promo-arrow" aria-hidden="true">↗</span>
+        </a>
+      </div>
+
+      <div class="footer-credit">
+        만든 곳 <a href="https://k-appbox.tistory.com" target="_blank" rel="noopener noreferrer" aria-label="K앱박스 블로그 새 창에서 열기">K앱박스</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ---------- GA4 익명 이벤트 유틸 ---------- */
+      function trackEvent(eventName, params) {
+        try {
+          if (typeof window.gtag === 'function') {
+            window.gtag('event', eventName, params || {});
+          }
+        } catch (err) {
+          /* GA가 차단된 환경에서도 오류 없이 동작 */
+        }
+      }
+
+      /* ---------- 프리셋 정의 (300dpi 기준) ---------- */
+      const PRESETS = {
+        passport: {
+          id: 'passport',
+          name: '여권·주민등록증',
+          fileSlug: 'passport-35x45mm',
+          mmW: 35,
+          mmH: 45,
+          printLabel: '35×45mm',
+          pxW: 413,
+          pxH: 531,
+          pixelLabel: '413×531px',
+          faceMinMm: 32,
+          faceMaxMm: 36,
+          faceMinPct: (32 / 45) * 100,   // 71.11%
+          faceMaxPct: (36 / 45) * 100,   // 80.00%
+          faceTargetPct: (34 / 45) * 100, // 75.56%
+          crownRatio: 4.5 / 45,          // 상단 여백 4.5mm
+          chinRatio: 38.5 / 45,          // 정수리~턱 34mm
+          eyeFromCrownRatio: 0.46,       // 정수리~턱 대비 눈 위치
+          faceRangeLabel: '32~36mm (71~80%)'
+        },
+        resume: {
+          id: 'resume',
+          name: '반명함·이력서',
+          fileSlug: 'resume-30x40mm',
+          mmW: 30,
+          mmH: 40,
+          printLabel: '30×40mm',
+          pxW: 354,
+          pxH: 472,
+          pixelLabel: '354×472px',
+          faceMinMm: 25,
+          faceMaxMm: 30,
+          faceMinPct: (25 / 40) * 100,   // 62.50%
+          faceMaxPct: (30 / 40) * 100,   // 75.00%
+          faceTargetPct: (27.5 / 40) * 100, // 68.75%
+          crownRatio: 5.0 / 40,
+          chinRatio: 32.5 / 40,
+          eyeFromCrownRatio: 0.46,
+          faceRangeLabel: '25~30mm (63~75%)'
+        },
+        license: {
+          id: 'license',
+          name: '운전면허',
+          fileSlug: 'license-35x45mm',
+          mmW: 35,
+          mmH: 45,
+          printLabel: '35×45mm',
+          pxW: 413,
+          pxH: 531,
+          pixelLabel: '413×531px',
+          faceMinMm: 32,
+          faceMaxMm: 36,
+          faceMinPct: (32 / 45) * 100,
+          faceMaxPct: (36 / 45) * 100,
+          faceTargetPct: (34 / 45) * 100,
+          crownRatio: 4.5 / 45,
+          chinRatio: 38.5 / 45,
+          eyeFromCrownRatio: 0.46,
+          faceRangeLabel: '32~36mm (71~80%)'
+        },
+        usvisa: {
+          id: 'usvisa',
+          name: '미국 비자',
+          fileSlug: 'usvisa-50x50mm',
+          mmW: 50,
+          mmH: 50,
+          printLabel: '50×50mm (2×2인치)',
+          pxW: 600,
+          pxH: 600,
+          pixelLabel: '600×600px',
+          faceMinMm: 25,
+          faceMaxMm: 35,
+          faceMinPct: 50.0,
+          faceMaxPct: 69.0,
+          faceTargetPct: 60.0,
+          crownRatio: 0.12,
+          chinRatio: 0.72,
+          eyeFromCrownRatio: 0.46,
+          faceRangeLabel: '25~35mm (50~69%)'
+        }
+      };
+
+      /* ---------- 앱 상태 ---------- */
+      const state = {
+        presetId: 'passport',
+        sheetType: '4x6_4',
+        image: null,
+        imageName: '',
+        objectUrl: null,
+        zoom: 1,          // coverScale 기준 배율 (1 = 100%)
+        offsetX: 0,       // 300dpi 출력 캔버스 중심 기준 X 오프셋(px)
+        offsetY: 0,       // 300dpi 출력 캔버스 중심 기준 Y 오프셋(px)
+        rotation: 0,      // -15 ~ +15 deg
+        flipH: false,
+        brightness: 0,    // -50 ~ +50
+        contrast: 0,      // -50 ~ +50
+        showGuide: true,
+        facePxInOriginal: 0,
+        hasManualMeasure: false,
+        measureMode: false,
+        measurePoints: [], // [{x, y}] in export-space relative to crop center
+        view: {
+          cssW: 360,
+          cssH: 390,
+          cropX: 0,
+          cropY: 0,
+          cropW: 200,
+          cropH: 257,
+          previewRatio: 1
+        }
+      };
+
+      /* ---------- DOM 참조 ---------- */
+      const el = {
+        presetBtns: document.querySelectorAll('.preset-btn'),
+        metaPrintSize: document.getElementById('metaPrintSize'),
+        metaPixelSize: document.getElementById('metaPixelSize'),
+        metaFaceRange: document.getElementById('metaFaceRange'),
+        fileInput: document.getElementById('fileInput'),
+        dropZone: document.getElementById('dropZone'),
+        uploadTitle: document.getElementById('uploadTitle'),
+        alertBox: document.getElementById('alertBox'),
+        canvasStageWrap: document.getElementById('canvasStageWrap'),
+        editorCanvas: document.getElementById('editorCanvas'),
+        stageHint: document.getElementById('stageHint'),
+        toggleGuide: document.getElementById('toggleGuide'),
+        faceStatusBox: document.getElementById('faceStatusBox'),
+        faceStatusBadge: document.getElementById('faceStatusBadge'),
+        faceStatusDesc: document.getElementById('faceStatusDesc'),
+        btnMeasureFace: document.getElementById('btnMeasureFace'),
+        zoomRange: document.getElementById('zoomRange'),
+        zoomValue: document.getElementById('zoomValue'),
+        btnZoomOut: document.getElementById('btnZoomOut'),
+        btnZoomIn: document.getElementById('btnZoomIn'),
+        rotateRange: document.getElementById('rotateRange'),
+        rotateValue: document.getElementById('rotateValue'),
+        brightnessRange: document.getElementById('brightnessRange'),
+        brightnessValue: document.getElementById('brightnessValue'),
+        contrastRange: document.getElementById('contrastRange'),
+        contrastValue: document.getElementById('contrastValue'),
+        btnFlip: document.getElementById('btnFlip'),
+        btnCenter: document.getElementById('btnCenter'),
+        btnReset: document.getElementById('btnReset'),
+        chkUnder500kb: document.getElementById('chkUnder500kb'),
+        btnSaveJpg: document.getElementById('btnSaveJpg'),
+        btnSavePng: document.getElementById('btnSavePng'),
+        exportResultInfo: document.getElementById('exportResultInfo'),
+        sheetTabs: document.querySelectorAll('.sheet-tab'),
+        sheetCanvas: document.getElementById('sheetCanvas'),
+        sheetSpecSize: document.getElementById('sheetSpecSize'),
+        sheetSpecCount: document.getElementById('sheetSpecCount'),
+        sheetSpecPhoto: document.getElementById('sheetSpecPhoto'),
+        sheetExtraNote: document.getElementById('sheetExtraNote'),
+        btnSheetJpg: document.getElementById('btnSheetJpg'),
+        btnSheetPng: document.getElementById('btnSheetPng'),
+        sheetResultInfo: document.getElementById('sheetResultInfo')
+      };
+
+      const editorCtx = el.editorCanvas.getContext('2d');
+      const sheetCtx = el.sheetCanvas.getContext('2d');
+
+      /* ---------- 캔버스 필터 지원 감지 ---------- */
+      const SUPPORTS_CTX_FILTER = (function checkCtxFilterSupport() {
+        try {
+          const testCanvas = document.createElement('canvas');
+          testCanvas.width = 2;
+          testCanvas.height = 2;
+          const tctx = testCanvas.getContext('2d');
+          if (!tctx || typeof tctx.filter !== 'string') return false;
+          tctx.filter = 'brightness(50%)';
+          tctx.fillStyle = '#ffffff';
+          tctx.fillRect(0, 0, 2, 2);
+          const px = tctx.getImageData(0, 0, 1, 1).data;
+          return px[0] < 200;
+        } catch (e) {
+          return false;
+        }
+      })();
+
+      /* ---------- 헬퍼 함수 ---------- */
+      function getPreset() {
+        return PRESETS[state.presetId];
+      }
+
+      function getCoverScale(img, preset) {
+        return Math.max(preset.pxW / img.naturalWidth, preset.pxH / img.naturalHeight);
+      }
+
+      function clamp(val, min, max) {
+        return Math.min(max, Math.max(min, val));
+      }
+
+      function formatBytes(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+      }
+
+      function showAlert(message, type) {
+        if (!message) {
+          el.alertBox.className = 'alert-box';
+          el.alertBox.textContent = '';
+          return;
+        }
+        el.alertBox.className = 'alert-box show ' + (type || 'info');
+        el.alertBox.textContent = message;
+      }
+
+      function setControlsEnabled(enabled) {
+        el.zoomRange.disabled = !enabled;
+        el.btnZoomOut.disabled = !enabled;
+        el.btnZoomIn.disabled = !enabled;
+        el.rotateRange.disabled = !enabled;
+        el.brightnessRange.disabled = !enabled;
+        el.contrastRange.disabled = !enabled;
+        el.btnFlip.disabled = !enabled;
+        el.btnCenter.disabled = !enabled;
+        el.btnReset.disabled = !enabled;
+        el.btnMeasureFace.disabled = !enabled;
+        el.btnSaveJpg.disabled = !enabled;
+        el.btnSavePng.disabled = !enabled;
+        el.btnSheetJpg.disabled = !enabled;
+        el.btnSheetPng.disabled = !enabled;
+      }
+
+      function syncControlUI() {
+        el.zoomRange.value = String(Math.round(state.zoom * 100));
+        el.zoomValue.textContent = Math.round(state.zoom * 100) + '%';
+        el.rotateRange.value = String(state.rotation);
+        el.rotateValue.textContent = (state.rotation > 0 ? '+' : '') + state.rotation.toFixed(1) + '°';
+        el.brightnessRange.value = String(state.brightness);
+        el.brightnessValue.textContent = (state.brightness > 0 ? '+' : '') + state.brightness;
+        el.contrastRange.value = String(state.contrast);
+        el.contrastValue.textContent = (state.contrast > 0 ? '+' : '') + state.contrast;
+        el.btnFlip.setAttribute('aria-pressed', state.flipH ? 'true' : 'false');
+        el.btnFlip.classList.toggle('btn-active', state.flipH);
+        el.btnMeasureFace.classList.toggle('btn-active', state.measureMode);
+        el.editorCanvas.classList.toggle('measure-mode', state.measureMode);
+      }
+
+      function updatePresetMetaUI() {
+        const preset = getPreset();
+        el.metaPrintSize.textContent = preset.printLabel;
+        el.metaPixelSize.textContent = preset.pixelLabel;
+        el.metaFaceRange.textContent = preset.faceRangeLabel;
+        el.presetBtns.forEach(function (btn) {
+          btn.setAttribute('aria-pressed', btn.dataset.preset === state.presetId ? 'true' : 'false');
+        });
+      }
+
+      /* ---------- 픽셀 단위 밝기·대비 보정 ---------- */
+      function applyBrightnessContrastPixels(ctx, width, height, brightness, contrast) {
+        if (brightness === 0 && contrast === 0) return;
+        const imgData = ctx.getImageData(0, 0, width, height);
+        const data = imgData.data;
+        const bFactor = 1 + brightness / 100;
+        const cFactor = 1 + contrast / 100;
+
+        for (let i = 0; i < data.length; i += 4) {
+          let r = data[i] * bFactor;
+          let g = data[i + 1] * bFactor;
+          let b = data[i + 2] * bFactor;
+
+          r = (r - 127.5) * cFactor + 127.5;
+          g = (g - 127.5) * cFactor + 127.5;
+          b = (b - 127.5) * cFactor + 127.5;
+
+          data[i] = r < 0 ? 0 : (r > 255 ? 255 : r);
+          data[i + 1] = g < 0 ? 0 : (g > 255 ? 255 : g);
+          data[i + 2] = b < 0 ? 0 : (b > 255 ? 255 : b);
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
+
+      /* ---------- 얼굴 크기 비율 상태 업데이트 ---------- */
+      function updateFaceStatusUI() {
+        const preset = getPreset();
+        if (!state.image) {
+          el.faceStatusBox.className = 'face-status';
+          el.faceStatusBadge.textContent = '사진을 올리면 얼굴 크기를 확인할 수 있습니다';
+          el.faceStatusDesc.textContent = '타원 가이드에 얼굴을 맞춘 뒤, 필요하면 ‘정수리·턱 직접 재기’로 실제 얼굴 길이를 정확히 측정할 수 있습니다.';
+          return;
+        }
+
+        const coverScale = getCoverScale(state.image, preset);
+        const currentFacePx = state.facePxInOriginal * coverScale * state.zoom;
+        const facePct = (currentFacePx / preset.pxH) * 100;
+        const faceMm = (facePct / 100) * preset.mmH;
+        const inRange = facePct >= preset.faceMinPct && facePct <= preset.faceMaxPct;
+
+        el.faceStatusBox.className = 'face-status ' + (inRange ? 'ok' : 'warn');
+
+        const pctText = facePct.toFixed(1) + '%';
+        const mmText = faceMm.toFixed(1) + 'mm';
+        const modeSuffix = state.hasManualMeasure ? ' (직접 측정 기준)' : ' (확대 배율 추정)';
+
+        if (inRange) {
+          el.faceStatusBadge.textContent = '권장 범위 적합 · 현재 얼굴 크기 ' + pctText + ' (약 ' + mmText + ')';
+          el.faceStatusDesc.textContent =
+            preset.name + ' 권장 범위 ' + preset.faceRangeLabel + ' 안에 잘 맞습니다.' + modeSuffix;
+        } else if (facePct < preset.faceMinPct) {
+          el.faceStatusBadge.textContent = '권장 범위 미만 · 현재 얼굴 크기 ' + pctText + ' (약 ' + mmText + ')';
+          el.faceStatusDesc.textContent =
+            '얼굴이 권장 범위(' + preset.faceRangeLabel + ')보다 작습니다. 사진을 조금 더 확대해 타원에 맞춰 주세요.' + modeSuffix;
+        } else {
+          el.faceStatusBadge.textContent = '권장 범위 초과 · 현재 얼굴 크기 ' + pctText + ' (약 ' + mmText + ')';
+          el.faceStatusDesc.textContent =
+            '얼굴이 권장 범위(' + preset.faceRangeLabel + ')보다 큽니다. 사진을 조금 축소해 타원에 맞춰 주세요.' + modeSuffix;
+        }
+      }
+
+      /* ---------- 에디터 캔버스 크기 & 레이아웃 계산 ---------- */
+      function resizeEditorCanvas() {
+        const rect = el.editorCanvas.getBoundingClientRect();
+        const cssW = Math.max(260, Math.round(rect.width));
+        const cssH = Math.max(300, Math.round(rect.height));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        if (el.editorCanvas.width !== Math.round(cssW * dpr) || el.editorCanvas.height !== Math.round(cssH * dpr)) {
+          el.editorCanvas.width = Math.round(cssW * dpr);
+          el.editorCanvas.height = Math.round(cssH * dpr);
+        }
+
+        const preset = getPreset();
+        const pad = 28;
+        const availW = cssW - pad * 2;
+        const availH = cssH - pad * 2;
+        const aspect = preset.pxW / preset.pxH;
+
+        let cropW = availW;
+        let cropH = cropW / aspect;
+        if (cropH > availH) {
+          cropH = availH;
+          cropW = cropH * aspect;
+        }
+
+        state.view = {
+          cssW: cssW,
+          cssH: cssH,
+          dpr: dpr,
+          cropX: (cssW - cropW) / 2,
+          cropY: (cssH - cropH) / 2,
+          cropW: cropW,
+          cropH: cropH,
+          previewRatio: cropW / preset.pxW
+        };
+      }
+
+      /* ---------- 사진 그리기 공통 함수 ---------- */
+      function drawPhotoOnContext(ctx, img, preset, centerX, centerY, ratio, useFilter) {
+        const coverScale = getCoverScale(img, preset);
+        const drawScale = coverScale * state.zoom * ratio;
+        const drawW = img.naturalWidth * drawScale;
+        const drawH = img.naturalHeight * drawScale;
+
+        ctx.save();
+        if (useFilter && SUPPORTS_CTX_FILTER && (state.brightness !== 0 || state.contrast !== 0)) {
+          ctx.filter = 'brightness(' + (100 + state.brightness) + '%) contrast(' + (100 + state.contrast) + '%)';
+        }
+        ctx.translate(centerX + state.offsetX * ratio, centerY + state.offsetY * ratio);
+        ctx.rotate((state.rotation * Math.PI) / 180);
+        if (state.flipH) {
+          ctx.scale(-1, 1);
+        }
+        ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+        ctx.restore();
+      }
+
+      /* ---------- 에디터 캔버스 렌더링 ---------- */
+      function renderEditor() {
+        resizeEditorCanvas();
+        const v = state.view;
+        const preset = getPreset();
+        const ctx = editorCtx;
+
+        ctx.save();
+        ctx.setTransform(v.dpr, 0, 0, v.dpr, 0, 0);
+
+        /* 배경 */
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, v.cssW, v.cssH);
+
+        const cx = v.cropX + v.cropW / 2;
+        const cy = v.cropY + v.cropH / 2;
+
+        if (state.image) {
+          /* 프레임 안 흰 배경 */
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(v.cropX, v.cropY, v.cropW, v.cropH);
+
+          /* 사진 표시 */
+          drawPhotoOnContext(ctx, state.image, preset, cx, cy, v.previewRatio, true);
+
+          /* ctx.filter 미지원 브라우저 대응 (픽셀 보정) */
+          if (!SUPPORTS_CTX_FILTER && (state.brightness !== 0 || state.contrast !== 0)) {
+            ctx.save();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            const sx = Math.max(0, Math.floor(v.cropX * v.dpr));
+            const sy = Math.max(0, Math.floor(v.cropY * v.dpr));
+            const sw = Math.min(el.editorCanvas.width - sx, Math.ceil(v.cropW * v.dpr));
+            const sh = Math.min(el.editorCanvas.height - sy, Math.ceil(v.cropH * v.dpr));
+            if (sw > 0 && sh > 0) {
+              applyBrightnessContrastPixels(ctx, el.editorCanvas.width, el.editorCanvas.height, state.brightness, state.contrast);
+            }
+            ctx.restore();
+            ctx.setTransform(v.dpr, 0, 0, v.dpr, 0, 0);
+          }
+
+          /* 바깥 잘릴 영역 어둡게 마스킹 */
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.62)';
+          ctx.beginPath();
+          ctx.rect(0, 0, v.cssW, v.cssH);
+          ctx.rect(v.cropX, v.cropY, v.cropW, v.cropH);
+          ctx.fill('evenodd');
+        } else {
+          /* 빈 상태 안내 화면 */
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(v.cropX, v.cropY, v.cropW, v.cropH);
+
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+          ctx.font = '600 14px "Pretendard Variable", Pretendard, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('사진을 올려 주세요', cx, cy + v.cropH * 0.42);
+        }
+
+        /* 규격 프레임 테두리 */
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(v.cropX, v.cropY, v.cropW, v.cropH);
+
+        /* 모서리 강조 마크 */
+        const corner = 12;
+        ctx.strokeStyle = '#60a5fa';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(v.cropX, v.cropY + corner); ctx.lineTo(v.cropX, v.cropY); ctx.lineTo(v.cropX + corner, v.cropY);
+        ctx.moveTo(v.cropX + v.cropW - corner, v.cropY); ctx.lineTo(v.cropX + v.cropW, v.cropY); ctx.lineTo(v.cropX + v.cropW, v.cropY + corner);
+        ctx.moveTo(v.cropX, v.cropY + v.cropH - corner); ctx.lineTo(v.cropX, v.cropY + v.cropH); ctx.lineTo(v.cropX + corner, v.cropY + v.cropH);
+        ctx.moveTo(v.cropX + v.cropW - corner, v.cropY + v.cropH); ctx.lineTo(v.cropX + v.cropW, v.cropY + v.cropH); ctx.lineTo(v.cropX + v.cropW, v.cropY + v.cropH - corner);
+        ctx.stroke();
+
+        /* 상단 규격 라벨 */
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+        const tagText = preset.name + ' · ' + preset.printLabel;
+        ctx.font = '600 11px "Pretendard Variable", Pretendard, sans-serif';
+        const tagW = ctx.measureText(tagText).width + 16;
+        const tagX = cx - tagW / 2;
+        const tagY = Math.max(4, v.cropY - 22);
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(tagX, tagY, tagW, 18, 9) : ctx.rect(tagX, tagY, tagW, 18);
+        ctx.fill();
+        ctx.fillStyle = '#e2e8f0';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(tagText, cx, tagY + 9.5);
+
+        /* 반투명 얼굴 가이드 오버레이 */
+        if (state.showGuide) {
+          drawFaceGuideOverlay(ctx, v, preset);
+        }
+
+        /* 직접 측정 모드 점 표시 */
+        if (state.measurePoints.length > 0) {
+          state.measurePoints.forEach(function (pt, idx) {
+            const px = cx + pt.x * v.previewRatio;
+            const py = cy + pt.y * v.previewRatio;
+            ctx.fillStyle = '#2563eb';
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(px, py, 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.font = '700 11px "Pretendard Variable", Pretendard, sans-serif';
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'left';
+            ctx.fillText(idx === 0 ? '측정: 정수리' : '측정: 턱', px + 8, py + 3);
+          });
+        }
+
+        ctx.restore();
+      }
+
+      function drawFaceGuideOverlay(ctx, v, preset) {
+        const cx = v.cropX + v.cropW / 2;
+        const crownY = v.cropY + v.cropH * preset.crownRatio;
+        const chinY = v.cropY + v.cropH * preset.chinRatio;
+        const faceH = chinY - crownY;
+        const eyeY = crownY + faceH * preset.eyeFromCrownRatio;
+        const ovalCy = (crownY + chinY) / 2;
+        const ovalRy = faceH / 2;
+        const ovalRx = Math.min(v.cropW * 0.36, ovalRy * 0.72);
+
+        ctx.save();
+
+        /* 중앙 세로 기준선 (아주 은은하게) */
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(cx, v.cropY);
+        ctx.lineTo(cx, v.cropY + v.cropH);
+        ctx.stroke();
+
+        /* 얼굴 자리 타원 */
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(37, 99, 235, 0.12)';
+        ctx.strokeStyle = 'rgba(96, 165, 250, 0.92)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(cx, ovalCy, ovalRx, ovalRy, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        /* 가로선 3개 (정수리 · 눈높이 · 턱) */
+        const guides = [
+          { y: crownY, label: '정수리', color: '#38bdf8' },
+          { y: eyeY, label: '눈높이', color: '#4ade80' },
+          { y: chinY, label: '턱', color: '#38bdf8' }
+        ];
+
+        guides.forEach(function (g) {
+          ctx.save();
+          ctx.strokeStyle = g.color;
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(v.cropX + 4, g.y);
+          ctx.lineTo(v.cropX + v.cropW - 4, g.y);
+          ctx.stroke();
+
+          /* 라벨 배지 */
+          ctx.setLineDash([]);
+          ctx.font = '700 10.5px "Pretendard Variable", Pretendard, sans-serif';
+          const textW = ctx.measureText(g.label).width + 10;
+          const badgeH = 16;
+          const badgeX = v.cropX + 6;
+          const badgeY = g.y - badgeH / 2;
+
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+          ctx.beginPath();
+          if (ctx.roundRect) {
+            ctx.roundRect(badgeX, badgeY, textW, badgeH, 4);
+          } else {
+            ctx.rect(badgeX, badgeY, textW, badgeH);
+          }
+          ctx.fill();
+
+          ctx.fillStyle = g.color;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(g.label, badgeX + 5, g.y + 0.5);
+          ctx.restore();
+        });
+
+        ctx.restore();
+      }
+
+      /* ---------- 300dpi 단일 증명사진 캔버스 생성 ---------- */
+      function createCroppedCanvas(targetW, targetH) {
+        const preset = getPreset();
+        const w = targetW || preset.pxW;
+        const h = targetH || preset.pxH;
+        const ratio = w / preset.pxW;
+
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = w;
+        outCanvas.height = h;
+        const ctx = outCanvas.getContext('2d');
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+
+        if (state.image) {
+          drawPhotoOnContext(ctx, state.image, preset, w / 2, h / 2, ratio, false);
+          applyBrightnessContrastPixels(ctx, w, h, state.brightness, state.contrast);
+        }
+        return outCanvas;
+      }
+
+      function canvasToBlobAsync(canvas, mimeType, quality) {
+        return new Promise(function (resolve, reject) {
+          canvas.toBlob(function (blob) {
+            if (blob) {
+              resolve(blob);
+            } else {
+              reject(new Error('이미지 생성에 실패했습니다.'));
+            }
+          }, mimeType, quality);
+        });
+      }
+
+      function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () {
+          URL.revokeObjectURL(url);
+        }, 1500);
+      }
+
+      /* ---------- 3. 단일 사진 저장 (500KB 자동 맞추기 포함) ---------- */
+      async function exportSinglePhoto(format) {
+        if (!state.image) return;
+        const preset = getPreset();
+        const under500 = el.chkUnder500kb.checked;
+        const mimeType = format === 'png' ? 'image/png' : 'image/jpeg';
+        const MAX_BYTES = 500 * 1024; // 500KB
+
+        let finalW = preset.pxW;
+        let finalH = preset.pxH;
+        let finalQuality = format === 'jpg' ? 0.95 : null;
+        let blob = null;
+        let note = '';
+
+        try {
+          let canvas = createCroppedCanvas(finalW, finalH);
+
+          if (!under500) {
+            blob = await canvasToBlobAsync(canvas, mimeType, finalQuality);
+          } else if (format === 'jpg') {
+            /* 1단계: 원본 300dpi 해상도에서 JPG 품질을 낮춰 500KB 이하 맞추기 */
+            let q = 0.95;
+            blob = await canvasToBlobAsync(canvas, mimeType, q);
+            while (blob.size > MAX_BYTES && q > 0.35) {
+              q = Math.max(0.35, Number((q - 0.05).toFixed(2)));
+              blob = await canvasToBlobAsync(canvas, mimeType, q);
+            }
+            finalQuality = q;
+
+            /* 2단계: 그래도 500KB 초과 시 해상도를 단계적으로 미세 축소 */
+            let scale = 1;
+            while (blob.size > MAX_BYTES && scale > 0.55) {
+              scale = Number((scale - 0.05).toFixed(2));
+              finalW = Math.max(100, Math.round(preset.pxW * scale));
+              finalH = Math.max(100, Math.round(preset.pxH * scale));
+              canvas = createCroppedCanvas(finalW, finalH);
+              finalQuality = 0.80;
+              blob = await canvasToBlobAsync(canvas, mimeType, finalQuality);
+              while (blob.size > MAX_BYTES && finalQuality > 0.40) {
+                finalQuality = Math.max(0.40, Number((finalQuality - 0.05).toFixed(2)));
+                blob = await canvasToBlobAsync(canvas, mimeType, finalQuality);
+              }
+            }
+            note = ' · JPG 품질 ' + Math.round(finalQuality * 100) + '%';
+          } else {
+            /* PNG에서 500KB 이하 옵션이 켜진 경우: 초과 시 해상도 미세 조정 */
+            blob = await canvasToBlobAsync(canvas, mimeType);
+            let scale = 1;
+            while (blob.size > MAX_BYTES && scale > 0.5) {
+              scale = Number((scale - 0.05).toFixed(2));
+              finalW = Math.max(100, Math.round(preset.pxW * scale));
+              finalH = Math.max(100, Math.round(preset.pxH * scale));
+              canvas = createCroppedCanvas(finalW, finalH);
+              blob = await canvasToBlobAsync(canvas, mimeType);
+            }
+            if (scale < 1) {
+              note = ' (PNG 용량 제한을 맞추기 위해 해상도를 소폭 조정했습니다. 100% 해상도 유지에는 JPG를 권장합니다.)';
+            }
+          }
+
+          const ext = format === 'png' ? 'png' : 'jpg';
+          const suffix = under500 ? '-under500kb' : '-300dpi';
+          const filename = 'idphoto-' + preset.fileSlug + suffix + '.' + ext;
+          downloadBlob(blob, filename);
+
+          el.exportResultInfo.className = 'result-info show';
+          el.exportResultInfo.textContent =
+            '저장 완료: ' + filename + ' · 파일 크기 ' + formatBytes(blob.size) +
+            ' · 해상도 ' + finalW + '×' + finalH + 'px' + note;
+
+          trackEvent('export', {
+            preset_id: preset.id,
+            format: format,
+            under_500kb: under500
+          });
+        } catch (err) {
+          showAlert('사진을 저장하는 중 문제가 발생했습니다. 다시 시도해 주세요.', 'error');
+        }
+      }
+
+      /* ---------- 4. 인쇄 판형 계산 및 렌더링 ---------- */
+      function computeSheetLayout(sheetType, preset) {
+        if (sheetType === '4x6_4') {
+          const sheetW = 1200;
+          const sheetH = 1800;
+          const cols = 2;
+          const rows = 2;
+          const tileW = preset.pxW;
+          const tileH = preset.pxH;
+          const gapX = Math.max(0, (sheetW - cols * tileW) / (cols + 1));
+          const gapY = Math.max(0, (sheetH - rows * tileH) / (rows + 1));
+          return {
+            sheetW: sheetW,
+            sheetH: sheetH,
+            sizeLabel: '4×6 인화지 (1200×1800px)',
+            cols: cols,
+            rows: rows,
+            count: cols * rows,
+            rotateTile: false,
+            tileW: tileW,
+            tileH: tileH,
+            marginX: gapX,
+            marginY: gapY,
+            gapX: gapX,
+            gapY: gapY,
+            extraNote: ''
+          };
+        }
+
+        if (sheetType === '4x6_8') {
+          const sheetW = 1200;
+          const sheetH = 1800;
+
+          /* 4x6(1200x1800)에 8장 배치: 회전 배치(2x4) 확인 */
+          const fitsRotated8 = (2 * preset.pxH <= sheetW) && (4 * preset.pxW <= sheetH);
+          const fitsUpright8 = (2 * preset.pxW <= sheetW) && (4 * preset.pxH <= sheetH);
+
+          if (fitsRotated8 || fitsUpright8) {
+            const rotateTile = fitsRotated8;
+            const cols = 2;
+            const rows = 4;
+            const tileW = rotateTile ? preset.pxH : preset.pxW;
+            const tileH = rotateTile ? preset.pxW : preset.pxH;
+            const gapX = Math.max(0, (sheetW - cols * tileW) / (cols + 1));
+            const gapY = Math.max(0, (sheetH - rows * tileH) / (rows + 1));
+            return {
+              sheetW: sheetW,
+              sheetH: sheetH,
+              sizeLabel: '4×6 인화지 (1200×1800px)',
+              cols: cols,
+              rows: rows,
+              count: 8,
+              rotateTile: rotateTile,
+              tileW: tileW,
+              tileH: tileH,
+              marginX: gapX,
+              marginY: gapY,
+              gapX: gapX,
+              gapY: gapY,
+              extraNote: ''
+            };
+          }
+
+          /* 미국 비자(600x600px, 2x2인치)는 4x6 인화지 면적상 실제 100% 크기로 최대 6장(2x3) 가능 */
+          const cols = Math.max(1, Math.floor(sheetW / preset.pxW));
+          const rows = Math.max(1, Math.floor(sheetH / preset.pxH));
+          const tileW = preset.pxW;
+          const tileH = preset.pxH;
+          const gapX = Math.max(0, (sheetW - cols * tileW) / (cols + 1));
+          const gapY = Math.max(0, (sheetH - rows * tileH) / (rows + 1));
+          return {
+            sheetW: sheetW,
+            sheetH: sheetH,
+            sizeLabel: '4×6 인화지 (1200×1800px)',
+            cols: cols,
+            rows: rows,
+            count: cols * rows,
+            rotateTile: false,
+            tileW: tileW,
+            tileH: tileH,
+            marginX: gapX,
+            marginY: gapY,
+            gapX: gapX,
+            gapY: gapY,
+            extraNote: preset.name + '(' + preset.printLabel + ')은 4×6 인화지 면적상 100% 실제 크기로 최대 ' + (cols * rows) + '장(' + cols + '×' + rows + ')까지 배치됩니다.'
+          };
+        }
+
+        /* A4 인쇄용: 300dpi (2480×3508px), 여백·간격을 계산해 최대한 배치 */
+        const sheetW = 2480;
+        const sheetH = 3508;
+        const minMargin = 90; // 약 7.6mm 인쇄 안전 여백
+        const gap = 36;       // 약 3mm 자르기 간격
+        const usableW = sheetW - minMargin * 2;
+        const usableH = sheetH - minMargin * 2;
+
+        const upCols = Math.max(1, Math.floor((usableW + gap) / (preset.pxW + gap)));
+        const upRows = Math.max(1, Math.floor((usableH + gap) / (preset.pxH + gap)));
+        const upCount = upCols * upRows;
+
+        const rotCols = Math.max(1, Math.floor((usableW + gap) / (preset.pxH + gap)));
+        const rotRows = Math.max(1, Math.floor((usableH + gap) / (preset.pxW + gap)));
+        const rotCount = rotCols * rotRows;
+
+        const rotateTile = rotCount > upCount;
+        const cols = rotateTile ? rotCols : upCols;
+        const rows = rotateTile ? rotRows : upRows;
+        const tileW = rotateTile ? preset.pxH : preset.pxW;
+        const tileH = rotateTile ? preset.pxW : preset.pxH;
+
+        const totalW = cols * tileW + (cols - 1) * gap;
+        const totalH = rows * tileH + (rows - 1) * gap;
+        const marginX = (sheetW - totalW) / 2;
+        const marginY = (sheetH - totalH) / 2;
+
+        return {
+          sheetW: sheetW,
+          sheetH: sheetH,
+          sizeLabel: 'A4 인쇄용 (2480×3508px)',
+          cols: cols,
+          rows: rows,
+          count: cols * rows,
+          rotateTile: rotateTile,
+          tileW: tileW,
+          tileH: tileH,
+          marginX: marginX,
+          marginY: marginY,
+          gapX: gap,
+          gapY: gap,
+          extraNote: ''
+        };
+      }
+
+      function renderSheetToCanvas(targetCanvas, scaleFactor) {
+        const preset = getPreset();
+        const layout = computeSheetLayout(state.sheetType, preset);
+        const s = scaleFactor || 1;
+
+        targetCanvas.width = Math.round(layout.sheetW * s);
+        targetCanvas.height = Math.round(layout.sheetH * s);
+        const ctx = targetCanvas.getContext('2d');
+
+        ctx.save();
+        ctx.scale(s, s);
+
+        /* 인화지/용지 배경 */
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, layout.sheetW, layout.sheetH);
+
+        /* 단일 증명사진 1장 생성 후 복제 배치 */
+        let singlePhotoCanvas = null;
+        if (state.image) {
+          singlePhotoCanvas = createCroppedCanvas(preset.pxW, preset.pxH);
+        }
+
+        const cropMarkLen = Math.max(10, Math.min(20, Math.round(Math.min(layout.gapX || 18, layout.gapY || 18) * 0.45)));
+
+        for (let r = 0; r < layout.rows; r++) {
+          for (let c = 0; c < layout.cols; c++) {
+            const x = layout.marginX + c * (layout.tileW + layout.gapX);
+            const y = layout.marginY + r * (layout.tileH + layout.gapY);
+
+            if (singlePhotoCanvas) {
+              if (layout.rotateTile) {
+                ctx.save();
+                ctx.translate(x + layout.tileW / 2, y + layout.tileH / 2);
+                ctx.rotate(Math.PI / 2);
+                ctx.drawImage(singlePhotoCanvas, -preset.pxW / 2, -preset.pxH / 2, preset.pxW, preset.pxH);
+                ctx.restore();
+              } else {
+                ctx.drawImage(singlePhotoCanvas, x, y, layout.tileW, layout.tileH);
+              }
+            } else {
+              /* 사진 없을 때 배치 미리보기 박스 */
+              ctx.fillStyle = '#f1f5f9';
+              ctx.fillRect(x, y, layout.tileW, layout.tileH);
+              ctx.fillStyle = '#94a3b8';
+              ctx.font = '600 ' + Math.round(Math.min(layout.tileW, layout.tileH) * 0.11) + 'px "Pretendard Variable", Pretendard, sans-serif';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText((r * layout.cols + c + 1) + '', x + layout.tileW / 2, y + layout.tileH / 2);
+            }
+
+            /* 자르기 안내선 (테두리 점선) */
+            ctx.save();
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = Math.max(1.5, 2 / s > 3 ? 2 : 1.5);
+            ctx.setLineDash([8, 6]);
+            ctx.strokeRect(x, y, layout.tileW, layout.tileH);
+            ctx.restore();
+
+            /* 모서리 재단 표시선 */
+            ctx.save();
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 2;
+            const corners = [
+              { cx: x, cy: y, dx: -1, dy: -1 },
+              { cx: x + layout.tileW, cy: y, dx: 1, dy: -1 },
+              { cx: x, cy: y + layout.tileH, dx: -1, dy: 1 },
+              { cx: x + layout.tileW, cy: y + layout.tileH, dx: 1, dy: 1 }
+            ];
+            corners.forEach(function (pt) {
+              ctx.beginPath();
+              ctx.moveTo(pt.cx + pt.dx * 3, pt.cy);
+              ctx.lineTo(pt.cx + pt.dx * (3 + cropMarkLen), pt.cy);
+              ctx.moveTo(pt.cx, pt.cy + pt.dy * 3);
+              ctx.lineTo(pt.cx, pt.cy + pt.dy * (3 + cropMarkLen));
+              ctx.stroke();
+            });
+            ctx.restore();
+          }
+        }
+
+        ctx.restore();
+        return layout;
+      }
+
+      let sheetRenderTimer = null;
+      function scheduleSheetPreview() {
+        if (sheetRenderTimer) {
+          clearTimeout(sheetRenderTimer);
+        }
+        sheetRenderTimer = setTimeout(function () {
+          sheetRenderTimer = null;
+          updateSheetPreview();
+        }, 60);
+      }
+
+      function updateSheetPreview() {
+        const preset = getPreset();
+        const layout = computeSheetLayout(state.sheetType, preset);
+        /* 미리보기는 화면 크기에 맞게 경량 스케일로 렌더링 */
+        const previewScale = Math.min(600 / layout.sheetW, 760 / layout.sheetH);
+        renderSheetToCanvas(el.sheetCanvas, previewScale);
+
+        el.sheetSpecSize.textContent = layout.sizeLabel;
+        el.sheetSpecCount.textContent = layout.count + '장 (' + layout.cols + '×' + layout.rows + ')';
+        el.sheetSpecPhoto.textContent = preset.printLabel + ' (' + preset.pixelLabel + ')';
+
+        if (layout.extraNote) {
+          el.sheetExtraNote.className = 'alert-box info show';
+          el.sheetExtraNote.textContent = layout.extraNote;
+        } else {
+          el.sheetExtraNote.className = 'alert-box';
+          el.sheetExtraNote.textContent = '';
+        }
+
+        el.sheetTabs.forEach(function (tab) {
+          tab.setAttribute('aria-pressed', tab.dataset.sheet === state.sheetType ? 'true' : 'false');
+        });
+      }
+
+      async function exportPrintSheet(format) {
+        if (!state.image) return;
+        const preset = getPreset();
+        const outCanvas = document.createElement('canvas');
+
+        try {
+          const layout = renderSheetToCanvas(outCanvas, 1);
+          const mimeType = format === 'png' ? 'image/png' : 'image/jpeg';
+          const quality = format === 'jpg' ? 0.95 : undefined;
+          const blob = await canvasToBlobAsync(outCanvas, mimeType, quality);
+
+          const ext = format === 'png' ? 'png' : 'jpg';
+          const filename = 'printsheet-' + state.sheetType + '-' + preset.fileSlug + '.' + ext;
+          downloadBlob(blob, filename);
+
+          el.sheetResultInfo.className = 'result-info show';
+          el.sheetResultInfo.textContent =
+            '판형 저장 완료: ' + filename + ' · ' + formatBytes(blob.size) +
+            ' · ' + layout.sheetW + '×' + layout.sheetH + 'px (' + layout.count + '장)';
+
+          trackEvent('print_sheet', {
+            preset_id: preset.id,
+            sheet_type: state.sheetType,
+            format: format,
+            count: layout.count
+          });
+        } catch (err) {
+          showAlert('인쇄 판형 생성 중 오류가 발생했습니다. 다시 시도해 주세요.', 'error');
+        }
+      }
+
+      /* ---------- 파일 불러오기 (HEIC 안내 포함) ---------- */
+      function handleFile(file) {
+        if (!file) return;
+        showAlert('');
+
+        const fileNameLower = (file.name || '').toLowerCase();
+        const fileTypeLower = (file.type || '').toLowerCase();
+        const isHeic =
+          fileTypeLower.indexOf('heic') !== -1 ||
+          fileTypeLower.indexOf('heif') !== -1 ||
+          fileNameLower.endsWith('.heic') ||
+          fileNameLower.endsWith('.heif');
+
+        const isAllowedType =
+          fileTypeLower === 'image/jpeg' ||
+          fileTypeLower === 'image/png' ||
+          fileTypeLower === 'image/webp' ||
+          fileNameLower.endsWith('.jpg') ||
+          fileNameLower.endsWith('.jpeg') ||
+          fileNameLower.endsWith('.png') ||
+          fileNameLower.endsWith('.webp');
+
+        if (!isAllowedType && !isHeic) {
+          showAlert('JPG, PNG, WebP 형식의 이미지 파일만 올릴 수 있습니다.', 'error');
+          return;
+        }
+
+        const nextUrl = URL.createObjectURL(file);
+        const img = new Image();
+
+        img.onload = function () {
+          if (state.objectUrl) {
+            URL.revokeObjectURL(state.objectUrl);
+          }
+          state.objectUrl = nextUrl;
+          state.image = img;
+          state.imageName = file.name || 'photo';
+          el.uploadTitle.textContent = '다른 사진으로 바꾸기 (' + state.imageName + ')';
+
+          resetTransformState(true);
+          setControlsEnabled(true);
+          el.exportResultInfo.className = 'result-info';
+          el.sheetResultInfo.className = 'result-info';
+          renderEditor();
+          updateFaceStatusUI();
+          updateSheetPreview();
+        };
+
+        img.onerror = function () {
+          URL.revokeObjectURL(nextUrl);
+          if (isHeic) {
+            showAlert('아이폰 사진은 JPG로 변환해 올려 주세요', 'error');
+          } else {
+            showAlert('사진을 불러올 수 없습니다. 손상되지 않은 JPG, PNG, WebP 파일을 선택해 주세요.', 'error');
+          }
+        };
+
+        img.src = nextUrl;
+      }
+
+      function resetTransformState(resetMeasure) {
+        state.zoom = 1;
+        state.offsetX = 0;
+        state.offsetY = 0;
+        state.rotation = 0;
+        state.flipH = false;
+        state.brightness = 0;
+        state.contrast = 0;
+        state.measureMode = false;
+        state.measurePoints = [];
+
+        if (state.image && resetMeasure) {
+          const preset = getPreset();
+          const coverScale = getCoverScale(state.image, preset);
+          state.facePxInOriginal = (preset.pxH * (preset.faceTargetPct / 100)) / coverScale;
+          state.hasManualMeasure = false;
+        }
+        el.stageHint.textContent = '드래그 이동 · 휠/핀치 확대·축소 · 방향키 미세 이동';
+        syncControlUI();
+      }
+
+      /* ---------- 프리셋 변경 ---------- */
+      function selectPreset(presetId) {
+        if (!PRESETS[presetId]) return;
+        state.presetId = presetId;
+        state.measureMode = false;
+        state.measurePoints = [];
+
+        if (state.image && !state.hasManualMeasure) {
+          const preset = getPreset();
+          const coverScale = getCoverScale(state.image, preset);
+          state.facePxInOriginal = (preset.pxH * (preset.faceTargetPct / 100)) / coverScale;
+        }
+
+        updatePresetMetaUI();
+        syncControlUI();
+        renderEditor();
+        updateFaceStatusUI();
+        updateSheetPreview();
+
+        trackEvent('preset_select', {
+          preset_id: presetId,
+          preset_name: PRESETS[presetId].name
+        });
+      }
+
+      /* ---------- 포인터/드래그/핀치/휠 인터랙션 ---------- */
+      const activePointers = new Map();
+      let isDragging = false;
+      let dragLastX = 0;
+      let dragLastY = 0;
+      let pinchStartDist = 0;
+      let pinchStartZoom = 1;
+      let pinchLastMidX = 0;
+      let pinchLastMidY = 0;
+
+      function getCanvasLocalPoint(clientX, clientY) {
+        const rect = el.editorCanvas.getBoundingClientRect();
+        return {
+          x: clientX - rect.left,
+          y: clientY - rect.top
+        };
+      }
+
+      function applyZoomAtPoint(newZoom, localX, localY) {
+        const clamped = clamp(newZoom, 0.4, 4.0);
+        if (clamped === state.zoom) return;
+
+        const v = state.view;
+        const cx = v.cropX + v.cropW / 2;
+        const cy = v.cropY + v.cropH / 2;
+        const ex = (localX - cx) / v.previewRatio;
+        const ey = (localY - cy) / v.previewRatio;
+        const ratio = clamped / state.zoom;
+
+        state.offsetX = ex - (ex - state.offsetX) * ratio;
+        state.offsetY = ey - (ey - state.offsetY) * ratio;
+        state.zoom = clamped;
+
+        syncControlUI();
+        renderEditor();
+        updateFaceStatusUI();
+        scheduleSheetPreview();
+      }
+
+      function handleMeasureClick(localX, localY) {
+        const v = state.view;
+        const cx = v.cropX + v.cropW / 2;
+        const cy = v.cropY + v.cropH / 2;
+        const ex = (localX - cx) / v.previewRatio;
+        const ey = (localY - cy) / v.previewRatio;
+
+        state.measurePoints.push({ x: ex, y: ey });
+
+        if (state.measurePoints.length === 1) {
+          el.stageHint.textContent = '2/2단계: 이제 사진에서 턱 끝 위치를 클릭(터치)하세요.';
+          renderEditor();
+          return;
+        }
+
+        if (state.measurePoints.length >= 2) {
+          const p1 = state.measurePoints[0];
+          const p2 = state.measurePoints[1];
+          const distExportPx = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+          const preset = getPreset();
+          const coverScale = getCoverScale(state.image, preset);
+
+          if (distExportPx >= 15) {
+            state.facePxInOriginal = distExportPx / (coverScale * state.zoom);
+            state.hasManualMeasure = true;
+          }
+          state.measureMode = false;
+          state.measurePoints = [];
+          el.stageHint.textContent = '측정이 완료되었습니다. 확대/축소 시 실제 얼굴 길이가 실시간 반영됩니다.';
+          syncControlUI();
+          renderEditor();
+          updateFaceStatusUI();
+        }
+      }
+
+      el.editorCanvas.addEventListener('pointerdown', function (e) {
+        if (!state.image) return;
+        const pt = getCanvasLocalPoint(e.clientX, e.clientY);
+
+        if (state.measureMode) {
+          e.preventDefault();
+          handleMeasureClick(pt.x, pt.y);
+          return;
+        }
+
+        e.preventDefault();
+        el.editorCanvas.setPointerCapture(e.pointerId);
+        activePointers.set(e.pointerId, pt);
+
+        if (activePointers.size === 1) {
+          isDragging = true;
+          dragLastX = pt.x;
+          dragLastY = pt.y;
+        } else if (activePointers.size === 2) {
+          isDragging = false;
+          const pts = Array.from(activePointers.values());
+          pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+          pinchStartZoom = state.zoom;
+          pinchLastMidX = (pts[0].x + pts[1].x) / 2;
+          pinchLastMidY = (pts[0].y + pts[1].y) / 2;
+        }
+      });
+
+      el.editorCanvas.addEventListener('pointermove', function (e) {
+        if (!state.image || state.measureMode || !activePointers.has(e.pointerId)) return;
+        e.preventDefault();
+        const pt = getCanvasLocalPoint(e.clientX, e.clientY);
+        activePointers.set(e.pointerId, pt);
+
+        if (activePointers.size === 1 && isDragging) {
+          const dx = pt.x - dragLastX;
+          const dy = pt.y - dragLastY;
+          dragLastX = pt.x;
+          dragLastY = pt.y;
+
+          state.offsetX += dx / state.view.previewRatio;
+          state.offsetY += dy / state.view.previewRatio;
+
+          renderEditor();
+          scheduleSheetPreview();
+        } else if (activePointers.size === 2) {
+          const pts = Array.from(activePointers.values());
+          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+          const midX = (pts[0].x + pts[1].x) / 2;
+          const midY = (pts[0].y + pts[1].y) / 2;
+
+          /* 핀치 중 이동 반영 */
+          state.offsetX += (midX - pinchLastMidX) / state.view.previewRatio;
+          state.offsetY += (midY - pinchLastMidY) / state.view.previewRatio;
+          pinchLastMidX = midX;
+          pinchLastMidY = midY;
+
+          /* 핀치 확대/축소 반영 */
+          const targetZoom = pinchStartZoom * (dist / pinchStartDist);
+          applyZoomAtPoint(targetZoom, midX, midY);
+        }
+      });
+
+      function endPointer(e) {
+        if (!activePointers.has(e.pointerId)) return;
+        activePointers.delete(e.pointerId);
+        if (activePointers.size === 1) {
+          const remaining = Array.from(activePointers.values())[0];
+          isDragging = true;
+          dragLastX = remaining.x;
+          dragLastY = remaining.y;
+        } else {
+          isDragging = false;
+        }
+      }
+
+      el.editorCanvas.addEventListener('pointerup', endPointer);
+      el.editorCanvas.addEventListener('pointercancel', endPointer);
+
+      /* 마우스 휠 확대/축소 */
+      el.editorCanvas.addEventListener('wheel', function (e) {
+        if (!state.image) return;
+        e.preventDefault();
+        const pt = getCanvasLocalPoint(e.clientX, e.clientY);
+        const factor = e.deltaY < 0 ? 1.07 : 0.93;
+        applyZoomAtPoint(state.zoom * factor, pt.x, pt.y);
+      }, { passive: false });
+
+      /* 키보드 방향키 미세 이동 */
+      el.editorCanvas.addEventListener('keydown', function (e) {
+        if (!state.image) return;
+        const step = e.shiftKey ? 10 : 2;
+        let handled = true;
+        if (e.key === 'ArrowLeft') state.offsetX -= step;
+        else if (e.key === 'ArrowRight') state.offsetX += step;
+        else if (e.key === 'ArrowUp') state.offsetY -= step;
+        else if (e.key === 'ArrowDown') state.offsetY += step;
+        else handled = false;
+
+        if (handled) {
+          e.preventDefault();
+          renderEditor();
+          scheduleSheetPreview();
+        }
+      });
+
+      /* ---------- 이벤트 바인딩 ---------- */
+      el.presetBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          selectPreset(btn.dataset.preset);
+        });
+      });
+
+      el.dropZone.addEventListener('click', function () {
+        el.fileInput.click();
+      });
+
+      el.dropZone.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          el.fileInput.click();
+        }
+      });
+
+      el.fileInput.addEventListener('change', function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (file) handleFile(file);
+        e.target.value = '';
+      });
+
+      /* 드래그&드롭 (업로드 영역 및 캔버스 영역 모두 지원) */
+      [el.dropZone, el.canvasStageWrap].forEach(function (zone) {
+        zone.addEventListener('dragover', function (e) {
+          e.preventDefault();
+          zone.classList.add('drag-over');
+        });
+        zone.addEventListener('dragleave', function () {
+          zone.classList.remove('drag-over');
+        });
+        zone.addEventListener('drop', function (e) {
+          e.preventDefault();
+          zone.classList.remove('drag-over');
+          const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (file) handleFile(file);
+        });
+      });
+
+      el.toggleGuide.addEventListener('change', function () {
+        state.showGuide = el.toggleGuide.checked;
+        renderEditor();
+      });
+
+      el.btnMeasureFace.addEventListener('click', function () {
+        if (!state.image) return;
+        state.measureMode = !state.measureMode;
+        state.measurePoints = [];
+        el.stageHint.textContent = state.measureMode
+          ? '1/2단계: 사진에서 정수리(머리 꼭대기) 위치를 클릭(터치)하세요.'
+          : '드래그 이동 · 휠/핀치 확대·축소 · 방향키 미세 이동';
+        syncControlUI();
+        renderEditor();
+      });
+
+      el.zoomRange.addEventListener('input', function () {
+        if (!state.image) return;
+        state.zoom = clamp(Number(el.zoomRange.value) / 100, 0.4, 4.0);
+        syncControlUI();
+        renderEditor();
+        updateFaceStatusUI();
+        scheduleSheetPreview();
+      });
+
+      el.btnZoomOut.addEventListener('click', function () {
+        if (!state.image) return;
+        state.zoom = clamp(state.zoom - 0.05, 0.4, 4.0);
+        syncControlUI();
+        renderEditor();
+        updateFaceStatusUI();
+        scheduleSheetPreview();
+      });
+
+      el.btnZoomIn.addEventListener('click', function () {
+        if (!state.image) return;
+        state.zoom = clamp(state.zoom + 0.05, 0.4, 4.0);
+        syncControlUI();
+        renderEditor();
+        updateFaceStatusUI();
+        scheduleSheetPreview();
+      });
+
+      el.rotateRange.addEventListener('input', function () {
+        if (!state.image) return;
+        state.rotation = Number(el.rotateRange.value);
+        syncControlUI();
+        renderEditor();
+        scheduleSheetPreview();
+      });
+
+      el.brightnessRange.addEventListener('input', function () {
+        if (!state.image) return;
+        state.brightness = Number(el.brightnessRange.value);
+        syncControlUI();
+        renderEditor();
+        scheduleSheetPreview();
+      });
+
+      el.contrastRange.addEventListener('input', function () {
+        if (!state.image) return;
+        state.contrast = Number(el.contrastRange.value);
+        syncControlUI();
+        renderEditor();
+        scheduleSheetPreview();
+      });
+
+      el.btnFlip.addEventListener('click', function () {
+        if (!state.image) return;
+        state.flipH = !state.flipH;
+        syncControlUI();
+        renderEditor();
+        scheduleSheetPreview();
+      });
+
+      el.btnCenter.addEventListener('click', function () {
+        if (!state.image) return;
+        state.offsetX = 0;
+        state.offsetY = 0;
+        renderEditor();
+        scheduleSheetPreview();
+      });
+
+      el.btnReset.addEventListener('click', function () {
+        if (!state.image) return;
+        resetTransformState(false);
+        renderEditor();
+        updateFaceStatusUI();
+        scheduleSheetPreview();
+      });
+
+      el.btnSaveJpg.addEventListener('click', function () {
+        exportSinglePhoto('jpg');
+      });
+
+      el.btnSavePng.addEventListener('click', function () {
+        exportSinglePhoto('png');
+      });
+
+      el.sheetTabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          state.sheetType = tab.dataset.sheet;
+          updateSheetPreview();
+        });
+      });
+
+      el.btnSheetJpg.addEventListener('click', function () {
+        exportPrintSheet('jpg');
+      });
+
+      el.btnSheetPng.addEventListener('click', function () {
+        exportPrintSheet('png');
+      });
+
+      window.addEventListener('resize', function () {
+        renderEditor();
+      });
+
+      /* ---------- 초기 실행 ---------- */
+      updatePresetMetaUI();
+      syncControlUI();
+      setControlsEnabled(false);
+      renderEditor();
+      updateFaceStatusUI();
+      updateSheetPreview();
+    })();
+  </script>
+</body>
+</html>
