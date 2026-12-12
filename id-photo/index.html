@@ -1930,7 +1930,7 @@
           if (mimeType === 'image/png') {
             if (src[0] === 0x89 && src[1] === 0x50 && src[2] === 0x4E && src[3] === 0x47) {
               const ppm = Math.round(d / 0.0254);
-              const chunk = new Uint8Array(25);
+              const chunk = new Uint8Array(21);
               const dv = new DataView(chunk.buffer);
               dv.setUint32(0, 9);
               chunk[4] = 0x70;
