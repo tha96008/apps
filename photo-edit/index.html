@@ -5,7 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#121318">
-<title>간편 사진 편집기 — 설치 없는 브라우저 포토샵</title>
+<title>간편 웹 포토샵 — 설치 없는 무료 사진 편집기</title>
+<meta name="description" content="설치 없이 브라우저에서 바로 쓰는 무료 웹 포토샵. 사진 자르기·색감 보정·성형·도장 복제·복구·레이어까지 한 화면에서 되는 간편 사진 편집기입니다. 사진은 서버로 보내지 않고 기기 안에서만 처리합니다.">
+<meta name="keywords" content="웹 포토샵, 무료 사진 편집기, 온라인 사진 편집, 브라우저 포토샵, 사진 보정, 이미지 편집">
+<link rel="canonical" href="https://tha96008.github.io/apps/photo-edit/">
+<meta property="og:title" content="간편 웹 포토샵 — 설치 없는 무료 사진 편집기">
+<meta property="og:description" content="설치 없는 무료 웹 포토샵. 자르기·색감·성형·도장·레이어까지 브라우저 한 화면에서. 사진은 기기 안에서만 처리합니다.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tha96008.github.io/apps/photo-edit/">
+<meta property="og:site_name" content="K앱박스">
+<meta property="og:image" content="https://tha96008.github.io/apps/photo-edit/img/01-workspace.jpg">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
 <script>
@@ -64,6 +75,7 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
 .start-screen{width:100%;max-width:540px;margin:auto;text-align:center;display:flex;flex-direction:column;gap:14px;padding:12px}
 .dropzone{border:2px dashed #4a5168;background:#191c25;border-radius:16px;padding:34px 18px;display:flex;flex-direction:column;align-items:center;gap:10px;cursor:pointer;transition:.15s}
 .dropzone:hover,.dropzone.over{border-color:var(--acc);background:#1e2436}
+.start-tag{font-size:13px;font-weight:600;color:#aab2c8;letter-spacing:.1px;line-height:1.4}
 .dz-ico{font-size:38px}
 .dz-title{font-size:17px;font-weight:700}
 .dz-sub{color:var(--sub);font-size:12px}
@@ -265,7 +277,7 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
 <div class="app">
   <header class="topbar">
     <div class="tb-g">
-      <div class="brand">🎨<span class="brand-full"> 간편 사진 편집 <small style="color:var(--sub);font-weight:400">로컬 스튜디오</small></span><span class="brand-mini">편집</span></div>
+      <div class="brand">🎨<span class="brand-full"> 간편 웹 포토샵 <small style="color:var(--sub);font-weight:400">로컬 스튜디오</small></span><span class="brand-mini">편집</span></div>
       <button class="tb-btn" id="btnOpenTop" title="새 사진 열기">📂<span class="tb-lbl"> 열기</span></button>
     </div>
     <div class="tb-g" id="editBar">
@@ -312,6 +324,7 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
       </div>
       <div class="viewport" id="viewport">
         <div class="start-screen" id="startScreen">
+          <h1 class="start-tag">간편 웹 포토샵 · 설치 없는 무료 사진 편집기</h1>
           <div class="dropzone" id="dropzone">
             <div class="dz-ico">🖼️</div>
             <div class="dz-title">사진을 여기로 가져오세요</div>
