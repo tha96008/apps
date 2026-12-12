@@ -921,10 +921,91 @@
       color: var(--accent);
     }
 
+    .footer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: stretch;
+      gap: 10px;
+      width: 100%;
+      max-width: 760px;
+    }
+
+    .footer-actions > * {
+      flex: 1 1 300px;
+      min-width: 0;
+    }
+
+    .promo-card {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 11px 16px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      text-align: left;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .promo-card:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      text-decoration: none;
+    }
+
+    .promo-ico {
+      flex: 0 0 auto;
+      font-size: 1.15rem;
+      line-height: 1;
+    }
+
+    .promo-txt {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      font-size: 0.9rem;
+      line-height: 1.35;
+    }
+
+    .promo-txt b {
+      font-weight: 700;
+    }
+
+    .promo-price {
+      margin-left: 4px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      font-size: 0.78rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .promo-txt small {
+      font-size: 0.79rem;
+      color: var(--text-muted);
+    }
+
     .footer-note {
       margin: 0;
       font-size: 0.8rem;
       color: var(--text-muted);
+    }
+
+    .footer-note a {
+      color: var(--text-sub);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .footer-note a:hover {
+      color: var(--accent);
     }
 
     /* 모바일 390px 최적화 */
@@ -1151,20 +1232,40 @@
       <div id="resultList" class="result-list" aria-live="polite"></div>
     </section>
 
-    <!-- 하단 후원 배너 -->
+    <!-- 하단 안내 · 후원 -->
     <footer class="footer">
-      <a
-        id="bmcLink"
-        class="bmc-banner"
-        href="https://www.buymeacoffee.com/kappbox"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Buy Me a Coffee로 개발자 응원하기 (새 창)"
-      >
-        <span aria-hidden="true">☕</span>
-        <span>도움이 되셨다면 커피 한 잔으로 응원해 주세요</span>
-      </a>
+      <div class="footer-actions">
+        <a
+          id="promoDotbogi"
+          class="promo-card"
+          href="https://kappbox.gumroad.com/l/dotbogi"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Mac 파일 초고속 검색 앱 돋보기 소개와 구입 (새 창)"
+        >
+          <span class="promo-ico" aria-hidden="true">🔍</span>
+          <span class="promo-txt">
+            <b>돋보기 <span class="promo-price">$4.99</span></b>
+            <small>Mac 파일 초고속 검색 앱 · 이름만 쳐도 바로 나옵니다</small>
+          </span>
+        </a>
+        <a
+          id="bmcLink"
+          class="bmc-banner"
+          href="https://www.buymeacoffee.com/kappbox"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Buy Me a Coffee로 개발자 응원하기 (새 창)"
+        >
+          <span aria-hidden="true">☕</span>
+          <span>유용하게 쓰셨다면 커피 한 잔 후원하기</span>
+        </a>
+      </div>
       <p class="footer-note">모든 변환은 사용자 기기의 브라우저에서만 수행되며 원본 파일은 수정되지 않습니다.</p>
+      <p class="footer-note">
+        만든 곳 <a href="https://k-appbox.tistory.com" target="_blank" rel="noopener noreferrer">K앱박스</a>
+        · <a href="https://k-appbox.tistory.com/52" target="_blank" rel="noopener noreferrer">돋보기 설치 안내</a>
+      </p>
     </footer>
   </main>
 
@@ -2295,6 +2396,11 @@
       // 후원 링크 익명 이벤트
       bmcLink.addEventListener('click', () => {
         trackEvent('support_bmc');
+      });
+
+      // 돋보기 안내 링크 익명 이벤트
+      document.getElementById('promoDotbogi').addEventListener('click', () => {
+        trackEvent('promo_dotbogi');
       });
 
       // 종료 시 Object URL 메모리 해제

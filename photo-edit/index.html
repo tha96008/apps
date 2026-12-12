@@ -87,6 +87,15 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
 .foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;background:#161820;border-top:1px solid var(--line);font-size:11.5px;color:var(--sub);flex-wrap:wrap}
 .foot a{color:#ffd54f;text-decoration:none;font-weight:600;white-space:nowrap}
 .foot a:hover{text-decoration:underline}
+.foot-links{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.promo{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 14px;text-align:left;text-decoration:none;color:var(--txt);transition:.15s}
+.promo:hover{border-color:var(--acc);background:#20242f}
+.promo-ico{font-size:19px;line-height:1;flex:0 0 auto}
+.promo-txt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.promo-txt b{font-size:13px;font-weight:700}
+.promo-price{display:inline-block;margin-left:5px;padding:0 6px;border-radius:99px;background:rgba(79,140,255,.18);border:1px solid rgba(79,140,255,.45);color:#9dbaff;font-size:11px;font-weight:700;vertical-align:1px}
+.promo-sub{font-size:11.5px;color:var(--sub);line-height:1.35}
+.promo-go{font-size:12px;font-weight:700;color:#8fb4ff;white-space:nowrap;flex:0 0 auto}
 .info-tag{font-size:11.5px;color:var(--sub);background:var(--card);padding:5px 8px;border-radius:6px;text-align:center;line-height:1.35}
 .layers-box{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px;margin-top:auto}
 .layers-hd{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font-weight:700;font-size:12.5px;width:100%}
@@ -112,6 +121,9 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
   .viewport{padding:8px}
   .panel{order:3;width:100%;max-height:38dvh;border-left:0;padding:9px;gap:9px}
   .foot{padding:5px 8px;font-size:11px;justify-content:center;text-align:center}
+  .promo{padding:9px 11px;gap:8px}
+  .promo-sub{font-size:10.5px}
+  .promo-go{display:none}
 }
 .viewport{align-items:safe center;justify-content:safe center}
 .viewport.pan-ready,.viewport.pan-ready *{cursor:grab!important}
@@ -320,6 +332,14 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
             <div>3️⃣ <b>레이어·보정</b>: 새 레이어에 색감·복구·도장·성형 누적, 지우개로 부분 취소</div>
             <div class="m-only" style="border-top:1px solid var(--line);padding-top:8px;margin-top:2px;color:#9aa0b4">🔒 사진은 외부로 전송되지 않고 내 브라우저 안에서만 처리됩니다.</div>
           </div>
+          <a class="promo" href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener" aria-label="Mac 파일 초고속 검색 앱 돋보기 소개와 구입 (새 창)">
+            <span class="promo-ico" aria-hidden="true">🔍</span>
+            <span class="promo-txt">
+              <b>돋보기 <span class="promo-price">$4.99</span></b>
+              <span class="promo-sub">Mac 파일 초고속 검색 앱 · 폴더 정리 없이 이름만 쳐도 바로</span>
+            </span>
+            <span class="promo-go" aria-hidden="true">보기 →</span>
+          </a>
         </div>
 
         <div class="canvas-frame" id="canvasFrame">
@@ -567,7 +587,10 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
 
   <footer class="foot">
     <span>🔒 원본 파일은 절대 외부로 보내지 않으며 100% 내 브라우저에서만 처리됩니다.</span>
-    <a href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener">☕ 개발자에게 커피 한 잔 선물하기</a>
+    <span class="foot-links">
+      <a href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener" aria-label="Mac 파일 초고속 검색 앱 돋보기 소개와 구입 (새 창)">🔍 돋보기 (Mac · $4.99)</a>
+      <a href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener">☕ 커피 한 잔 후원하기</a>
+    </span>
   </footer>
 </div>
 

@@ -1034,6 +1034,81 @@
       transform: translateY(1px);
     }
 
+    .promo-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 20px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      color: var(--text);
+      text-decoration: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .promo-card:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      text-decoration: none;
+    }
+
+    .promo-ico {
+      flex: 0 0 auto;
+      font-size: 1.35rem;
+      line-height: 1;
+    }
+
+    .promo-txt {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .promo-txt b {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .promo-price {
+      margin-left: 4px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      border: 1px solid rgba(22, 104, 227, 0.35);
+      color: var(--primary-text);
+      font-size: 0.78rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .promo-sub {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .promo-go {
+      flex: 0 0 auto;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--primary-text);
+      white-space: nowrap;
+    }
+
+    .app-footer a {
+      color: var(--primary-text);
+      text-decoration: none;
+    }
+
+    .app-footer a:hover {
+      text-decoration: underline;
+    }
+
     .app-footer {
       text-align: center;
       padding: 4px 8px 12px;
@@ -1196,6 +1271,15 @@
 
       .bmc-btn {
         width: 100%;
+      }
+
+      .promo-card {
+        gap: 11px;
+        padding: 14px 16px;
+      }
+
+      .promo-go {
+        display: none;
       }
     }
   </style>
@@ -1445,11 +1529,29 @@
       </a>
     </section>
 
+    <!-- Mac 앱 안내 -->
+    <a
+      id="promoDotbogi"
+      class="promo-card"
+      href="https://kappbox.gumroad.com/l/dotbogi"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Mac 파일 초고속 검색 앱 돋보기 소개와 구입 (새 창)"
+    >
+      <span class="promo-ico" aria-hidden="true">🔍</span>
+      <span class="promo-txt">
+        <b>돋보기 <span class="promo-price">$4.99</span></b>
+        <span class="promo-sub">Mac 파일 초고속 검색 앱 · 폴더 정리 없이 파일 이름만 쳐도 바로 찾습니다 (macOS 14 이상)</span>
+      </span>
+      <span class="promo-go" aria-hidden="true">보기 →</span>
+    </a>
+
     <!-- Footer -->
     <footer class="app-footer">
       <div>
         만든 곳:
         <a href="https://k-appbox.tistory.com" target="_blank" rel="noopener noreferrer" aria-label="K앱박스 블로그 열기">K앱박스 (k-appbox.tistory.com)</a>
+        · <a href="https://k-appbox.tistory.com/52" target="_blank" rel="noopener noreferrer" aria-label="돋보기 소개·설치 안내 글 열기">돋보기 설치 안내</a>
       </div>
       <div>모든 PDF 처리는 사용자의 기기 브라우저 내부에서만 안전하게 실행됩니다.</div>
     </footer>
@@ -3024,6 +3126,11 @@
       // Support Button GA4 Tracking
       el.bmcLink.addEventListener('click', () => {
         trackEvent('support_bmc_click');
+      });
+
+      // Mac 앱(돋보기) 안내 링크 GA4 Tracking
+      document.getElementById('promoDotbogi').addEventListener('click', () => {
+        trackEvent('promo_dotbogi_click');
       });
 
       // Initialize UI
