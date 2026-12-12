@@ -1,0 +1,31 @@
+LibRaw WASM (RAW 디코더) 고지
+================================
+
+photo-edit/vendor/libraw.wasm, libraw.js 는 아래 오픈소스의 빌드 결과물입니다.
+RAW 파일을 열 때만 동적으로 내려받아 실행되며, 일반 사진(JPG·PNG·WebP) 편집에는 쓰이지 않습니다.
+
+1) LibRaw — https://www.libraw.org/
+   Copyright (C) 2008-2024 LibRaw LLC
+   라이선스: LGPL-2.1 (또는 CDDL 1.0 중 선택) — LibRaw/LICENSE.LGPL, LibRaw/LICENSE.CDDL
+   이 사이트는 LibRaw를 별도 파일(libraw.wasm)로 배포하며, 원본 소스는 위 사이트에서
+   내려받을 수 있습니다. 라이브러리 교체(libraw.wasm 파일 교체)로 다른 빌드를 쓸 수 있습니다.
+
+2) libraw-wasm WASM 빌드·JavaScript 바인딩
+   https://github.com/colorhythm/libraw-wasm  (@colorhythm/libraw-wasm 1.1.1)
+   Copyright (c) 2023 TOMIKAWA Sotaro
+   라이선스: MIT
+   Permission is hereby granted, free of charge, to any person obtaining a copy of
+   this software and associated documentation files (the "Software"), to deal in
+   the Software without restriction, including without limitation the rights to
+   use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+   of the Software, and to permit persons to whom the Software is furnished to do
+   so, subject to the following conditions:
+   The above copyright notice and this permission notice shall be included in all
+   copies or substantial portions of the Software.
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE.
