@@ -2,7 +2,9 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#121318">
 <title>간편 사진 편집기 — 설치 없는 브라우저 포토샵</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
@@ -153,29 +155,119 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
 .dr-stat{font-size:10.5px;color:#d6daea;text-align:center;white-space:nowrap}
 .dr-hint{font-size:10px;color:var(--sub);text-align:center}
 .dr-hud.clip-on .dr-hint{color:#ff9e9e;font-weight:600}
-@media(max-width:768px){#btnKeys{display:none}.key-grid{grid-template-columns:1fr}.dr-hud{top:6px;left:6px;width:166px;padding:5px 6px}}
+@media(max-width:768px){.key-grid{grid-template-columns:1fr}.dr-hud{top:6px;left:6px;width:158px;padding:5px 6px}}
 #presetBtns button{white-space:nowrap}
+/* ---- 모바일 전용 요소: 데스크톱에서는 숨김 ---- */
+.m-only,.m-zoom,.m-grip,.m-sheet-bg,.brand-mini{display:none}
+.m-panel-hd{display:contents}
+@media(max-width:768px){
+  html{-webkit-text-size-adjust:100%}
+  body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .viewport{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  .m-only{display:block!important}
+  .app{height:100vh;height:100dvh}
+  .topbar{flex-wrap:nowrap;padding:4px 6px;padding-top:calc(4px + env(safe-area-inset-top));gap:4px;min-height:0}
+  .tb-g{flex-wrap:nowrap;gap:4px;min-width:0}
+  .brand{font-size:13px;gap:3px;flex-shrink:0;margin-right:0;white-space:nowrap}
+  .brand small{display:none}
+  .brand-full{display:none}
+  .brand-mini{display:inline}
+  .tb-btn{min-width:40px;min-height:44px;padding:0 7px;font-size:16px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;line-height:1}
+  .tb-btn .tb-lbl{display:none}
+  #btnZOut,#btnZIn,#btnZFit,#zoomLbl,#btnKeys,#btnResetAll{display:none}
+  #btnUndo,#btnRedo{font-size:18px}
+  #btnCmp{font-size:15px}
+  #btnGoSave{min-width:46px;padding:0 8px;font-size:16px}
+  .main{flex-direction:column}
+  .stage-wrap{order:1;min-height:32dvh;flex:1}
+  .viewport{padding:8px}
+  .panel{order:2;width:100%;max-height:40dvh;border-left:0;border-top:1px solid var(--line);padding:6px 9px;padding-bottom:calc(6px + env(safe-area-inset-bottom));gap:8px;transition:max-height .18s ease}
+  .panel.min{max-height:40px;overflow:hidden;padding-top:0!important;padding-bottom:0!important}
+  .m-panel-hd{display:flex;align-items:center;gap:4px;width:100%;height:36px;flex:0 0 36px;margin:-2px 0 0;position:sticky;top:-6px;z-index:8;background:var(--panel)}
+  .m-grip{display:flex;align-items:center;justify-content:center;flex:1;height:36px;min-height:0!important;background:transparent;border:0;padding:0;cursor:pointer}
+  .m-grip span{display:block;width:46px;height:5px;border-radius:99px;background:#4b5165;transition:.15s}
+  .m-grip:active span{background:var(--acc)}
+  .rail{order:3;width:100%;flex-direction:row;border-right:0;border-top:0;border-bottom:0;padding:2px 2px calc(2px + env(safe-area-inset-bottom));gap:2px;justify-content:space-between;overflow:visible}
+  .rail button{flex:1;min-height:46px;padding:3px 0;font-size:9.5px;min-width:0;gap:1px;justify-content:center;border-color:transparent}
+  .rail button span{font-size:18px}
+  .foot{display:none}
+  .layers-box{display:none}
+  .layers-box.sheet{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:140;background:var(--panel);border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0;padding:10px 14px calc(14px + env(safe-area-inset-bottom));max-height:76dvh;overflow-y:auto;margin:0;box-shadow:0 -14px 44px rgba(0,0,0,.6)}
+  .layers-box.sheet .layers-hd{font-size:13.5px;padding:9px 10px}
+  .layers-box.sheet .layer-list{max-height:none}
+  .layers-box.sheet #btnSheetClose{position:absolute;top:9px;right:12px;width:34px;height:30px;margin:0;align-self:auto;border-color:var(--line);background:var(--card);color:#fff;font-size:14px}
+  .m-sheet-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:135}
+  .m-sheet-bg.show{display:block}
+  body:not(.has-photo) .panel,body:not(.has-photo) .rail{display:none}
+  .m-zoom{display:none;position:static;gap:1px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:9px;padding:2px;align-items:center;flex:0 0 auto;opacity:1}
+  .m-zoom.show{display:flex}
+  .m-zoom button{width:34px;height:28px;min-width:0;min-height:0;border:0;background:transparent;border-radius:7px;color:#fff;font-size:17px;display:flex;align-items:center;justify-content:center;padding:0}
+  .m-zoom button:active{background:rgba(255,255,255,.14)}
+  #mZFit{width:46px;font-size:11px;font-weight:600;color:#cfd4e2}
+  input[type=text],input[type=number],select{font-size:16px}
+  .sl-num{width:58px!important;font-size:16px!important;height:24px;padding:0 4px!important}
+  .sl-num-wrap{gap:1px}
+  .panel input[type=range]{height:22px}
+  .sl-box{gap:1px}
+  .sl-top{line-height:1.45}
+  .start-screen button{min-height:46px}
+  .dropzone .pri{min-height:48px;font-size:15px;padding:0 22px}
+  .ch{width:40px;height:40px}
+  .ch[data-h=nw]{top:-12px;left:-12px}.ch[data-h=ne]{top:-12px;right:-12px}
+  .ch[data-h=sw]{bottom:-12px;left:-12px}.ch[data-h=se]{bottom:-12px;right:-12px}
+  .ch::after{width:14px;height:14px}
+  .ch[data-h=nw]::after{top:12px;left:12px}.ch[data-h=ne]::after{top:12px;right:12px}
+  .ch[data-h=sw]::after{bottom:12px;left:12px}.ch[data-h=se]::after{bottom:12px;right:12px}
+  .panel button{min-height:38px}
+  .panel .l-btn,.panel .hsl-dot,.panel button.dr-tog,.panel .m-zoom button,.panel .m-grip{min-height:0}
+  .panel .grid2 button,.panel .grid3 button,.panel .grid4 button{font-size:12.5px;padding:6px 4px}
+  .hsl-dot{width:28px!important;height:28px!important}
+  .hsl-dots{gap:4px}
+  .info-tag{font-size:11px;padding:5px 7px}
+  .sec-t{font-size:13px;padding-bottom:5px}
+  .c-grp{padding:6px 7px}
+  .c-grp-body{gap:5px;margin-top:6px}
+  .sec{gap:8px}
+  .sl-top{font-size:11.5px}
+  .dr-tog{min-width:28px;min-height:26px}
+  .dr-hud{width:auto;min-width:132px}
+  .dr-hd{white-space:nowrap}
+  .dr-hd>span{white-space:nowrap}
+  .dr-clips{gap:5px}
+  body:not(.has-photo) #editBar{display:none}
+  .layers-box.sheet .l-btn{min-width:36px;min-height:34px;font-size:14px;padding:2px 4px}
+  .layers-box.sheet .l-item{padding:7px 7px;gap:6px}
+  .layers-box.sheet .l-name{font-size:13px}
+  .sec[data-sec=export] #btnExport{position:sticky;bottom:0;z-index:6;margin-bottom:2px;box-shadow:0 -10px 20px rgba(27,29,36,.96),0 0 0 1px rgba(79,140,255,.35);font-size:15px;min-height:50px}
+  .start-screen{padding:4px;gap:12px;max-width:100%}
+  .dropzone{padding:26px 14px}
+  .blank-row{padding:8px;gap:5px}
+  .blank-row input{width:70px}
+  .modal-card{max-height:88dvh}
+  input[type=color]{width:40px;height:34px}
+  .layers-hd{padding:8px 9px}
+}
 </style>
 </head>
 <body>
 <div class="app">
   <header class="topbar">
     <div class="tb-g">
-      <div class="brand">🎨 간편 사진 편집 <small style="color:var(--sub);font-weight:400">로컬 스튜디오</small></div>
-      <button class="tb-btn" id="btnOpenTop" title="새 사진 열기">📂 열기</button>
+      <div class="brand">🎨<span class="brand-full"> 간편 사진 편집 <small style="color:var(--sub);font-weight:400">로컬 스튜디오</small></span><span class="brand-mini">편집</span></div>
+      <button class="tb-btn" id="btnOpenTop" title="새 사진 열기">📂<span class="tb-lbl"> 열기</span></button>
     </div>
     <div class="tb-g" id="editBar">
       <button class="tb-btn" id="btnUndo" disabled title="되돌리기">↩</button>
       <button class="tb-btn" id="btnRedo" disabled title="다시실행">↪</button>
-      <button class="tb-btn" id="btnCmp" disabled title="누르는 동안 원본 보기">👁 원본</button>
+      <button class="tb-btn" id="btnCmp" disabled title="누르는 동안 원본 보기">👁<span class="tb-lbl"> 원본</span></button>
       <button class="tb-btn" id="btnZOut" disabled>➖</button>
       <span class="zoom-lbl" id="zoomLbl">맞춤</span>
       <button class="tb-btn" id="btnZIn" disabled>➕</button>
       <button class="tb-btn" id="btnZFit" disabled>맞춤</button>
-      <button class="tb-btn" id="btnLayersTop" disabled title="레이어 패널 열기/접기">📚 레이어</button>
+      <button class="tb-btn" id="btnLayersTop" disabled title="레이어 패널 열기/접기">📚<span class="tb-lbl"> 레이어</span></button>
       <button class="tb-btn dng" id="btnResetAll" disabled title="전체 초기화">↺</button>
       <button class="tb-btn" id="btnKeys" title="단축키 보기 (?)">⌨️ ?</button>
-      <button class="tb-btn pri" id="btnGoSave" disabled>💾 저장</button>
+      <button class="tb-btn pri" id="btnGoSave" disabled>💾<span class="tb-lbl"> 저장</span></button>
     </div>
   </header>
 
@@ -210,8 +302,9 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
         <div class="start-screen" id="startScreen">
           <div class="dropzone" id="dropzone">
             <div class="dz-ico">🖼️</div>
-            <div class="dz-title">사진을 여기에 끌어다 놓거나 클릭하세요</div>
+            <div class="dz-title">사진을 여기로 가져오세요</div>
             <div class="dz-sub">JPG · PNG · WebP 지원 · 원본 해상도 그대로 편집</div>
+            <div class="dz-sub m-only" style="color:#8fb4ff">아이폰은 아래 버튼을 누르면 사진 앱에서 바로 고를 수 있어요</div>
             <button type="button" class="pri" id="btnPick">사진 파일 선택</button>
           </div>
           <div class="blank-row">
@@ -225,6 +318,7 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
             <div>1️⃣ <b>자르기·색감</b>: 비율 자르기, 회전·반전, 리사이즈, 색감·8종 필터 프리셋</div>
             <div>2️⃣ <b>성형·도장</b>: 얼굴 줄이기(축소)·눈 키우기(확대)·윤곽 밀기·도장 복제</div>
             <div>3️⃣ <b>레이어·보정</b>: 새 레이어에 색감·복구·도장·성형 누적, 지우개로 부분 취소</div>
+            <div class="m-only" style="border-top:1px solid var(--line);padding-top:8px;margin-top:2px;color:#9aa0b4">🔒 사진은 외부로 전송되지 않고 내 브라우저 안에서만 처리됩니다.</div>
           </div>
         </div>
 
@@ -244,6 +338,14 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
     </div>
 
     <aside class="panel" id="panel">
+      <div class="m-panel-hd">
+        <button type="button" class="m-grip" id="btnGrip" aria-label="도구 설정 접기/펼치기"><span></span></button>
+        <div class="m-zoom" id="mZoom">
+          <button type="button" id="mZOut" aria-label="축소">−</button>
+          <button type="button" id="mZFit" aria-label="화면 맞춤">맞춤</button>
+          <button type="button" id="mZIn" aria-label="확대">+</button>
+        </div>
+      </div>
       <div class="info-tag" id="imgInfo">사진을 열어 편집을 시작하세요</div>
 
       <section class="sec act" data-sec="crop">
@@ -334,7 +436,7 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
         <details class="c-grp" id="matchDetails">
           <summary>🎨 색감 따라하기</summary>
           <div class="c-grp-body">
-            <div class="grid2">
+            <div class="grid2" id="matchBtnRow">
               <button type="button" id="btnMatchFiles">🖼️ 사진 고르기</button>
               <button type="button" id="btnMatchDir">📁 폴더 고르기</button>
             </div>
@@ -441,6 +543,7 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
         </div>
         <div class="info-tag" id="expMeta">저장 해상도: -</div>
         <button class="pri" id="btnExport" style="padding:10px">⬇️ 내 기기에 저장</button>
+        <div class="info-tag m-only" style="line-height:1.5">🔒 사진은 외부로 전송되지 않고 브라우저 안에서만 처리돼요.<br><a href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener" style="color:#ffd54f;text-decoration:none">☕ 개발자에게 커피 한 잔</a></div>
       </section>
 
       <div class="layers-box" id="layersBox">
@@ -448,6 +551,7 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
           <span>📚 레이어 (<span id="layerCnt">0</span>)</span>
           <span id="layerArrow">▾</span>
         </button>
+        <button type="button" class="l-btn m-only" id="btnSheetClose" aria-label="닫기">✕</button>
         <div class="layers-body" id="layersBody">
           <button id="btnAddPaintLayer" disabled style="width:100%;padding:6px 8px;font-size:12px">➕ 새 레이어</button>
           <div class="layer-list" id="layerList"></div>
@@ -455,6 +559,7 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
             <div class="sl-top"><span>선택 레이어 불투명도</span><b id="vLayerOp">100%</b></div>
             <input type="range" id="sLayerOp" min="0" max="100" value="100" disabled>
           </div>
+          <button type="button" class="dng m-only" id="btnResetMobile" style="width:100%;padding:9px;font-size:12px">↺ 전체 초기화</button>
         </div>
       </div>
     </aside>
@@ -466,6 +571,7 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
   </footer>
 </div>
 
+<div class="m-sheet-bg" id="mSheetBg"></div>
 <div class="modal-bg" id="keyModal" role="dialog" aria-modal="true" aria-label="키보드 단축키">
   <div class="modal-card">
     <div class="modal-hd">
@@ -623,6 +729,8 @@ function loadCanvas(srcCanvas,name,source){
   $('expName').value=S.baseName;
   $('startScreen').classList.add('hide');
   frame.classList.add('show');
+  document.body.classList.add('has-photo');
+  if($('mZoom'))$('mZoom').classList.add('show');
   if(window.innerWidth<=768){$('layersBody').classList.add('collapsed');$('layerArrow').textContent='▸';}
   vc.style.touchAction='none';
   setControlsEnabled(true);
@@ -676,6 +784,7 @@ function updateFrameSize(){
   frame.style.width=Math.max(20,Math.round(S.w*S.zoomVal))+'px';
   frame.style.height=Math.max(20,Math.round(S.h*S.zoomVal))+'px';
   $('zoomLbl').textContent=S.zoom==='fit'?'맞춤':Math.round(S.zoomVal*100)+'%';
+  const mzf=$('mZFit'); if(mzf)mzf.textContent=S.zoom==='fit'?'맞춤':Math.round(S.zoomVal*100)+'%';
   updateCropDOM(); updateOverlay();
 }
 function syncMeta(){
@@ -1212,6 +1321,8 @@ function setTab(t){
   document.querySelectorAll('#rail button').forEach(b=>b.classList.toggle('act',b.dataset.tab===t));
   document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('act',s.dataset.sec===t));
   vc.style.touchAction=['crop','retouch','clone','heal','erase'].includes(t)?'none':'auto';
+  const pn=$('panel');
+  if(pn&&window.innerWidth<=768){pn.scrollTop=0;pn.classList.remove('min');}
   updateCropDOM(); updateEraseHint(); updateOverlay(); render(); scheduleDR();
 }
 $('btnGoSave').onclick=()=>setTab('export');
@@ -1409,7 +1520,7 @@ function syncMatchUI(a){
     th.innerHTML=(m.thumbs||[]).map(u=>`<img src="${u}" alt="" style="height:36px;width:auto;border-radius:4px;border:1px solid var(--line);flex-shrink:0;object-fit:cover">`).join('');
     th.style.display=m.thumbs&&m.thumbs.length?'flex':'none';
   }else{
-    st.textContent='원하는 느낌의 사진 여러 장이나 폴더를 고르세요';
+    st.textContent=isIOSDevice()?'참조할 사진을 여러 장 골라 주세요 (아이폰은 사진 여러 장 선택)':'원하는 느낌의 사진 여러 장이나 폴더를 고르세요';
     clr.disabled=true;
     th.innerHTML=''; th.style.display='none';
   }
@@ -2942,7 +3053,7 @@ vc.addEventListener('pointermove',e=>{
 });
 
 vc.addEventListener('pointerleave',()=>{if(!act){S.hoverPt=null;updateOverlay();}});
-['pointerup','pointercancel'].forEach(ev=>vc.addEventListener(ev,()=>{
+function endStroke(){
   stopLiqTimer();
   if(!act)return;
   const cur=act; act=null;
@@ -2964,7 +3075,8 @@ vc.addEventListener('pointerleave',()=>{if(!act){S.hoverPt=null;updateOverlay();
     track('photo_draw',{tool:cur.tool});
   }
   updateOverlay();
-}));
+}
+['pointerup','pointercancel'].forEach(ev=>vc.addEventListener(ev,()=>endStroke()));
 
 
 $('btnUndo').onclick=()=>restoreHist(S.hIdx-1);
@@ -3277,6 +3389,120 @@ $('btnExport').onclick=()=>{
   });
   drawCurveGraph();
 })();
+
+
+/* ================= 모바일 UX ================= */
+function isMobileView(){return window.innerWidth<=768;}
+function isIOSDevice(){return /iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);}
+
+/* iOS Safari는 폴더 선택(webkitdirectory)을 지원하지 않음 → 버튼 숨기고 다중 사진 고르기로 안내 */
+if(isIOSDevice()){
+  const bd=$('btnMatchDir'); if(bd)bd.classList.add('hide');
+  if($('matchBtnRow'))$('matchBtnRow').style.gridTemplateColumns='1fr';
+  if($('matchStatus'))syncMatchUI(S.adj);
+  document.addEventListener('gesturestart',e=>{if(isMobileView())e.preventDefault();},{passive:false});
+}
+
+/* 모바일에서는 DR HUD를 짧게 점어 캔버스를 가리지 않도록 */
+if(isMobileView()){ $('drBody').classList.add('collapsed'); $('btnDrToggle').textContent='▸'; }
+
+/* 도구 설정 패널 접기/펼치기(캔버스 넓게 보기) */
+const panelEl=$('panel');
+$('btnGrip').addEventListener('click',()=>panelEl.classList.toggle('min'));
+
+/* 레이어: 모바일에서는 아래에서 올라오는 시트로 */
+const sheetBg=$('mSheetBg'), layersBox=$('layersBox');
+function openLayerSheet(){
+  if(!isMobileView())return false;
+  if($('layersBody').classList.contains('collapsed'))toggleLayersPanel();
+  layersBox.classList.add('sheet'); sheetBg.classList.add('show');
+  track('photo_layer',{action:'sheet_open'});
+  return true;
+}
+function closeLayerSheet(){layersBox.classList.remove('sheet');sheetBg.classList.remove('show');}
+sheetBg.addEventListener('click',closeLayerSheet);
+$('btnSheetClose').addEventListener('click',closeLayerSheet);
+const topLayersHandler=$('btnLayersTop').onclick;
+$('btnLayersTop').onclick=e=>{
+  if(isMobileView()){
+    if(layersBox.classList.contains('sheet'))closeLayerSheet(); else openLayerSheet();
+    return;
+  }
+  if(topLayersHandler)topLayersHandler.call($('btnLayersTop'),e);
+};
+$('btnResetMobile').onclick=()=>{$('btnResetAll').click();closeLayerSheet();};
+$('rail').addEventListener('click',()=>closeLayerSheet());
+
+/* 캔버스 확대/축소 HUD(모바일 패널 헤더, 화면을 가리지 않음) */
+$('mZIn').addEventListener('click',()=>$('btnZIn').click());
+$('mZOut').addEventListener('click',()=>$('btnZOut').click());
+$('mZFit').addEventListener('click',()=>{
+  if(!S.loaded)return;
+  if(S.zoom==='fit'){S.zoom='manual';S.zoomVal=1;updateFrameSize();}
+  else fitZoom();
+});
+
+/* 두 손가락 핀치 확대 + 이동 (브러시 도구 중에도 동작) */
+function zoomAtPoint(z,cx,cy){
+  if(!S.loaded)return;
+  let fr=frame.getBoundingClientRect();
+  if(!fr.width||!fr.height)return;
+  const fx=(cx-fr.left)/fr.width, fy=(cy-fr.top)/fr.height;
+  S.zoom='manual'; S.zoomVal=clamp(z,.05,4);
+  updateFrameSize();
+  fr=frame.getBoundingClientRect();
+  vp.scrollLeft+=(fr.left+fx*fr.width)-cx;
+  vp.scrollTop+=(fr.top+fy*fr.height)-cy;
+}
+const ptrs=new Map();
+let pinch=null;
+const pDist=(a,b)=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+const pMid=(a,b)=>({x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2});
+frame.addEventListener('pointerdown',e=>{
+  if(!isMobileView()||!S.loaded||e.pointerType==='mouse')return;
+  ptrs.set(e.pointerId,{clientX:e.clientX,clientY:e.clientY});
+  if(ptrs.size>=2){
+    endStroke();
+    const [a,b]=[...ptrs.values()];
+    pinch={d:pDist(a,b),z:S.zoomVal,mid:pMid(a,b)};
+    e.preventDefault(); e.stopPropagation();
+    updateOverlay();
+  }
+},{capture:true});
+frame.addEventListener('pointermove',e=>{
+  if(!pinch||!ptrs.has(e.pointerId))return;
+  ptrs.set(e.pointerId,{clientX:e.clientX,clientY:e.clientY});
+  if(ptrs.size<2)return;
+  const [a,b]=[...ptrs.values()];
+  const d=pDist(a,b), mid=pMid(a,b);
+  if(pinch.d>12){
+    const z=clamp(pinch.z*(d/pinch.d),.05,4);
+    if(Math.abs(z-S.zoomVal)>1e-3)zoomAtPoint(z,mid.x,mid.y);
+  }
+  const dx=mid.x-pinch.mid.x, dy=mid.y-pinch.mid.y;
+  if(Math.abs(dx)>.5||Math.abs(dy)>.5){vp.scrollLeft-=dx;vp.scrollTop-=dy;pinch.mid=mid;}
+  e.preventDefault(); e.stopPropagation();
+},{capture:true});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>frame.addEventListener(ev,e=>{
+  ptrs.delete(e.pointerId);
+  if(ptrs.size<2)pinch=null;
+},{capture:true}));
+
+/* 패널 접기/도구 전환으로 캔버스 크기가 바뀌면 '맞춤' 상태를 다시 계산 */
+if(window.ResizeObserver){
+  let rzT=0, lastW=0, lastH=0;
+  new ResizeObserver(()=>{
+    if(vp.clientWidth===lastW&&vp.clientHeight===lastH)return;
+    lastW=vp.clientWidth; lastH=vp.clientHeight;
+    if(!S.loaded||S.zoom!=='fit')return;
+    clearTimeout(rzT); rzT=setTimeout(()=>{if(S.loaded&&S.zoom==='fit')fitZoom();},90);
+  }).observe(vp);
+}
+window.addEventListener('orientationchange',()=>setTimeout(()=>{if(S.loaded&&S.zoom==='fit')fitZoom();},260));
+
+/* 모바일에서는 캔버스를 만지기 전에 페이지가 튀지 않도록 */
+const stageEl=document.querySelector('.stage-wrap');
+if(stageEl)stageEl.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
 })();
 </script>
 </body>
