@@ -1190,7 +1190,7 @@
 
             <p id="sheetExtraNote" class="alert-box info" role="status"></p>
 
-            <p class="print-tip">인쇄할 때 여백 없이 100% 크기로 출력하세요</p>
+            <p class="print-tip">인쇄할 때 여백 없이 100% 크기로 출력하세요. 저장되는 JPG·PNG 파일에 300dpi 정보가 들어 있어, 인쇄 창에서 ‘실제 크기’나 ‘100%’를 고르면 mm 단위 그대로 나옵니다.</p>
 
             <div class="btn-row">
               <button type="button" id="btnSheetJpg" class="btn btn-primary" disabled aria-label="인쇄 판형 JPG 파일로 다운로드">판형 JPG 저장</button>
@@ -1887,14 +1887,83 @@
         return outCanvas;
       }
 
+      /* ---------- 300dpi 인쇄 크기 정보(DPI) 삽입 ---------- */
+      const CRC32_TABLE = (function () {
+        const table = new Uint32Array(256);
+        for (let n = 0; n < 256; n++) {
+          let c = n;
+          for (let k = 0; k < 8; k++) {
+            c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+          }
+          table[n] = c >>> 0;
+        }
+        return table;
+      })();
+
+      function crc32Of(bytes) {
+        let crc = 0xFFFFFFFF;
+        for (let i = 0; i < bytes.length; i++) {
+          crc = (crc >>> 8) ^ CRC32_TABLE[(crc ^ bytes[i]) & 0xFF];
+        }
+        return (crc ^ 0xFFFFFFFF) >>> 0;
+      }
+
+      /* 저장 파일에 dpi를 심어 두면 인쇄 대화상자에서 ‘100%’가 실제 크기(mm)가 됩니다. */
+      function applyDpiMetadata(blob, mimeType, dpi) {
+        const d = dpi || 300;
+        return blob.arrayBuffer().then(function (buffer) {
+          const src = new Uint8Array(buffer);
+
+          if (mimeType === 'image/jpeg') {
+            if (src[0] === 0xFF && src[1] === 0xD8 && src[2] === 0xFF && src[3] === 0xE0 &&
+                src[6] === 0x4A && src[7] === 0x46 && src[8] === 0x49 && src[9] === 0x46) {
+              src[13] = 1;
+              src[14] = (d >> 8) & 0xFF;
+              src[15] = d & 0xFF;
+              src[16] = (d >> 8) & 0xFF;
+              src[17] = d & 0xFF;
+              return new Blob([src], { type: mimeType });
+            }
+            return blob;
+          }
+
+          if (mimeType === 'image/png') {
+            if (src[0] === 0x89 && src[1] === 0x50 && src[2] === 0x4E && src[3] === 0x47) {
+              const ppm = Math.round(d / 0.0254);
+              const chunk = new Uint8Array(25);
+              const dv = new DataView(chunk.buffer);
+              dv.setUint32(0, 9);
+              chunk[4] = 0x70;
+              chunk[5] = 0x48;
+              chunk[6] = 0x59;
+              chunk[7] = 0x73;
+              dv.setUint32(8, ppm);
+              dv.setUint32(12, ppm);
+              chunk[16] = 1;
+              dv.setUint32(17, crc32Of(chunk.subarray(4, 17)));
+              const out = new Uint8Array(src.length + chunk.length);
+              out.set(src.subarray(0, 33), 0);
+              out.set(chunk, 33);
+              out.set(src.subarray(33), 33 + chunk.length);
+              return new Blob([out], { type: mimeType });
+            }
+            return blob;
+          }
+
+          return blob;
+        });
+      }
+
       function canvasToBlobAsync(canvas, mimeType, quality) {
         return new Promise(function (resolve, reject) {
           canvas.toBlob(function (blob) {
-            if (blob) {
-              resolve(blob);
-            } else {
+            if (!blob) {
               reject(new Error('이미지 생성에 실패했습니다.'));
+              return;
             }
+            applyDpiMetadata(blob, mimeType, 300).then(resolve, function () {
+              resolve(blob);
+            });
           }, mimeType, quality);
         });
       }
