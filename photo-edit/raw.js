@@ -65,6 +65,7 @@ function withTimeout(promise, ms, onTimeout) {
 let sharedWorker = null;
 let workerIdleTimer = 0;
 function getWorker() {
+  clearTimeout(workerIdleTimer);
   if (sharedWorker) return sharedWorker;
   sharedWorker = new Worker(new URL('./raw-worker.js', import.meta.url), { type: 'module' });
   return sharedWorker;
