@@ -6,8 +6,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#121318">
 <title>간편 웹 포토샵 — 설치 없는 무료 사진 편집기</title>
-<meta name="description" content="설치 없이 브라우저에서 바로 쓰는 무료 웹 포토샵. 사진 자르기·색감 보정·성형·도장 복제·복구·레이어까지 한 화면에서 되는 간편 사진 편집기입니다. 사진은 서버로 보내지 않고 기기 안에서만 처리합니다.">
-<meta name="keywords" content="웹 포토샵, 무료 사진 편집기, 온라인 사진 편집, 브라우저 포토샵, 사진 보정, 이미지 편집">
+<meta name="description" content="설치 없이 브라우저에서 바로 쓰는 무료 웹 포토샵. 사진 자르기·색감 보정·성형·도장 복제·복구·레이어까지 한 화면에서 되는 간편 사진 편집기입니다. 카메라 RAW(DNG·CR2·CR3·NEF·ARW·RAF·ORF·RW2) 파일도 바로 열어 현상하고 JPG·PNG로 저장할 수 있습니다. 사진은 서버로 보내지 않고 기기 안에서만 처리합니다.">
+<meta name="keywords" content="웹 포토샵, 무료 사진 편집기, 온라인 사진 편집, 브라우저 포토샵, 사진 보정, 이미지 편집, RAW 현상, DNG 편집, CR2 편집, NEF 편집">
 <link rel="canonical" href="https://tha96008.github.io/apps/photo-edit/">
 <meta property="og:title" content="간편 웹 포토샵 — 설치 없는 무료 사진 편집기">
 <meta property="og:description" content="설치 없는 무료 웹 포토샵. 자르기·색감·성형·도장·레이어까지 브라우저 한 화면에서. 사진은 기기 안에서만 처리합니다.">
@@ -79,6 +79,17 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
 .dz-ico{font-size:38px}
 .dz-title{font-size:17px;font-weight:700}
 .dz-sub{color:var(--sub);font-size:12px}
+.raw-gate{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(10,11,15,.88);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.raw-gate[hidden]{display:none}
+.raw-gate-card{max-width:min(430px,92vw);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;box-shadow:0 16px 48px rgba(0,0,0,.5)}
+.raw-spin{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.18);border-top-color:var(--acc);animation:rawspin .9s linear infinite}
+.raw-gate.err .raw-spin{display:none}
+@keyframes rawspin{to{transform:rotate(360deg)}}
+.raw-gate-t{font-weight:700;font-size:15px;line-height:1.35}
+.raw-gate-s{font-size:12.5px;color:var(--sub);line-height:1.55;white-space:pre-line}
+.raw-gate-card .pri{min-height:38px;padding:0 18px;font-size:13px;margin-top:2px}
+.raw-toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,20px);z-index:120;max-width:min(560px,92vw);background:rgba(24,27,36,.97);border:1px solid var(--line);border-radius:12px;padding:11px 15px;font-size:12.5px;line-height:1.5;color:#dfe4f2;box-shadow:0 10px 34px rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:.25s}
+.raw-toast.show{opacity:1;transform:translate(-50%,0)}
 .blank-row{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
 .blank-row input{width:76px;text-align:center}
 .guide{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-align:left;display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:#cfd4e2;line-height:1.45}
@@ -345,7 +356,7 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
           <div class="dropzone" id="dropzone">
             <div class="dz-ico">🖼️</div>
             <div class="dz-title">사진을 여기로 가져오세요</div>
-            <div class="dz-sub">JPG · PNG · WebP 지원 · 원본 해상도 그대로 편집</div>
+            <div class="dz-sub">JPG · PNG · WebP · RAW(DNG·CR2·CR3·NEF·ARW 등) 지원 · 원본 해상도 그대로 편집</div>
             <div class="dz-sub m-only" style="color:#8fb4ff">아이폰은 아래 버튼을 누르면 사진 앱에서 바로 고를 수 있어요</div>
             <button type="button" class="pri" id="btnPick">사진 파일 선택</button>
           </div>
@@ -360,6 +371,7 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
             <div>1️⃣ <b>자르기·색감</b>: 비율 자르기, 회전·반전, 리사이즈, 색감·8종 필터 프리셋</div>
             <div>2️⃣ <b>성형·도장</b>: 얼굴 줄이기(축소)·눈 키우기(확대)·윤곽 밀기·도장 복제</div>
             <div>3️⃣ <b>레이어·보정</b>: 새 레이어에 색감·복구·도장·성형 누적, 지우개로 부분 취소</div>
+            <div>4️⃣ <b>RAW</b>: DNG·CR2·CR3·NEF·ARW·RAF·ORF·RW2 파일을 그대로 열면 브라우저에서 직접 현상(디모자이크)해 편집</div>
             <div class="m-only" style="border-top:1px solid var(--line);padding-top:8px;margin-top:2px;color:#9aa0b4">🔒 사진은 외부로 전송되지 않고 내 브라우저 안에서만 처리됩니다.</div>
           </div>
           <a class="promo" href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener" aria-label="Mac 파일 초고속 검색 앱 돋보기 소개와 구입 (새 창)">
@@ -382,6 +394,14 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
             <div class="ch" data-h="ne"></div>
             <div class="ch" data-h="sw"></div>
             <div class="ch" data-h="se"></div>
+          </div>
+        </div>
+        <div class="raw-gate" id="rawGate" hidden role="status" aria-live="polite">
+          <div class="raw-gate-card">
+            <div class="raw-spin" aria-hidden="true"></div>
+            <div class="raw-gate-t" id="rawGateTitle">RAW 현상 중…</div>
+            <div class="raw-gate-s" id="rawGateSub"></div>
+            <button type="button" class="pri" id="rawGateClose">취소</button>
           </div>
         </div>
       </div>
@@ -668,7 +688,8 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
     </div>
   </div>
 </div>
-<input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" class="hide">
+<input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,.dng,.cr2,.cr3,.nef,.arw,.raf,.orf,.rw2" class="hide">
+<div class="raw-toast" id="rawToast" role="status" aria-live="polite"></div>
 
 
 <script>
@@ -794,8 +815,56 @@ function loadCanvas(srcCanvas,name,source){
   track('photo_open',{source});
 }
 
+/* ---------- RAW(DNG·CR2·CR3·NEF·ARW·RAF·ORF·RW2) 열기 ----------
+   RAW 지원 코드(raw.js·raw-worker.js·libraw.wasm)는 RAW 파일을 실제로 열 때만 동적으로 불러온다.
+   JPG·PNG·WebP만 쓰는 방문자는 추가 다운로드가 없다. */
+const RAW_EXT_RE=/\.(dng|cr2|cr3|nef|arw|raf|orf|rw2)$/i;
+const isRawName=n=>RAW_EXT_RE.test(n||'');
+let rawBusy=false;
+function rawGateShow(title,sub,isErr){
+  const g=$('rawGate');
+  g.hidden=false;
+  g.classList.toggle('err',!!isErr);
+  $('rawGateTitle').textContent=title;
+  $('rawGateSub').textContent=sub||'';
+  $('rawGateClose').textContent=isErr?'닫기':'취소';
+}
+function rawGateHide(){ $('rawGate').hidden=true; }
+function rawToast(msg){
+  const t=$('rawToast'); if(!t||!msg)return;
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(rawToast._t);
+  rawToast._t=setTimeout(()=>t.classList.remove('show'),10000);
+}
+async function openRawFile(file,source){
+  if(rawBusy)return;
+  rawBusy=true;
+  const ac=new AbortController();
+  $('rawGateClose').onclick=()=>{ try{ac.abort();}catch(e){} rawGateHide(); rawBusy=false; };
+  rawGateShow('RAW 파일 여는 중…','RAW 현상에는 잠시 시간이 걸립니다. 창을 닫지 말아 주세요.');
+  try{
+    const mod=await import('./raw.js');
+    const res=await mod.decodeRawFile(file,{
+      signal:ac.signal,
+      onProgress:(text)=>{ if(!ac.signal.aborted) rawGateShow('RAW 현상 중…',text); }
+    });
+    if(ac.signal.aborted)return;
+    rawGateHide();
+    loadCanvas(res.canvas,file.name,source);
+    if(res.note)rawToast(res.note);
+    track('photo_open_raw',{mode:res.mode});
+  }catch(err){
+    if(ac.signal.aborted)return;
+    rawGateShow('RAW 파일을 열지 못했습니다',(err&&err.message)||'RAW 파일을 읽지 못했습니다.','err');
+  }finally{
+    rawBusy=false;
+  }
+}
+
 function openFile(file,source,asLayer){
-  if(!file||!file.type.startsWith('image/'))return;
+  if(!file)return;
+  if(isRawName(file.name)){openRawFile(file,source);return;}
+  if(!file.type.startsWith('image/'))return;
   const url=URL.createObjectURL(file), img=new Image();
   img.onload=()=>{
     const c=document.createElement('canvas');
