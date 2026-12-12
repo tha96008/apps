@@ -2120,7 +2120,9 @@
               marginY: gapY,
               gapX: gapX,
               gapY: gapY,
-              extraNote: ''
+              extraNote: rotateTile
+                ? '4×6 인화지에 8장을 넣기 위해 사진을 90° 돌려 배치합니다. 잘라서 돌리면 됩니다.'
+                : ''
             };
           }
 
@@ -2165,9 +2167,9 @@
         const rotRows = Math.max(1, Math.floor((usableH + gap) / (preset.pxW + gap)));
         const rotCount = rotCols * rotRows;
 
-        const rotateTile = rotCount > upCount;
-        const cols = rotateTile ? rotCols : upCols;
-        const rows = rotateTile ? rotRows : upRows;
+        const rotateTile = false;
+        const cols = upCols;
+        const rows = upRows;
         const tileW = rotateTile ? preset.pxH : preset.pxW;
         const tileH = rotateTile ? preset.pxW : preset.pxH;
 
@@ -2190,7 +2192,7 @@
           marginY: marginY,
           gapX: gap,
           gapY: gap,
-          extraNote: ''
+          extraNote: '사진을 100% 실제 크기로 배치했습니다. 점선·모서리 안내선을 따라 자르면 됩니다.'
         };
       }
 
@@ -2530,6 +2532,11 @@
         }
 
         e.preventDefault();
+        try {
+          el.editorCanvas.focus({ preventScroll: true });
+        } catch (err) {
+          /* 포커스 실패는 무시 */
+        }
         el.editorCanvas.setPointerCapture(e.pointerId);
         activePointers.set(e.pointerId, pt);
 
