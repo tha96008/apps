@@ -331,6 +331,21 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
             <div class="info-tag">클릭: 점 추가 · 드래그: 이동 · 더블클릭/밖으로 끌기: 삭제</div>
           </div>
         </details>
+        <details class="c-grp" id="matchDetails">
+          <summary>🎨 색감 따라하기</summary>
+          <div class="c-grp-body">
+            <div class="grid2">
+              <button type="button" id="btnMatchFiles">🖼️ 사진 고르기</button>
+              <button type="button" id="btnMatchDir">📁 폴더 고르기</button>
+            </div>
+            <input type="file" id="matchFiles" accept="image/*" multiple class="hide">
+            <input type="file" id="matchDir" accept="image/*" webkitdirectory directory multiple class="hide">
+            <div class="info-tag" id="matchStatus">원하는 느낌의 사진 여러 장이나 폴더를 고르세요</div>
+            <div id="matchThumbs" style="display:none;gap:4px;overflow-x:auto;padding:2px 0"></div>
+            <div class="sl-box"><div class="sl-top"><span>따라하기 강도</span><b id="vMatchAmt">100</b></div><input type="range" id="sMatchAmt" min="0" max="100" value="100"></div>
+            <button type="button" class="dng" id="btnMatchClear" disabled>✕ 따라하기 지우기</button>
+          </div>
+        </details>
         <details class="c-grp">
           <summary>🎞️ 필터 프리셋</summary>
           <div class="c-grp-body">
@@ -532,7 +547,7 @@ function hasHsl(hsl){
   for(let i=0;i<8;i++){const c=hsl[i];if(c&&(c[0]||c[1]||c[2]))return true;}
   return false;
 }
-function defAdj(){return{bright:0,contrast:0,highlights:0,shadows:0,whites:0,blacks:0,temp:0,tint:0,sat:0,vibrance:0,sharp:0,preset:'none',presetAmt:100,curves:{rgb:defCurve(),r:defCurve(),g:defCurve(),b:defCurve()},hsl:defHsl()};}
+function defAdj(){return{bright:0,contrast:0,highlights:0,shadows:0,whites:0,blacks:0,temp:0,tint:0,sat:0,vibrance:0,sharp:0,preset:'none',presetAmt:100,match:null,matchAmt:100,curves:{rgb:defCurve(),r:defCurve(),g:defCurve(),b:defCurve()},hsl:defHsl()};}
 function cloneAdj(a){
   const c=a&&a.curves||{};
   const cp=arr=>(arr&&arr.length>=2?arr.map(p=>[p[0],p[1]]):defCurve());
@@ -543,6 +558,7 @@ function cloneAdj(a){
 function isDefCurve(pts){return !pts||pts.length===2&&pts[0][0]===0&&pts[0][1]===0&&pts[1][0]===255&&pts[1][1]===255;}
 function hasAdj(a=S.adj){
   if(a.bright||a.contrast||a.highlights||a.shadows||a.whites||a.blacks||a.temp||a.tint||a.sat||a.vibrance||a.sharp||a.preset!=='none')return true;
+  if(a.match&&a.match.lut&&(a.matchAmt??100)>0)return true;
   if(hasHsl(a.hsl))return true;
   const c=a.curves;
   return !!(c&&(!isDefCurve(c.rgb)||!isDefCurve(c.r)||!isDefCurve(c.g)||!isDefCurve(c.b)));
@@ -789,10 +805,17 @@ function buildHslLUT(hsl){
 }
 
 
+const LUT_IR=new Int32Array(256), LUT_IG=new Int32Array(256), LUT_IB=new Int32Array(256), LUT_F=new Float32Array(256);
+for(let i=0;i<256;i++){
+  const s=i*(32/255), idx=i===255?31:(s|0);
+  LUT_IR[i]=idx*3; LUT_IG[i]=idx*99; LUT_IB[i]=idx*3267; LUT_F[i]=s-idx;
+}
+
 function applyPixels(ctx,w,h,a){
   if(!hasAdj(a))return;
   const img=ctx.getImageData(0,0,w,h), d=img.data;
   const {lutR,lutG,lutB}=buildAdjLUTs(a);
+  const mLut=a.match&&a.match.lut, mk=clamp((a.matchAmt??100)/100,0,1), useM=!!(mLut&&mk>0);
   const useHsl=hasHsl(a.hsl), hLut=useHsl?buildHslLUT(a.hsl):null;
   const p=a.preset, pk=clamp((a.presetAmt??100)/100,0,1), useP=p!=='none'&&pk>0;
   const sf=1+(a.sat||0)/100, vib=(a.vibrance||0)/100;
@@ -804,6 +827,23 @@ function applyPixels(ctx,w,h,a){
   const gScale=(p==='disposable'?560:900)/Math.max(1,Math.min(w,h));
   for(let i=0;i<d.length;i+=4){
     let r=d[i], g=d[i+1], b=d[i+2];
+    if(useM){
+      const i000=LUT_IR[r]+LUT_IG[g]+LUT_IB[b], fr=LUT_F[r], fg=LUT_F[g], fb=LUT_F[b];
+      const i100=i000+3, i010=i000+99, i110=i000+102;
+      const i001=i000+3267, i101=i000+3270, i011=i000+3366, i111=i000+3369;
+      let a0=mLut[i000]+(mLut[i100]-mLut[i000])*fr, a1=mLut[i010]+(mLut[i110]-mLut[i010])*fr;
+      let b0=mLut[i001]+(mLut[i101]-mLut[i001])*fr, b1=mLut[i011]+(mLut[i111]-mLut[i011])*fr;
+      const mr=(a0+(a1-a0)*fg)+((b0+(b1-b0)*fg)-(a0+(a1-a0)*fg))*fb;
+      a0=mLut[i000+1]+(mLut[i100+1]-mLut[i000+1])*fr; a1=mLut[i010+1]+(mLut[i110+1]-mLut[i010+1])*fr;
+      b0=mLut[i001+1]+(mLut[i101+1]-mLut[i001+1])*fr; b1=mLut[i011+1]+(mLut[i111+1]-mLut[i011+1])*fr;
+      const mg=(a0+(a1-a0)*fg)+((b0+(b1-b0)*fg)-(a0+(a1-a0)*fg))*fb;
+      a0=mLut[i000+2]+(mLut[i100+2]-mLut[i000+2])*fr; a1=mLut[i010+2]+(mLut[i110+2]-mLut[i010+2])*fr;
+      b0=mLut[i001+2]+(mLut[i101+2]-mLut[i001+2])*fr; b1=mLut[i011+2]+(mLut[i111+2]-mLut[i011+2])*fr;
+      const mb=(a0+(a1-a0)*fg)+((b0+(b1-b0)*fg)-(a0+(a1-a0)*fg))*fb;
+      if(mk<1){r=r+(mr-r)*mk; g=g+(mg-g)*mk; b=b+(mb-b)*mk;}
+      else{r=mr; g=mg; b=mb;}
+      r=(r+.5)|0; g=(g+.5)|0; b=(b+.5)|0;
+    }
     if(useP){
       const r0=r, g0=g, b0=b;
       if(p==='portra'){
@@ -1220,6 +1260,225 @@ function createLayer(aboveSel,skipSync){
   else syncAdjUI();
   return l;
 }
+const S2L=new Float32Array(256);
+for(let i=0;i<256;i++){const s=i/255;S2L[i]=s<=.04045?s/12.92:Math.pow((s+.055)/1.055,2.4);}
+const l2s=v=>v<=0?0:v>=1?255:Math.round((v<=.0031308?v*12.92:1.055*Math.pow(v,1/2.4)-.055)*255);
+let matchBusy=false;
+
+function accOklabStats(data,hL,hA,hB){
+  let cnt=0;
+  for(let i=0;i<data.length;i+=4)if(data[i+3]>=16)cnt++;
+  if(!cnt)return 0;
+  const w=1/cnt;
+  for(let i=0;i<data.length;i+=4){
+    if(data[i+3]<16)continue;
+    const r=S2L[data[i]], g=S2L[data[i+1]], b=S2L[data[i+2]];
+    const l_=Math.cbrt(.4122214708*r+.5363325363*g+.0514459929*b);
+    const m_=Math.cbrt(.2119034982*r+.6806995451*g+.1073969566*b);
+    const s_=Math.cbrt(.0883024619*r+.2817188376*g+.6299787005*b);
+    const L=.2104542553*l_+.7936177850*m_-.0040720468*s_;
+    const A=1.9779984951*l_-2.4285922050*m_+.4505937099*s_;
+    const B=.0259040371*l_+.7827717662*m_-.8086757660*s_;
+    hL[clamp(Math.round(L*255),0,255)]+=w;
+    hA[clamp(Math.round((A+.4)*638.75),0,511)]+=w;
+    hB[clamp(Math.round((B+.4)*638.75),0,511)]+=w;
+  }
+  return 1;
+}
+
+function histMeanStd(hist){
+  let tot=0; for(let i=0;i<512;i++)tot+=hist[i];
+  if(tot<=0)return{m:0,s:.05};
+  const lo=tot*.01, hi=tot*.99;
+  let acc=0, sum=0, sum2=0, wTot=0;
+  for(let i=0;i<512;i++){
+    const h=hist[i]; if(h<=0)continue;
+    const prev=acc; acc+=h;
+    const c0=Math.max(prev,lo), c1=Math.min(acc,hi);
+    if(c1>c0){const w=c1-c0, v=i/638.75-.4; sum+=v*w; sum2+=v*v*w; wTot+=w;}
+  }
+  if(wTot<=0)return{m:0,s:.05};
+  const m=sum/wTot;
+  return{m,s:Math.sqrt(Math.max(0,sum2/wTot-m*m))};
+}
+
+function buildLMatchLUT(srcH,refH){
+  const sCdf=new Float64Array(256), rCdf=new Float64Array(256);
+  let sT=0, rT=0;
+  for(let i=0;i<256;i++){sT+=srcH[i];rT+=refH[i];sCdf[i]=sT;rCdf[i]=rT;}
+  if(sT<=0||rT<=0){const id=new Float32Array(256);for(let i=0;i<256;i++)id[i]=i/255;return id;}
+  for(let i=0;i<256;i++){sCdf[i]/=sT;rCdf[i]/=rT;}
+  const invRef=q=>{
+    const cq=clamp(q,.01,.99);
+    let lo=0, hi=255;
+    while(lo<hi){const mid=(lo+hi)>>1;if(rCdf[mid]<cq)lo=mid+1;else hi=mid;}
+    if(lo===0)return 0;
+    const c0=rCdf[lo-1], c1=rCdf[lo], f=c1>c0?(cq-c0)/(c1-c0):0;
+    return (lo-1+f)/255;
+  };
+  const l01=invRef(.01), l99=invRef(.99);
+  let s01=0, s99=255;
+  for(let i=0;i<256;i++)if(sCdf[i]>=.01){s01=i;break;}
+  for(let i=255;i>=0;i--)if(sCdf[i]<=.99){s99=i;break;}
+  const raw=new Float32Array(256);
+  for(let i=0;i<256;i++){
+    const orig=i/255, q=sCdf[i];
+    let m;
+    if(q<.01){const t=s01>0?i/s01:0; m=l01*(.4+.6*t);}
+    else if(q>.99){const t=s99<255?(i-s99)/(255-s99):1; m=1-(1-l99)*(.4+.6*(1-t));}
+    else m=invRef(q);
+    raw[i]=clamp(orig+clamp((m-orig)*.68,-.2,.2),0,1);
+  }
+  const tmp=new Float32Array(256);
+  for(let pass=0;pass<4;pass++){
+    tmp[0]=raw[0]; tmp[255]=raw[255];
+    for(let i=1;i<255;i++)tmp[i]=(raw[i-1]+raw[i]*2+raw[i+1])*.25;
+    raw.set(tmp);
+  }
+  return raw;
+}
+
+function buildMatch3DLUT(srcL,srcA,srcB,refL,refA,refB){
+  const lutL=buildLMatchLUT(srcL,refL);
+  const sA=histMeanStd(srcA), rA=histMeanStd(refA);
+  const sB=histMeanStd(srcB), rB=histMeanStd(refB);
+  const scA=clamp(rA.s/Math.max(sA.s,.012),0,1.55);
+  const scB=clamp(rB.s/Math.max(sB.s,.012),0,1.55);
+  const isMono=rA.s<.008&&rB.s<.008&&Math.hypot(rA.m,rB.m)<.015;
+  const N=33, lut=new Uint8Array(N*N*N*3);
+  let idx=0;
+  for(let bi=0;bi<N;bi++){
+    const sb=bi/32, lb=sb<=.04045?sb/12.92:Math.pow((sb+.055)/1.055,2.4);
+    for(let gi=0;gi<N;gi++){
+      const sg=gi/32, lg=sg<=.04045?sg/12.92:Math.pow((sg+.055)/1.055,2.4);
+      for(let ri=0;ri<N;ri++){
+        const sr=ri/32, lr=sr<=.04045?sr/12.92:Math.pow((sr+.055)/1.055,2.4);
+        const l_=Math.cbrt(.4122214708*lr+.5363325363*lg+.0514459929*lb);
+        const m_=Math.cbrt(.2119034982*lr+.6806995451*lg+.1073969566*lb);
+        const s_=Math.cbrt(.0883024619*lr+.2817188376*lg+.6299787005*lb);
+        const L=.2104542553*l_+.7936177850*m_-.0040720468*s_;
+        const A=1.9779984951*l_-2.4285922050*m_+.4505937099*s_;
+        const B=.0259040371*l_+.7827717662*m_-.8086757660*s_;
+        const lf=clamp(L*255,0,255), li=Math.min(254,lf|0);
+        const L2=lutL[li]+(lutL[li+1]-lutL[li])*(lf-li);
+        let da=(A-sA.m)*scA+rA.m-A, db=(B-sB.m)*scB+rB.m-B;
+        if(!isMono){
+          const mag=Math.hypot(da,db);
+          if(mag>1e-4){const f=(.085*mag/(.085+mag))/mag; da*=f; db*=f;}
+          if(A>.005&&B>.01&&L>.22&&L<.9){
+            const ang=Math.atan2(B,A), chr=Math.hypot(A,B);
+            if(ang>.25&&ang<1.25&&chr>.02&&chr<.16){
+              const damp=1-.38*(1-Math.min(1,Math.abs(ang-.72)/.5))*(1-Math.min(1,Math.abs(chr-.075)/.085));
+              da*=damp; db*=damp;
+            }
+          }
+        }
+        const ef=isMono?1:(.35+.65*Math.min(1,L2*8,(1-L2)*8));
+        const A2=A+da*ef, B2=B+db*ef;
+        const ol=L2+.3963377774*A2+.2158037573*B2;
+        const om=L2-.1055613458*A2-.0638541728*B2;
+        const os=L2-.0894841775*A2-1.2914855480*B2;
+        const l3=ol*ol*ol, m3=om*om*om, s3=os*os*os;
+        lut[idx++]=l2s(4.0767416621*l3-3.3077115913*m3+.2309699292*s3);
+        lut[idx++]=l2s(-1.2684380046*l3+2.6097574011*m3-.3413193965*s3);
+        lut[idx++]=l2s(-.0041960863*l3-.7034186147*m3+1.7076147010*s3);
+      }
+    }
+  }
+  return lut;
+}
+
+function loadRefImg(file){
+  const fb=()=>new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file), img=new Image();
+    img.onload=()=>{URL.revokeObjectURL(url);res(img);};
+    img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('decode'));};
+    img.src=url;
+  });
+  return typeof createImageBitmap==='function'?createImageBitmap(file).catch(fb):fb();
+}
+
+function syncMatchUI(a){
+  if(matchBusy)return;
+  const st=$('matchStatus'), th=$('matchThumbs'), clr=$('btnMatchClear');
+  if(!st||!th||!clr)return;
+  const m=a&&a.match;
+  if(m&&m.lut){
+    st.textContent=`참고 사진 ${m.n}장 색감 적용됨`+(m.skip?` (${m.skip}장 건너뜀)`:'');
+    clr.disabled=false;
+    th.innerHTML=(m.thumbs||[]).map(u=>`<img src="${u}" alt="" style="height:36px;width:auto;border-radius:4px;border:1px solid var(--line);flex-shrink:0;object-fit:cover">`).join('');
+    th.style.display=m.thumbs&&m.thumbs.length?'flex':'none';
+  }else{
+    st.textContent='원하는 느낌의 사진 여러 장이나 폴더를 고르세요';
+    clr.disabled=true;
+    th.innerHTML=''; th.style.display='none';
+  }
+}
+
+async function runColorMatch(fileList){
+  if(!S.loaded){$('matchStatus').textContent='먼저 편집할 사진을 열어 주세요';return;}
+  if(matchBusy)return;
+  const all=Array.from(fileList||[]);
+  if(!all.length)return;
+  const IMG_EXT=/\.(jpe?g|png|webp|gif|bmp|avif|heic|heif|tiff?|jfif)$/i;
+  const imgs=all.filter(f=>(f.type&&f.type.startsWith('image/'))||IMG_EXT.test(f.name||'')).slice(0,300);
+  if(!imgs.length){$('matchStatus').textContent='이미지 파일을 찾지 못했습니다';return;}
+  matchBusy=true;
+  $('btnMatchFiles').disabled=true; $('btnMatchDir').disabled=true; $('btnMatchClear').disabled=true;
+  const refL=new Float64Array(256), refA=new Float64Array(512), refB=new Float64Array(512);
+  const sc=document.createElement('canvas'), sctx=sc.getContext('2d',{willReadFrequently:true});
+  const tc=document.createElement('canvas'), tctx=tc.getContext('2d');
+  const thumbs=[];
+  let ok=0, skip=0;
+  try{
+    for(let i=0;i<imgs.length;i++){
+      $('matchStatus').textContent=`분석 중… ${i+1}/${imgs.length}`;
+      await new Promise(r=>setTimeout(r,0));
+      try{
+        const bmp=await loadRefImg(imgs[i]);
+        const iw=bmp.naturalWidth||bmp.width, ih=bmp.naturalHeight||bmp.height;
+        if(!iw||!ih){if(bmp.close)bmp.close();skip++;continue;}
+        const scale=Math.min(1,256/Math.max(iw,ih));
+        const sw=Math.max(1,Math.round(iw*scale)), sh=Math.max(1,Math.round(ih*scale));
+        sc.width=sw; sc.height=sh; sctx.clearRect(0,0,sw,sh); sctx.drawImage(bmp,0,0,sw,sh);
+        const got=accOklabStats(sctx.getImageData(0,0,sw,sh).data,refL,refA,refB);
+        if(got){
+          ok++;
+          if(thumbs.length<8){
+            const th=36, tw=Math.max(16,Math.min(72,Math.round(iw/ih*th)));
+            tc.width=tw; tc.height=th; tctx.drawImage(sc,0,0,sw,sh,0,0,tw,th);
+            thumbs.push(tc.toDataURL('image/jpeg',.65));
+          }
+        }else skip++;
+        if(bmp.close)bmp.close();
+      }catch(e){skip++;}
+    }
+    if(!ok){
+      matchBusy=false;
+      $('matchStatus').textContent=skip?`열 수 있는 사진이 없습니다 (${skip}장 건너뜀)`:'열 수 있는 사진이 없습니다';
+      return;
+    }
+    const al=ensureAdjLayer();
+    const baseC=compositeFull(null,null,al);
+    if(al.type==='paint'&&al.canvas)baseC.getContext('2d').drawImage(al.canvas,0,0);
+    const bScale=Math.min(1,256/Math.max(S.w,S.h));
+    const bw=Math.max(1,Math.round(S.w*bScale)), bh=Math.max(1,Math.round(S.h*bScale));
+    sc.width=bw; sc.height=bh; sctx.clearRect(0,0,bw,bh); sctx.drawImage(baseC,0,0,bw,bh);
+    const srcL=new Float64Array(256), srcA=new Float64Array(512), srcB=new Float64Array(512);
+    accOklabStats(sctx.getImageData(0,0,bw,bh).data,srcL,srcA,srcB);
+    const lut=buildMatch3DLUT(srcL,srcA,srcB,refL,refA,refB);
+    al.adj.match={n:ok,skip,lut,thumbs};
+    matchBusy=false;
+    syncAdjUI(); render(); pushHist();
+    track('photo_adjust',{type:'match',n:ok});
+  }finally{
+    matchBusy=false;
+    $('btnMatchFiles').disabled=false; $('btnMatchDir').disabled=false;
+    const al=getSelAdjLayer();
+    $('btnMatchClear').disabled=!(al&&al.adj&&al.adj.match);
+  }
+}
+
 function ensureAdjLayer(){
   let l=getSelAdjLayer();
   if(!l){l=createLayer(true,true);track('photo_layer',{action:'add_paint'});}
@@ -1519,7 +1778,7 @@ const adjMap=[
   ['sWhite','vWhite','whites'],['sBlack','vBlack','blacks'],
   ['sTemp','vTemp','temp'],['sTint','vTint','tint'],
   ['sSat','vSat','sat'],['sVib','vVib','vibrance'],['sSharp','vSharp','sharp'],
-  ['sPresetAmt','vPresetAmt','presetAmt']
+  ['sPresetAmt','vPresetAmt','presetAmt'],['sMatchAmt','vMatchAmt','matchAmt']
 ];
 const curveCv=$('curveCanvas'), curveCtx=curveCv.getContext('2d');
 const curveCol={rgb:'#ffffff',r:'#ff5f5f',g:'#52e075',b:'#5ea3ff'};
@@ -1660,7 +1919,8 @@ function syncHslUI(a){
 
 function syncAdjUI(){
   const al=getSelAdjLayer(), a=al?al.adj:defAdj();
-  adjMap.forEach(([s,v,k])=>{const val=a[k]??(k==='presetAmt'?100:0);$(s).value=val;$(v).textContent=val;});
+  adjMap.forEach(([s,v,k])=>{const val=a[k]??(k==='presetAmt'||k==='matchAmt'?100:0);$(s).value=val;$(v).textContent=val;});
+  syncMatchUI(a);
   document.querySelectorAll('#presetBtns button').forEach(b=>b.classList.toggle('act',b.dataset.p===a.preset));
   syncHslUI(a);
   updateColorTitle();
@@ -1701,6 +1961,15 @@ $('btnHslReset').onclick=()=>{
   if(!cur||(!cur[0]&&!cur[1]&&!cur[2]))return;
   al.adj.hsl[S.hslIdx]=[0,0,0]; syncHslUI(al.adj); render(); pushHist();
   track('photo_adjust',{type:'hsl_reset'});
+};
+$('btnMatchFiles').onclick=()=>S.loaded?$('matchFiles').click():($('matchStatus').textContent='먼저 편집할 사진을 열어 주세요');
+$('btnMatchDir').onclick=()=>S.loaded?$('matchDir').click():($('matchStatus').textContent='먼저 편집할 사진을 열어 주세요');
+$('matchFiles').onchange=e=>{if(e.target.files.length)runColorMatch(e.target.files);e.target.value='';};
+$('matchDir').onchange=e=>{if(e.target.files.length)runColorMatch(e.target.files);e.target.value='';};
+$('btnMatchClear').onclick=()=>{
+  const al=getSelAdjLayer(); if(!S.loaded||!al||!al.adj.match)return;
+  al.adj.match=null; syncAdjUI(); render(); pushHist();
+  track('photo_adjust',{type:'match_clear'});
 };
 $('presetBtns').addEventListener('click',e=>{
   const b=e.target.closest('button[data-p]'); if(!b||!S.loaded)return;
