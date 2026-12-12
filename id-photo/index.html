@@ -1363,6 +1363,7 @@
         showGuide: true,
         facePxInOriginal: 0,
         hasManualMeasure: false,
+        faceSource: 'none',
         measureMode: false,
         measurePoints: [], // [{x, y}] in export-space relative to crop center
         view: {
@@ -1548,6 +1549,15 @@
           return;
         }
 
+        if (!state.facePxInOriginal) {
+          el.faceStatusBox.className = 'face-status';
+          el.faceStatusBadge.textContent = '얼굴 크기 미확인 — 정확히 재어 볼까요?';
+          el.faceStatusDesc.textContent =
+            '‘정수리·턱 직접 재기’를 누른 뒤 사진에서 정수리와 턱 끝을 차례로 찍으면, 권장 범위(' +
+            preset.faceRangeLabel + ')에 맞는지 바로 알려 드립니다.';
+          return;
+        }
+
         const coverScale = getCoverScale(state.image, preset);
         const currentFacePx = state.facePxInOriginal * coverScale * state.zoom;
         const facePct = (currentFacePx / preset.pxH) * 100;
@@ -1558,7 +1568,9 @@
 
         const pctText = facePct.toFixed(1) + '%';
         const mmText = faceMm.toFixed(1) + 'mm';
-        const modeSuffix = state.hasManualMeasure ? ' (직접 측정 기준)' : ' (확대 배율 추정)';
+        const modeSuffix = state.hasManualMeasure
+          ? ' (직접 측정 기준)'
+          : (state.faceSource === 'auto' ? ' (자동 인식 기준 · 어긋나 보이면 직접 재기)' : '');
 
         if (inRange) {
           el.faceStatusBadge.textContent = '권장 범위 적합 · 현재 얼굴 크기 ' + pctText + ' (약 ' + mmText + ')';
@@ -1573,6 +1585,35 @@
           el.faceStatusDesc.textContent =
             '얼굴이 권장 범위(' + preset.faceRangeLabel + ')보다 큽니다. 사진을 조금 축소해 타원에 맞춰 주세요.' + modeSuffix;
         }
+      }
+
+      /* ---------- 얼굴 자동 인식(지원 브라우저) ---------- */
+      async function autoDetectFace() {
+        if (!state.image || state.hasManualMeasure) return;
+        if (typeof window.FaceDetector !== 'function') {
+          updateFaceStatusUI();
+          return;
+        }
+        const img = state.image;
+        try {
+          const detector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 });
+          const faces = await detector.detect(img);
+          if (state.image !== img || state.hasManualMeasure) return;
+          if (faces && faces.length) {
+            const bb = faces[0].boundingBox || {};
+            // 인식된 얼굴 상자(이마~턱)를 정수리~턱 길이로 환산
+            const est = (bb.height || 0) * 1.25;
+            if (est > 20) {
+              state.facePxInOriginal = est;
+              state.faceSource = 'auto';
+              state.hasManualMeasure = false;
+              renderEditor();
+            }
+          }
+        } catch (err) {
+          /* 인식 실패는 오류가 아니라 ‘직접 재기’ 안내로 넘어갑니다. */
+        }
+        updateFaceStatusUI();
       }
 
       /* ---------- 에디터 캔버스 크기 & 레이아웃 계산 ---------- */
@@ -2280,6 +2321,7 @@
           renderEditor();
           updateFaceStatusUI();
           updateSheetPreview();
+          autoDetectFace();
         };
 
         img.onerror = function () {
@@ -2305,11 +2347,10 @@
         state.measureMode = false;
         state.measurePoints = [];
 
-        if (state.image && resetMeasure) {
-          const preset = getPreset();
-          const coverScale = getCoverScale(state.image, preset);
-          state.facePxInOriginal = (preset.pxH * (preset.faceTargetPct / 100)) / coverScale;
+        if (resetMeasure) {
+          state.facePxInOriginal = 0;
           state.hasManualMeasure = false;
+          state.faceSource = 'none';
         }
         el.stageHint.textContent = '드래그 이동 · 휠/핀치 확대·축소 · 방향키 미세 이동';
         syncControlUI();
@@ -2321,12 +2362,6 @@
         state.presetId = presetId;
         state.measureMode = false;
         state.measurePoints = [];
-
-        if (state.image && !state.hasManualMeasure) {
-          const preset = getPreset();
-          const coverScale = getCoverScale(state.image, preset);
-          state.facePxInOriginal = (preset.pxH * (preset.faceTargetPct / 100)) / coverScale;
-        }
 
         updatePresetMetaUI();
         syncControlUI();
@@ -2404,6 +2439,7 @@
           if (distExportPx >= 15) {
             state.facePxInOriginal = distExportPx / (coverScale * state.zoom);
             state.hasManualMeasure = true;
+            state.faceSource = 'manual';
           }
           state.measureMode = false;
           state.measurePoints = [];

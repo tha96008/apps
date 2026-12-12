@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>id-photo 검증 프레임</title>
+<style>
+  body{margin:0;background:#e5e7eb;font:13px/1.4 -apple-system,'Malgun Gothic',sans-serif;display:flex;gap:12px;padding:8px;align-items:flex-start}
+  .col{display:flex;flex-direction:column;gap:4px}
+  .lbl{font-weight:700}
+  .st{font-family:ui-monospace,monospace;font-size:12px;color:#111;background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:4px 6px;max-width:1440px;white-space:pre-wrap}
+  iframe{border:1px solid #64748b;background:#fff;display:block}
+</style>
+</head>
+<body>
+  <div class="col">
+    <div class="lbl">desktop iframe 1440×900</div>
+    <div class="st" id="st-d">loading…</div>
+    <iframe id="f-d" src="https://tha96008.github.io/apps/id-photo/?v=frame" width="1440" height="900"></iframe>
+  </div>
+  <div class="col">
+    <div class="lbl">mobile iframe 390×844</div>
+    <div class="st" id="st-m">loading…</div>
+    <iframe id="f-m" src="https://tha96008.github.io/apps/id-photo/?v=frame" width="390" height="844"></iframe>
+  </div>
+<script>
+function check(id, stId){
+  var f=document.getElementById(id), st=document.getElementById(stId);
+  function run(){
+    try{
+      var w=f.contentWindow, d=f.contentDocument;
+      var errs=[];
+      w.addEventListener('error', function(e){ errs.push(e.message); });
+      w.addEventListener('unhandledrejection', function(e){ errs.push(String(e.reason && e.reason.message || e.reason)); });
+      setTimeout(function(){
+        var de=d.documentElement;
+        var over=de.scrollWidth-w.innerWidth;
+        var vis=[];
+        ['#editorCanvas','#btnSaveJpg','#btnSheetJpg','.preset-grid','.promo-grid'].forEach(function(s){
+          var n=d.querySelector(s); if(!n){vis.push(s+':없음');return;}
+          var r=n.getBoundingClientRect();
+          vis.push(s+':'+Math.round(r.width)+'x'+Math.round(r.height));
+        });
+        var ready=d.readyState;
+        st.textContent='innerWidth='+w.innerWidth+' innerHeight='+w.innerHeight
+          +' scrollWidth='+de.scrollWidth+' over='+over
+          +' ready='+ready+' errs='+errs.length+(errs.length?(' ['+errs.join(' | ')+']'):'')
+          +'\n'+vis.join('  ');
+      },1500);
+    }catch(e){ st.textContent='ERR '+e.message; }
+  }
+  f.addEventListener('load', run);
+  if(f.contentDocument && f.contentDocument.readyState==='complete') run();
+}
+check('f-d','st-d');
+check('f-m','st-m');
+</script>
+</body>
+</html>
