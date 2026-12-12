@@ -3,13 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>간편 증명사진 규격 맞추기</title>
-  <meta name="description" content="여권, 주민등록증, 반명함, 운전면허, 미국 비자 사진 규격을 브라우저 안에서 안전하게 맞추고 인화·A4 판형까지 무료로 저장하세요." />
+  <title>증명사진 스튜디오 — 규격 맞추기 · 배경 제거 · 300dpi 저장</title>
+  <meta name="description" content="사진 한 장이면 끝. 브라우저 안에서 인물 배경을 자동으로 지우고 순백색·연하늘색으로 바꾼 뒤 여권·주민등록증·반명함·미국 비자 규격에 맞춰 300dpi JPG로 저장하고 4×6·A4 인화 판형까지 만들 수 있습니다. 사진은 서버로 전송되지 않습니다." />
 
-  <!-- Pretendard Webfont CDN -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
 
-  <!-- Google Analytics 4 (익명 이벤트 전용) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
@@ -24,78 +22,69 @@
 
   <style>
     :root {
-      --bg: #ffffff;
+      --bg: #f4f6f9;
+      --card: #ffffff;
       --surface: #f8fafc;
-      --surface-2: #f1f5f9;
-      --border: #e2e8f0;
+      --surface-2: #eef2f7;
+      --border: #e3e8ef;
       --border-strong: #cbd5e1;
       --text: #0f172a;
-      --text-sub: #475569;
-      --text-muted: #64748b;
+      --text-sub: #48566b;
+      --text-muted: #7c8a9e;
       --primary: #2563eb;
       --primary-hover: #1d4ed8;
-      --primary-soft: #eff6ff;
-      --primary-border: #bfdbfe;
+      --primary-soft: #eff5ff;
+      --primary-border: #bfd7fe;
       --success: #15803d;
       --success-bg: #f0fdf4;
       --success-border: #bbf7d0;
-      --warning: #c2410c;
-      --warning-bg: #fff7ed;
-      --warning-border: #fed7aa;
+      --warning: #b45309;
+      --warning-bg: #fffbeb;
+      --warning-border: #fde68a;
       --danger: #b91c1c;
       --danger-bg: #fef2f2;
       --danger-border: #fecaca;
-      --radius: 12px;
-      --radius-sm: 8px;
-      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.05), 0 8px 24px -16px rgba(15, 23, 42, 0.18);
     }
 
-    *, *::before, *::after {
-      box-sizing: border-box;
-    }
+    *, *::before, *::after { box-sizing: border-box; }
 
-    html {
-      -webkit-text-size-adjust: 100%;
-      overflow-x: hidden;
-    }
+    html { -webkit-text-size-adjust: 100%; overflow-x: hidden; }
 
     body {
       margin: 0;
       font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans KR', sans-serif;
-      background-color: var(--bg);
+      background: var(--bg);
       color: var(--text);
       line-height: 1.5;
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
     }
 
-    button, input, select {
-      font: inherit;
-      color: inherit;
-    }
+    button, input, select { font: inherit; color: inherit; }
 
     button:focus-visible,
     input:focus-visible,
     a:focus-visible,
-    [tabindex]:focus-visible {
+    [tabindex]:focus-visible,
+    label:focus-within {
       outline: 2px solid var(--primary);
       outline-offset: 2px;
     }
 
-    .container {
-      width: 100%;
-      max-width: 1080px;
-      margin: 0 auto;
-      padding: 0 16px;
-    }
+    .container { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 16px; }
 
-    /* Header */
+    /* ---------- Header ---------- */
     .site-header {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: saturate(160%) blur(10px);
       border-bottom: 1px solid var(--border);
-      background: var(--bg);
       position: sticky;
       top: 0;
-      z-index: 20;
+      z-index: 30;
     }
 
     .header-inner {
@@ -103,841 +92,560 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 14px 0;
+      padding: 11px 0;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
 
     .brand-icon {
-      width: 34px;
-      height: 34px;
-      border-radius: 9px;
-      background: var(--primary);
-      color: #ffffff;
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(140deg, #3b82f6, #1d4ed8);
+      color: #ffffff; display: grid; place-items: center; flex-shrink: 0;
+      box-shadow: 0 4px 10px -4px rgba(37, 99, 235, 0.6);
     }
 
+    .brand-text { min-width: 0; }
+
     .brand h1 {
-      margin: 0;
-      font-size: 1.0625rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      margin: 0; font-size: 1.0625rem; font-weight: 800;
+      letter-spacing: -0.03em; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .brand-tag {
+      display: block; font-size: 0.7rem; font-weight: 600;
+      color: var(--text-muted); letter-spacing: 0.01em; margin-top: -1px;
     }
 
     .privacy-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 5px 10px;
-      border-radius: 999px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      font-size: 0.75rem;
-      font-weight: 500;
-      color: var(--text-sub);
-      flex-shrink: 0;
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 5px 10px; border-radius: 999px;
+      background: var(--success-bg); border: 1px solid var(--success-border);
+      font-size: 0.72rem; font-weight: 700; color: #166534; flex-shrink: 0;
     }
 
-    .privacy-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #16a34a;
+    .privacy-dot { width: 7px; height: 7px; border-radius: 50%; background: #16a34a; }
+
+    main { padding: 18px 0 40px; }
+
+    /* ---------- Studio layout ---------- */
+    .studio-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
     }
 
-    main {
-      padding: 20px 0 40px;
-    }
-
-    .section {
-      margin-bottom: 24px;
-    }
-
-    .section-title-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 12px;
-      flex-wrap: wrap;
-    }
-
-    .section-title {
-      margin: 0;
-      font-size: 1rem;
-      font-weight: 700;
-      letter-spacing: -0.015em;
-      display: flex;
-      align-items: center;
-      gap: 7px;
-    }
-
-    .step-badge {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      background: var(--primary);
-      color: #ffffff;
-      font-size: 0.75rem;
-      font-weight: 700;
-      flex-shrink: 0;
-    }
-
-    .card {
-      background: var(--bg);
+    .stage-card,
+    .panel-card {
+      background: var(--card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .stage-card { padding: 14px; }
+
+    .stage-top {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 12px;
+    }
+
+    .stage-top-left { display: flex; flex-direction: column; min-width: 0; }
+
+    .stage-eyebrow {
+      font-size: 0.68rem; font-weight: 800; letter-spacing: 0.07em;
+      text-transform: uppercase; color: var(--primary);
+    }
+
+    .stage-spec {
+      font-size: 0.86rem; font-weight: 700; color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* Upload zone */
+    .upload-zone {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; gap: 7px;
+      min-height: 340px; padding: 28px 18px;
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 14px;
+      background:
+        radial-gradient(circle at 50% 22%, rgba(37, 99, 235, 0.07), transparent 62%),
+        var(--surface);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .upload-zone:hover, .upload-zone.drag-over {
+      border-color: var(--primary);
+      background-color: var(--primary-soft);
+    }
+
+    .upload-icon {
+      width: 52px; height: 52px; border-radius: 16px;
+      display: grid; place-items: center;
+      background: #ffffff; border: 1px solid var(--border);
+      color: var(--primary); margin-bottom: 4px;
       box-shadow: var(--shadow-sm);
     }
 
-    /* 1. Preset Buttons */
-    .preset-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
+    .upload-title { font-size: 1rem; font-weight: 800; letter-spacing: -0.02em; }
+    .upload-sub { font-size: 0.79rem; color: var(--text-muted); max-width: 320px; }
+
+    .upload-cta {
+      margin-top: 8px; display: inline-flex; align-items: center; gap: 6px;
+      min-height: 42px; padding: 0 20px; border-radius: 999px;
+      background: var(--primary); color: #ffffff;
+      font-size: 0.9rem; font-weight: 700;
+      box-shadow: 0 8px 18px -10px rgba(37, 99, 235, 0.9);
     }
 
-    .preset-btn {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 4px;
-      width: 100%;
-      padding: 12px;
-      border-radius: var(--radius-sm);
-      border: 1.5px solid var(--border);
-      background: var(--bg);
-      text-align: left;
-      cursor: pointer;
-      transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
-    }
+    .stage-card.has-photo .upload-zone { display: none; }
+    .stage-card:not(.has-photo) #btnChangePhoto { display: none; }
+    .stage-card:not(.has-photo) .canvas-stage-wrap,
+    .stage-card:not(.has-photo) .stage-tools { display: none; }
 
-    .preset-btn:hover {
-      border-color: var(--primary-border);
-      background: var(--surface);
-    }
-
-    .preset-btn[aria-pressed="true"] {
-      border-color: var(--primary);
-      background: var(--primary-soft);
-      box-shadow: 0 0 0 1px var(--primary);
-    }
-
-    .preset-name {
-      font-size: 0.9rem;
-      font-weight: 700;
-      color: var(--text);
-      letter-spacing: -0.01em;
-    }
-
-    .preset-btn[aria-pressed="true"] .preset-name {
-      color: var(--primary);
-    }
-
-    .preset-sub {
-      font-size: 0.78rem;
-      color: var(--text-sub);
-    }
-
-    .preset-meta-bar {
-      margin-top: 12px;
-      padding: 12px 14px;
-      border-radius: var(--radius-sm);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
-    }
-
-    .meta-item {
-      min-width: 0;
-    }
-
-    .meta-label {
-      display: block;
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      margin-bottom: 2px;
-    }
-
-    .meta-value {
-      display: block;
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: var(--text);
-      word-break: keep-all;
-    }
-
-    /* 2. Editor Workspace */
-    .workspace-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: 16px;
-      align-items: start;
-    }
-
-    .upload-banner {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      gap: 8px;
-      padding: 16px;
-      border: 1.5px dashed var(--border-strong);
-      border-radius: var(--radius-sm);
-      background: var(--surface);
-      cursor: pointer;
-      transition: border-color 0.15s ease, background-color 0.15s ease;
-      margin-bottom: 12px;
-    }
-
-    .upload-banner:hover,
-    .upload-banner.drag-over {
-      border-color: var(--primary);
-      background: var(--primary-soft);
-    }
-
-    .upload-banner-title {
-      font-size: 0.9rem;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .upload-banner-sub {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-    }
-
-    .alert-box {
-      display: none;
-      padding: 10px 12px;
-      border-radius: var(--radius-sm);
-      font-size: 0.84rem;
-      font-weight: 500;
-      margin-bottom: 12px;
-      border: 1px solid transparent;
-    }
-
-    .alert-box.show {
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-    }
-
-    .alert-box.error {
-      background: var(--danger-bg);
-      border-color: var(--danger-border);
-      color: var(--danger);
-    }
-
-    .alert-box.info {
-      background: var(--primary-soft);
-      border-color: var(--primary-border);
-      color: #1e40af;
-    }
-
+    /* Canvas */
     .canvas-stage-wrap {
-      position: relative;
-      width: 100%;
-      background: #0f172a;
-      border-radius: var(--radius-sm);
-      overflow: hidden;
-      border: 1px solid var(--border);
-      user-select: none;
-      -webkit-user-select: none;
+      position: relative; width: 100%;
+      background: #0f172a; border-radius: 12px;
+      overflow: hidden; border: 1px solid #1e293b;
+      user-select: none; -webkit-user-select: none;
     }
 
-    .canvas-stage-wrap.drag-over {
-      box-shadow: 0 0 0 3px var(--primary);
-    }
+    .canvas-stage-wrap.drag-over { box-shadow: 0 0 0 3px var(--primary); }
 
     #editorCanvas {
-      display: block;
-      width: 100%;
-      height: 390px;
-      touch-action: none;
-      cursor: grab;
+      display: block; width: 100%; height: 380px;
+      touch-action: none; cursor: grab;
     }
 
-    #editorCanvas:active {
-      cursor: grabbing;
+    #editorCanvas:active { cursor: grabbing; }
+    #editorCanvas.measure-mode { cursor: crosshair; }
+
+    .stage-tools {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap; margin-top: 9px;
     }
 
-    #editorCanvas.measure-mode {
-      cursor: crosshair;
-    }
-
-    .stage-toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 10px;
-    }
-
-    .stage-hint {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-    }
+    .stage-hint { font-size: 0.76rem; color: var(--text-muted); }
 
     .toggle-inline {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.8rem;
-      color: var(--text-sub);
-      cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.78rem; color: var(--text-sub); cursor: pointer;
     }
 
     .toggle-inline input[type="checkbox"] {
-      width: 16px;
-      height: 16px;
-      accent-color: var(--primary);
+      width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer;
+    }
+
+    /* Chip blocks */
+    .chip-block { margin-top: 14px; }
+
+    .chip-head {
+      display: flex; align-items: baseline; justify-content: space-between;
+      gap: 8px; margin-bottom: 8px;
+    }
+
+    .chip-label {
+      font-size: 0.82rem; font-weight: 800; letter-spacing: -0.01em;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+
+    .chip-label::before {
+      content: ''; width: 3px; height: 13px; border-radius: 2px; background: var(--primary);
+    }
+
+    .chip-note { font-size: 0.73rem; color: var(--text-muted); text-align: right; }
+
+    .chip-block.is-disabled { opacity: 0.5; pointer-events: none; }
+
+    .bg-chip-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .bg-chip {
+      position: relative;
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+      flex: 1 1 62px; min-width: 62px;
+      padding: 8px 4px 7px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px; background: #ffffff;
+      font-size: 0.72rem; font-weight: 700; color: var(--text-sub);
       cursor: pointer;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
     }
 
-    /* Face Size Status Box */
-    .face-status {
-      margin-top: 12px;
-      padding: 12px 14px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-      background: var(--surface);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+    .bg-chip:hover { border-color: var(--primary-border); background: var(--surface); }
+
+    .bg-chip.is-active {
+      border-color: var(--primary); color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
     }
 
-    .face-status.ok {
-      background: var(--success-bg);
-      border-color: var(--success-border);
+    .bg-swatch {
+      position: relative; display: block;
+      width: 34px; height: 34px; border-radius: 50%;
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+      overflow: hidden;
     }
 
-    .face-status.warn {
-      background: var(--warning-bg);
-      border-color: var(--warning-border);
+    .bg-chip.is-active .bg-swatch { box-shadow: inset 0 0 0 1px rgba(255,255,255,0.7), 0 0 0 2px #ffffff; }
+
+    .bg-swatch-original {
+      background-image:
+        linear-gradient(45deg, #dbe3ec 25%, transparent 25%, transparent 75%, #dbe3ec 75%),
+        linear-gradient(45deg, #dbe3ec 25%, #f8fafc 25%, #f8fafc 75%, #dbe3ec 75%);
+      background-size: 12px 12px;
+      background-position: 0 0, 6px 6px;
     }
 
-    .face-status-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
+    .bg-swatch input[type="color"] {
+      position: absolute; inset: -2px;
+      width: calc(100% + 4px); height: calc(100% + 4px);
+      padding: 0; border: 0; background: transparent;
+      opacity: 0; cursor: pointer;
     }
 
-    .face-status-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.84rem;
-      font-weight: 700;
+    .bg-check {
+      position: absolute; top: 4px; right: 4px;
+      width: 15px; height: 15px; border-radius: 50%;
+      background: var(--primary); color: #ffffff;
+      display: none; place-items: center;
+      font-size: 9px; line-height: 1;
     }
 
-    .face-status.ok .face-status-badge {
-      color: var(--success);
+    .bg-chip.is-active .bg-check { display: grid; }
+
+    /* Seg status */
+    .seg-status { display: none; }
+    .seg-status.show {
+      display: flex; align-items: center; gap: 10px;
+      margin-top: 10px; padding: 10px 12px;
+      border-radius: var(--radius-sm); border: 1px solid var(--primary-border);
+      background: var(--primary-soft); font-size: 0.8rem;
     }
 
-    .face-status.warn .face-status-badge {
-      color: var(--warning);
+    .seg-status.error {
+      background: var(--warning-bg); border-color: var(--warning-border); color: #92400e;
     }
 
-    .face-status-desc {
-      margin: 0;
-      font-size: 0.8rem;
-      color: var(--text-sub);
+    .seg-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+    .seg-text strong { font-weight: 700; }
+    .seg-sub { font-size: 0.74rem; color: var(--text-sub); }
+    .seg-status.error .seg-sub { color: #a16207; }
+    .seg-icon { font-size: 1rem; }
+
+    .spinner {
+      width: 16px; height: 16px; flex-shrink: 0;
+      border: 2px solid rgba(37, 99, 235, 0.25);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
     }
 
-    /* Controls Panel */
-    .controls-panel {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .seg-footnote {
+      display: flex; align-items: center; gap: 5px;
+      margin: 7px 0 0; font-size: 0.71rem; color: var(--text-muted);
     }
 
-    .control-group {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+    /* Spec chips */
+    .spec-chip-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .spec-chip {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+      flex: 1 1 118px; min-width: 0;
+      padding: 9px 11px;
+      border: 1.5px solid var(--border); border-radius: 12px;
+      background: #ffffff; cursor: pointer; text-align: left;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
     }
+
+    .spec-chip:hover { border-color: var(--primary-border); background: var(--surface); }
+
+    .spec-chip[aria-pressed="true"] {
+      border-color: var(--primary); background: var(--primary-soft);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    .spec-name {
+      font-size: 0.8rem; font-weight: 700; color: var(--text);
+      letter-spacing: -0.01em; white-space: nowrap; overflow: hidden;
+      text-overflow: ellipsis; max-width: 100%;
+    }
+
+    .spec-chip[aria-pressed="true"] .spec-name { color: var(--primary); }
+
+    .spec-size {
+      font-size: 0.71rem; color: var(--text-muted); font-variant-numeric: tabular-nums;
+    }
+
+    .spec-chip[aria-pressed="true"] .spec-size { color: #3b82f6; }
+
+    .alert-box {
+      display: none; padding: 10px 12px; border-radius: var(--radius-sm);
+      font-size: 0.83rem; font-weight: 600; margin-top: 10px;
+      border: 1px solid transparent;
+    }
+
+    .alert-box.show { display: flex; align-items: flex-start; gap: 8px; }
+    .alert-box.error { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger); }
+    .alert-box.info { background: var(--primary-soft); border-color: var(--primary-border); color: #1e40af; }
+
+    /* ---------- Panel ---------- */
+    .panel-col { display: flex; flex-direction: column; gap: 12px; }
+
+    .panel-card { padding: 15px; }
+
+    .panel-title {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin: 0 0 12px; font-size: 0.9rem; font-weight: 800; letter-spacing: -0.02em;
+    }
+
+    .panel-title span.panel-hint { font-size: 0.72rem; font-weight: 600; color: var(--text-muted); }
+
+    .control-group { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
 
     .control-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 0.84rem;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; font-size: 0.82rem;
     }
 
-    .control-label {
-      font-weight: 600;
-      color: var(--text);
-    }
+    .control-label { font-weight: 700; color: var(--text); }
 
     .control-value {
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: var(--primary);
+      font-size: 0.78rem; font-weight: 700; color: var(--primary);
       font-variant-numeric: tabular-nums;
     }
 
-    .slider-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    .slider-row { display: flex; align-items: center; gap: 8px; }
 
     input[type="range"] {
-      width: 100%;
-      height: 6px;
-      border-radius: 999px;
-      accent-color: var(--primary);
-      cursor: pointer;
+      width: 100%; height: 6px; border-radius: 999px;
+      accent-color: var(--primary); cursor: pointer;
     }
 
-    .btn-row {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-    }
-
-    .btn-row-3 {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-    }
+    .btn-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .btn-row-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
 
     .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      min-height: 40px;
-      padding: 8px 12px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-strong);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 40px; padding: 8px 12px;
+      border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
+      background: #ffffff; color: var(--text);
+      font-size: 0.84rem; font-weight: 700; cursor: pointer;
       transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-      text-decoration: none;
-      white-space: nowrap;
+      text-decoration: none; white-space: nowrap;
     }
 
-    .btn:hover:not(:disabled) {
-      background: var(--surface);
-      border-color: #94a3b8;
-    }
+    .btn:hover:not(:disabled) { background: var(--surface); border-color: #94a3b8; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    .btn:disabled {
-      opacity: 0.48;
-      cursor: not-allowed;
-    }
-
-    .btn-sm {
-      min-height: 32px;
-      padding: 5px 10px;
-      font-size: 0.78rem;
-    }
-
-    .btn-icon {
-      min-width: 34px;
-      min-height: 34px;
-      padding: 0;
-      flex-shrink: 0;
-    }
+    .btn-sm { min-height: 32px; padding: 5px 11px; font-size: 0.78rem; }
+    .btn-icon { min-width: 36px; min-height: 36px; padding: 0; flex-shrink: 0; }
 
     .btn-primary {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #ffffff;
+      background: var(--primary); border-color: var(--primary); color: #ffffff;
+      box-shadow: 0 6px 14px -10px rgba(37, 99, 235, 0.9);
     }
 
-    .btn-primary:hover:not(:disabled) {
-      background: var(--primary-hover);
-      border-color: var(--primary-hover);
-    }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
 
-    .btn-outline-primary {
-      border-color: var(--primary);
-      color: var(--primary);
-      background: var(--bg);
-    }
+    .btn-outline-primary { border-color: var(--primary-border); color: var(--primary); background: #ffffff; }
+    .btn-outline-primary:hover:not(:disabled) { background: var(--primary-soft); border-color: var(--primary); }
 
-    .btn-outline-primary:hover:not(:disabled) {
-      background: var(--primary-soft);
-      border-color: var(--primary);
-    }
+    .btn-active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
 
-    .btn-active {
-      background: var(--primary-soft);
-      border-color: var(--primary);
-      color: var(--primary);
-    }
+    .divider { height: 1px; background: var(--border); margin: 14px 0; }
 
-    .divider {
-      height: 1px;
-      background: var(--border);
-      margin: 2px 0;
-    }
-
-    /* 3. Export Section */
     .checkbox-card {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      padding: 12px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-      background: var(--surface);
-      cursor: pointer;
+      display: flex; align-items: flex-start; gap: 9px;
+      padding: 10px 11px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); background: var(--surface); cursor: pointer;
     }
 
     .checkbox-card input[type="checkbox"] {
-      width: 18px;
-      height: 18px;
-      margin-top: 2px;
-      accent-color: var(--primary);
-      flex-shrink: 0;
-      cursor: pointer;
+      width: 17px; height: 17px; margin-top: 2px;
+      accent-color: var(--primary); flex-shrink: 0; cursor: pointer;
     }
 
-    .checkbox-card-title {
-      display: block;
-      font-size: 0.86rem;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .checkbox-card-sub {
-      display: block;
-      font-size: 0.77rem;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
+    .checkbox-card-title { display: block; font-size: 0.82rem; font-weight: 700; }
+    .checkbox-card-sub { display: block; font-size: 0.74rem; color: var(--text-muted); margin-top: 1px; }
 
     .result-info {
-      padding: 10px 12px;
-      border-radius: var(--radius-sm);
-      background: var(--primary-soft);
-      border: 1px solid var(--primary-border);
-      font-size: 0.82rem;
-      color: #1e3a8a;
-      display: none;
+      padding: 9px 11px; border-radius: var(--radius-sm);
+      background: var(--success-bg); border: 1px solid var(--success-border);
+      font-size: 0.79rem; color: #14532d; display: none;
     }
 
-    .result-info.show {
-      display: block;
-    }
+    .result-info.show { display: block; }
 
     .exif-note {
-      display: flex;
-      align-items: flex-start;
-      gap: 7px;
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      margin: 0;
-      padding: 8px 10px;
-      background: var(--surface);
-      border-radius: var(--radius-sm);
+      display: flex; align-items: flex-start; gap: 6px;
+      font-size: 0.75rem; color: var(--text-muted);
+      margin: 10px 0 0; padding: 8px 10px;
+      background: var(--surface); border-radius: var(--radius-sm);
     }
 
-    /* 4. Print Sheet Section */
-    .sheet-tabs {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-      margin-bottom: 14px;
+    /* Face status */
+    .face-status {
+      margin-top: 12px; padding: 10px 12px;
+      border-radius: var(--radius-sm); border: 1px solid var(--border);
+      background: var(--surface); display: flex; flex-direction: column; gap: 6px;
     }
+
+    .face-status.ok { background: var(--success-bg); border-color: var(--success-border); }
+    .face-status.warn { background: var(--warning-bg); border-color: var(--warning-border); }
+
+    .face-status-top {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap;
+    }
+
+    .face-status-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 800; }
+    .face-status.ok .face-status-badge { color: var(--success); }
+    .face-status.warn .face-status-badge { color: var(--warning); }
+
+    .face-status-desc { margin: 0; font-size: 0.77rem; color: var(--text-sub); }
+
+    /* ---------- Print sheet ---------- */
+    .section { margin-top: 26px; }
+
+    .section-head {
+      display: flex; align-items: baseline; justify-content: space-between;
+      gap: 10px; margin-bottom: 10px; flex-wrap: wrap;
+    }
+
+    .section-title {
+      margin: 0; font-size: 1rem; font-weight: 800;
+      letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px;
+    }
+
+    .section-title small { font-size: 0.76rem; font-weight: 600; color: var(--text-muted); }
+
+    .sheet-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); box-shadow: var(--shadow-card); padding: 14px;
+    }
+
+    .sheet-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 13px; }
 
     .sheet-tab {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      gap: 2px;
-      padding: 10px 6px;
-      border-radius: var(--radius-sm);
-      border: 1.5px solid var(--border);
-      background: var(--bg);
-      cursor: pointer;
-      transition: all 0.15s ease;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; gap: 1px; padding: 9px 6px;
+      border-radius: var(--radius-sm); border: 1.5px solid var(--border);
+      background: #ffffff; cursor: pointer; transition: all 0.15s ease;
     }
 
-    .sheet-tab:hover {
-      border-color: var(--primary-border);
-      background: var(--surface);
-    }
+    .sheet-tab:hover { border-color: var(--primary-border); background: var(--surface); }
 
     .sheet-tab[aria-pressed="true"] {
-      border-color: var(--primary);
-      background: var(--primary-soft);
-      color: var(--primary);
+      border-color: var(--primary); background: var(--primary-soft); color: var(--primary);
     }
 
-    .sheet-tab-title {
-      font-size: 0.82rem;
-      font-weight: 700;
-    }
+    .sheet-tab-title { font-size: 0.8rem; font-weight: 800; }
+    .sheet-tab-sub { font-size: 0.7rem; color: var(--text-muted); }
+    .sheet-tab[aria-pressed="true"] .sheet-tab-sub { color: var(--primary); }
 
-    .sheet-tab-sub {
-      font-size: 0.72rem;
-      color: var(--text-muted);
-    }
-
-    .sheet-tab[aria-pressed="true"] .sheet-tab-sub {
-      color: var(--primary);
-    }
-
-    .sheet-layout {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: 16px;
-      align-items: start;
-    }
+    .sheet-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
 
     .sheet-preview-box {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 16px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 260px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 14px;
+      display: flex; align-items: center; justify-content: center; min-height: 240px;
     }
 
     #sheetCanvas {
-      max-width: 100%;
-      max-height: 400px;
-      width: auto;
-      height: auto;
+      max-width: 100%; max-height: 420px; width: auto; height: auto;
       background: #ffffff;
       box-shadow: 0 4px 16px rgba(15, 23, 42, 0.12);
       border-radius: 3px;
     }
 
-    .sheet-details {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
+    .sheet-details { display: flex; flex-direction: column; gap: 10px; }
 
     .sheet-spec-list {
-      margin: 0;
-      padding: 12px 14px;
-      list-style: none;
-      border-radius: var(--radius-sm);
-      background: var(--surface);
+      margin: 0; padding: 11px 13px; list-style: none;
+      border-radius: var(--radius-sm); background: var(--surface);
       border: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-size: 0.83rem;
+      display: flex; flex-direction: column; gap: 5px; font-size: 0.81rem;
     }
 
-    .sheet-spec-list li {
-      display: flex;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .sheet-spec-list span {
-      color: var(--text-muted);
-    }
-
-    .sheet-spec-list strong {
-      color: var(--text);
-      text-align: right;
-    }
+    .sheet-spec-list li { display: flex; justify-content: space-between; gap: 10px; }
+    .sheet-spec-list span { color: var(--text-muted); }
+    .sheet-spec-list strong { color: var(--text); text-align: right; }
 
     .print-tip {
-      margin: 0;
-      padding: 10px 12px;
-      border-radius: var(--radius-sm);
-      background: var(--warning-bg);
-      border: 1px solid var(--warning-border);
-      color: #9a3412;
-      font-size: 0.82rem;
-      font-weight: 600;
+      margin: 0; padding: 9px 11px; border-radius: var(--radius-sm);
+      background: var(--warning-bg); border: 1px solid var(--warning-border);
+      color: #92400e; font-size: 0.79rem; font-weight: 600;
     }
 
-    /* Footer */
-    .site-footer {
-      border-top: 1px solid var(--border);
-      background: var(--surface);
-      padding: 28px 0 36px;
-    }
+    /* ---------- Footer ---------- */
+    .site-footer { border-top: 1px solid var(--border); background: var(--card); padding: 26px 0 34px; }
 
     .footer-privacy {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      text-align: center;
-      font-size: 0.84rem;
-      font-weight: 600;
-      color: var(--text);
-      padding: 12px 14px;
-      border-radius: var(--radius-sm);
-      background: var(--bg);
-      border: 1px solid var(--border);
-      margin-bottom: 16px;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      text-align: center; font-size: 0.82rem; font-weight: 700; color: var(--text);
+      padding: 11px 14px; border-radius: var(--radius-sm);
+      background: var(--surface); border: 1px solid var(--border); margin-bottom: 14px;
     }
 
-    .promo-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: 10px;
-      margin-bottom: 20px;
-    }
+    .promo-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; margin-bottom: 18px; }
 
     .promo-card {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 14px 16px;
-      border-radius: var(--radius-sm);
-      background: var(--bg);
-      border: 1px solid var(--border);
-      text-decoration: none;
-      color: var(--text);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 13px 15px; border-radius: var(--radius-sm);
+      background: var(--surface); border: 1px solid var(--border);
+      text-decoration: none; color: var(--text);
       transition: border-color 0.15s ease, transform 0.15s ease;
     }
 
-    .promo-card:hover {
-      border-color: var(--primary);
-      transform: translateY(-1px);
-    }
+    .promo-card:hover { border-color: var(--primary); transform: translateY(-1px); }
+    .promo-title { font-size: 0.88rem; font-weight: 800; }
+    .promo-desc { font-size: 0.78rem; color: var(--text-sub); margin-top: 1px; }
+    .promo-arrow { color: var(--primary); font-weight: 800; flex-shrink: 0; }
 
-    .promo-title {
-      font-size: 0.9rem;
-      font-weight: 700;
-      color: var(--text);
-    }
-
-    .promo-desc {
-      font-size: 0.8rem;
-      color: var(--text-sub);
-      margin-top: 2px;
-    }
-
-    .promo-arrow {
-      color: var(--primary);
-      font-weight: 700;
-      flex-shrink: 0;
-    }
-
-    .footer-credit {
-      text-align: center;
-      font-size: 0.82rem;
-      color: var(--text-muted);
-    }
-
-    .footer-credit a {
-      color: var(--primary);
-      font-weight: 600;
-      text-decoration: none;
-    }
-
-    .footer-credit a:hover {
-      text-decoration: underline;
-    }
+    .footer-credit { text-align: center; font-size: 0.8rem; color: var(--text-muted); }
+    .footer-credit a { color: var(--primary); font-weight: 700; text-decoration: none; }
+    .footer-credit a:hover { text-decoration: underline; }
 
     .sr-only {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      padding: 0;
-      margin: -1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-      border: 0;
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
     }
 
-    /* Responsive Breakpoints */
+    /* ---------- Responsive ---------- */
     @media (min-width: 640px) {
-      .preset-grid {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-      }
-
-      .promo-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-
-      #editorCanvas {
-        height: 440px;
-      }
+      .promo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #editorCanvas { height: 440px; }
+      .upload-zone { min-height: 400px; }
+      .bg-chip { flex: 0 1 84px; }
     }
 
-    @media (min-width: 900px) {
-      .workspace-grid {
-        grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-        gap: 20px;
-      }
-
-      .sheet-layout {
-        grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-        gap: 20px;
-      }
-
-      #editorCanvas {
-        height: 480px;
-      }
+    @media (min-width: 940px) {
+      .studio-grid { grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.9fr); gap: 18px; }
+      .sheet-layout { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 18px; }
+      #editorCanvas { height: 500px; }
+      .panel-col { position: sticky; top: 68px; }
     }
 
-    @media (max-width: 420px) {
-      .brand h1 {
-        font-size: 0.98rem;
-      }
-
-      .privacy-pill {
-        padding: 4px 8px;
-        font-size: 0.7rem;
-      }
-
-      .preset-meta-bar {
-        grid-template-columns: 1fr;
-        gap: 8px;
-      }
-
-      .meta-item {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-      }
-
-      .meta-label {
-        margin-bottom: 0;
-      }
-
-      .btn {
-        font-size: 0.82rem;
-        padding: 8px 10px;
-      }
+    @media (max-width: 430px) {
+      .brand-tag { display: none; }
+      .privacy-pill { font-size: 0.68rem; padding: 4px 8px; }
+      .stage-card { padding: 12px; }
+      .panel-card { padding: 13px; }
+      #editorCanvas { height: 330px; }
+      .upload-zone { min-height: 300px; }
+      .bg-chip { min-width: 0; flex: 1 1 0; font-size: 0.68rem; padding: 7px 2px 6px; }
+      .bg-swatch { width: 30px; height: 30px; }
+      .spec-chip { flex: 1 1 calc(50% - 4px); }
+      .btn { font-size: 0.8rem; padding: 8px 10px; }
+      .sheet-tab-title { font-size: 0.74rem; }
+      .sheet-tab-sub { font-size: 0.66rem; }
     }
   </style>
 </head>
@@ -946,13 +654,16 @@
     <div class="container header-inner">
       <div class="brand">
         <div class="brand-icon" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <rect x="4" y="3" width="16" height="18" rx="2"></rect>
             <circle cx="12" cy="10" r="3"></circle>
             <path d="M7.5 18c.9-2.2 2.6-3.2 4.5-3.2s3.6 1 4.5 3.2"></path>
           </svg>
         </div>
-        <h1>간편 증명사진 규격 맞추기</h1>
+        <div class="brand-text">
+          <h1>증명사진 스튜디오</h1>
+          <span class="brand-tag">규격 맞추기 · 배경 제거 · 300dpi 저장</span>
+        </div>
       </div>
       <div class="privacy-pill" title="서버 전송 없이 기기 안에서만 처리됩니다">
         <span class="privacy-dot" aria-hidden="true"></span>
@@ -962,122 +673,148 @@
   </header>
 
   <main class="container">
-    <!-- 1. 규격 프리셋 -->
-    <section class="section" aria-labelledby="heading-preset">
-      <div class="section-title-row">
-        <h2 id="heading-preset" class="section-title">
-          <span class="step-badge" aria-hidden="true">1</span>
-          규격 선택
-        </h2>
-      </div>
-
-      <div class="card">
-        <div class="preset-grid" role="group" aria-label="증명사진 규격 프리셋 선택">
-          <button type="button" class="preset-btn" data-preset="passport" aria-pressed="true" aria-label="여권 및 주민등록증 규격 35x45mm 선택">
-            <span class="preset-name">여권·주민등록증</span>
-            <span class="preset-sub">35×45mm · 413×531px</span>
-          </button>
-          <button type="button" class="preset-btn" data-preset="resume" aria-pressed="false" aria-label="반명함 및 이력서 규격 30x40mm 선택">
-            <span class="preset-name">반명함·이력서</span>
-            <span class="preset-sub">30×40mm · 354×472px</span>
-          </button>
-          <button type="button" class="preset-btn" data-preset="license" aria-pressed="false" aria-label="운전면허 규격 35x45mm 선택">
-            <span class="preset-name">운전면허</span>
-            <span class="preset-sub">35×45mm · 413×531px</span>
-          </button>
-          <button type="button" class="preset-btn" data-preset="usvisa" aria-pressed="false" aria-label="미국 비자 규격 50x50mm 2x2인치 선택">
-            <span class="preset-name">미국 비자</span>
-            <span class="preset-sub">50×50mm (2×2인치) · 600×600px</span>
-          </button>
+    <div class="studio-grid">
+      <!-- Stage -->
+      <section class="stage-card" id="stageCard" aria-label="사진 편집 캔버스">
+        <div class="stage-top">
+          <div class="stage-top-left">
+            <span class="stage-eyebrow">편집 캔버스</span>
+            <span class="stage-spec" id="stageSpecLabel">여권·주민등록증 · 35×45mm</span>
+          </div>
+          <button type="button" id="btnChangePhoto" class="btn btn-sm">사진 바꾸기</button>
         </div>
 
-        <div class="preset-meta-bar" aria-live="polite">
-          <div class="meta-item">
-            <span class="meta-label">실제 인쇄 크기</span>
-            <span class="meta-value" id="metaPrintSize">35×45mm</span>
+        <input
+          type="file"
+          id="fileInput"
+          class="sr-only"
+          accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+          aria-label="사진 파일 선택"
+        />
+
+        <div id="dropZone" class="upload-zone" role="button" tabindex="0" aria-label="사진 파일 선택 또는 끌어다 놓기">
+          <div class="upload-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 16V4"></path>
+              <path d="m7 9 5-5 5 5"></path>
+              <path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"></path>
+            </svg>
           </div>
-          <div class="meta-item">
-            <span class="meta-label">300dpi 픽셀 크기</span>
-            <span class="meta-value" id="metaPixelSize">413×531px</span>
-          </div>
-          <div class="meta-item">
-            <span class="meta-label">권장 얼굴 길이 (정수리~턱)</span>
-            <span class="meta-value" id="metaFaceRange">32~36mm (71~80%)</span>
-          </div>
+          <div class="upload-title">사진을 올려 주세요</div>
+          <div class="upload-sub">JPG · PNG · WebP (아이폰 HEIC는 JPG로 변환 후) · 끌어다 놓아도 됩니다</div>
+          <span class="upload-cta">사진 선택</span>
         </div>
-      </div>
-    </section>
 
-    <!-- 2. 사진 넣고 맞추기 + 3. 저장 -->
-    <section class="section" aria-labelledby="heading-editor">
-      <div class="section-title-row">
-        <h2 id="heading-editor" class="section-title">
-          <span class="step-badge" aria-hidden="true">2</span>
-          사진 넣고 맞추기 &amp; 저장
-        </h2>
-      </div>
+        <div id="alertBox" class="alert-box" role="alert" aria-live="assertive"></div>
 
-      <div class="workspace-grid">
-        <!-- Left: Upload + Canvas + Face Ratio -->
-        <div class="card">
-          <input
-            type="file"
-            id="fileInput"
-            class="sr-only"
-            accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp,.heic,.heif"
-            aria-label="사진 파일 선택"
-          />
-
-          <div
-            id="dropZone"
-            class="upload-banner"
-            role="button"
+        <div id="canvasStageWrap" class="canvas-stage-wrap">
+          <canvas
+            id="editorCanvas"
             tabindex="0"
-            aria-label="사진 파일 선택 또는 끌어다 놓기"
-          >
-            <div class="upload-banner-title" id="uploadTitle">사진 선택 또는 여기로 끌어다 놓기</div>
-            <div class="upload-banner-sub">JPG · PNG · WebP 지원 (아이폰 HEIC 사진은 JPG로 변환해 올려 주세요)</div>
+            aria-label="증명사진 편집 영역. 드래그로 이동, 휠 또는 두 손가락으로 확대 및 축소, 방향키로 미세 이동할 수 있습니다."
+          ></canvas>
+        </div>
+
+        <div class="stage-tools">
+          <span class="stage-hint" id="stageHint">드래그 이동 · 휠/핀치 확대·축소 · 방향키 미세 이동</span>
+          <label class="toggle-inline">
+            <input type="checkbox" id="toggleGuide" checked aria-label="얼굴 가이드 오버레이 표시" />
+            <span>얼굴 가이드</span>
+          </label>
+        </div>
+
+        <!-- 배경 -->
+        <div class="chip-block is-disabled" id="bgBlock">
+          <div class="chip-head">
+            <span class="chip-label">배경</span>
+            <span class="chip-note" id="bgNote">인물만 남기고 배경을 바꿉니다</span>
           </div>
-
-          <div id="alertBox" class="alert-box" role="alert" aria-live="assertive"></div>
-
-          <div id="canvasStageWrap" class="canvas-stage-wrap">
-            <canvas
-              id="editorCanvas"
-              tabindex="0"
-              aria-label="증명사진 편집 영역. 드래그로 이동, 휠 또는 두 손가락으로 확대 및 축소, 방향키로 미세 이동할 수 있습니다."
-            ></canvas>
+          <div class="bg-chip-row" role="group" aria-label="배경 색상 선택">
+            <button type="button" class="bg-chip is-active" data-bg="original" aria-pressed="true" aria-label="원본 배경 유지">
+              <span class="bg-check" aria-hidden="true">✓</span>
+              <span class="bg-swatch bg-swatch-original" aria-hidden="true"></span>
+              <span>원본</span>
+            </button>
+            <button type="button" class="bg-chip" data-bg="white" aria-pressed="false" aria-label="배경 순백색 FFFFFF — 여권·주민등록증 표준">
+              <span class="bg-check" aria-hidden="true">✓</span>
+              <span class="bg-swatch" style="background:#FFFFFF" aria-hidden="true"></span>
+              <span>순백색</span>
+            </button>
+            <button type="button" class="bg-chip" data-bg="sky" aria-pressed="false" aria-label="배경 연한 하늘색 E8F2FA — 반명함·이력서 인기 배경">
+              <span class="bg-check" aria-hidden="true">✓</span>
+              <span class="bg-swatch" style="background:#E8F2FA" aria-hidden="true"></span>
+              <span>연하늘</span>
+            </button>
+            <button type="button" class="bg-chip" data-bg="gray" aria-pressed="false" aria-label="배경 연회색 F1F3F5">
+              <span class="bg-check" aria-hidden="true">✓</span>
+              <span class="bg-swatch" style="background:#F1F3F5" aria-hidden="true"></span>
+              <span>연회색</span>
+            </button>
+            <button type="button" class="bg-chip" data-bg="custom" aria-pressed="false" id="customBgChip" aria-label="배경 직접 색상 선택">
+              <span class="bg-check" aria-hidden="true">✓</span>
+              <span class="bg-swatch" id="customBgSwatch" style="background:#E8F2FA">
+                <input type="color" id="bgColorInput" value="#E8F2FA" aria-label="배경 직접 색상 선택 (컬러 피커)" />
+              </span>
+              <span id="customBgLabel">직접</span>
+            </button>
           </div>
+          <div id="segStatus" class="seg-status" role="status" aria-live="polite"></div>
+          <p class="seg-footnote">
+            <span aria-hidden="true">🔒</span>
+            <span>인물 분리 AI도 기기 안에서만 실행됩니다 · 사진 전송 없음</span>
+          </p>
+        </div>
 
-          <div class="stage-toolbar">
-            <span class="stage-hint" id="stageHint">드래그 이동 · 휠/핀치 확대·축소 · 방향키 미세 이동</span>
-            <label class="toggle-inline">
-              <input type="checkbox" id="toggleGuide" checked aria-label="얼굴 가이드 오버레이 표시" />
-              <span>얼굴 가이드 표시</span>
-            </label>
+        <!-- 규격 -->
+        <div class="chip-block is-disabled" id="specBlock">
+          <div class="chip-head">
+            <span class="chip-label">규격</span>
+            <span class="chip-note" id="specNote">35×45mm · 413×531px · 얼굴 32~36mm</span>
           </div>
-
-          <div id="faceStatusBox" class="face-status" aria-live="polite">
-            <div class="face-status-top">
-              <span class="face-status-badge" id="faceStatusBadge">사진을 올리면 얼굴 크기를 확인할 수 있습니다</span>
-              <button
-                type="button"
-                id="btnMeasureFace"
-                class="btn btn-sm"
-                disabled
-                aria-label="사진에서 정수리와 턱 위치를 직접 클릭해 얼굴 길이 측정"
-              >
-                정수리·턱 직접 재기
-              </button>
-            </div>
-            <p class="face-status-desc" id="faceStatusDesc">
-              타원 가이드에 얼굴을 맞춘 뒤, 필요하면 ‘정수리·턱 직접 재기’로 실제 얼굴 길이를 정확히 측정할 수 있습니다.
-            </p>
+          <div class="spec-chip-row" role="group" aria-label="증명사진 규격 선택">
+            <button type="button" class="spec-chip" data-preset="passport" aria-pressed="true">
+              <span class="spec-name">여권·주민등록증</span>
+              <span class="spec-size">35×45mm</span>
+            </button>
+            <button type="button" class="spec-chip" data-preset="resume" aria-pressed="false">
+              <span class="spec-name">반명함·이력서</span>
+              <span class="spec-size">30×40mm</span>
+            </button>
+            <button type="button" class="spec-chip" data-preset="license" aria-pressed="false">
+              <span class="spec-name">운전면허</span>
+              <span class="spec-size">35×45mm</span>
+            </button>
+            <button type="button" class="spec-chip" data-preset="usvisa" aria-pressed="false">
+              <span class="spec-name">미국 비자</span>
+              <span class="spec-size">50×50mm</span>
+            </button>
           </div>
         </div>
 
-        <!-- Right: Adjust Controls + Save Controls -->
-        <div class="card controls-panel">
+        <div id="faceStatusBox" class="face-status" aria-live="polite">
+          <div class="face-status-top">
+            <span class="face-status-badge" id="faceStatusBadge">사진을 올리면 얼굴 크기를 확인할 수 있습니다</span>
+            <button
+              type="button"
+              id="btnMeasureFace"
+              class="btn btn-sm"
+              disabled
+              aria-label="사진에서 정수리와 턱 위치를 직접 클릭해 얼굴 길이 측정"
+            >
+              정수리·턱 직접 재기
+            </button>
+          </div>
+          <p class="face-status-desc" id="faceStatusDesc">
+            타원 가이드에 얼굴을 맞춘 뒤, 필요하면 ‘정수리·턱 직접 재기’로 실제 얼굴 길이를 정확히 측정할 수 있습니다.
+          </p>
+        </div>
+      </section>
+
+      <!-- Panel -->
+      <aside class="panel-col">
+        <div class="panel-card">
+          <h2 class="panel-title">사진 조정 <span class="panel-hint">확대·이동·회전</span></h2>
+
           <div class="control-group">
             <div class="control-header">
               <label for="zoomRange" class="control-label">확대 / 축소</label>
@@ -1106,7 +843,7 @@
             <input type="range" id="brightnessRange" min="-50" max="50" step="1" value="0" disabled aria-label="사진 밝기 조절 -50에서 +50" />
           </div>
 
-          <div class="control-group">
+          <div class="control-group" style="margin-bottom: 4px;">
             <div class="control-header">
               <label for="contrastRange" class="control-label">대비</label>
               <span class="control-value" id="contrastValue">0</span>
@@ -1114,64 +851,58 @@
             <input type="range" id="contrastRange" min="-50" max="50" step="1" value="0" disabled aria-label="사진 대비 조절 -50에서 +50" />
           </div>
 
-          <div class="btn-row-3">
+          <div class="btn-row-3" style="margin-top: 12px;">
             <button type="button" id="btnFlip" class="btn" disabled aria-pressed="false" aria-label="사진 좌우 반전">좌우 반전</button>
-            <button type="button" id="btnCenter" class="btn" disabled aria-label="사진 가운데 정렬">가운데 정렬</button>
-            <button type="button" id="btnReset" class="btn" disabled aria-label="모든 편집을 처음 상태로 초기화">처음 상태로</button>
+            <button type="button" id="btnCenter" class="btn" disabled aria-label="사진 가운데 정렬">가운데</button>
+            <button type="button" id="btnReset" class="btn" disabled aria-label="모든 편집을 처음 상태로 초기화">초기화</button>
           </div>
+        </div>
 
-          <div class="divider"></div>
-
-          <h3 class="section-title" style="font-size: 0.94rem;">
-            <span class="step-badge" aria-hidden="true">3</span>
-            고해상도 저장 (300dpi)
-          </h3>
+        <div class="panel-card">
+          <h2 class="panel-title">저장 <span class="panel-hint">300dpi</span></h2>
 
           <label class="checkbox-card" for="chkUnder500kb">
             <input type="checkbox" id="chkUnder500kb" aria-label="온라인 제출용 500KB 이하로 자동 맞추기" />
             <span>
-              <span class="checkbox-card-title">온라인 제출용 500KB 이하로 자동 맞추기</span>
-              <span class="checkbox-card-sub">JPG 품질을 단계적으로 낮추고, 필요 시 해상도를 미세하게 조정해 500KB 이하로 저장합니다.</span>
+              <span class="checkbox-card-title">온라인 제출용 500KB 이하</span>
+              <span class="checkbox-card-sub">JPG 품질을 낮추고, 필요하면 해상도를 조금 조정합니다.</span>
             </span>
           </label>
 
-          <div class="btn-row">
+          <div class="btn-row" style="margin-top: 10px;">
             <button type="button" id="btnSaveJpg" class="btn btn-primary" disabled aria-label="고해상도 JPG 파일로 저장">JPG 저장</button>
             <button type="button" id="btnSavePng" class="btn btn-outline-primary" disabled aria-label="고해상도 PNG 파일로 저장">PNG 저장</button>
           </div>
 
-          <div id="exportResultInfo" class="result-info" aria-live="polite"></div>
+          <div id="exportResultInfo" class="result-info" style="margin-top: 9px;" aria-live="polite"></div>
 
           <p class="exif-note">
             <span aria-hidden="true">🔒</span>
-            <span><strong>EXIF·위치정보 자동 제거:</strong> 캔버스에 새로 그려 저장하므로 카메라 기종, 촬영 일시, GPS 위치 메타데이터가 남지 않습니다.</span>
+            <span><strong>EXIF·위치정보 자동 제거:</strong> 캔버스에 새로 그려 저장하므로 카메라 기종, 촬영 일시, GPS 위치가 남지 않습니다.</span>
           </p>
         </div>
-      </div>
-    </section>
+      </aside>
+    </div>
 
-    <!-- 4. 인쇄 판형 (인화·출력용) -->
+    <!-- 인쇄 판형 -->
     <section class="section" aria-labelledby="heading-sheet">
-      <div class="section-title-row">
-        <h2 id="heading-sheet" class="section-title">
-          <span class="step-badge" aria-hidden="true">4</span>
-          인쇄 판형 (인화·출력용)
-        </h2>
+      <div class="section-head">
+        <h2 id="heading-sheet" class="section-title">인쇄 판형 <small>인화·출력용</small></h2>
       </div>
 
-      <div class="card">
+      <div class="sheet-card">
         <div class="sheet-tabs" role="group" aria-label="인쇄 판형 종류 선택">
           <button type="button" class="sheet-tab" data-sheet="4x6_4" aria-pressed="true" aria-label="4x6 인화지 4장 배치 선택">
-            <span class="sheet-tab-title">4×6 인화지 (4장)</span>
-            <span class="sheet-tab-sub">10×15cm · 300dpi</span>
+            <span class="sheet-tab-title">4×6 인화지</span>
+            <span class="sheet-tab-sub">4장 · 10×15cm</span>
           </button>
           <button type="button" class="sheet-tab" data-sheet="4x6_8" aria-pressed="false" aria-label="4x6 인화지 8장 배치 선택">
-            <span class="sheet-tab-title">4×6 인화지 (8장)</span>
-            <span class="sheet-tab-sub">10×15cm · 300dpi</span>
+            <span class="sheet-tab-title">4×6 인화지</span>
+            <span class="sheet-tab-sub">8장 · 10×15cm</span>
           </button>
           <button type="button" class="sheet-tab" data-sheet="a4" aria-pressed="false" aria-label="A4 인쇄용 최대 배치 선택">
             <span class="sheet-tab-title">A4 인쇄용</span>
-            <span class="sheet-tab-sub">210×297mm · 300dpi</span>
+            <span class="sheet-tab-sub">최대 25장</span>
           </button>
         </div>
 
@@ -1251,150 +982,124 @@
     (function () {
       'use strict';
 
-      /* ---------- GA4 익명 이벤트 유틸 ---------- */
+      /* ================= GA4 익명 이벤트 ================= */
       function trackEvent(eventName, params) {
         try {
           if (typeof window.gtag === 'function') {
             window.gtag('event', eventName, params || {});
           }
-        } catch (err) {
-          /* GA가 차단된 환경에서도 오류 없이 동작 */
-        }
+        } catch (err) { /* 차단 환경 무시 */ }
       }
 
-      /* ---------- 프리셋 정의 (300dpi 기준) ---------- */
+      /* ================= 프리셋 (300dpi 기준) ================= */
       const PRESETS = {
         passport: {
-          id: 'passport',
-          name: '여권·주민등록증',
-          fileSlug: 'passport-35x45mm',
-          mmW: 35,
-          mmH: 45,
-          printLabel: '35×45mm',
-          pxW: 413,
-          pxH: 531,
-          pixelLabel: '413×531px',
-          faceMinMm: 32,
-          faceMaxMm: 36,
-          faceMinPct: (32 / 45) * 100,   // 71.11%
-          faceMaxPct: (36 / 45) * 100,   // 80.00%
-          faceTargetPct: (34 / 45) * 100, // 75.56%
-          crownRatio: 4.5 / 45,          // 상단 여백 4.5mm
-          chinRatio: 38.5 / 45,          // 정수리~턱 34mm
-          eyeFromCrownRatio: 0.46,       // 정수리~턱 대비 눈 위치
+          id: 'passport', name: '여권·주민등록증', fileSlug: 'passport-35x45mm',
+          mmW: 35, mmH: 45, printLabel: '35×45mm', pxW: 413, pxH: 531, pixelLabel: '413×531px',
+          faceMinMm: 32, faceMaxMm: 36,
+          faceMinPct: (32 / 45) * 100, faceMaxPct: (36 / 45) * 100, faceTargetPct: (34 / 45) * 100,
+          crownRatio: 4.5 / 45, chinRatio: 38.5 / 45, eyeFromCrownRatio: 0.46,
           faceRangeLabel: '32~36mm (71~80%)'
         },
         resume: {
-          id: 'resume',
-          name: '반명함·이력서',
-          fileSlug: 'resume-30x40mm',
-          mmW: 30,
-          mmH: 40,
-          printLabel: '30×40mm',
-          pxW: 354,
-          pxH: 472,
-          pixelLabel: '354×472px',
-          faceMinMm: 25,
-          faceMaxMm: 30,
-          faceMinPct: (25 / 40) * 100,   // 62.50%
-          faceMaxPct: (30 / 40) * 100,   // 75.00%
-          faceTargetPct: (27.5 / 40) * 100, // 68.75%
-          crownRatio: 5.0 / 40,
-          chinRatio: 32.5 / 40,
-          eyeFromCrownRatio: 0.46,
+          id: 'resume', name: '반명함·이력서', fileSlug: 'resume-30x40mm',
+          mmW: 30, mmH: 40, printLabel: '30×40mm', pxW: 354, pxH: 472, pixelLabel: '354×472px',
+          faceMinMm: 25, faceMaxMm: 30,
+          faceMinPct: (25 / 40) * 100, faceMaxPct: (30 / 40) * 100, faceTargetPct: (27.5 / 40) * 100,
+          crownRatio: 5.0 / 40, chinRatio: 32.5 / 40, eyeFromCrownRatio: 0.46,
           faceRangeLabel: '25~30mm (63~75%)'
         },
         license: {
-          id: 'license',
-          name: '운전면허',
-          fileSlug: 'license-35x45mm',
-          mmW: 35,
-          mmH: 45,
-          printLabel: '35×45mm',
-          pxW: 413,
-          pxH: 531,
-          pixelLabel: '413×531px',
-          faceMinMm: 32,
-          faceMaxMm: 36,
-          faceMinPct: (32 / 45) * 100,
-          faceMaxPct: (36 / 45) * 100,
-          faceTargetPct: (34 / 45) * 100,
-          crownRatio: 4.5 / 45,
-          chinRatio: 38.5 / 45,
-          eyeFromCrownRatio: 0.46,
+          id: 'license', name: '운전면허', fileSlug: 'license-35x45mm',
+          mmW: 35, mmH: 45, printLabel: '35×45mm', pxW: 413, pxH: 531, pixelLabel: '413×531px',
+          faceMinMm: 32, faceMaxMm: 36,
+          faceMinPct: (32 / 45) * 100, faceMaxPct: (36 / 45) * 100, faceTargetPct: (34 / 45) * 100,
+          crownRatio: 4.5 / 45, chinRatio: 38.5 / 45, eyeFromCrownRatio: 0.46,
           faceRangeLabel: '32~36mm (71~80%)'
         },
         usvisa: {
-          id: 'usvisa',
-          name: '미국 비자',
-          fileSlug: 'usvisa-50x50mm',
-          mmW: 50,
-          mmH: 50,
-          printLabel: '50×50mm (2×2인치)',
-          pxW: 600,
-          pxH: 600,
-          pixelLabel: '600×600px',
-          faceMinMm: 25,
-          faceMaxMm: 35,
-          faceMinPct: 50.0,
-          faceMaxPct: 69.0,
-          faceTargetPct: 60.0,
-          crownRatio: 0.12,
-          chinRatio: 0.72,
-          eyeFromCrownRatio: 0.46,
+          id: 'usvisa', name: '미국 비자', fileSlug: 'usvisa-50x50mm',
+          mmW: 50, mmH: 50, printLabel: '50×50mm (2×2인치)', pxW: 600, pxH: 600, pixelLabel: '600×600px',
+          faceMinMm: 25, faceMaxMm: 35,
+          faceMinPct: 50.0, faceMaxPct: 69.0, faceTargetPct: 60.0,
+          crownRatio: 0.12, chinRatio: 0.72, eyeFromCrownRatio: 0.46,
           faceRangeLabel: '25~35mm (50~69%)'
         }
       };
 
-      /* ---------- 앱 상태 ---------- */
+      /* ================= 배경 프리셋 ================= */
+      const BG_PRESETS = {
+        original: { id: 'original', label: '원본 배경', color: null },
+        white: { id: 'white', label: '순백색', color: '#FFFFFF' },
+        sky: { id: 'sky', label: '연한 하늘색', color: '#E8F2FA' },
+        gray: { id: 'gray', label: '연회색', color: '#F1F3F5' }
+      };
+
+      /* ================= 상태 ================= */
       const state = {
         presetId: 'passport',
         sheetType: '4x6_4',
         image: null,
         imageName: '',
         objectUrl: null,
-        zoom: 1,          // coverScale 기준 배율 (1 = 100%)
-        offsetX: 0,       // 300dpi 출력 캔버스 중심 기준 X 오프셋(px)
-        offsetY: 0,       // 300dpi 출력 캔버스 중심 기준 Y 오프셋(px)
-        rotation: 0,      // -15 ~ +15 deg
+        zoom: 1,
+        offsetX: 0,
+        offsetY: 0,
+        rotation: 0,
         flipH: false,
-        brightness: 0,    // -50 ~ +50
-        contrast: 0,      // -50 ~ +50
+        brightness: 0,
+        contrast: 0,
         showGuide: true,
         facePxInOriginal: 0,
         hasManualMeasure: false,
         faceSource: 'none',
         measureMode: false,
-        measurePoints: [], // [{x, y}] in export-space relative to crop center
-        view: {
-          cssW: 360,
-          cssH: 390,
-          cropX: 0,
-          cropY: 0,
-          cropW: 200,
-          cropH: 257,
-          previewRatio: 1
-        }
+        measurePoints: [],
+        /* 배경 */
+        bgMode: 'original',
+        bgCustomColor: '#E8F2FA',
+        composite: null,
+        compositeKey: '',
+        seg: {
+          status: 'idle',
+          maskCanvas: null,
+          version: 0,
+          lastMode: 'white',
+          errMsg: ''
+        },
+        view: { cssW: 360, cssH: 380, cropX: 0, cropY: 0, cropW: 200, cropH: 257, previewRatio: 1 }
       };
 
-      /* ---------- DOM 참조 ---------- */
+      /* ================= DOM ================= */
       const el = {
-        presetBtns: document.querySelectorAll('.preset-btn'),
-        metaPrintSize: document.getElementById('metaPrintSize'),
-        metaPixelSize: document.getElementById('metaPixelSize'),
-        metaFaceRange: document.getElementById('metaFaceRange'),
+        stageCard: document.getElementById('stageCard'),
+        stageSpecLabel: document.getElementById('stageSpecLabel'),
+        btnChangePhoto: document.getElementById('btnChangePhoto'),
         fileInput: document.getElementById('fileInput'),
         dropZone: document.getElementById('dropZone'),
-        uploadTitle: document.getElementById('uploadTitle'),
         alertBox: document.getElementById('alertBox'),
         canvasStageWrap: document.getElementById('canvasStageWrap'),
         editorCanvas: document.getElementById('editorCanvas'),
         stageHint: document.getElementById('stageHint'),
         toggleGuide: document.getElementById('toggleGuide'),
+
+        bgBlock: document.getElementById('bgBlock'),
+        bgNote: document.getElementById('bgNote'),
+        bgChips: document.querySelectorAll('.bg-chip'),
+        bgColorInput: document.getElementById('bgColorInput'),
+        customBgSwatch: document.getElementById('customBgSwatch'),
+        customBgLabel: document.getElementById('customBgLabel'),
+        segStatus: document.getElementById('segStatus'),
+
+        specBlock: document.getElementById('specBlock'),
+        specNote: document.getElementById('specNote'),
+        presetBtns: document.querySelectorAll('.spec-chip'),
+
         faceStatusBox: document.getElementById('faceStatusBox'),
         faceStatusBadge: document.getElementById('faceStatusBadge'),
         faceStatusDesc: document.getElementById('faceStatusDesc'),
         btnMeasureFace: document.getElementById('btnMeasureFace'),
+
         zoomRange: document.getElementById('zoomRange'),
         zoomValue: document.getElementById('zoomValue'),
         btnZoomOut: document.getElementById('btnZoomOut'),
@@ -1408,10 +1113,12 @@
         btnFlip: document.getElementById('btnFlip'),
         btnCenter: document.getElementById('btnCenter'),
         btnReset: document.getElementById('btnReset'),
+
         chkUnder500kb: document.getElementById('chkUnder500kb'),
         btnSaveJpg: document.getElementById('btnSaveJpg'),
         btnSavePng: document.getElementById('btnSavePng'),
         exportResultInfo: document.getElementById('exportResultInfo'),
+
         sheetTabs: document.querySelectorAll('.sheet-tab'),
         sheetCanvas: document.getElementById('sheetCanvas'),
         sheetSpecSize: document.getElementById('sheetSpecSize'),
@@ -1426,7 +1133,7 @@
       const editorCtx = el.editorCanvas.getContext('2d');
       const sheetCtx = el.sheetCanvas.getContext('2d');
 
-      /* ---------- 캔버스 필터 지원 감지 ---------- */
+      /* ================= 캔버스 필터 지원 감지 ================= */
       const SUPPORTS_CTX_FILTER = (function checkCtxFilterSupport() {
         try {
           const testCanvas = document.createElement('canvas');
@@ -1439,28 +1146,44 @@
           tctx.fillRect(0, 0, 2, 2);
           const px = tctx.getImageData(0, 0, 1, 1).data;
           return px[0] < 200;
-        } catch (e) {
-          return false;
-        }
+        } catch (e) { return false; }
       })();
 
-      /* ---------- 헬퍼 함수 ---------- */
-      function getPreset() {
-        return PRESETS[state.presetId];
+      /* ================= 헬퍼 ================= */
+      function getPreset() { return PRESETS[state.presetId]; }
+
+      function getSource() {
+        if (state.composite) {
+          return { src: state.composite, w: state.composite.width, h: state.composite.height, scaled: true };
+        }
+        const img = state.image;
+        return { src: img, w: img.naturalWidth, h: img.naturalHeight, scaled: false };
       }
 
-      function getCoverScale(img, preset) {
+      /* 렌더링용 cover 배율 (그리는 원본 기준) */
+      function getCoverScale(preset) {
+        const s = getSource();
+        return Math.max(preset.pxW / s.w, preset.pxH / s.h);
+      }
+
+      /* 얼굴 크기 계산용 cover 배율 (원본 사진 픽셀 기준) */
+      function getCoverScaleOriginal(preset) {
+        const img = state.image;
         return Math.max(preset.pxW / img.naturalWidth, preset.pxH / img.naturalHeight);
       }
 
-      function clamp(val, min, max) {
-        return Math.min(max, Math.max(min, val));
-      }
+      function clamp(val, min, max) { return Math.min(max, Math.max(min, val)); }
 
       function formatBytes(bytes) {
         if (bytes < 1024) return bytes + ' B';
         if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
         return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
       }
 
       function showAlert(message, type) {
@@ -1471,6 +1194,34 @@
         }
         el.alertBox.className = 'alert-box show ' + (type || 'info');
         el.alertBox.textContent = message;
+      }
+
+      function nextFrame() {
+        return new Promise(function (resolve) {
+          requestAnimationFrame(function () { setTimeout(resolve, 0); });
+        });
+      }
+
+      function withTimeout(promise, ms, message) {
+        return new Promise(function (resolve, reject) {
+          let done = false;
+          const timer = setTimeout(function () {
+            if (done) return;
+            done = true;
+            reject(new Error(message));
+          }, ms);
+          promise.then(function (v) {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            resolve(v);
+          }, function (e) {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            reject(e);
+          });
+        });
       }
 
       function setControlsEnabled(enabled) {
@@ -1488,6 +1239,8 @@
         el.btnSavePng.disabled = !enabled;
         el.btnSheetJpg.disabled = !enabled;
         el.btnSheetPng.disabled = !enabled;
+        el.bgBlock.classList.toggle('is-disabled', !enabled);
+        el.specBlock.classList.toggle('is-disabled', !enabled);
       }
 
       function syncControlUI() {
@@ -1505,17 +1258,363 @@
         el.editorCanvas.classList.toggle('measure-mode', state.measureMode);
       }
 
-      function updatePresetMetaUI() {
+      function updateSpecUI() {
         const preset = getPreset();
-        el.metaPrintSize.textContent = preset.printLabel;
-        el.metaPixelSize.textContent = preset.pixelLabel;
-        el.metaFaceRange.textContent = preset.faceRangeLabel;
+        el.stageSpecLabel.textContent = preset.name + ' · ' + preset.printLabel;
+        el.specNote.textContent = preset.printLabel + ' · ' + preset.pixelLabel + ' · 얼굴 ' + preset.faceRangeLabel;
         el.presetBtns.forEach(function (btn) {
           btn.setAttribute('aria-pressed', btn.dataset.preset === state.presetId ? 'true' : 'false');
         });
       }
 
-      /* ---------- 픽셀 단위 밝기·대비 보정 ---------- */
+      /* ================= 배경: 합성 ================= */
+      function resolveBgColor() {
+        if (state.bgMode === 'original') return null;
+        if (state.bgMode === 'custom') return state.bgCustomColor;
+        const p = BG_PRESETS[state.bgMode];
+        return p ? p.color : null;
+      }
+
+      function syncBgUI() {
+        el.bgChips.forEach(function (chip) {
+          const on = chip.dataset.bg === state.bgMode;
+          chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+          chip.classList.toggle('is-active', on);
+        });
+        el.customBgSwatch.style.background = state.bgCustomColor;
+        el.customBgLabel.textContent = state.bgMode === 'custom' ? '직접 색' : '직접';
+        const color = resolveBgColor();
+        if (color) {
+          el.bgNote.textContent = color.toUpperCase() + ' 적용';
+        } else if (state.image) {
+          el.bgNote.textContent = '인물만 남기고 배경을 바꿉니다';
+        } else {
+          el.bgNote.textContent = '사진을 올리면 사용할 수 있습니다';
+        }
+      }
+
+      function smoothstep(edge0, edge1, x) {
+        const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
+        return t * t * (3 - 2 * t);
+      }
+
+      function blurAlphaPass(arr, w, h) {
+        const tmp = new Float32Array(arr.length);
+        for (let y = 0; y < h; y++) {
+          const o = y * w;
+          for (let x = 0; x < w; x++) {
+            const l = arr[o + (x > 0 ? x - 1 : x)];
+            const c = arr[o + x];
+            const r = arr[o + (x < w - 1 ? x + 1 : x)];
+            tmp[o + x] = (l + 2 * c + r) * 0.25;
+          }
+        }
+        for (let x = 0; x < w; x++) {
+          for (let y = 0; y < h; y++) {
+            const u = tmp[(y > 0 ? y - 1 : y) * w + x];
+            const c = tmp[y * w + x];
+            const d = tmp[(y < h - 1 ? y + 1 : y) * w + x];
+            arr[y * w + x] = (u + 2 * c + d) * 0.25;
+          }
+        }
+      }
+
+      /* 신뢰도 마스크 → 페더링된 알파 캔버스 */
+      function buildMaskCanvas(conf, mw, mh) {
+        /* 위아래 모서리가 대부분 '인물'로 나오면 모델 출력이 반전된 것으로 보고 뒤집습니다. */
+        const patch = Math.max(2, Math.round(Math.min(mw, mh) * 0.05));
+        let edgeSum = 0, edgeN = 0, centerSum = 0, centerN = 0;
+        for (let y = 0; y < patch; y++) {
+          for (let x = 0; x < patch; x++) {
+            edgeSum += conf[y * mw + x] + conf[y * mw + (mw - 1 - x)];
+            edgeN += 2;
+          }
+        }
+        const cy0 = Math.max(0, Math.round(mh * 0.4));
+        const cx0 = Math.max(0, Math.round(mw * 0.4));
+        for (let y = cy0; y < Math.min(mh, cy0 + patch); y++) {
+          for (let x = cx0; x < Math.min(mw, cx0 + patch); x++) {
+            centerSum += conf[y * mw + x];
+            centerN++;
+          }
+        }
+        const edgeMean = edgeN ? edgeSum / edgeN : 0;
+        const centerMean = centerN ? centerSum / centerN : 1;
+        const invert = edgeMean > 0.65 && centerMean < 0.5;
+
+        /* 너무 큰 마스크는 박스 평균으로 줄여 처리 (최대 1600px) */
+        const step = Math.max(1, Math.max(mw, mh) / 1600);
+        const w = Math.max(1, Math.round(mw / step));
+        const h = Math.max(1, Math.round(mh / step));
+        const alphas = new Float32Array(w * h);
+
+        const LO = 0.30;
+        const HI = 0.72;
+
+        for (let y = 0; y < h; y++) {
+          const sy0 = Math.floor(y * step);
+          const sy1 = Math.min(mh, Math.max(sy0 + 1, Math.floor((y + 1) * step)));
+          for (let x = 0; x < w; x++) {
+            const sx0 = Math.floor(x * step);
+            const sx1 = Math.min(mw, Math.max(sx0 + 1, Math.floor((x + 1) * step)));
+            let sum = 0, n = 0;
+            for (let sy = sy0; sy < sy1; sy++) {
+              const row = sy * mw;
+              for (let sx = sx0; sx < sx1; sx++) { sum += conf[row + sx]; n++; }
+            }
+            let v = n ? sum / n : 0;
+            if (invert) v = 1 - v;
+            alphas[y * w + x] = smoothstep(LO, HI, v);
+          }
+        }
+
+        blurAlphaPass(alphas, w, h);
+        blurAlphaPass(alphas, w, h);
+
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        const imgData = ctx.createImageData(w, h);
+        const data = imgData.data;
+        for (let i = 0, len = w * h; i < len; i++) {
+          const a = alphas[i];
+          const o = i * 4;
+          data[o] = 255;
+          data[o + 1] = 255;
+          data[o + 2] = 255;
+          data[o + 3] = a <= 0 ? 0 : (a >= 1 ? 255 : Math.round(a * 255));
+        }
+        ctx.putImageData(imgData, 0, 0);
+        return canvas;
+      }
+
+      /* 인물만 남기고 배경색을 채운 합성 캔버스 */
+      function buildCompositeCanvas() {
+        const bg = resolveBgColor();
+        if (!bg || !state.image || !state.seg.maskCanvas) return null;
+
+        const iw = state.image.naturalWidth;
+        const ih = state.image.naturalHeight;
+        const cap = 1800;
+        const s = Math.min(1, cap / Math.max(iw, ih));
+        const w = Math.max(1, Math.round(iw * s));
+        const h = Math.max(1, Math.round(ih * s));
+
+        const out = document.createElement('canvas');
+        out.width = w;
+        out.height = h;
+        const octx = out.getContext('2d');
+        octx.fillStyle = bg;
+        octx.fillRect(0, 0, w, h);
+
+        const person = document.createElement('canvas');
+        person.width = w;
+        person.height = h;
+        const pctx = person.getContext('2d');
+        pctx.imageSmoothingEnabled = true;
+        pctx.imageSmoothingQuality = 'high';
+        pctx.drawImage(state.image, 0, 0, w, h);
+        pctx.globalCompositeOperation = 'destination-in';
+        pctx.drawImage(state.seg.maskCanvas, 0, 0, w, h);
+
+        octx.drawImage(person, 0, 0);
+        return out;
+      }
+
+      function refreshComposite() {
+        const key = [
+          state.bgMode,
+          state.bgMode === 'custom' ? state.bgCustomColor : '',
+          state.imageName,
+          state.seg.version
+        ].join('|');
+        if (key === state.compositeKey && (state.bgMode === 'original' || state.composite)) return;
+        state.composite = (state.bgMode === 'original') ? null : buildCompositeCanvas();
+        state.compositeKey = key;
+      }
+
+      /* ================= 인물 세그멘테이션 (지연 로딩) ================= */
+      const SEG_VERSION = '0.10.14';
+      const SEG_BUNDLE_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@' + SEG_VERSION + '/vision_bundle.mjs';
+      const SEG_WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@' + SEG_VERSION + '/wasm';
+      const SEG_MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
+      const SEG_INPUT_MAX = 1600;
+
+      let segmenterPromise = null;
+      let segmenterInstance = null;
+
+      function getSegmenter() {
+        if (segmenterInstance) return Promise.resolve(segmenterInstance);
+        if (segmenterPromise) return segmenterPromise;
+
+        segmenterPromise = (async function () {
+          if (typeof window.WebAssembly !== 'object') {
+            throw new Error('이 브라우저에서는 자동 배경 분리를 지원하지 않습니다.');
+          }
+          const mod = await import(SEG_BUNDLE_URL);
+          const fileset = await mod.FilesetResolver.forVisionTasks(SEG_WASM_URL);
+          const options = {
+            baseOptions: { modelAssetPath: SEG_MODEL_URL, delegate: 'GPU' },
+            runningMode: 'IMAGE',
+            outputCategoryMask: false,
+            outputConfidenceMasks: true
+          };
+          let seg = null;
+          try {
+            seg = await mod.ImageSegmenter.createFromOptions(fileset, options);
+          } catch (gpuErr) {
+            options.baseOptions.delegate = 'CPU';
+            seg = await mod.ImageSegmenter.createFromOptions(fileset, options);
+          }
+          segmenterInstance = seg;
+          return seg;
+        })();
+
+        segmenterPromise.catch(function () { segmenterPromise = null; });
+        return segmenterPromise;
+      }
+
+      function buildSegInput(img) {
+        const iw = img.naturalWidth;
+        const ih = img.naturalHeight;
+        const s = Math.min(1, SEG_INPUT_MAX / Math.max(iw, ih));
+        if (s === 1) return img;
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(iw * s));
+        c.height = Math.max(1, Math.round(ih * s));
+        const ctx = c.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        return c;
+      }
+
+      async function ensurePersonMask(img) {
+        if (state.seg.maskCanvas) return;
+        const seg = await withTimeout(
+          getSegmenter(),
+          25000,
+          'AI 모델을 불러오지 못했습니다. 네트워크를 확인해 주세요.'
+        );
+        const input = buildSegInput(img);
+        let conf = null, mw = 0, mh = 0;
+
+        const result = seg.segment(input);
+        try {
+          const masks = result.confidenceMasks;
+          if (!masks || !masks.length) throw new Error('인물을 찾지 못했습니다.');
+          mw = masks[0].width;
+          mh = masks[0].height;
+          conf = Float32Array.from(masks[0].getAsFloat32Array());
+        } finally {
+          try { result.close(); } catch (e) { /* noop */ }
+        }
+
+        if (!conf || !mw || !mh) throw new Error('인물 마스크를 만들지 못했습니다.');
+        if (state.image !== img) return;
+
+        state.seg.maskCanvas = buildMaskCanvas(conf, mw, mh);
+        state.seg.version++;
+      }
+
+      function setSegStatus(kind, message) {
+        const box = el.segStatus;
+        if (kind === 'idle') {
+          box.className = 'seg-status';
+          box.innerHTML = '';
+          return;
+        }
+        box.className = 'seg-status show' + (kind === 'error' ? ' error' : '');
+        if (kind === 'loading') {
+          box.innerHTML =
+            '<span class="spinner" aria-hidden="true"></span>' +
+            '<span class="seg-text"><strong>인물 배경을 지우는 중…</strong>' +
+            '<span class="seg-sub">처음 한 번만 AI 모델(약 0.25MB)을 기기에 내려받습니다.</span></span>';
+          return;
+        }
+        if (kind === 'error') {
+          box.innerHTML =
+            '<span class="seg-icon" aria-hidden="true">⚠️</span>' +
+            '<span class="seg-text"><strong>배경 자동 분리를 하지 못했습니다</strong>' +
+            '<span class="seg-sub">' + escapeHtml(message || '') + ' 지금은 원본 배경으로 표시됩니다.</span></span>' +
+            '<button type="button" class="btn btn-sm" id="btnSegRetry">다시 시도</button>';
+          const retry = document.getElementById('btnSegRetry');
+          if (retry) {
+            retry.addEventListener('click', function () {
+              applyBackground(state.seg.lastMode || 'white', true);
+            });
+          }
+        }
+      }
+
+      function repaintAll() {
+        renderEditor();
+        updateFaceStatusUI();
+        scheduleSheetPreview();
+      }
+
+      async function applyBackground(mode, forceRetry) {
+        if (!state.image) return;
+        if (mode !== 'custom' && !BG_PRESETS[mode]) return;
+        if (mode === 'custom' && !state.bgCustomColor) return;
+
+        if (mode !== 'original') state.seg.lastMode = mode;
+
+        state.bgMode = mode;
+        syncBgUI();
+
+        if (mode === 'original') {
+          setSegStatus('idle');
+          refreshComposite();
+          repaintAll();
+          return;
+        }
+
+        if (forceRetry) {
+          state.seg.maskCanvas = null;
+          segmenterInstance = null;
+          segmenterPromise = null;
+          state.seg.version++;
+        }
+
+        if (state.seg.maskCanvas) {
+          setSegStatus('idle');
+          refreshComposite();
+          repaintAll();
+          trackEvent('bg_change', { mode: mode, cached_mask: true });
+          return;
+        }
+
+        setSegStatus('loading');
+        await nextFrame();
+
+        const img = state.image;
+        try {
+          await ensurePersonMask(img);
+          if (state.image !== img) return;
+          refreshComposite();
+          repaintAll();
+          setSegStatus('idle');
+          trackEvent('bg_change', { mode: mode, cached_mask: false });
+        } catch (err) {
+          if (state.image !== img) return;
+          let msg = (err && err.message) || '';
+          if (/failed to fetch|network|networkerror|load failed|abort/i.test(msg)) {
+            msg = 'AI 모델을 내려받지 못했습니다. 네트워크를 확인하고 다시 시도해 주세요.';
+          }
+          if (!msg) msg = '알 수 없는 이유로 인물을 분리하지 못했습니다.';
+          state.bgMode = 'original';
+          state.seg.maskCanvas = null;
+          syncBgUI();
+          refreshComposite();
+          repaintAll();
+          setSegStatus('error', msg);
+          trackEvent('bg_seg_fail', { mode: mode, reason: String(msg).slice(0, 80) });
+        }
+      }
+
+      /* ================= 밝기·대비 (필터 미지원 대비) ================= */
       function applyBrightnessContrastPixels(ctx, width, height, brightness, contrast) {
         if (brightness === 0 && contrast === 0) return;
         const imgData = ctx.getImageData(0, 0, width, height);
@@ -1539,7 +1638,7 @@
         ctx.putImageData(imgData, 0, 0);
       }
 
-      /* ---------- 얼굴 크기 비율 상태 업데이트 ---------- */
+      /* ================= 얼굴 크기 상태 ================= */
       function updateFaceStatusUI() {
         const preset = getPreset();
         if (!state.image) {
@@ -1558,7 +1657,7 @@
           return;
         }
 
-        const coverScale = getCoverScale(state.image, preset);
+        const coverScale = getCoverScaleOriginal(preset);
         const currentFacePx = state.facePxInOriginal * coverScale * state.zoom;
         const facePct = (currentFacePx / preset.pxH) * 100;
         const faceMm = (facePct / 100) * preset.mmH;
@@ -1573,21 +1672,18 @@
           : (state.faceSource === 'auto' ? ' (자동 인식 기준 · 어긋나 보이면 직접 재기)' : '');
 
         if (inRange) {
-          el.faceStatusBadge.textContent = '권장 범위 적합 · 현재 얼굴 크기 ' + pctText + ' (약 ' + mmText + ')';
-          el.faceStatusDesc.textContent =
-            preset.name + ' 권장 범위 ' + preset.faceRangeLabel + ' 안에 잘 맞습니다.' + modeSuffix;
+          el.faceStatusBadge.textContent = '권장 범위 적합 · 얼굴 ' + pctText + ' (약 ' + mmText + ')';
+          el.faceStatusDesc.textContent = preset.name + ' 권장 범위 ' + preset.faceRangeLabel + ' 안에 잘 맞습니다.' + modeSuffix;
         } else if (facePct < preset.faceMinPct) {
-          el.faceStatusBadge.textContent = '권장 범위 미만 · 현재 얼굴 크기 ' + pctText + ' (약 ' + mmText + ')';
-          el.faceStatusDesc.textContent =
-            '얼굴이 권장 범위(' + preset.faceRangeLabel + ')보다 작습니다. 사진을 조금 더 확대해 타원에 맞춰 주세요.' + modeSuffix;
+          el.faceStatusBadge.textContent = '권장 범위 미만 · 얼굴 ' + pctText + ' (약 ' + mmText + ')';
+          el.faceStatusDesc.textContent = '얼굴이 권장 범위(' + preset.faceRangeLabel + ')보다 작습니다. 조금 더 확대해 타원에 맞춰 주세요.' + modeSuffix;
         } else {
-          el.faceStatusBadge.textContent = '권장 범위 초과 · 현재 얼굴 크기 ' + pctText + ' (약 ' + mmText + ')';
-          el.faceStatusDesc.textContent =
-            '얼굴이 권장 범위(' + preset.faceRangeLabel + ')보다 큽니다. 사진을 조금 축소해 타원에 맞춰 주세요.' + modeSuffix;
+          el.faceStatusBadge.textContent = '권장 범위 초과 · 얼굴 ' + pctText + ' (약 ' + mmText + ')';
+          el.faceStatusDesc.textContent = '얼굴이 권장 범위(' + preset.faceRangeLabel + ')보다 큽니다. 조금 축소해 타원에 맞춰 주세요.' + modeSuffix;
         }
       }
 
-      /* ---------- 얼굴 자동 인식(지원 브라우저) ---------- */
+      /* ================= 얼굴 자동 인식 ================= */
       async function autoDetectFace() {
         if (!state.image || state.hasManualMeasure) return;
         if (typeof window.FaceDetector !== 'function') {
@@ -1601,7 +1697,6 @@
           if (state.image !== img || state.hasManualMeasure) return;
           if (faces && faces.length) {
             const bb = faces[0].boundingBox || {};
-            // 인식된 얼굴 상자(이마~턱)를 정수리~턱 길이로 환산
             const est = (bb.height || 0) * 1.25;
             if (est > 20) {
               state.facePxInOriginal = est;
@@ -1610,17 +1705,15 @@
               renderEditor();
             }
           }
-        } catch (err) {
-          /* 인식 실패는 오류가 아니라 ‘직접 재기’ 안내로 넘어갑니다. */
-        }
+        } catch (err) { /* 인식 실패는 ‘직접 재기’ 안내로 */ }
         updateFaceStatusUI();
       }
 
-      /* ---------- 에디터 캔버스 크기 & 레이아웃 계산 ---------- */
+      /* ================= 캔버스 레이아웃 ================= */
       function resizeEditorCanvas() {
         const rect = el.editorCanvas.getBoundingClientRect();
         const cssW = Math.max(260, Math.round(rect.width));
-        const cssH = Math.max(300, Math.round(rect.height));
+        const cssH = Math.max(260, Math.round(rect.height));
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
         if (el.editorCanvas.width !== Math.round(cssW * dpr) || el.editorCanvas.height !== Math.round(cssH * dpr)) {
@@ -1629,7 +1722,7 @@
         }
 
         const preset = getPreset();
-        const pad = 28;
+        const pad = 22;
         const availW = cssW - pad * 2;
         const availH = cssH - pad * 2;
         const aspect = preset.pxW / preset.pxH;
@@ -1653,12 +1746,13 @@
         };
       }
 
-      /* ---------- 사진 그리기 공통 함수 ---------- */
-      function drawPhotoOnContext(ctx, img, preset, centerX, centerY, ratio, useFilter) {
-        const coverScale = getCoverScale(img, preset);
+      /* ================= 사진 그리기 ================= */
+      function drawPhotoOnContext(ctx, preset, centerX, centerY, ratio, useFilter) {
+        const source = getSource();
+        const coverScale = getCoverScale(preset);
         const drawScale = coverScale * state.zoom * ratio;
-        const drawW = img.naturalWidth * drawScale;
-        const drawH = img.naturalHeight * drawScale;
+        const drawW = source.w * drawScale;
+        const drawH = source.h * drawScale;
 
         ctx.save();
         if (useFilter && SUPPORTS_CTX_FILTER && (state.brightness !== 0 || state.contrast !== 0)) {
@@ -1669,11 +1763,11 @@
         if (state.flipH) {
           ctx.scale(-1, 1);
         }
-        ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+        ctx.drawImage(source.src, -drawW / 2, -drawH / 2, drawW, drawH);
         ctx.restore();
       }
 
-      /* ---------- 에디터 캔버스 렌더링 ---------- */
+      /* ================= 에디터 렌더 ================= */
       function renderEditor() {
         resizeEditorCanvas();
         const v = state.view;
@@ -1683,7 +1777,6 @@
         ctx.save();
         ctx.setTransform(v.dpr, 0, 0, v.dpr, 0, 0);
 
-        /* 배경 */
         ctx.fillStyle = '#0f172a';
         ctx.fillRect(0, 0, v.cssW, v.cssH);
 
@@ -1691,52 +1784,34 @@
         const cy = v.cropY + v.cropH / 2;
 
         if (state.image) {
-          /* 프레임 안 흰 배경 */
-          ctx.fillStyle = '#ffffff';
+          const bgColor = resolveBgColor();
+          ctx.fillStyle = bgColor || '#ffffff';
           ctx.fillRect(v.cropX, v.cropY, v.cropW, v.cropH);
 
-          /* 사진 표시 */
-          drawPhotoOnContext(ctx, state.image, preset, cx, cy, v.previewRatio, true);
+          drawPhotoOnContext(ctx, preset, cx, cy, v.previewRatio, true);
 
-          /* ctx.filter 미지원 브라우저 대응 (픽셀 보정) */
           if (!SUPPORTS_CTX_FILTER && (state.brightness !== 0 || state.contrast !== 0)) {
             ctx.save();
             ctx.setTransform(1, 0, 0, 1, 0, 0);
-            const sx = Math.max(0, Math.floor(v.cropX * v.dpr));
-            const sy = Math.max(0, Math.floor(v.cropY * v.dpr));
-            const sw = Math.min(el.editorCanvas.width - sx, Math.ceil(v.cropW * v.dpr));
-            const sh = Math.min(el.editorCanvas.height - sy, Math.ceil(v.cropH * v.dpr));
-            if (sw > 0 && sh > 0) {
-              applyBrightnessContrastPixels(ctx, el.editorCanvas.width, el.editorCanvas.height, state.brightness, state.contrast);
-            }
+            applyBrightnessContrastPixels(ctx, el.editorCanvas.width, el.editorCanvas.height, state.brightness, state.contrast);
             ctx.restore();
             ctx.setTransform(v.dpr, 0, 0, v.dpr, 0, 0);
           }
 
-          /* 바깥 잘릴 영역 어둡게 마스킹 */
           ctx.fillStyle = 'rgba(15, 23, 42, 0.62)';
           ctx.beginPath();
           ctx.rect(0, 0, v.cssW, v.cssH);
           ctx.rect(v.cropX, v.cropY, v.cropW, v.cropH);
           ctx.fill('evenodd');
         } else {
-          /* 빈 상태 안내 화면 */
           ctx.fillStyle = '#1e293b';
           ctx.fillRect(v.cropX, v.cropY, v.cropW, v.cropH);
-
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-          ctx.font = '600 14px "Pretendard Variable", Pretendard, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText('사진을 올려 주세요', cx, cy + v.cropH * 0.42);
         }
 
-        /* 규격 프레임 테두리 */
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 2;
         ctx.strokeRect(v.cropX, v.cropY, v.cropW, v.cropH);
 
-        /* 모서리 강조 마크 */
         const corner = 12;
         ctx.strokeStyle = '#60a5fa';
         ctx.lineWidth = 3;
@@ -1747,27 +1822,26 @@
         ctx.moveTo(v.cropX + v.cropW - corner, v.cropY + v.cropH); ctx.lineTo(v.cropX + v.cropW, v.cropY + v.cropH); ctx.lineTo(v.cropX + v.cropW, v.cropY + v.cropH - corner);
         ctx.stroke();
 
-        /* 상단 규격 라벨 */
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
-        const tagText = preset.name + ' · ' + preset.printLabel;
-        ctx.font = '600 11px "Pretendard Variable", Pretendard, sans-serif';
-        const tagW = ctx.measureText(tagText).width + 16;
-        const tagX = cx - tagW / 2;
-        const tagY = Math.max(4, v.cropY - 22);
-        ctx.beginPath();
-        ctx.roundRect ? ctx.roundRect(tagX, tagY, tagW, 18, 9) : ctx.rect(tagX, tagY, tagW, 18);
-        ctx.fill();
-        ctx.fillStyle = '#e2e8f0';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(tagText, cx, tagY + 9.5);
+        if (state.image) {
+          const tagText = preset.name + ' · ' + preset.printLabel;
+          ctx.font = '600 11px "Pretendard Variable", Pretendard, sans-serif';
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+          const tagW = ctx.measureText(tagText).width + 16;
+          const tagX = cx - tagW / 2;
+          const tagY = Math.max(4, v.cropY - 22);
+          ctx.beginPath();
+          if (ctx.roundRect) { ctx.roundRect(tagX, tagY, tagW, 18, 9); } else { ctx.rect(tagX, tagY, tagW, 18); }
+          ctx.fill();
+          ctx.fillStyle = '#e2e8f0';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(tagText, cx, tagY + 9.5);
+        }
 
-        /* 반투명 얼굴 가이드 오버레이 */
-        if (state.showGuide) {
+        if (state.showGuide && state.image) {
           drawFaceGuideOverlay(ctx, v, preset);
         }
 
-        /* 직접 측정 모드 점 표시 */
         if (state.measurePoints.length > 0) {
           state.measurePoints.forEach(function (pt, idx) {
             const px = cx + pt.x * v.previewRatio;
@@ -1783,7 +1857,8 @@
             ctx.font = '700 11px "Pretendard Variable", Pretendard, sans-serif';
             ctx.fillStyle = '#ffffff';
             ctx.textAlign = 'left';
-            ctx.fillText(idx === 0 ? '측정: 정수리' : '측정: 턱', px + 8, py + 3);
+            ctx.textBaseline = 'middle';
+            ctx.fillText(idx === 0 ? '정수리' : '턱', px + 8, py + 1);
           });
         }
 
@@ -1802,8 +1877,7 @@
 
         ctx.save();
 
-        /* 중앙 세로 기준선 (아주 은은하게) */
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
         ctx.lineWidth = 1;
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
@@ -1811,9 +1885,8 @@
         ctx.lineTo(cx, v.cropY + v.cropH);
         ctx.stroke();
 
-        /* 얼굴 자리 타원 */
         ctx.setLineDash([]);
-        ctx.fillStyle = 'rgba(37, 99, 235, 0.12)';
+        ctx.fillStyle = 'rgba(37, 99, 235, 0.1)';
         ctx.strokeStyle = 'rgba(96, 165, 250, 0.92)';
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -1821,7 +1894,6 @@
         ctx.fill();
         ctx.stroke();
 
-        /* 가로선 3개 (정수리 · 눈높이 · 턱) */
         const guides = [
           { y: crownY, label: '정수리', color: '#38bdf8' },
           { y: eyeY, label: '눈높이', color: '#4ade80' },
@@ -1838,7 +1910,6 @@
           ctx.lineTo(v.cropX + v.cropW - 4, g.y);
           ctx.stroke();
 
-          /* 라벨 배지 */
           ctx.setLineDash([]);
           ctx.font = '700 10.5px "Pretendard Variable", Pretendard, sans-serif';
           const textW = ctx.measureText(g.label).width + 10;
@@ -1848,11 +1919,7 @@
 
           ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
           ctx.beginPath();
-          if (ctx.roundRect) {
-            ctx.roundRect(badgeX, badgeY, textW, badgeH, 4);
-          } else {
-            ctx.rect(badgeX, badgeY, textW, badgeH);
-          }
+          if (ctx.roundRect) { ctx.roundRect(badgeX, badgeY, textW, badgeH, 4); } else { ctx.rect(badgeX, badgeY, textW, badgeH); }
           ctx.fill();
 
           ctx.fillStyle = g.color;
@@ -1865,7 +1932,7 @@
         ctx.restore();
       }
 
-      /* ---------- 300dpi 단일 증명사진 캔버스 생성 ---------- */
+      /* ================= 300dpi 단일 사진 캔버스 ================= */
       function createCroppedCanvas(targetW, targetH) {
         const preset = getPreset();
         const w = targetW || preset.pxW;
@@ -1877,17 +1944,17 @@
         outCanvas.height = h;
         const ctx = outCanvas.getContext('2d');
 
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = resolveBgColor() || '#ffffff';
         ctx.fillRect(0, 0, w, h);
 
         if (state.image) {
-          drawPhotoOnContext(ctx, state.image, preset, w / 2, h / 2, ratio, false);
+          drawPhotoOnContext(ctx, preset, w / 2, h / 2, ratio, false);
           applyBrightnessContrastPixels(ctx, w, h, state.brightness, state.contrast);
         }
         return outCanvas;
       }
 
-      /* ---------- 300dpi 인쇄 크기 정보(DPI) 삽입 ---------- */
+      /* ================= DPI 메타데이터 ================= */
       const CRC32_TABLE = (function () {
         const table = new Uint32Array(256);
         for (let n = 0; n < 256; n++) {
@@ -1908,7 +1975,6 @@
         return (crc ^ 0xFFFFFFFF) >>> 0;
       }
 
-      /* 저장 파일에 dpi를 심어 두면 인쇄 대화상자에서 ‘100%’가 실제 크기(mm)가 됩니다. */
       function applyDpiMetadata(blob, mimeType, dpi) {
         const d = dpi || 300;
         return blob.arrayBuffer().then(function (buffer) {
@@ -1961,9 +2027,7 @@
               reject(new Error('이미지 생성에 실패했습니다.'));
               return;
             }
-            applyDpiMetadata(blob, mimeType, 300).then(resolve, function () {
-              resolve(blob);
-            });
+            applyDpiMetadata(blob, mimeType, 300).then(resolve, function () { resolve(blob); });
           }, mimeType, quality);
         });
       }
@@ -1976,18 +2040,16 @@
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
-        setTimeout(function () {
-          URL.revokeObjectURL(url);
-        }, 1500);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
       }
 
-      /* ---------- 3. 단일 사진 저장 (500KB 자동 맞추기 포함) ---------- */
+      /* ================= 단일 사진 저장 ================= */
       async function exportSinglePhoto(format) {
         if (!state.image) return;
         const preset = getPreset();
         const under500 = el.chkUnder500kb.checked;
         const mimeType = format === 'png' ? 'image/png' : 'image/jpeg';
-        const MAX_BYTES = 500 * 1024; // 500KB
+        const MAX_BYTES = 500 * 1024;
 
         let finalW = preset.pxW;
         let finalH = preset.pxH;
@@ -2001,7 +2063,6 @@
           if (!under500) {
             blob = await canvasToBlobAsync(canvas, mimeType, finalQuality);
           } else if (format === 'jpg') {
-            /* 1단계: 원본 300dpi 해상도에서 JPG 품질을 낮춰 500KB 이하 맞추기 */
             let q = 0.95;
             blob = await canvasToBlobAsync(canvas, mimeType, q);
             while (blob.size > MAX_BYTES && q > 0.35) {
@@ -2010,7 +2071,6 @@
             }
             finalQuality = q;
 
-            /* 2단계: 그래도 500KB 초과 시 해상도를 단계적으로 미세 축소 */
             let scale = 1;
             while (blob.size > MAX_BYTES && scale > 0.55) {
               scale = Number((scale - 0.05).toFixed(2));
@@ -2026,7 +2086,6 @@
             }
             note = ' · JPG 품질 ' + Math.round(finalQuality * 100) + '%';
           } else {
-            /* PNG에서 500KB 이하 옵션이 켜진 경우: 초과 시 해상도 미세 조정 */
             blob = await canvasToBlobAsync(canvas, mimeType);
             let scale = 1;
             while (blob.size > MAX_BYTES && scale > 0.5) {
@@ -2048,20 +2107,21 @@
 
           el.exportResultInfo.className = 'result-info show';
           el.exportResultInfo.textContent =
-            '저장 완료: ' + filename + ' · 파일 크기 ' + formatBytes(blob.size) +
-            ' · 해상도 ' + finalW + '×' + finalH + 'px' + note;
+            '저장 완료: ' + filename + ' · ' + formatBytes(blob.size) +
+            ' · ' + finalW + '×' + finalH + 'px' + note;
 
           trackEvent('export', {
             preset_id: preset.id,
             format: format,
-            under_500kb: under500
+            under_500kb: under500,
+            bg: state.bgMode
           });
         } catch (err) {
           showAlert('사진을 저장하는 중 문제가 발생했습니다. 다시 시도해 주세요.', 'error');
         }
       }
 
-      /* ---------- 4. 인쇄 판형 계산 및 렌더링 ---------- */
+      /* ================= 인쇄 판형 ================= */
       function computeSheetLayout(sheetType, preset) {
         if (sheetType === '4x6_4') {
           const sheetW = 1200;
@@ -2073,28 +2133,16 @@
           const gapX = Math.max(0, (sheetW - cols * tileW) / (cols + 1));
           const gapY = Math.max(0, (sheetH - rows * tileH) / (rows + 1));
           return {
-            sheetW: sheetW,
-            sheetH: sheetH,
-            sizeLabel: '4×6 인화지 (1200×1800px)',
-            cols: cols,
-            rows: rows,
-            count: cols * rows,
-            rotateTile: false,
-            tileW: tileW,
-            tileH: tileH,
-            marginX: gapX,
-            marginY: gapY,
-            gapX: gapX,
-            gapY: gapY,
-            extraNote: ''
+            sheetW: sheetW, sheetH: sheetH, sizeLabel: '4×6 인화지 (1200×1800px)',
+            cols: cols, rows: rows, count: cols * rows, rotateTile: false,
+            tileW: tileW, tileH: tileH, marginX: gapX, marginY: gapY,
+            gapX: gapX, gapY: gapY, extraNote: ''
           };
         }
 
         if (sheetType === '4x6_8') {
           const sheetW = 1200;
           const sheetH = 1800;
-
-          /* 4x6(1200x1800)에 8장 배치: 회전 배치(2x4) 확인 */
           const fitsRotated8 = (2 * preset.pxH <= sheetW) && (4 * preset.pxW <= sheetH);
           const fitsUpright8 = (2 * preset.pxW <= sheetW) && (4 * preset.pxH <= sheetH);
 
@@ -2107,26 +2155,16 @@
             const gapX = Math.max(0, (sheetW - cols * tileW) / (cols + 1));
             const gapY = Math.max(0, (sheetH - rows * tileH) / (rows + 1));
             return {
-              sheetW: sheetW,
-              sheetH: sheetH,
-              sizeLabel: '4×6 인화지 (1200×1800px)',
-              cols: cols,
-              rows: rows,
-              count: 8,
-              rotateTile: rotateTile,
-              tileW: tileW,
-              tileH: tileH,
-              marginX: gapX,
-              marginY: gapY,
-              gapX: gapX,
-              gapY: gapY,
+              sheetW: sheetW, sheetH: sheetH, sizeLabel: '4×6 인화지 (1200×1800px)',
+              cols: cols, rows: rows, count: 8, rotateTile: rotateTile,
+              tileW: tileW, tileH: tileH, marginX: gapX, marginY: gapY,
+              gapX: gapX, gapY: gapY,
               extraNote: rotateTile
                 ? '4×6 인화지에 8장을 넣기 위해 사진을 90° 돌려 배치합니다. 잘라서 돌리면 됩니다.'
                 : ''
             };
           }
 
-          /* 미국 비자(600x600px, 2x2인치)는 4x6 인화지 면적상 실제 100% 크기로 최대 6장(2x3) 가능 */
           const cols = Math.max(1, Math.floor(sheetW / preset.pxW));
           const rows = Math.max(1, Math.floor(sheetH / preset.pxH));
           const tileW = preset.pxW;
@@ -2134,38 +2172,23 @@
           const gapX = Math.max(0, (sheetW - cols * tileW) / (cols + 1));
           const gapY = Math.max(0, (sheetH - rows * tileH) / (rows + 1));
           return {
-            sheetW: sheetW,
-            sheetH: sheetH,
-            sizeLabel: '4×6 인화지 (1200×1800px)',
-            cols: cols,
-            rows: rows,
-            count: cols * rows,
-            rotateTile: false,
-            tileW: tileW,
-            tileH: tileH,
-            marginX: gapX,
-            marginY: gapY,
-            gapX: gapX,
-            gapY: gapY,
+            sheetW: sheetW, sheetH: sheetH, sizeLabel: '4×6 인화지 (1200×1800px)',
+            cols: cols, rows: rows, count: cols * rows, rotateTile: false,
+            tileW: tileW, tileH: tileH, marginX: gapX, marginY: gapY,
+            gapX: gapX, gapY: gapY,
             extraNote: preset.name + '(' + preset.printLabel + ')은 4×6 인화지 면적상 100% 실제 크기로 최대 ' + (cols * rows) + '장(' + cols + '×' + rows + ')까지 배치됩니다.'
           };
         }
 
-        /* A4 인쇄용: 300dpi (2480×3508px), 여백·간격을 계산해 최대한 배치 */
         const sheetW = 2480;
         const sheetH = 3508;
-        const minMargin = 90; // 약 7.6mm 인쇄 안전 여백
-        const gap = 36;       // 약 3mm 자르기 간격
+        const minMargin = 90;
+        const gap = 36;
         const usableW = sheetW - minMargin * 2;
         const usableH = sheetH - minMargin * 2;
 
         const upCols = Math.max(1, Math.floor((usableW + gap) / (preset.pxW + gap)));
         const upRows = Math.max(1, Math.floor((usableH + gap) / (preset.pxH + gap)));
-        const upCount = upCols * upRows;
-
-        const rotCols = Math.max(1, Math.floor((usableW + gap) / (preset.pxH + gap)));
-        const rotRows = Math.max(1, Math.floor((usableH + gap) / (preset.pxW + gap)));
-        const rotCount = rotCols * rotRows;
 
         const rotateTile = false;
         const cols = upCols;
@@ -2179,19 +2202,10 @@
         const marginY = (sheetH - totalH) / 2;
 
         return {
-          sheetW: sheetW,
-          sheetH: sheetH,
-          sizeLabel: 'A4 인쇄용 (2480×3508px)',
-          cols: cols,
-          rows: rows,
-          count: cols * rows,
-          rotateTile: rotateTile,
-          tileW: tileW,
-          tileH: tileH,
-          marginX: marginX,
-          marginY: marginY,
-          gapX: gap,
-          gapY: gap,
+          sheetW: sheetW, sheetH: sheetH, sizeLabel: 'A4 인쇄용 (2480×3508px)',
+          cols: cols, rows: rows, count: cols * rows, rotateTile: rotateTile,
+          tileW: tileW, tileH: tileH, marginX: marginX, marginY: marginY,
+          gapX: gap, gapY: gap,
           extraNote: '사진을 100% 실제 크기로 배치했습니다. 점선·모서리 안내선을 따라 자르면 됩니다.'
         };
       }
@@ -2208,11 +2222,9 @@
         ctx.save();
         ctx.scale(s, s);
 
-        /* 인화지/용지 배경 */
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, layout.sheetW, layout.sheetH);
 
-        /* 단일 증명사진 1장 생성 후 복제 배치 */
         let singlePhotoCanvas = null;
         if (state.image) {
           singlePhotoCanvas = createCroppedCanvas(preset.pxW, preset.pxH);
@@ -2236,7 +2248,6 @@
                 ctx.drawImage(singlePhotoCanvas, x, y, layout.tileW, layout.tileH);
               }
             } else {
-              /* 사진 없을 때 배치 미리보기 박스 */
               ctx.fillStyle = '#f1f5f9';
               ctx.fillRect(x, y, layout.tileW, layout.tileH);
               ctx.fillStyle = '#94a3b8';
@@ -2246,7 +2257,6 @@
               ctx.fillText((r * layout.cols + c + 1) + '', x + layout.tileW / 2, y + layout.tileH / 2);
             }
 
-            /* 자르기 안내선 (테두리 점선) */
             ctx.save();
             ctx.strokeStyle = '#94a3b8';
             ctx.lineWidth = Math.max(1.5, 2 / s > 3 ? 2 : 1.5);
@@ -2254,7 +2264,6 @@
             ctx.strokeRect(x, y, layout.tileW, layout.tileH);
             ctx.restore();
 
-            /* 모서리 재단 표시선 */
             ctx.save();
             ctx.strokeStyle = '#475569';
             ctx.lineWidth = 2;
@@ -2282,9 +2291,7 @@
 
       let sheetRenderTimer = null;
       function scheduleSheetPreview() {
-        if (sheetRenderTimer) {
-          clearTimeout(sheetRenderTimer);
-        }
+        if (sheetRenderTimer) clearTimeout(sheetRenderTimer);
         sheetRenderTimer = setTimeout(function () {
           sheetRenderTimer = null;
           updateSheetPreview();
@@ -2294,7 +2301,6 @@
       function updateSheetPreview() {
         const preset = getPreset();
         const layout = computeSheetLayout(state.sheetType, preset);
-        /* 미리보기는 화면 크기에 맞게 경량 스케일로 렌더링 */
         const previewScale = Math.min(600 / layout.sheetW, 760 / layout.sheetH);
         renderSheetToCanvas(el.sheetCanvas, previewScale);
 
@@ -2346,7 +2352,7 @@
         }
       }
 
-      /* ---------- 파일 불러오기 (HEIC 안내 포함) ---------- */
+      /* ================= 파일 불러오기 ================= */
       function handleFile(file) {
         if (!file) return;
         showAlert('');
@@ -2360,13 +2366,9 @@
           fileNameLower.endsWith('.heif');
 
         const isAllowedType =
-          fileTypeLower === 'image/jpeg' ||
-          fileTypeLower === 'image/png' ||
-          fileTypeLower === 'image/webp' ||
-          fileNameLower.endsWith('.jpg') ||
-          fileNameLower.endsWith('.jpeg') ||
-          fileNameLower.endsWith('.png') ||
-          fileNameLower.endsWith('.webp');
+          fileTypeLower === 'image/jpeg' || fileTypeLower === 'image/png' || fileTypeLower === 'image/webp' ||
+          fileNameLower.endsWith('.jpg') || fileNameLower.endsWith('.jpeg') ||
+          fileNameLower.endsWith('.png') || fileNameLower.endsWith('.webp');
 
         if (!isAllowedType && !isHeic) {
           showAlert('JPG, PNG, WebP 형식의 이미지 파일만 올릴 수 있습니다.', 'error');
@@ -2377,22 +2379,34 @@
         const img = new Image();
 
         img.onload = function () {
-          if (state.objectUrl) {
-            URL.revokeObjectURL(state.objectUrl);
-          }
+          if (state.objectUrl) URL.revokeObjectURL(state.objectUrl);
           state.objectUrl = nextUrl;
           state.image = img;
           state.imageName = file.name || 'photo';
-          el.uploadTitle.textContent = '다른 사진으로 바꾸기 (' + state.imageName + ')';
+
+          /* 새 사진 → 이전 사진 기준 마스크/합성 폐기 */
+          state.seg.maskCanvas = null;
+          state.seg.version++;
+          state.seg.status = 'idle';
+          state.composite = null;
+          state.bgMode = 'original';
+          setSegStatus('idle');
+          syncBgUI();
+
+          el.stageCard.classList.add('has-photo');
+          el.canvasStageWrap.hidden = false;
 
           resetTransformState(true);
           setControlsEnabled(true);
           el.exportResultInfo.className = 'result-info';
           el.sheetResultInfo.className = 'result-info';
+          updateSpecUI();
           renderEditor();
           updateFaceStatusUI();
           updateSheetPreview();
           autoDetectFace();
+
+          trackEvent('upload', { preset_id: state.presetId });
         };
 
         img.onerror = function () {
@@ -2427,26 +2441,22 @@
         syncControlUI();
       }
 
-      /* ---------- 프리셋 변경 ---------- */
       function selectPreset(presetId) {
         if (!PRESETS[presetId]) return;
         state.presetId = presetId;
         state.measureMode = false;
         state.measurePoints = [];
 
-        updatePresetMetaUI();
+        updateSpecUI();
         syncControlUI();
         renderEditor();
         updateFaceStatusUI();
         updateSheetPreview();
 
-        trackEvent('preset_select', {
-          preset_id: presetId,
-          preset_name: PRESETS[presetId].name
-        });
+        trackEvent('preset_select', { preset_id: presetId, preset_name: PRESETS[presetId].name });
       }
 
-      /* ---------- 포인터/드래그/핀치/휠 인터랙션 ---------- */
+      /* ================= 포인터 인터랙션 ================= */
       const activePointers = new Map();
       let isDragging = false;
       let dragLastX = 0;
@@ -2458,10 +2468,7 @@
 
       function getCanvasLocalPoint(clientX, clientY) {
         const rect = el.editorCanvas.getBoundingClientRect();
-        return {
-          x: clientX - rect.left,
-          y: clientY - rect.top
-        };
+        return { x: clientX - rect.left, y: clientY - rect.top };
       }
 
       function applyZoomAtPoint(newZoom, localX, localY) {
@@ -2505,7 +2512,7 @@
           const p2 = state.measurePoints[1];
           const distExportPx = Math.hypot(p2.x - p1.x, p2.y - p1.y);
           const preset = getPreset();
-          const coverScale = getCoverScale(state.image, preset);
+          const coverScale = getCoverScaleOriginal(preset);
 
           if (distExportPx >= 15) {
             state.facePxInOriginal = distExportPx / (coverScale * state.zoom);
@@ -2532,11 +2539,7 @@
         }
 
         e.preventDefault();
-        try {
-          el.editorCanvas.focus({ preventScroll: true });
-        } catch (err) {
-          /* 포커스 실패는 무시 */
-        }
+        try { el.editorCanvas.focus({ preventScroll: true }); } catch (err) { /* noop */ }
         el.editorCanvas.setPointerCapture(e.pointerId);
         activePointers.set(e.pointerId, pt);
 
@@ -2577,13 +2580,11 @@
           const midX = (pts[0].x + pts[1].x) / 2;
           const midY = (pts[0].y + pts[1].y) / 2;
 
-          /* 핀치 중 이동 반영 */
           state.offsetX += (midX - pinchLastMidX) / state.view.previewRatio;
           state.offsetY += (midY - pinchLastMidY) / state.view.previewRatio;
           pinchLastMidX = midX;
           pinchLastMidY = midY;
 
-          /* 핀치 확대/축소 반영 */
           const targetZoom = pinchStartZoom * (dist / pinchStartDist);
           applyZoomAtPoint(targetZoom, midX, midY);
         }
@@ -2605,7 +2606,6 @@
       el.editorCanvas.addEventListener('pointerup', endPointer);
       el.editorCanvas.addEventListener('pointercancel', endPointer);
 
-      /* 마우스 휠 확대/축소 */
       el.editorCanvas.addEventListener('wheel', function (e) {
         if (!state.image) return;
         e.preventDefault();
@@ -2614,7 +2614,6 @@
         applyZoomAtPoint(state.zoom * factor, pt.x, pt.y);
       }, { passive: false });
 
-      /* 키보드 방향키 미세 이동 */
       el.editorCanvas.addEventListener('keydown', function (e) {
         if (!state.image) return;
         const step = e.shiftKey ? 10 : 2;
@@ -2632,11 +2631,39 @@
         }
       });
 
-      /* ---------- 이벤트 바인딩 ---------- */
+      /* ================= 이벤트 바인딩 ================= */
       el.presetBtns.forEach(function (btn) {
         btn.addEventListener('click', function () {
           selectPreset(btn.dataset.preset);
         });
+      });
+
+      el.bgChips.forEach(function (chip) {
+        chip.addEventListener('click', function (e) {
+          const mode = chip.dataset.bg;
+          if (mode === 'custom') {
+            /* 스와치를 누르면 컬러 피커가 바로 열립니다. */
+            if (e.target === el.bgColorInput) return;
+            applyBackground('custom');
+            return;
+          }
+          applyBackground(mode);
+        });
+      });
+
+      el.bgColorInput.addEventListener('input', function () {
+        state.bgCustomColor = el.bgColorInput.value || '#E8F2FA';
+        syncBgUI();
+        if (state.bgMode === 'custom') {
+          refreshComposite();
+          repaintAll();
+        } else {
+          applyBackground('custom');
+        }
+      });
+
+      el.btnChangePhoto.addEventListener('click', function () {
+        el.fileInput.click();
       });
 
       el.dropZone.addEventListener('click', function () {
@@ -2656,7 +2683,6 @@
         e.target.value = '';
       });
 
-      /* 드래그&드롭 (업로드 영역 및 캔버스 영역 모두 지원) */
       [el.dropZone, el.canvasStageWrap].forEach(function (zone) {
         zone.addEventListener('dragover', function (e) {
           e.preventDefault();
@@ -2764,13 +2790,8 @@
         scheduleSheetPreview();
       });
 
-      el.btnSaveJpg.addEventListener('click', function () {
-        exportSinglePhoto('jpg');
-      });
-
-      el.btnSavePng.addEventListener('click', function () {
-        exportSinglePhoto('png');
-      });
+      el.btnSaveJpg.addEventListener('click', function () { exportSinglePhoto('jpg'); });
+      el.btnSavePng.addEventListener('click', function () { exportSinglePhoto('png'); });
 
       el.sheetTabs.forEach(function (tab) {
         tab.addEventListener('click', function () {
@@ -2779,20 +2800,16 @@
         });
       });
 
-      el.btnSheetJpg.addEventListener('click', function () {
-        exportPrintSheet('jpg');
-      });
-
-      el.btnSheetPng.addEventListener('click', function () {
-        exportPrintSheet('png');
-      });
+      el.btnSheetJpg.addEventListener('click', function () { exportPrintSheet('jpg'); });
+      el.btnSheetPng.addEventListener('click', function () { exportPrintSheet('png'); });
 
       window.addEventListener('resize', function () {
         renderEditor();
       });
 
-      /* ---------- 초기 실행 ---------- */
-      updatePresetMetaUI();
+      /* ================= 초기 실행 ================= */
+      updateSpecUI();
+      syncBgUI();
       syncControlUI();
       setControlsEnabled(false);
       renderEditor();
