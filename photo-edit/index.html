@@ -162,6 +162,9 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
 .c-grp-body{display:flex;flex-direction:column;gap:8px;margin-top:8px}
 .curve-wrap{background:#111319;border:1px solid var(--line);border-radius:8px;padding:6px}
 #curveCanvas{display:block;width:100%;aspect-ratio:1;cursor:crosshair;touch-action:none;border-radius:4px}
+/* 원본 비교: 눈알 아이콘 대신 텍스트 버튼 */
+#btnCmp{justify-content:center;white-space:nowrap}
+#btnCmp.on{background:var(--acc);border-color:var(--acc);color:#fff;box-shadow:0 0 0 2px rgba(79,140,255,.28)}
 .l-rename{flex:1;min-width:0;padding:2px 5px!important;font-size:12px;height:22px}
 #clipCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;display:none}
 .dr-hud{position:absolute;top:10px;left:10px;z-index:25;width:188px;background:rgba(18,20,27,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.14);border-radius:9px;padding:6px 8px;display:none;flex-direction:column;gap:5px;user-select:none;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.4)}
@@ -200,7 +203,8 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
   .tb-btn .tb-lbl{display:none}
   #btnZOut,#btnZIn,#btnZFit,#zoomLbl,#btnKeys,#btnResetAll{display:none}
   #btnUndo,#btnRedo{font-size:18px}
-  #btnCmp{font-size:15px}
+  #btnCmp{min-width:88px;min-height:44px;padding:0 9px;font-size:12px;font-weight:700;letter-spacing:-.2px;border-radius:99px;background:rgba(79,140,255,.16);border-color:rgba(79,140,255,.55);color:#dbe7ff;flex-shrink:0}
+  #btnCmp.on{background:var(--acc);border-color:#9dc0ff;color:#fff;box-shadow:0 0 0 3px rgba(79,140,255,.3)}
   #btnGoSave{min-width:46px;padding:0 8px;font-size:16px}
   .main{flex-direction:column}
   .stage-wrap{order:1;min-height:32dvh;flex:1}
@@ -251,6 +255,9 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
   .sec-t{font-size:13px;padding-bottom:5px}
   .c-grp{padding:6px 7px}
   .c-grp-body{gap:5px;margin-top:6px}
+  /* 곡선: 모바일에서는 그래프 높이를 줄여 위쪽 사진과 함께 보이게 */
+  #curveDetails .curve-wrap{display:flex;justify-content:center;align-items:center;padding:5px;border-radius:7px;width:180px;max-width:100%;margin:0 auto}
+  #curveDetails #curveCanvas{width:min(100%,168px);height:auto;max-height:168px;aspect-ratio:1;margin:0 auto;border-radius:6px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   .sec{gap:8px}
   .sl-top{font-size:11.5px}
   .dr-tog{min-width:28px;min-height:26px}
@@ -271,6 +278,16 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
   input[type=color]{width:40px;height:34px}
   .layers-hd{padding:8px 9px}
 }
+/* 아주 좀은 모바일(≤380px): 원본 비교 라벨과 상단 버튼을 줄여 한 줄에 유지 */
+@media(max-width:380px){
+  .tb-btn{min-width:36px;padding:0 5px}
+  #btnCmp{min-width:76px;padding:0 7px;font-size:11px}
+  #btnCmp.on{letter-spacing:-.4px}
+}
+@media(max-width:340px){
+  .tb-btn{min-width:32px;padding:0 3px}
+  #btnCmp{min-width:72px;padding:0 5px;font-size:10.5px}
+}
 </style>
 </head>
 <body>
@@ -283,7 +300,7 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
     <div class="tb-g" id="editBar">
       <button class="tb-btn" id="btnUndo" disabled title="되돌리기">↩</button>
       <button class="tb-btn" id="btnRedo" disabled title="다시실행">↪</button>
-      <button class="tb-btn" id="btnCmp" disabled title="누르는 동안 원본 보기">👁<span class="tb-lbl"> 원본</span></button>
+      <button class="tb-btn cmp-btn" id="btnCmp" disabled title="누르는 동안 원본 보기 (\)" aria-label="원본 비교" aria-pressed="false"><span class="cmp-txt">원본 비교</span></button>
       <button class="tb-btn" id="btnZOut" disabled>➖</button>
       <span class="zoom-lbl" id="zoomLbl">맞춤</span>
       <button class="tb-btn" id="btnZIn" disabled>➕</button>
@@ -1929,6 +1946,7 @@ const adjMap=[
 ];
 const curveCv=$('curveCanvas'), curveCtx=curveCv.getContext('2d');
 const curveCol={rgb:'#ffffff',r:'#ff5f5f',g:'#52e075',b:'#5ea3ff'};
+const isTouch=()=>{try{return (navigator.maxTouchPoints||0)>0||window.matchMedia('(pointer:coarse)').matches;}catch(e){return false;}};
 
 
 function drawCurveGraph(){
@@ -1964,7 +1982,7 @@ function drawCurveGraph(){
   for(let x=0;x<256;x++){const y=255-lut[x];if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
   ctx.stroke();
   pts.forEach((p,idx)=>{
-    ctx.beginPath(); ctx.arc(p[0],255-p[1],5,0,Math.PI*2);
+    ctx.beginPath(); ctx.arc(p[0],255-p[1],isTouch()?7:5,0,Math.PI*2);
     ctx.fillStyle=cDrag&&cDrag.idx===idx&&!cDrag.out?'#4f8cff':'#14161c';
     ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle=curveCol[S.curveCh]; ctx.stroke();
   });
@@ -1972,6 +1990,11 @@ function drawCurveGraph(){
 
 
 let cDrag=null, lastCurveTap={t:0,idx:-1};
+function curveHitRadius(){
+  const r=curveCv.getBoundingClientRect();
+  const s=Math.max(1,Math.min(r.width,r.height));
+  return (isTouch()?22:14)/s*255;
+}
 function toCurvePt(e){
   const r=curveCv.getBoundingClientRect();
   return{x:(e.clientX-r.left)/r.width*255,y:(1-(e.clientY-r.top)/r.height)*255};
@@ -1980,7 +2003,7 @@ curveCv.addEventListener('pointerdown',e=>{
   if(!S.loaded)return;
   e.preventDefault();
   const p=toCurvePt(e), al=ensureAdjLayer(), pts=al.adj.curves[S.curveCh];
-  let hit=-1, bestD=14;
+  let hit=-1, bestD=curveHitRadius();
   for(let i=0;i<pts.length;i++){
     const d=Math.hypot(pts[i][0]-p.x,pts[i][1]-p.y);
     if(d<bestD){bestD=d;hit=i;}
@@ -3305,8 +3328,15 @@ document.addEventListener('keyup',e=>{
   if(e.code==='Backslash'||e.key==='\\')endCmp();
 });
 
-const startCmp=e=>{if(!S.loaded)return;e.preventDefault();S.comparing=true;$('cmpBadge').classList.add('show');updateCropDOM();updateOverlay();render();};
-const endCmp=()=>{if(!S.comparing)return;S.comparing=false;$('cmpBadge').classList.remove('show');updateCropDOM();updateOverlay();render();};
+const startCmp=e=>{if(!S.loaded)return;e.preventDefault();S.comparing=true;$('cmpBadge').classList.add('show');syncCmpBtn();updateCropDOM();updateOverlay();render();};
+const endCmp=()=>{if(!S.comparing)return;S.comparing=false;$('cmpBadge').classList.remove('show');syncCmpBtn();updateCropDOM();updateOverlay();render();};
+function syncCmpBtn(){
+  const b=$('btnCmp'), on=!!S.comparing;
+  b.classList.toggle('on',on);
+  b.setAttribute('aria-pressed',on?'true':'false');
+  const t=b.querySelector('.cmp-txt');
+  if(t)t.textContent=on?'원본 보는 중':'원본 비교';
+}
 $('btnCmp').addEventListener('pointerdown',startCmp);
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>$('btnCmp').addEventListener(ev,endCmp));
 window.addEventListener('blur',endCmp);
