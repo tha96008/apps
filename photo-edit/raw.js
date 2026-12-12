@@ -60,31 +60,50 @@ function withTimeout(promise, ms, onTimeout) {
   });
 }
 
+/** LibRaw(WASM) 워커는 한 번 만들면 잠시 재사용한다(두 번째 RAW부터 WASM 재컴파일 없이 빠르게).
+ *  90초 동안 다시 쓰지 않으면 메모리를 돌려주기 위해 종료한다. */
+let sharedWorker = null;
+let workerIdleTimer = 0;
+function getWorker() {
+  if (sharedWorker) return sharedWorker;
+  sharedWorker = new Worker(new URL('./raw-worker.js', import.meta.url), { type: 'module' });
+  return sharedWorker;
+}
+function dropWorker() {
+  if (sharedWorker) { try { sharedWorker.terminate(); } catch (e) {} }
+  sharedWorker = null;
+  clearTimeout(workerIdleTimer);
+}
+function releaseWorker() {
+  clearTimeout(workerIdleTimer);
+  workerIdleTimer = setTimeout(dropWorker, 90000);
+}
+
 /** LibRaw(WASM) 워커로 전체 현상 */
 function decodeWithLibRaw(file, { onProgress, signal } = {}) {
   return new Promise(async (resolve, reject) => {
     let worker;
     try {
-      worker = new Worker(new URL('./raw-worker.js', import.meta.url), { type: 'module' });
+      worker = getWorker();
     } catch (e) {
       reject(fail('NOWORKER', 'RAW 디코더 워커를 시작하지 못했습니다'));
       return;
     }
     const id = 'raw' + Math.random().toString(36).slice(2);
     let done = false;
-    const timer = setTimeout(() => finish(fail('TIMEOUT', 'RAW 현상이 너무 오래 걸립니다')), 300000);
+    const timer = setTimeout(() => finish(fail('TIMEOUT', 'RAW 현상이 너무 오래 걸립니다'), null, true), 300000);
 
-    function finish(err, val) {
+    function finish(err, val, hard) {
       if (done) return;
       done = true;
       clearTimeout(timer);
-      try { worker.terminate(); } catch (e) {}
       if (signal) signal.removeEventListener('abort', onAbort);
+      if (hard) dropWorker(); else releaseWorker();
       if (err) reject(err); else resolve(val);
     }
-    function onAbort() { finish(fail('ABORT', '취소됨')); }
+    function onAbort() { finish(fail('ABORT', '취소됨'), null, true); }
     if (signal) {
-      if (signal.aborted) { finish(fail('ABORT', '취소됨')); return; }
+      if (signal.aborted) { finish(fail('ABORT', '취소됨'), null, true); return; }
       signal.addEventListener('abort', onAbort, { once: true });
     }
 
@@ -111,8 +130,8 @@ function decodeWithLibRaw(file, { onProgress, signal } = {}) {
         finish(fail('RENDER', e.message));
       }
     };
-    worker.onerror = (e) => finish(fail('WORKER', (e && e.message) || 'RAW 디코더 오류'));
-    worker.onmessageerror = () => finish(fail('WORKER', 'RAW 디코더 메시지 오류'));
+    worker.onerror = (e) => finish(fail('WORKER', (e && e.message) || 'RAW 디코더 오류'), null, true);
+    worker.onmessageerror = () => finish(fail('WORKER', 'RAW 디코더 메시지 오류'), null, true);
 
     file.arrayBuffer().then((buf) => {
       if (done) return;
