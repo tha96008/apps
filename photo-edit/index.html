@@ -843,7 +843,8 @@ async function openRawFile(file,source){
   $('rawGateClose').onclick=()=>{ try{ac.abort();}catch(e){} rawGateHide(); rawBusy=false; };
   rawGateShow('RAW 파일 여는 중…','RAW 현상에는 잠시 시간이 걸립니다. 창을 닫지 말아 주세요.');
   try{
-    const mod=await import('./raw.js');
+    // ?v= 는 raw.js를 고칠 때 함께 올린다 (GitHub Pages 10분 캐시 때문에 옛 모듈이 물리지 않게)
+    const mod=await import('./raw.js?v=2');
     const res=await mod.decodeRawFile(file,{
       signal:ac.signal,
       onProgress:(text)=>{ if(!ac.signal.aborted) rawGateShow('RAW 현상 중…',text); }
