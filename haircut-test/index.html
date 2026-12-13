@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>머리 깎기 카메라 시험</title>
+<meta name="claude:search" content="집에서 아이 머리를 깎을 때 카메라로 머리를 비추면 머리 둘레에 3D 망과 자를 선을 겹쳐 보여 주는 시험 페이지. 바가지머리 예시로 앞머리 선과 옆머리 선이 얼굴을 따라 움직이고, 자를 곳은 주황, 다 자른 곳은 초록으로 표시한다. 좌우 선 높이 차이를 글과 소리로 알려 준다. 증강현실 이발 도우미, 헤어컷 가이드 앱 시안.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f1d1c;--panel:#17302d;--line:#2b4a46;--ink:#f1f6f4;--soft:#a9c3be;--cut:#ff7a1a;--done:#38d67a;--wire:#8fe3ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,-apple-system,sans-serif;overflow-x:clip}
+main{max-width:560px;margin:0 auto;padding:14px 14px 28px}
+h1{font-size:26px;line-height:1.1;margin:4px 0 2px;font-weight:800}
+.sub{color:var(--soft);font-size:14px;margin:0 0 12px}
+.stage{position:relative;width:100%;aspect-ratio:3/4;max-height:68vh;background:#000;border-radius:18px;overflow:hidden;margin-inline:auto}
+canvas{display:block;width:100%;height:100%}
+video{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:0;top:0}
+.banner{position:absolute;left:10px;right:10px;top:10px;padding:10px 14px;border-radius:12px;background:rgba(10,20,19,.78);font-weight:600;font-size:16px;line-height:1.35}
+.banner.warn{background:rgba(120,50,0,.85)}
+.banner.ok{background:rgba(10,90,45,.85)}
+.start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;color:var(--soft)}
+.start svg{width:120px;height:120px}
+button,label.btn{font:inherit;font-size:16px;font-weight:600;min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:focus-visible,label.btn:focus-within{outline:3px solid var(--wire);outline-offset:2px}
+button.main{background:var(--cut);border-color:var(--cut);color:#1b0d00}
+button.go{background:var(--done);border-color:var(--done);color:#052313}
+button[aria-pressed=true]{border-color:var(--wire);color:var(--wire)}
+button:disabled{opacity:.45;cursor:default}
+label.btn input{position:absolute;width:1px;height:1px;opacity:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.row>*{flex:1 1 auto}
+.steps{margin-top:14px;background:var(--panel);border-radius:16px;padding:14px}
+.steps h2{font-size:19px;margin:0 0 6px}
+.bar{display:flex;gap:6px;margin:8px 0 10px}
+.bar span{flex:1;height:8px;border-radius:4px;background:var(--line)}
+.bar span.d{background:var(--done)}.bar span.c{background:var(--cut)}
+.tip{color:var(--soft);font-size:15px;margin:0}
+.load{font-size:14px;color:var(--soft);margin-top:10px;min-height:1.4em}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;color:var(--soft);font-size:15px}
+summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:32px}
+details ul{padding-left:18px;margin:6px 0}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:14px;color:var(--soft);margin-top:8px}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>머리 깎기 카메라 시험</h1>
+<p class="sub">바가지머리 예시 · 폰을 거치대에 세우고 아이 얼굴을 비춰 보세요</p>
+
+<div class="stage" id="stage">
+  <canvas id="cv"></canvas>
+  <video id="vid" playsinline muted></video>
+  <div class="banner" id="banner">얼굴 추적 엔진을 준비하고 있어요</div>
+  <div class="start" id="start">
+    <svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="64" rx="34" ry="40" fill="none" stroke="#8fe3ff" stroke-width="2" opacity=".7"/><path d="M26 56 Q60 18 94 56" fill="none" stroke="#8fe3ff" stroke-width="1.5" opacity=".5"/><path d="M28 50 Q60 40 92 50" fill="none" stroke="#ff7a1a" stroke-width="4" stroke-linecap="round"/><path d="M60 24 V104 M38 32 Q30 64 40 96 M82 32 Q90 64 80 96" fill="none" stroke="#8fe3ff" stroke-width="1" opacity=".4"/></svg>
+    <button class="main" id="camBtn" disabled>카메라 켜기</button>
+    <span id="startMsg">카메라가 막혀 있으면 사진이나 동영상으로 해 볼 수 있어요</span>
+    <div class="row" style="width:100%;max-width:340px"><label class="btn" for="photoIn">사진으로 해 보기</label><label class="btn" for="videoIn">동영상으로 해 보기</label></div>
+  </div>
+</div>
+
+<div class="legend"><span><i style="background:var(--cut)"></i>지금 자를 선</span><span><i style="background:var(--done)"></i>다 자른 곳</span><span><i style="background:#fff;opacity:.6"></i>다음 차례</span><span><i style="background:var(--wire);opacity:.6"></i>머리 3D 망</span></div>
+
+<div class="row">
+  <button id="flipBtn" disabled>앞·뒤 카메라 바꾸기</button>
+  <button id="soundBtn" aria-pressed="false">소리 켜기</button>
+</div>
+<div class="row">
+  <label class="btn" id="photoLbl">사진으로 해 보기<input type="file" id="photoIn" accept="image/*"></label>
+  <label class="btn" id="videoLbl">동영상으로 해 보기<input type="file" id="videoIn" accept="video/*"></label>
+</div>
+
+<section class="steps" aria-live="polite">
+  <h2 id="stepName">1단계 · 앞머리</h2>
+  <div class="bar" id="bar"></div>
+  <p class="tip" id="stepTip"></p>
+  <div class="row">
+    <button id="prevBtn">이전</button>
+    <button class="go" id="nextBtn">다 잘랐어요</button>
+  </div>
+</section>
+
+<p class="load" id="load"></p>
+
+<details open>
+<summary>시험용 메모</summary>
+<ul>
+<li>머리카락 길이를 실제로 재지는 않아요. 얼굴 478개 점으로 머리 모양을 짐작해서 선을 그려요.</li>
+<li>좌우 차이는 지금은 고개 기울기로 생기는 선 높이 차이예요. mm는 얼굴 폭을 13cm로 잡은 어림값이에요.</li>
+<li>얼굴이 옆으로 많이 돌아가면(옆모습) 추적이 끊겨요. 정면이나 살짝 비스듬히 시험해 보세요.</li>
+<li>뒷머리는 얼굴이 안 보여서 이번 시험에서 빼고 회색 점선으로만 보여 줘요.</li>
+<li>사진과 영상은 저장하거나 어디로 보내지 않아요. 모두 이 기기 안에서만 처리해요.</li>
+</ul>
+</details>
+</main>
+
+<script type="module">
+{
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d'), vid = $('vid'), banner = $('banner'), loadEl = $('load');
+const STEPS = [
+  {name:'앞머리', tip:'이마 위 주황선을 따라 가위로 조금씩 잘라요. 눈썹보다 손가락 한 마디 위예요.', a0:-50, a1:50},
+  {name:'왼쪽 옆머리 (아이 기준)', tip:'귀 위 주황선까지 잘라요. 귀는 손으로 살짝 눌러 가려 주세요.', a0:50, a1:135},
+  {name:'오른쪽 옆머리 (아이 기준)', tip:'반대쪽도 같은 높이로 잘라요. 위쪽 알림에서 좌우가 맞는지 보세요.', a0:-135, a1:-50}
+];
+const FACE_MM = 130;
+let step = 0, landmarker = null, mode = 'none', stream = null, facing = 'user', img = null, lastRes = null;
+let pending = null, engineFailed = false, running = false, sound = false, lastSpoken = '', lastSpeakT = 0, lastVidT = -1;
+
+/* ---------- steps UI ---------- */
+function renderSteps(){
+  $('stepName').textContent = step < STEPS.length ? `${step+1}단계 · ${STEPS[step].name}` : '다 끝났어요';
+  $('stepTip').textContent = step < STEPS.length ? STEPS[step].tip : '모든 선이 초록이 되었어요. 뒷머리는 다음 시험에서 다뤄요.';
+  $('bar').innerHTML = STEPS.map((s,i)=>`<span class="${i<step?'d':i===step?'c':''}"></span>`).join('');
+  $('prevBtn').disabled = step === 0;
+  $('nextBtn').disabled = step >= STEPS.length;
+  if (img) drawStill();
+}
+$('prevBtn').onclick = () => { if (step>0){ step--; renderSteps(); say(`${STEPS[step].name}로 돌아갔어요`, true);} };
+$('nextBtn').onclick = () => { if (step<STEPS.length){ step++; renderSteps(); say(step<STEPS.length?`좋아요. 다음은 ${STEPS[step].name}`:'다 끝났어요. 수고했어요', true);} };
+renderSteps();
+
+/* ---------- sound ---------- */
+function say(text, force){
+  if (!sound || !('speechSynthesis' in window)) return;
+  const now = performance.now();
+  if (!force && (text === lastSpoken && now - lastSpeakT < 8000 || now - lastSpeakT < 3500)) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; u.rate = 1.05;
+    speechSynthesis.speak(u); lastSpoken = text; lastSpeakT = now;
+  } catch(e) {}
+}
+$('soundBtn').onclick = () => {
+  sound = !sound;
+  $('soundBtn').setAttribute('aria-pressed', sound);
+  $('soundBtn').textContent = sound ? '소리 끄기' : '소리 켜기';
+  if (sound) { if (!('speechSynthesis' in window)) { setBanner('이 화면에서는 소리 안내를 쓸 수 없어요','warn'); return; } say('소리 안내를 켰어요', true); }
+  else { try{ speechSynthesis.cancel(); }catch(e){} }
+};
+
+function setBanner(t, kind){ banner.textContent = t; banner.className = 'banner' + (kind ? ' '+kind : ''); }
+
+/* ---------- engine ---------- */
+async function loadEngine(){
+  try {
+    loadEl.textContent = '엔진 파일 불러오는 중…';
+    const { FaceLandmarker, FilesetResolver } = await import('./vision_bundle.js');
+    const res = await fetch('./face_model.b64.txt');
+    if (!res.ok) throw new Error('모델 파일 ' + res.status);
+    const total = +res.headers.get('content-length') || 5011464;
+    const reader = res.body.getReader(); const parts = []; let got = 0;
+    for(;;){ const {done, value} = await reader.read(); if (done) break; parts.push(value); got += value.length;
+      loadEl.textContent = `얼굴 모델 받는 중 ${(got/1048576).toFixed(1)} / ${(Math.max(total,got)/1048576).toFixed(1)} MB`; }
+    const txt = new Uint8Array(got); let o = 0; for (const p of parts){ txt.set(p,o); o += p.length; }
+    const bin = atob(new TextDecoder().decode(txt).trim());
+    const buf = new Uint8Array(bin.length); for (let i=0;i<bin.length;i++) buf[i] = bin.charCodeAt(i);
+    loadEl.textContent = '엔진 준비 중 (약 9MB)…';
+    const files = await FilesetResolver.forVisionTasks(new URL('./wasm', document.baseURI).href.replace(/\/$/,''));
+    const opts = d => ({ baseOptions:{ modelAssetBuffer: buf, delegate:d }, runningMode:'VIDEO', numFaces:1 });
+    try { landmarker = await FaceLandmarker.createFromOptions(files, opts('GPU')); }
+    catch(e){ landmarker = await FaceLandmarker.createFromOptions(files, opts('CPU')); }
+    landmarker._m = 'VIDEO';
+    loadEl.textContent = '';
+    setBanner('준비됐어요. 카메라를 켜거나 사진·동영상을 골라 주세요');
+    $('camBtn').disabled = false;
+    if (pending){ const q = pending; pending = null; q.kind === 'photo' ? handlePhoto(q.f) : handleVideo(q.f); }
+  } catch(e){
+    loadEl.textContent = '오류: ' + (e && e.message ? e.message : e);
+    engineFailed = true;
+    setBanner('얼굴 추적 엔진을 이 화면에서 못 불러왔어요. 사진은 보이지만 선은 못 그려요','warn');
+  }
+}
+loadEngine();
+
+async function setMode(m){
+  if (!landmarker || landmarker._m === m) return;
+  await landmarker.setOptions({ runningMode: m }); landmarker._m = m;
+}
+
+/* ---------- sources ---------- */
+function stopAll(){
+  running = false;
+  if (stream){ stream.getTracks().forEach(t=>t.stop()); stream = null; }
+  try{ vid.pause(); }catch(e){}
+  if (vid.src){ URL.revokeObjectURL(vid.src); vid.removeAttribute('src'); }
+  vid.srcObject = null; img = null; lastRes = null; lastVidT = -1;
+}
+async function startCamera(){
+  if (!landmarker) return;
+  stopAll();
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('none');
+    stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode: facing, width:{ideal:1280}, height:{ideal:960} }, audio:false });
+    vid.srcObject = stream; await vid.play();
+    mode = 'live'; $('start').hidden = true; $('flipBtn').disabled = false;
+    $('camBtn').textContent = '카메라 다시 켜기';
+    await setMode('VIDEO'); running = true; requestAnimationFrame(loop);
+  } catch(e){
+    mode = 'none'; $('start').hidden = false;
+    $('startMsg').textContent = '이 화면에서는 실시간 카메라가 막혀 있어요. 사진이나 동영상을 찍어서 해 보세요';
+    setBanner('실시간 카메라가 막혀 있어요. 사진·동영상으로 해 보세요','warn');
+  }
+}
+$('camBtn').onclick = startCamera;
+$('flipBtn').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; startCamera(); };
+
+function waitEngine(kind, f){
+  if (landmarker) return false;
+  if (!engineFailed){ pending = { kind, f }; setBanner('엔진 준비가 끝나면 바로 선을 그려 드릴게요'); }
+  return true;
+}
+function handlePhoto(f){
+  stopAll();
+  const url = URL.createObjectURL(f); const im = new Image();
+  im.onload = async () => {
+    URL.revokeObjectURL(url); img = im; mode = 'photo'; $('start').hidden = true;
+    drawStill();
+    if (waitEngine('photo', f)) return;
+    try { await setMode('IMAGE'); lastRes = landmarker.detect(im); } catch(err){ lastRes = null; }
+    drawStill();
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); setBanner('이 사진은 열 수 없어요. 다른 사진을 골라 주세요','warn'); };
+  im.src = url;
+}
+async function handleVideo(f){
+  stopAll();
+  vid.src = URL.createObjectURL(f); vid.loop = true; vid.muted = true;
+  try { await vid.play(); } catch(err){ setBanner('동영상을 재생하지 못했어요. 화면을 한 번 눌러 주세요','warn'); }
+  mode = 'file'; $('start').hidden = true;
+  if (!waitEngine('video', f)) await setMode('VIDEO');
+  running = true; requestAnimationFrame(loop);
+}
+$('photoIn').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) handlePhoto(f); };
+$('videoIn').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) handleVideo(f); };
+$('stage').addEventListener('click', () => { if (mode === 'file' && vid.paused) vid.play().catch(()=>{}); });
+
+/* ---------- drawing ---------- */
+function fitCanvas(){
+  const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  const w = Math.round(r.width*dpr), h = Math.round(r.height*dpr);
+  if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
+  return { W:w, H:h };
+}
+const ro = new ResizeObserver(()=>{ if (img) drawStill(); }); ro.observe(cv);
+
+function placement(sw, sh, W, H){ // cover the stage
+  const s = Math.max(W/sw, H/sh); const dw = sw*s, dh = sh*s;
+  return { x:(W-dw)/2, y:(H-dh)/2, s, sw, sh };
+}
+
+let vts = 0;
+function loop(){
+  if (!running) return;
+  if (vid.readyState >= 2 && vid.videoWidth){
+    if (vid.currentTime !== lastVidT || mode === 'live'){
+      lastVidT = vid.currentTime;
+      vts = Math.max(vts + 1, Math.round(performance.now()));
+      if (landmarker && landmarker._m === 'VIDEO'){ try { lastRes = landmarker.detectForVideo(vid, vts); } catch(e){ lastRes = null; } }
+    }
+    render(vid, vid.videoWidth, vid.videoHeight, mode === 'live' && facing === 'user');
+  }
+  requestAnimationFrame(loop);
+}
+function drawStill(){ if (img) render(img, img.naturalWidth, img.naturalHeight, false); }
+
+const sub = (a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]], add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
+const mul = (a,k)=>[a[0]*k,a[1]*k,a[2]*k], dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const norm=a=>{const l=Math.hypot(...a)||1;return mul(a,1/l);};
+
+function headModel(lm, P){
+  // landmarks -> pixel space on canvas (z scaled like x)
+  const p = i => [P.x + lm[i].x*P.sw*P.s, P.y + lm[i].y*P.sh*P.s, lm[i].z*P.sw*P.s];
+  const R = p(234), L = p(454), O = mul(add(R,L), .5);
+  const w = Math.hypot(...sub(L,R));
+  const X = norm(sub(L,R));
+  let up = sub(p(10), p(152)); up = norm(sub(up, mul(X, dot(up,X))));
+  let Z = norm(cross(X, up)); if (dot(sub(p(1),O), Z) < 0) Z = mul(Z,-1);
+  const Y = up; // image y grows down, so "up" points to smaller y
+  const loc = q => { const d = sub(q,O); return [dot(d,X)/w, dot(d,Y)/w, dot(d,Z)/w]; };
+  const brow = (loc(p(105))[1] + loc(p(334))[1]) / 2;
+  const a = .56, b = .78, eh = .12, ed = .26;
+  const f = loc(p(10));
+  const k = 1 - (f[0]/a)**2 - ((f[1]-eh)/b)**2;
+  const c = Math.min(.9, Math.max(.55, Math.abs(f[2]+ed) / Math.sqrt(Math.max(.05,k))));
+  const world = (lx,ly,lz) => add(O, add(mul(X,lx*w), add(mul(Y,ly*w), mul(Z,lz*w))));
+  const pt = (th, ly) => { // point on head shell at azimuth th (deg, 0=front, +=toward landmark 454 side)
+    const t = th*Math.PI/180, s = Math.sqrt(Math.max(0, 1-((ly-eh)/b)**2));
+    const lx = a*s*Math.sin(t), lz = -ed + c*s*Math.cos(t);
+    const P3 = world(lx, ly, lz);
+    const n = add(mul(X, lx/(a*a)), add(mul(Y,(ly-eh)/(b*b)), mul(Z,(lz+ed)/(c*c))));
+    return { x:P3[0], y:P3[1], vis: n[2] < 0 };
+  };
+  const yawDeg = Math.asin(Math.max(-1,Math.min(1,Z[0]))) * 180/Math.PI;
+  return { pt, brow, eh, b, w, yawDeg };
+}
+const lineY = (m, th) => { // bowl-cut line height (local units) at azimuth
+  const front = m.brow + .07, back = m.brow - .30;
+  const k = Math.pow((1 - Math.cos(th*Math.PI/180))/2, 1.3);
+  return front + (back - front)*k;
+};
+
+function stroke(m, from, to, fn, styleVis, styleHid){
+  const n = Math.max(6, Math.round(Math.abs(to-from)/4));
+  let prev = null;
+  for (let i=0;i<=n;i++){
+    const th = from + (to-from)*i/n, q = fn(th);
+    if (prev){
+      const st = prev.vis && q.vis ? styleVis : styleHid;
+      if (st){ ctx.strokeStyle = st[0]; ctx.lineWidth = st[1]; ctx.setLineDash(st[2]||[]);
+        ctx.beginPath(); ctx.moveTo(prev.x,prev.y); ctx.lineTo(q.x,q.y); ctx.stroke(); }
+    }
+    prev = q;
+  }
+  ctx.setLineDash([]);
+}
+
+function render(src, sw, sh, mirror){
+  const { W, H } = fitCanvas(); const P = placement(sw, sh, W, H);
+  ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,W,H);
+  if (mirror){ ctx.translate(W,0); ctx.scale(-1,1); }
+  ctx.drawImage(src, P.x, P.y, sw*P.s, sh*P.s);
+  ctx.lineCap = 'round';
+  const lm = lastRes && lastRes.faceLandmarks && lastRes.faceLandmarks[0];
+  if (!lm){ ctx.setTransform(1,0,0,1,0,0); feedback(null); return; }
+  const m = headModel(lm, P), u = W/400;
+  // 3D wire: rings and meridians over the skull
+  const wv = ['rgba(143,227,255,.55)', 1.2*u], wh = null;
+  for (let ly = m.brow - .1; ly < m.eh + m.b*.97; ly += .14) stroke(m, -180, 180, th=>m.pt(th, ly), wv, wh);
+  for (let th = -180; th < 180; th += 22.5){
+    const n = 14; let prev = null;
+    for (let i=0;i<=n;i++){
+      const ly = (m.brow - .1) + (m.eh + m.b*.99 - (m.brow - .1))*i/n, q = m.pt(th, ly);
+      if (prev && prev.vis && q.vis){ ctx.strokeStyle = wv[0]; ctx.lineWidth = wv[1]; ctx.beginPath(); ctx.moveTo(prev.x,prev.y); ctx.lineTo(q.x,q.y); ctx.stroke(); }
+      prev = q;
+    }
+  }
+  // back of head (not part of this test)
+  stroke(m, 135, 225, th=>m.pt(th, lineY(m,th)), ['rgba(200,200,200,.6)', 2*u, [6*u,6*u]], null);
+  // cut line by step
+  const t = performance.now()/1000, pulse = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : .75 + .25*Math.sin(t*5);
+  STEPS.forEach((s,i)=>{
+    const vis = i < step ? ['#38d67a', 4*u] : i === step ? [`rgba(255,122,26,${pulse})`, 6*u] : ['rgba(255,255,255,.75)', 2.5*u, [4*u,6*u]];
+    const hid = i === step ? ['rgba(255,122,26,.35)', 2*u, [3*u,5*u]] : null;
+    stroke(m, s.a0, s.a1, th=>m.pt(th, lineY(m,th)), vis, hid);
+  });
+  // side reference dots (above ears)
+  const Lq = m.pt(90, lineY(m,90)), Rq = m.pt(-90, lineY(m,-90));
+  ctx.setTransform(1,0,0,1,0,0);
+  const sx = q => mirror ? W - q.x : q.x;
+  feedback({ m, a:{x:sx(Lq), y:Lq.y}, b:{x:sx(Rq), y:Rq.y}, u });
+}
+
+function feedback(info){
+  if (!info){ if (!landmarker) return; if (mode !== 'none'){ setBanner('얼굴이 안 보여요. 화면 가운데에 얼굴이 오게 해 주세요','warn'); say('얼굴이 안 보여요'); } return; }
+  const { m, a, b } = info;
+  if (Math.abs(m.yawDeg) > 28){ setBanner('얼굴이 옆으로 돌아가 있어요. 정면을 보게 해 주세요','warn'); say('정면을 봐 주세요'); return; }
+  const left = a.x < b.x ? a : b, right = a.x < b.x ? b : a;
+  const mm = Math.round((left.y - right.y) / m.w * FACE_MM);
+  if (Math.abs(mm) <= 3){ setBanner(`좌우 선 높이가 맞아요 (차이 ${Math.abs(mm)}mm)`, 'ok'); say('좌우가 맞아요'); return; }
+  const low = mm > 0 ? '왼쪽' : '오른쪽';
+  setBanner(`화면 ${low} 선이 약 ${Math.abs(mm)}mm 낮아요. 고개를 바로 세워 주세요`, 'warn');
+  say(`${low}이 낮아요. 고개를 바로 해 주세요`);
+}
+}
+</script>
+</body>
+</html>
