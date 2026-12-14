@@ -2,7 +2,11 @@
 <html lang="ko"><head><meta charset="utf-8"><title>ajig 390</title>
 <style>html,body{margin:0;padding:0;background:#fff;overflow:hidden}
 #w{width:780px;height:1688px;overflow:hidden;position:relative}
-#w iframe{border:0;display:block;width:390px;height:844px;transform:scale(2);transform-origin:top left;position:absolute;top:0;left:0}</style>
+#w iframe{border:0;display:block;width:390px;height:2600px;transform:scale(2);transform-origin:top left;position:absolute;top:0;left:0}</style>
 </head><body>
-<div id="w"><iframe id="m" src="https://tha96008.github.io/apps/ajig/?v=rig7" width="390" height="844"></iframe></div>
+<div id="w"><iframe id="m" src="https://tha96008.github.io/apps/ajig/?v=rig8"></iframe></div>
+<script>
+  var y = +(new URLSearchParams(location.search).get('y') || 0);
+  document.getElementById('m').style.top = (-y) + 'px';
+</script>
 </body></html>
