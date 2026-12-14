@@ -777,7 +777,9 @@
         x.strokeStyle="#7d6c52";x.lineWidth=2.4;x.stroke();
       }
     }
-    var lineY=500+maxRows*(size+gap)+90;
+    var lineY=500+Math.ceil(drawTotal/cols)*(size+gap)+90;
+    if (lineY<880) lineY=880;
+    if (lineY>1054) lineY=1054;
     x.fillStyle="#f4ead9"; x.font="700 50px "+serif;
     x.fillText("점 하나가 한 끼예요.",84,lineY);
     x.fillText("가장 가까운 점 하나를",84,lineY+78);
@@ -839,7 +841,7 @@
       : "지금부터 자주 만나면, 점은 얼마든지 더 생겨요.";
     els.msg.textContent = message();
     /* share preview */
-    els.scTop.textContent = p.name+(isBirth?" · "+birthText(state.birth):p.particle)+" 남은 식사";
+    els.scTop.textContent = p.name+(isBirth?" · "+birthText(state.birth)+"생":p.particle)+" 남은 식사";
     els.scNum.textContent = fmt(m);
     var previewDots = Math.min(m + (state.extra?ex:0), 130);
     var html="";
