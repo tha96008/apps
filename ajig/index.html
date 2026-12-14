@@ -8,7 +8,7 @@
 <title>아직</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700;900&family=Noto+Serif+JP:wght@500;700;900&family=Noto+Serif+SC:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
   :root{
@@ -66,7 +66,7 @@
   .wrap{max-width:1080px;margin:0 auto;padding:28px 18px 56px}
 
   /* ---------- layout ---------- */
-  .layout{display:grid;gap:20px;grid-template-areas:"hero" "result" "controls" "act"}
+  .layout{display:grid;gap:20px;grid-template-columns:minmax(0,1fr);grid-template-areas:"hero" "result" "controls" "act"}
   .hero{grid-area:hero}
   .result{grid-area:result}
   .controls{grid-area:controls}
@@ -92,6 +92,8 @@
     margin:0 0 14px;word-break:keep-all;
   }
   h1 .hl{color:var(--accent);white-space:nowrap}
+  /* Latin headline needs a touch less size to keep its three lines */
+  html[lang="en"] h1{font-size:clamp(26px,4.2vw,41px);line-height:1.26}
   .hero p.lede{margin:0;color:var(--ink-2);font-size:16.5px;max-width:34em;word-break:keep-all}
   .hero p.lede strong{color:var(--ink)}
 
@@ -262,88 +264,145 @@
     transition:opacity .25s,transform .25s;max-width:calc(100vw - 36px);text-align:center;
   }
   .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- language switcher ---------- */
+  .topbar{display:flex;justify-content:flex-end;align-items:center;margin:0 0 2px}
+  .lang-bar{
+    display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:999px;
+    background:var(--surface);box-shadow:0 1px 2px rgba(88,58,28,.05);
+  }
+  .lang-btn{
+    min-height:34px;padding:6px 11px;border:0;border-radius:999px;background:transparent;
+    color:var(--ink-3);font-weight:800;font-size:12.5px;letter-spacing:.01em;line-height:1;
+    transition:background .15s,color .15s;
+  }
+  .lang-btn:hover{color:var(--ink)}
+  .lang-btn[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+  @media (prefers-color-scheme: dark){
+    .lang-btn[aria-pressed="true"]{background:var(--accent);color:#241505}
+  }
+
+  /* ---------- coffee ---------- */
+  .coffee{
+    margin:24px 0 0;display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+    background:linear-gradient(180deg,var(--surface),var(--surface-2));
+    border:1px dashed var(--accent);border-radius:var(--radius);padding:20px 22px;
+  }
+  .coffee .cup{width:42px;height:42px;flex:none;color:var(--accent)}
+  .coffee .c-text{flex:1 1 220px;min-width:0}
+  .coffee .c-title{
+    font-family:"Noto Serif KR","Noto Serif JP","Noto Serif SC",serif;
+    font-weight:900;font-size:16.5px;line-height:1.5;margin:0;word-break:keep-all;
+  }
+  .coffee .c-desc{margin:5px 0 0;font-size:13.5px;color:var(--ink-2);line-height:1.6;word-break:keep-all}
+  .nb{white-space:nowrap}
+  .coffee .c-btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    min-height:48px;padding:11px 22px;border-radius:999px;flex:none;
+    background:var(--accent);color:#fff8f0;font-weight:900;font-size:15px;text-decoration:none;
+    transition:background .15s,transform .1s;
+  }
+  .coffee .c-btn:hover{background:var(--accent-strong)}
+  .coffee .c-btn:active{transform:scale(.97)}
+  @media (prefers-color-scheme: dark){.coffee .c-btn{color:#241505}}
+  @media (max-width:520px){
+    .coffee{padding:18px}
+    .coffee .cup{width:34px;height:34px}
+    .coffee .c-btn{width:100%}
+  }
   @media (prefers-reduced-motion: reduce){
     *{transition:none !important;animation:none !important}
   }
+  /* keep-all suits Korean word units; Japanese and Chinese break naturally between characters */
+  html[lang="ja"] body *,
+  html[lang="zh-CN"] body *{word-break:normal !important}
 </style>
 </head>
 <body>
 <main class="wrap">
+  <div class="topbar">
+    <nav class="lang-bar" id="langBar" aria-label="Language">
+      <button type="button" class="lang-btn" data-lang="ko" aria-pressed="false">한국어</button>
+      <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+      <button type="button" class="lang-btn" data-lang="zh" aria-pressed="false">中文</button>
+      <button type="button" class="lang-btn" data-lang="ja" aria-pressed="false">日本語</button>
+    </nav>
+  </div>
   <div class="layout">
 
     <header class="hero">
       <div class="dot-rule" aria-hidden="true">
         <span class="sample"><i></i><i></i><i></i><i></i><i></i></span>
-        <span>점 하나 = 함께 먹는 밥 한 끼</span>
+        <span data-i18n="dotRule">점 하나 = 함께 먹는 밥 한 끼</span>
       </div>
-      <h1>부모님과 앞으로<br>몇 번 더 <span class="hl">밥 먹을 수</span><br>있을까요?</h1>
-      <p class="lede">세어보면 생각보다 많지 않고, 그래서 <strong>한 끼 한 끼가 더 소중해져요.</strong> 아래 숫자를 내 이야기로 바꿔보세요. 10초면 됩니다.</p>
+      <h1 data-i18n-html="h1">부모님과 앞으로<br>몇 번 더 <span class="hl">밥 먹을 수</span><br>있을까요?</h1>
+      <p class="lede" data-i18n-html="lede">세어보면 생각보다 많지 않고, 그래서 <strong>한 끼 한 끼가 더 소중해져요.</strong> 아래 숫자를 내 이야기로 바꿔보세요. 10초면 됩니다.</p>
     </header>
 
-    <section class="result" aria-label="남은 식사 횟수">
+    <section class="result" aria-label="남은 식사 횟수" data-i18n-aria="resultAria">
       <p class="who" id="whoLine">엄마와 남은 식사</p>
       <div class="bigline">
         <span class="bignum" id="bigNum" aria-live="polite">204</span>
-        <span class="bigunit">번</span>
+        <span class="bigunit" id="bigUnit">번</span>
         <span class="bigextra" id="bigExtra"></span>
       </div>
       <p class="formula" id="formula"></p>
-      <canvas id="dots" role="img" aria-label="남은 식사 횟수를 점으로 나타낸 그림"></canvas>
+      <canvas id="dots" role="img" aria-label="남은 식사 횟수를 점으로 나타낸 그림" data-i18n-aria="dotsAria"></canvas>
       <div class="legend">
-        <span class="first"><i></i>가장 가까운 다음 식사</span>
-        <span><i></i>남은 식사</span>
-        <span class="ghost" id="ghostLegend" hidden><i></i>더 만나면 생기는 식사</span>
+        <span class="first"><i></i><span data-i18n="legendFirst">가장 가까운 다음 식사</span></span>
+        <span><i></i><span data-i18n="legendRest">남은 식사</span></span>
+        <span class="ghost" id="ghostLegend" hidden><i></i><span data-i18n="legendGhost">더 만나면 생기는 식사</span></span>
       </div>
       <p class="warm" id="warmLine"></p>
     </section>
 
-    <section class="controls panel" aria-label="내 이야기로 바꾸기">
-      <h2>내 이야기로 바꿔보기</h2>
-      <p class="sub">바꾸는 대로 점이 다시 그려져요.</p>
+    <section class="controls panel" aria-label="내 이야기로 바꾸기" data-i18n-aria="controlsAria">
+      <h2 data-i18n="controlsTitle">내 이야기로 바꿔보기</h2>
+      <p class="sub" data-i18n="controlsSub">바꾸는 대로 점이 다시 그려져요.</p>
 
       <div class="field">
-        <span class="flabel">누구와 먹는 밥인가요?</span>
-        <div class="chips" id="personChips" role="group" aria-label="대상 선택"></div>
+        <span class="flabel" data-i18n="personLabel">누구와 먹는 밥인가요?</span>
+        <div class="chips" id="personChips" role="group" aria-label="대상 선택" data-i18n-aria="personGroupAria"></div>
       </div>
 
       <div class="field">
         <div class="flabel"><label for="ageRange" id="ageLabel">지금 몇 세인가요?</label> <span class="val" id="ageVal">68세</span></div>
-        <div class="chips mode-chips" id="ageModeChips" role="group" aria-label="나이 입력 방식">
-          <button type="button" class="chip" data-mode="age" aria-pressed="true">나이로 입력</button>
-          <button type="button" class="chip" data-mode="birth" aria-pressed="false">생년월일로 입력</button>
+        <div class="chips mode-chips" id="ageModeChips" role="group" aria-label="나이 입력 방식" data-i18n-aria="ageModeAria">
+          <button type="button" class="chip" data-mode="age" aria-pressed="true" data-i18n="modeAge">나이로 입력</button>
+          <button type="button" class="chip" data-mode="birth" aria-pressed="false" data-i18n="modeBirth">생년월일로 입력</button>
         </div>
-        <input type="range" id="ageRange" min="40" max="98" step="1" value="68" aria-label="대상 나이">
-        <div class="range-ends"><span>40세</span><span>98세</span></div>
+        <input type="range" id="ageRange" min="40" max="98" step="1" value="68" aria-label="대상 나이" data-i18n-aria="ageRangeAria">
+        <div class="range-ends"><span data-i18n="ageEndMin">40세</span><span data-i18n="ageEndMax">98세</span></div>
         <div class="birth-row" id="birthRow" hidden>
-          <select id="birthYear" aria-label="태어난 해"></select><span class="unit">년</span>
-          <select id="birthMonth" aria-label="태어난 달"></select><span class="unit">월</span>
-          <select id="birthDay" aria-label="태어난 날"></select><span class="unit">일</span>
+          <select id="birthYear" aria-label="태어난 해" data-i18n-aria="birthYearAria"></select><span class="unit" data-i18n="unitYear">년</span>
+          <select id="birthMonth" aria-label="태어난 달" data-i18n-aria="birthMonthAria"></select><span class="unit" data-i18n="unitMonth">월</span>
+          <select id="birthDay" aria-label="태어난 날" data-i18n-aria="birthDayAria"></select><span class="unit" data-i18n="unitDay">일</span>
         </div>
         <p class="age-note" id="ageHint">정확한 생일을 알면 생년월일로 넣어보세요.</p>
       </div>
 
       <div class="field">
-        <span class="flabel">얼마나 자주 함께 먹나요? <span class="val" id="freqVal">연 12번</span></span>
-        <div class="chips" id="freqChips" role="group" aria-label="식사 빈도 선택"></div>
+        <span class="flabel"><span data-i18n="freqLabel">얼마나 자주 함께 먹나요?</span> <span class="val" id="freqVal">연 12번</span></span>
+        <div class="chips" id="freqChips" role="group" aria-label="식사 빈도 선택" data-i18n-aria="freqGroupAria"></div>
         <div class="stepper">
-          <button type="button" id="freqMinus" aria-label="연 식사 횟수 줄이기">−</button>
+          <button type="button" id="freqMinus" aria-label="연 식사 횟수 줄이기" data-i18n-aria="freqMinusAria">−</button>
           <span class="step-val" id="freqStepVal">1년에 12번</span>
-          <button type="button" id="freqPlus" aria-label="연 식사 횟수 늘리기">+</button>
-          <span class="step-note">정확히 맞춰보세요</span>
+          <button type="button" id="freqPlus" aria-label="연 식사 횟수 늘리기" data-i18n-aria="freqPlusAria">+</button>
+          <span class="step-note" data-i18n="stepNote">정확히 맞춰보세요</span>
         </div>
       </div>
 
       <div class="field">
-        <label for="lifeRange">몇 세까지 함께한다고 볼까요? <span class="val" id="lifeVal">85세까지</span></label>
-        <input type="range" id="lifeRange" min="75" max="100" step="1" value="85" aria-label="기대수명 가정">
-        <div class="range-ends"><span>75세</span><span>100세</span></div>
-        <p class="hint">기본값은 85세로 잡았어요. 더 오래, 더 건강하게 함께하길 바라는 마음으로 늘려봐도 좋아요.</p>
+        <label for="lifeRange"><span data-i18n="lifeLabel">몇 세까지 함께한다고 볼까요?</span> <span class="val" id="lifeVal">85세까지</span></label>
+        <input type="range" id="lifeRange" min="75" max="100" step="1" value="85" aria-label="기대수명 가정" data-i18n-aria="lifeRangeAria">
+        <div class="range-ends"><span data-i18n="lifeEndMin">75세</span><span data-i18n="lifeEndMax">100세</span></div>
+        <p class="hint" data-i18n="lifeHint">기본값은 85세로 잡았어요. 더 오래, 더 건강하게 함께하길 바라는 마음으로 늘려봐도 좋아요.</p>
       </div>
 
       <div class="field">
         <button type="button" class="toggle-row" id="extraToggle" aria-pressed="false">
           <span class="t-text">
-            <span class="t-title">한 달에 한 번만 더 만나면?</span>
+            <span class="t-title" data-i18n="extraTitle">한 달에 한 번만 더 만나면?</span>
             <span class="t-desc" id="extraDesc"></span>
           </span>
           <span class="switch" aria-hidden="true"></span>
@@ -351,54 +410,69 @@
       </div>
     </section>
 
-    <section class="act" aria-label="오늘 할 수 있는 일">
+    <section class="act" aria-label="오늘 할 수 있는 일" data-i18n-aria="actAria">
       <div class="act-grid">
         <div class="panel">
-          <h2>가장 가까운 점 하나를,<br>오늘로 당겨오세요.</h2>
-          <p class="sub">거창하지 않아도 돼요. 전화 한 통, 밥 한 끼 약속이면 충분합니다.</p>
+          <h2 data-i18n-html="actTitle">가장 가까운 점 하나를,<br>오늘로 당겨오세요.</h2>
+          <p class="sub" data-i18n="actSub">거창하지 않아도 돼요. 전화 한 통, 밥 한 끼 약속이면 충분합니다.</p>
           <div class="btn-row">
-            <a class="btn primary" href="tel:" aria-label="전화 걸기">
+            <a class="btn primary" href="tel:" aria-label="전화 걸기" data-i18n-aria="callAria">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-              오늘 전화하기
+              <span data-i18n="callBtn">오늘 전화하기</span>
             </a>
-            <button type="button" class="btn" id="copyMsgBtn">약속 문구 복사하기</button>
+            <button type="button" class="btn" id="copyMsgBtn" data-i18n="copyMsgBtn">약속 문구 복사하기</button>
           </div>
 
           <div class="msg-box">
-            <p class="msg-label">이렇게 보내보세요</p>
+            <p class="msg-label" data-i18n="msgLabel">이렇게 보내보세요</p>
             <p class="msg-text" id="msgText"></p>
             <div class="date-row">
-              <label for="meetDate">약속 날짜</label>
+              <label for="meetDate" data-i18n="dateLabel">약속 날짜</label>
               <input type="date" id="meetDate">
-              <select id="meetTime" aria-label="점심 또는 저녁">
-                <option value="점심">점심</option>
-                <option value="저녁" selected>저녁</option>
+              <select id="meetTime" aria-label="점심 또는 저녁" data-i18n-aria="timeAria">
+                <option value="lunch" data-i18n="mealLunch">점심</option>
+                <option value="dinner" selected data-i18n="mealDinner">저녁</option>
               </select>
             </div>
             <div class="msg-tools">
-              <button type="button" class="mini-btn" id="nextMsgBtn">다른 문구 보기</button>
-              <span style="font-size:13px;color:var(--ink-3)">날짜를 고르면 문구에 들어가요</span>
+              <button type="button" class="mini-btn" id="nextMsgBtn" data-i18n="nextMsgBtn">다른 문구 보기</button>
+              <span style="font-size:13px;color:var(--ink-3)" data-i18n="dateNote">날짜를 고르면 문구에 들어가요</span>
             </div>
           </div>
         </div>
 
         <div>
-          <div class="share-card" aria-label="공유 카드 미리보기">
+          <div class="share-card" aria-label="공유 카드 미리보기" data-i18n-aria="shareAria">
             <p class="sc-top" id="scTop"></p>
-            <div class="sc-num"><span id="scNum">204</span><small> 번</small></div>
+            <div class="sc-num"><span id="scNum">204</span><small id="scUnit"> 번</small></div>
             <div class="sc-dots" id="scDots" aria-hidden="true"></div>
-            <p class="sc-line">점 하나가 한 끼예요.<br>가장 가까운 점 하나를 오늘로 당겨오려고요.</p>
-            <p class="sc-brand">아직 · 남은 식사</p>
+            <p class="sc-line" id="scLine" data-i18n-html="scLine">점 하나가 한 끼예요.<br>가장 가까운 점 하나를 오늘로 당겨오려고요.</p>
+            <p class="sc-brand" id="scBrand" data-i18n="scBrand">아직 · 남은 식사</p>
           </div>
           <div class="share-tools">
-            <button type="button" class="btn primary" id="shareBtn">카드 공유하기</button>
-            <button type="button" class="btn" id="saveCardBtn">이미지로 저장</button>
-            <button type="button" class="btn" id="copyShareBtn">문구 복사</button>
+            <button type="button" class="btn primary" id="shareBtn" data-i18n="shareBtn">카드 공유하기</button>
+            <button type="button" class="btn" id="saveCardBtn" data-i18n="saveBtn">이미지로 저장</button>
+            <button type="button" class="btn" id="copyShareBtn" data-i18n="copyShareBtn">문구 복사</button>
           </div>
         </div>
       </div>
 
-      <p class="footnote">
+      <section class="coffee" aria-label="커피 후원" data-i18n-aria="coffeeAria">
+        <svg class="cup" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4.5 9.5h11.5v5.2A4.3 4.3 0 0 1 11.7 19H8.8a4.3 4.3 0 0 1-4.3-4.3V9.5z"/>
+          <path d="M16 10.5h2.1a2.4 2.4 0 0 1 0 4.8H16"/>
+          <path d="M7 3.6c0 .7-.8 1.1-.8 1.9s.8 1.1.8 1.9M11.2 3.6c0 .7-.8 1.1-.8 1.9s.8 1.1.8 1.9"/>
+        </svg>
+        <div class="c-text">
+          <p class="c-title" data-i18n-html="coffeeTitle">마음이 닿았다면, 따뜻한 커피 한 잔으로 응원해 주세요</p>
+          <p class="c-desc" data-i18n="coffeeDesc">광고 없이 조용히 이어가는 작은 앱입니다. 작은 응원이 큰 힘이 돼요.</p>
+        </div>
+        <a class="c-btn" href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener noreferrer">
+          <span data-i18n="coffeeBtn">커피 한 잔 사주기</span>
+        </a>
+      </section>
+
+      <p class="footnote" data-i18n="footnote">
         이 숫자는 나이·식사 빈도·기대수명 가정에 따른 추정치예요. 실제 시간은 누구도 알 수 없고, 그래서 더더욱
         계산보다 오늘이 먼저입니다. 아직, 함께 먹을 밥이 남아 있어요.
       </p>
@@ -411,29 +485,598 @@
 <script>
 (function(){
   "use strict";
-  var PEOPLE = [
-    {name:"엄마", particle:"와", call:"엄마"},
-    {name:"아빠", particle:"와", call:"아빠"},
-    {name:"부모님", particle:"과", call:"엄마, 아빠"},
-    {name:"할머니", particle:"와", call:"할머니"},
-    {name:"할아버지", particle:"와", call:"할아버지"},
-    {name:"소중한 사람", particle:"과", call:""}
-  ];
-  var FREQS = [
-    {v:4,  label:"명절에만"},
-    {v:6,  label:"두 달에 한 번"},
-    {v:12, label:"한 달에 한 번"},
-    {v:24, label:"한 달에 두 번"},
-    {v:52, label:"매주 한 번"}
-  ];
-  var state = { person:0, age:68, freq:12, life:85, extra:false, msgIdx:0, mode:"age", birth:null };
+
+  /* ===================== i18n data ===================== */
+  var LANGS = ["ko","en","zh","ja"];
+  var LOCALE = {ko:"ko-KR", en:"en-US", zh:"zh-CN", ja:"ja-JP"};
+  var LANG_TAG = {ko:"ko", en:"en", zh:"zh-CN", ja:"ja"};
+  var MONTHS_EN = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  var DOW_KO = ["일","월","화","수","목","금","토"];
+  var DOW_JA = ["日","月","火","水","木","金","土"];
+  var DOW_ZH = ["日","一","二","三","四","五","六"];
+
+  var S = {};
+
+  /* ---------------- 한국어 ---------------- */
+  S.ko = {
+    title:"아직 · 부모님과 남은 식사",
+    dotRule:"점 하나 = 함께 먹는 밥 한 끼",
+    h1:'부모님과 앞으로<br>몇 번 더 <span class="hl">밥 먹을 수</span><br>있을까요?',
+    lede:'세어보면 생각보다 많지 않고, 그래서 <strong>한 끼 한 끼가 더 소중해져요.</strong> 아래 숫자를 내 이야기로 바꿔보세요. 10초면 됩니다.',
+    resultAria:"남은 식사 횟수",
+    dotsAria:"남은 식사 횟수를 점으로 나타낸 그림",
+    bigUnit:"번",
+    legendFirst:"가장 가까운 다음 식사",
+    legendRest:"남은 식사",
+    legendGhost:"더 만나면 생기는 식사",
+    controlsAria:"내 이야기로 바꾸기",
+    controlsTitle:"내 이야기로 바꿔보기",
+    controlsSub:"바꾸는 대로 점이 다시 그려져요.",
+    personLabel:"누구와 먹는 밥인가요?",
+    personGroupAria:"대상 선택",
+    ageModeAria:"나이 입력 방식",
+    modeAge:"나이로 입력",
+    modeBirth:"생년월일로 입력",
+    ageRangeAria:"대상 나이",
+    ageEndMin:"40세", ageEndMax:"98세",
+    birthYearAria:"태어난 해", birthMonthAria:"태어난 달", birthDayAria:"태어난 날",
+    unitYear:"년", unitMonth:"월", unitDay:"일",
+    ageLabelAge:"지금 몇 세인가요?",
+    ageLabelBirth:"언제 태어나셨나요?",
+    ageHintAge:"정확한 생일을 알면 생년월일로 넣어보세요. 생일이 지났는지까지 반영해 만 나이로 계산해요.",
+    freqLabel:"얼마나 자주 함께 먹나요?",
+    freqGroupAria:"식사 빈도 선택",
+    freqMinusAria:"연 식사 횟수 줄이기", freqPlusAria:"연 식사 횟수 늘리기",
+    stepNote:"정확히 맞춰보세요",
+    lifeLabel:"몇 세까지 함께한다고 볼까요?",
+    lifeRangeAria:"기대수명 가정",
+    lifeEndMin:"75세", lifeEndMax:"100세",
+    lifeHint:"기본값은 85세로 잡았어요. 더 오래, 더 건강하게 함께하길 바라는 마음으로 늘려봐도 좋아요.",
+    extraTitle:"한 달에 한 번만 더 만나면?",
+    actAria:"오늘 할 수 있는 일",
+    actTitle:'가장 가까운 점 하나를,<br>오늘로 당겨오세요.',
+    actSub:"거창하지 않아도 돼요. 전화 한 통, 밥 한 끼 약속이면 충분합니다.",
+    callAria:"전화 걸기",
+    callBtn:"오늘 전화하기",
+    copyMsgBtn:"약속 문구 복사하기",
+    msgLabel:"이렇게 보내보세요",
+    dateLabel:"약속 날짜",
+    timeAria:"점심 또는 저녁",
+    mealLunch:"점심", mealDinner:"저녁",
+    nextMsgBtn:"다른 문구 보기",
+    dateNote:"날짜를 고르면 문구에 들어가요",
+    shareAria:"공유 카드 미리보기",
+    scLine:'점 하나가 한 끼예요.<br>가장 가까운 점 하나를 오늘로 당겨오려고요.',
+    scBrand:"아직 · 남은 식사",
+    cardBrandCanvas:"아 직 · 남 은 식 사",
+    shareBtn:"카드 공유하기",
+    saveBtn:"이미지로 저장",
+    copyShareBtn:"문구 복사",
+    coffeeAria:"커피 후원",
+    coffeeTitle:"마음이 닿았다면, 따뜻한 커피 한 잔으로 응원해 주세요",
+    coffeeDesc:"광고 없이 조용히 이어가는 작은 앱입니다. 작은 응원이 큰 힘이 돼요.",
+    coffeeBtn:"커피 한 잔 사주기",
+    footnote:"이 숫자는 나이·식사 빈도·기대수명 가정에 따른 추정치예요. 실제 시간은 누구도 알 수 없고, 그래서 더더욱 계산보다 오늘이 먼저입니다. 아직, 함께 먹을 밥이 남아 있어요.",
+    toastCopyMsg:"약속 문구를 복사했어요. 붙여넣어 보내세요.",
+    toastCopyShare:"공유 문구를 복사했어요.",
+    toastCopyShare2:"공유 문구를 복사했어요. 원하는 곳에 붙여넣으세요.",
+    toastCopyFail:"복사가 안 됐어요. 문구를 길게 눌러 복사해주세요.",
+    toastImgFail:"이미지를 만들지 못했어요.",
+    toastImgSaved:"카드 이미지를 저장했어요.",
+    meal:{lunch:"점심", dinner:"저녁"},
+    dateWeek:"이번 주", dateToday:"오늘", dateTomorrow:"내일",
+    cardLineSize:50
+  };
+
+  /* ---------------- English ---------------- */
+  S.en = {
+    title:"Still · Meals left with my parents",
+    dotRule:"One dot = one meal together",
+    h1:'How many more<br>meals will I share<br><span class="hl">with my parents?</span>',
+    lede:'Counted out, it is not as many as you would think \u2014 and that makes <strong>every single meal matter more.</strong> Turn the numbers below into your own story. It takes ten seconds.',
+    resultAria:"Meals left",
+    dotsAria:"A picture of the meals left, drawn as dots",
+    bigUnit:"meals",
+    legendFirst:"The nearest next meal",
+    legendRest:"Meals left",
+    legendGhost:"Extra meals if we meet more",
+    controlsAria:"Make it your own story",
+    controlsTitle:"Make it your own story",
+    controlsSub:"The dots are redrawn as you change it.",
+    personLabel:"Who are these meals with?",
+    personGroupAria:"Choose who the meals are with",
+    ageModeAria:"How to enter the age",
+    modeAge:"Enter age",
+    modeBirth:"Enter birth date",
+    ageRangeAria:"Their age",
+    ageEndMin:"40 yrs", ageEndMax:"98 yrs",
+    birthYearAria:"Year of birth", birthMonthAria:"Month of birth", birthDayAria:"Day of birth",
+    unitYear:"/", unitMonth:"/", unitDay:"",
+    ageLabelAge:"How old are they now?",
+    ageLabelBirth:"When were they born?",
+    ageHintAge:"If you know the exact birthday, enter it as a birth date \u2014 it counts whether this year\u2019s birthday has passed and uses the real age.",
+    freqLabel:"How often do you eat together?",
+    freqGroupAria:"How often you eat together",
+    freqMinusAria:"Fewer meals a year", freqPlusAria:"More meals a year",
+    stepNote:"Set it exactly",
+    lifeLabel:"Together until what age?",
+    lifeRangeAria:"Assumed lifespan",
+    lifeEndMin:"75", lifeEndMax:"100",
+    lifeHint:"We set it to 85 by default. Raise it if you like \u2014 as a wish for more years, in better health, together.",
+    extraTitle:"What if we met one more time a month?",
+    actAria:"What you can do today",
+    actTitle:'Pull the nearest dot<br>into today.',
+    actSub:"It does not have to be grand. One phone call, one plan for a meal is enough.",
+    callAria:"Call them",
+    callBtn:"Call today",
+    copyMsgBtn:"Copy a message",
+    msgLabel:"Try sending this",
+    dateLabel:"Date",
+    timeAria:"Lunch or dinner",
+    mealLunch:"lunch", mealDinner:"dinner",
+    nextMsgBtn:"Another message",
+    dateNote:"Pick a date and it goes into the message",
+    shareAria:"Share card preview",
+    scLine:'Each dot is one meal.<br>I\u2019m pulling the nearest one into today.',
+    scBrand:"STILL · MEALS LEFT",
+    cardBrandCanvas:"STILL · MEALS LEFT",
+    shareBtn:"Share the card",
+    saveBtn:"Save as image",
+    copyShareBtn:"Copy text",
+    coffeeAria:"Support with a coffee",
+    coffeeTitle:"If this touched your heart, buy me a warm coffee",
+    coffeeDesc:"A small app kept quiet and ad-free. A little cheer goes a long way.",
+    coffeeBtn:"Buy me a coffee",
+    footnote:"This number is an estimate based on age, how often you eat together, and an assumed lifespan. No one knows the real time \u2014 which is exactly why today comes before any calculation. Still, there are meals left to share.",
+    toastCopyMsg:"Message copied. Paste it and send.",
+    toastCopyShare:"Share text copied.",
+    toastCopyShare2:"Share text copied. Paste it wherever you like.",
+    toastCopyFail:"Copying did not work. Press and hold the text to copy it.",
+    toastImgFail:"Could not create the image.",
+    toastImgSaved:"Card image saved.",
+    meal:{lunch:"lunch", dinner:"dinner"},
+    dateWeek:"this week", dateToday:"today", dateTomorrow:"tomorrow",
+    cardLineSize:44
+  };
+
+  /* ---------------- 中文(简体) ---------------- */
+  S.zh = {
+    title:"还在 · 和父母还能一起吃的饭",
+    dotRule:"一个点 = 一起吃的每一顿饭",
+    h1:'还能和父母<br><span class="hl">再吃多少顿饭</span><br>呢？',
+    lede:'数一数，其实没有想象中那么多，所以<strong>每一顿饭都更珍贵。</strong>把下面的数字换成你自己的故事吧，只要十秒。',
+    resultAria:"剩下的饭数",
+    dotsAria:"用点表示剩余吃饭次数的图",
+    bigUnit:"顿",
+    legendFirst:"最近的一顿饭",
+    legendRest:"剩下的饭",
+    legendGhost:"多见面会多出的饭",
+    controlsAria:"换成你的故事",
+    controlsTitle:"换成你的故事",
+    controlsSub:"每改一次，点就会重新画出来。",
+    personLabel:"和谁一起吃饭？",
+    personGroupAria:"选择一起吃饭的人",
+    ageModeAria:"年龄输入方式",
+    modeAge:"按年龄输入",
+    modeBirth:"按生日输入",
+    ageRangeAria:"对方的年龄",
+    ageEndMin:"40岁", ageEndMax:"98岁",
+    birthYearAria:"出生的年份", birthMonthAria:"出生的月份", birthDayAria:"出生的日子",
+    unitYear:"年", unitMonth:"月", unitDay:"日",
+    ageLabelAge:"现在多大年纪？",
+    ageLabelBirth:"是哪一天出生的？",
+    ageHintAge:"如果知道准确的生日，可以按生日输入。会把今年生日过没过也算进去，按周岁计算。",
+    freqLabel:"多久一起吃一次？",
+    freqGroupAria:"一起吃饭的频率",
+    freqMinusAria:"减少一年里的次数", freqPlusAria:"增加一年里的次数",
+    stepNote:"精确调一调",
+    lifeLabel:"假设一起走到多少岁？",
+    lifeRangeAria:"假设的寿命",
+    lifeEndMin:"75岁", lifeEndMax:"100岁",
+    lifeHint:"默认设成 85 岁。想着更久、更健康地在一起，往上调一调也很好。",
+    extraTitle:"如果每月再多见一次？",
+    actAria:"今天可以做的事",
+    actTitle:'把最近的那个点，<br>拉到今天来。',
+    actSub:"不用多大的事。一通电话、一顿饭的约定就够了。",
+    callAria:"打电话",
+    callBtn:"今天就打个电话",
+    copyMsgBtn:"复制邀约短信",
+    msgLabel:"可以这样发",
+    dateLabel:"约定日期",
+    timeAria:"午饭或晚饭",
+    mealLunch:"午饭", mealDinner:"晚饭",
+    nextMsgBtn:"换一条",
+    dateNote:"选了日期就会写进短信里",
+    shareAria:"分享卡片预览",
+    scLine:'一个点就是一顿饭。<br>想把最近的那个点拉到今天。',
+    scBrand:"还在 · 剩下的饭",
+    cardBrandCanvas:"还在 · 剩下的饭",
+    shareBtn:"分享卡片",
+    saveBtn:"保存为图片",
+    copyShareBtn:"复制文字",
+    coffeeAria:"咖啡支持",
+    coffeeTitle:"如果打动了你，请用一杯温暖的咖啡支持一下",
+    coffeeDesc:"这是一个没有广告、安安静静做下去的小应用。一点心意就是很大的力量。",
+    coffeeBtn:"请我喝杯咖啡",
+    footnote:"这个数字是根据年龄、一起吃饭的频率和预期寿命估算出来的。真正的时间没人知道，所以比起计算，今天更重要。还在，还有一起吃的饭。",
+    toastCopyMsg:"短信已复制，粘贴后发送吧。",
+    toastCopyShare:"分享文字已复制。",
+    toastCopyShare2:"分享文字已复制，粘到你想要的地方吧。",
+    toastCopyFail:"没能复制。请长按文字来复制。",
+    toastImgFail:"没能生成图片。",
+    toastImgSaved:"卡片图片已保存。",
+    meal:{lunch:"午饭", dinner:"晚饭"},
+    dateWeek:"这周", dateToday:"今天", dateTomorrow:"明天",
+    cardLineSize:46
+  };
+
+  /* ---------------- 日本語 ---------------- */
+  S.ja = {
+    title:"まだ · 親と食べられる残りの食事",
+    dotRule:"ひとつの点 = 一緒に食べるごはん一回",
+    h1:'親とあと何回<br><span class="hl">ごはんを食べられる</span><br>だろう？',
+    lede:'数えてみると、思っているより多くはありません。だからこそ<strong>一食一食がもっと大切になります。</strong>下の数字を、あなた自身の話に変えてみてください。10秒で終わります。',
+    resultAria:"残りの食事回数",
+    dotsAria:"残りの食事回数を点で表した図",
+    bigUnit:"回",
+    legendFirst:"いちばん近い次の食事",
+    legendRest:"残りの食事",
+    legendGhost:"もっと会えば増える食事",
+    controlsAria:"あなたの話に変えてみる",
+    controlsTitle:"あなたの話に変えてみる",
+    controlsSub:"変えるたびに点が描き直されます。",
+    personLabel:"誰と食べるごはんですか？",
+    personGroupAria:"相手の選択",
+    ageModeAria:"年齢の入力方法",
+    modeAge:"年齢で入力",
+    modeBirth:"生年月日で入力",
+    ageRangeAria:"相手の年齢",
+    ageEndMin:"40歳", ageEndMax:"98歳",
+    birthYearAria:"生まれた年", birthMonthAria:"生まれた月", birthDayAria:"生まれた日",
+    unitYear:"年", unitMonth:"月", unitDay:"日",
+    ageLabelAge:"今何歳ですか？",
+    ageLabelBirth:"いつ生まれですか？",
+    ageHintAge:"正確な誕生日が分かれば、生年月日で入れてみてください。今年の誕生日が過ぎたかどうかまで反映して、満年齢で計算します。",
+    freqLabel:"一緒に食べる頻度は？",
+    freqGroupAria:"一緒に食べる頻度",
+    freqMinusAria:"年間の回数を減らす", freqPlusAria:"年間の回数を増やす",
+    stepNote:"ぴったり合わせて",
+    lifeLabel:"何歳まで一緒にいると想定？",
+    lifeRangeAria:"想定する寿命",
+    lifeEndMin:"75歳", lifeEndMax:"100歳",
+    lifeHint:"初期値は85歳です。もっと長く、もっと元気に一緒にいられますように、という気持ちで増やしてみてもいいですよ。",
+    extraTitle:"月にもう一度多く会えたら？",
+    actAria:"今日できること",
+    actTitle:'いちばん近い点をひとつ、<br>今日に引き寄せて。',
+    actSub:"大げさでなくていいんです。電話一本、ごはん一回の約束で十分です。",
+    callAria:"電話をかける",
+    callBtn:"今日電話する",
+    copyMsgBtn:"誘いの文をコピー",
+    msgLabel:"こんなふうに送ってみて",
+    dateLabel:"約束の日",
+    timeAria:"昼か夜",
+    mealLunch:"昼ごはん", mealDinner:"夜ごはん",
+    nextMsgBtn:"別の文を見る",
+    dateNote:"日付を選ぶと文に入ります",
+    shareAria:"シェアカードのプレビュー",
+    scLine:'ひとつの点が一食です。<br>いちばん近い点を今日に引き寄せます。',
+    scBrand:"まだ · 残りの食事",
+    cardBrandCanvas:"ま だ · 残 り の 食 事",
+    shareBtn:"カードをシェア",
+    saveBtn:"画像で保存",
+    copyShareBtn:"文をコピー",
+    coffeeAria:"コーヒーでの応援",
+    coffeeTitle:"心に触れたなら、<br>あたたかい<span class='nb'>コーヒー</span>一杯で応援してください",
+    coffeeDesc:"広告なしで、静かに続けている小さなアプリです。小さな応援が大きな力になります。",
+    coffeeBtn:"コーヒーを一杯おごる",
+    footnote:"この数字は年齢・食事の頻度・平均寿命の仮定による推定値です。本当の時間は誰にも分かりません。だからこそ、計算より今日が先です。まだ、一緒に食べるごはんが残っています。",
+    toastCopyMsg:"誘いの文をコピーしました。貼り付けて送ってください。",
+    toastCopyShare:"シェア用の文をコピーしました。",
+    toastCopyShare2:"シェア用の文をコピーしました。好きなところに貼り付けてください。",
+    toastCopyFail:"コピーできませんでした。文を長押ししてコピーしてください。",
+    toastImgFail:"画像を作れませんでした。",
+    toastImgSaved:"カード画像を保存しました。",
+    meal:{lunch:"昼ごはん", dinner:"夜ごはん"},
+    dateWeek:"今週", dateToday:"今日", dateTomorrow:"明日",
+    cardLineSize:48
+  };
+
+  /* ---------------- people & frequency ---------------- */
+  var P = {
+    ko:{
+      people:[
+        {name:"엄마", particle:"와", call:"엄마"},
+        {name:"아빠", particle:"와", call:"아빠"},
+        {name:"부모님", particle:"과", call:"엄마, 아빠"},
+        {name:"할머니", particle:"와", call:"할머니"},
+        {name:"할아버지", particle:"와", call:"할아버지"},
+        {name:"소중한 사람", particle:"과", call:""}
+      ],
+      freqs:[
+        {v:4,  label:"명절에만"},
+        {v:6,  label:"두 달에 한 번"},
+        {v:12, label:"한 달에 한 번"},
+        {v:24, label:"한 달에 두 번"},
+        {v:52, label:"매주 한 번"}
+      ]
+    },
+    en:{
+      people:[
+        {name:"Mom", call:"Mom"},
+        {name:"Dad", call:"Dad"},
+        {name:"Parents", who:"my parents", call:"Mom and Dad"},
+        {name:"Grandma", call:"Grandma"},
+        {name:"Grandpa", call:"Grandpa"},
+        {name:"Someone dear", who:"someone dear", call:""}
+      ],
+      freqs:[
+        {v:4,  label:"Holidays only"},
+        {v:6,  label:"Every two months"},
+        {v:12, label:"Once a month"},
+        {v:24, label:"Twice a month"},
+        {v:52, label:"Once a week"}
+      ]
+    },
+    zh:{
+      people:[
+        {name:"妈妈", call:"妈妈"},
+        {name:"爸爸", call:"爸爸"},
+        {name:"爸妈", call:"爸、妈"},
+        {name:"奶奶", call:"奶奶"},
+        {name:"爷爷", call:"爷爷"},
+        {name:"重要的人", call:""}
+      ],
+      freqs:[
+        {v:4,  label:"只有节日"},
+        {v:6,  label:"每两个月一次"},
+        {v:12, label:"每月一次"},
+        {v:24, label:"每月两次"},
+        {v:52, label:"每周一次"}
+      ]
+    },
+    ja:{
+      people:[
+        {name:"母", call:"お母さん"},
+        {name:"父", call:"お父さん"},
+        {name:"両親", call:"お母さん、お父さん"},
+        {name:"おばあちゃん", call:"おばあちゃん"},
+        {name:"おじいちゃん", call:"おじいちゃん"},
+        {name:"大切な人", call:""}
+      ],
+      freqs:[
+        {v:4,  label:"祝日だけ"},
+        {v:6,  label:"二か月に一度"},
+        {v:12, label:"月に一度"},
+        {v:24, label:"月に二度"},
+        {v:52, label:"週に一度"}
+      ]
+    }
+  };
+
+  /* ---------------- composed strings ---------------- */
+  function pad2(n){ return (n<10?"0":"")+n; }
+
+  S.ko.who = function(p){ return p.name + p.particle + " 남은 식사"; };
+  S.en.who = function(p){ return "Meals left with " + (p.who || p.name); };
+  S.zh.who = function(p){ return "和" + p.name + "还能一起吃的饭"; };
+  S.ja.who = function(p){ return p.name + "と残りの食事"; };
+
+  S.ko.dotsLabel = function(p, main, ghost){
+    return p.name + p.particle + " 남은 식사 약 " + fmt(main) + "번을 점으로 나타낸 그림" + (ghost ? ", 더 만나면 " + fmt(ghost) + "번이 더 생깁니다" : "");
+  };
+  S.en.dotsLabel = function(p, main, ghost){
+    return "A picture of about " + fmt(main) + " meals left with " + (p.who||p.name) + ", drawn as dots" + (ghost ? ", plus " + fmt(ghost) + " more if you meet more often" : "");
+  };
+  S.zh.dotsLabel = function(p, main, ghost){
+    return "用点表示和" + p.name + "还能一起吃的大约 " + fmt(main) + " 顿饭" + (ghost ? "，多见面还会多出 " + fmt(ghost) + " 顿" : "");
+  };
+  S.ja.dotsLabel = function(p, main, ghost){
+    return p.name + "と一緒に食べられる残り約" + fmt(main) + "回を点で表した図" + (ghost ? "、もっと会えばさらに" + fmt(ghost) + "回増えます" : "");
+  };
+
+  S.ko.ageVal = function(n){ return n + "세"; };
+  S.ko.ageValBirth = function(n){ return "만 " + n + "세"; };
+  S.en.ageVal = function(n){ return n + " yrs"; };
+  S.en.ageValBirth = function(n){ return n + " yrs"; };
+  S.zh.ageVal = function(n){ return n + "岁"; };
+  S.zh.ageValBirth = function(n){ return n + "岁"; };
+  S.ja.ageVal = function(n){ return n + "歳"; };
+  S.ja.ageValBirth = function(n){ return n + "歳"; };
+
+  S.ko.lifeVal = function(n){ return n + "세까지"; };
+  S.en.lifeVal = function(n){ return "until " + n; };
+  S.zh.lifeVal = function(n){ return "到" + n + "岁"; };
+  S.ja.lifeVal = function(n){ return n + "歳まで"; };
+
+  S.ko.freqVal = function(n){ return "연 " + n + "번"; };
+  S.en.freqVal = function(n){ return n + " / yr"; };
+  S.zh.freqVal = function(n){ return "一年" + n + "次"; };
+  S.ja.freqVal = function(n){ return "年" + n + "回"; };
+
+  S.ko.freqStep = function(n){ return "1년에 " + n + "번"; };
+  S.en.freqStep = function(n){ return n === 1 ? "1 time a year" : n + " times a year"; };
+  S.zh.freqStep = function(n){ return "一年" + n + "次"; };
+  S.ja.freqStep = function(n){ return "年に" + n + "回"; };
+
+  S.ko.freqPhrase = function(n){ return "1년에 " + n + "번"; };
+  S.en.freqPhrase = function(n){
+    return n === 1 ? "once a year" : n + " times a year";
+  };
+  S.zh.freqPhrase = function(n){ return "一年" + n + "次"; };
+  S.ja.freqPhrase = function(n){ return "年に" + n + "回"; };
+
+  S.ko.extraPlus = function(n){ return "+" + fmt(n) + "번 더"; };
+  S.en.extraPlus = function(n){ return "+" + fmt(n) + " more"; };
+  S.zh.extraPlus = function(n){ return "＋" + fmt(n) + "顿"; };
+  S.ja.extraPlus = function(n){ return "＋" + fmt(n) + "回"; };
+
+  S.ko.formula = function(life, yrs, fp){
+    return "<b>" + life + "세</b>까지 앞으로 <b>" + yrs + "년</b>, <b>" + fp + "</b> 함께 먹는다면요.";
+  };
+  S.en.formula = function(life, yrs, fp){
+    return "If we share <b>" + fp + "</b> for the next <b>" + yrs + " years</b>, until they are <b>" + life + "</b>.";
+  };
+  S.zh.formula = function(life, yrs, fp){
+    return "到<b>" + life + "岁</b>还有<b>" + yrs + "年</b>，如果<b>" + fp + "</b>一起吃的话。";
+  };
+  S.ja.formula = function(life, yrs, fp){
+    return "<b>" + life + "歳</b>まであと<b>" + yrs + "年</b>、<b>" + fp + "</b>一緒に食べるなら。";
+  };
+
+  S.ko.formulaPast = "계산으로는 다 지난 시간이에요. 하지만 계산이 전부는 아니죠.";
+  S.en.formulaPast = "By the math, all of that time has passed. But math is not everything.";
+  S.zh.formulaPast = "按计算，那些时间都已经过去了。但计算并不是全部。";
+  S.ja.formulaPast = "計算では、もう過ぎた時間です。でも計算がすべてではありません。";
+
+  S.ko.warmSmall = function(){ return "많지 않죠. 그래서 다음 한 끼는 <em>미루지 않는 게</em> 좋아요."; };
+  S.en.warmSmall = function(){ return "Not many, are they. So the next meal is <em>better not postponed</em>."; };
+  S.zh.warmSmall = function(){ return "不算多吧。所以下一顿饭，<em>别再往后拖</em>。"; };
+  S.ja.warmSmall = function(){ return "多くはないですよね。だから次の一食は<em>先延ばしにしない</em>ほうがいい。"; };
+
+  S.ko.warmBig = function(n){ return "아직 <em>" + fmt(n) + "번</em>의 식탁이 남아 있어요. 그중 가장 가까운 하나부터요."; };
+  S.en.warmBig = function(n){ return "There are still <em>" + fmt(n) + " meals</em> waiting for you. Start with the nearest one."; };
+  S.zh.warmBig = function(n){ return "还有<em>" + fmt(n) + "顿</em>一起吃饭的机会，就从最近的那一次开始吧。"; };
+  S.ja.warmBig = function(n){ return "まだ<em>" + fmt(n) + "回</em>の食卓が残っています。そのうちいちばん近いひとつから。"; };
+
+  S.ko.warmPast = function(){ return "숫자보다 오늘이 먼저예요. <em>지금 바로</em> 전화 한 통 어때요?"; };
+  S.en.warmPast = function(){ return "Today comes before any number. How about <em>a call right now</em>?"; };
+  S.zh.warmPast = function(){ return "比起数字，今天更重要。<em>现在就</em>打个电话吧？"; };
+  S.ja.warmPast = function(){ return "数字より今日が先です。<em>今すぐ</em>電話一本どうですか？"; };
+
+  S.ko.extraDesc = function(n){ return "켜면 빈 점으로 보여드려요. 무려 <b>+" + fmt(n) + "번</b>이 더 생깁니다."; };
+  S.en.extraDesc = function(n){ return "Turn it on and the extra meals show as hollow dots \u2014 <b>+" + fmt(n) + "</b> of them."; };
+  S.zh.extraDesc = function(n){ return "打开后会以空心点显示，多出<b>+" + fmt(n) + "顿</b>。"; };
+  S.ja.extraDesc = function(n){ return "オンにすると白抜きの点で表示されます。なんと<b>+" + fmt(n) + "回</b>も増えます。"; };
+
+  S.ko.extraDescPast = "지금부터 자주 만나면, 점은 얼마든지 더 생겨요.";
+  S.en.extraDescPast = "Meet more from today on, and the dots keep coming.";
+  S.zh.extraDescPast = "从现在开始多见面，点就会不断多出来。";
+  S.ja.extraDescPast = "今から頻繁に会えば、点はいくらでも増えます。";
+
+  S.ko.ageNote = function(b, real, left){
+    var t = "<b>" + b.y + "년 " + b.m + "월 " + b.d + "일</b>생 · 오늘 기준 만 " + real + "세";
+    if (left === 0) t += " · <b>오늘이 생신이에요</b>";
+    else if (left <= 30) t += " · 생일까지 " + left + "일";
+    if (real < AGE_MIN) t += "<br>계산은 슬라이더 범위(40세)에 맞췄어요.";
+    else if (real > AGE_MAX) t += "<br>계산은 슬라이더 범위(98세)에 맞췄어요.";
+    return t;
+  };
+  S.en.ageNote = function(b, real, left){
+    var t = "Born <b>" + MONTHS_EN[b.m-1] + " " + b.d + ", " + b.y + "</b> · " + real + " years old today";
+    if (left === 0) t += " · <b>It is their birthday today</b>";
+    else if (left <= 30) t += " · " + left + " days to their birthday";
+    if (real < AGE_MIN) t += "<br>The calculation is capped to the slider range (40).";
+    else if (real > AGE_MAX) t += "<br>The calculation is capped to the slider range (98).";
+    return t;
+  };
+  S.zh.ageNote = function(b, real, left){
+    var t = "<b>" + b.y + "年" + b.m + "月" + b.d + "日</b>出生 · 现在" + real + "岁";
+    if (left === 0) t += " · <b>今天就是生日</b>";
+    else if (left <= 30) t += " · 距离生日还有" + left + "天";
+    if (real < AGE_MIN) t += "<br>计算按滑块的年龄范围（40岁）做了调整。";
+    else if (real > AGE_MAX) t += "<br>计算按滑块的年龄范围（98岁）做了调整。";
+    return t;
+  };
+  S.ja.ageNote = function(b, real, left){
+    var t = "<b>" + b.y + "年" + b.m + "月" + b.d + "日</b>生まれ · 今日で" + real + "歳";
+    if (left === 0) t += " · <b>今日が誕生日です</b>";
+    else if (left <= 30) t += " · 誕生日まであと" + left + "日";
+    if (real < AGE_MIN) t += "<br>計算はスライダーの範囲（40歳）に合わせています。";
+    else if (real > AGE_MAX) t += "<br>計算はスライダーの範囲（98歳）に合わせています。";
+    return t;
+  };
+
+  S.ko.dateExact = function(d){ return (d.getMonth()+1) + "월 " + d.getDate() + "일 " + DOW_KO[d.getDay()] + "요일"; };
+  S.en.dateExact = function(d){ return "on " + MONTHS_EN[d.getMonth()] + " " + d.getDate(); };
+  S.zh.dateExact = function(d){ return (d.getMonth()+1) + "月" + d.getDate() + "日（周" + DOW_ZH[d.getDay()] + "）"; };
+  S.ja.dateExact = function(d){ return (d.getMonth()+1) + "月" + d.getDate() + "日(" + DOW_JA[d.getDay()] + ")"; };
+
+  S.ko.msg = function(p, when, meal, i){
+    var h = p.call ? p.call + ", " : "";
+    var t = [
+      h + when + " " + meal + "에 밥 한 끼 어때요? 제가 살게요.",
+      h + "밥 먹었어요? " + when + " " + meal + "은 같이 먹어요.",
+      h + "갑자기 생각나서요. " + when + " " + meal + ", 맛있는 거 먹으러 가요."
+    ];
+    return t[i % t.length];
+  };
+  S.en.msg = function(p, when, meal, i){
+    var h = p.call ? p.call + ", " : "";
+    var t = [
+      h + "can we have " + meal + " " + when + "? My treat.",
+      h + "have you eaten? Let\u2019s have " + meal + " together " + when + ".",
+      h + "you just crossed my mind. Shall we get " + meal + " " + when + "?"
+    ];
+    return t[i % t.length];
+  };
+  S.zh.msg = function(p, when, meal, i){
+    var h = p.call ? p.call + "，" : "";
+    var t = [
+      h + when + meal + "一起吃个饭吧？我请。",
+      h + "吃饭了吗？" + when + "我们一起吃顿饭吧。",
+      h + "突然想你了。" + when + meal + "，我们去吃点好吃的。"
+    ];
+    return t[i % t.length];
+  };
+  S.ja.msg = function(p, when, meal, i){
+    var h = p.call ? p.call + "、" : "";
+    var t = [
+      h + when + "の" + meal + "、一緒にどう？ おごるよ。",
+      h + "ごはん食べた？ " + when + "は一緒に食べよう。",
+      h + "ふと思い出して。" + when + "の" + meal + "、おいしいもの食べに行こう。"
+    ];
+    return t[i % t.length];
+  };
+
+  S.ko.shareText = function(p, n){
+    return p.name + p.particle + " 앞으로 함께 먹을 수 있는 밥, 약 " + n + "번 남았대요.\n" +
+      "점 하나가 한 끼예요. 가장 가까운 점 하나를 오늘로 당겨오려고요.\n— 아직, 남은 식사";
+  };
+  S.en.shareText = function(p, n){
+    return "Meals left with " + (p.who||p.name) + ": about " + n + ".\n" +
+      "Each dot is one meal. I\u2019m pulling the nearest one into today.\n— Still, meals left";
+  };
+  S.zh.shareText = function(p, n){
+    return "和" + p.name + "还能一起吃的饭，大约还有 " + n + " 顿。\n" +
+      "一个点就是一顿饭。想把最近的那个点拉到今天。\n— 还在，剩下的饭";
+  };
+  S.ja.shareText = function(p, n){
+    return p.name + "と一緒に食べられるごはん、あと約" + n + "回だそうです。\n" +
+      "ひとつの点が一食。いちばん近い点を今日に引き寄せます。\n— まだ、残りの食事";
+  };
+
+  S.ko.cardTop = function(p, b){
+    return b ? p.name + " · " + b.y + "." + pad2(b.m) + "." + pad2(b.d) + "생 남은 식사"
+             : p.name + p.particle + " 남은 식사";
+  };
+  S.en.cardTop = function(p, b){
+    return b ? "Meals left with " + (p.who||p.name) + " · " + b.y + "." + pad2(b.m) + "." + pad2(b.d)
+             : "Meals left with " + (p.who||p.name);
+  };
+  S.zh.cardTop = function(p, b){
+    return b ? "和" + p.name + "还能一起吃的饭 · " + b.y + "年" + b.m + "月" + b.d + "日生"
+             : "和" + p.name + "还能一起吃的饭";
+  };
+  S.ja.cardTop = function(p, b){
+    return b ? p.name + "と残りの食事 · " + b.y + "年" + b.m + "月" + b.d + "日生まれ"
+             : p.name + "と残りの食事";
+  };
+
+  S.ko.cardLines = ["점 하나가 한 끼예요.", "가장 가까운 점 하나를", "오늘로 당겨오려고요."];
+  S.en.cardLines = ["Each dot is one meal.", "I\u2019ll pull the nearest one", "into today."];
+  S.zh.cardLines = ["一个点就是一顿饭。", "把最近的那个点", "拉到今天来。"];
+  S.ja.cardLines = ["ひとつの点が一食。", "いちばん近い点を", "今日に引き寄せます。"];
+
+  /* ===================== state ===================== */
   var AGE_MIN = 40, AGE_MAX = 98;
+  var lang = "ko";
+  var state = { person:0, age:68, freq:12, life:85, extra:false, msgIdx:0, mode:"age", birth:null };
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   var $ = function(id){ return document.getElementById(id); };
   var els = {
-    who:$("whoLine"), big:$("bigNum"), extra:$("bigExtra"), formula:$("formula"),
-    canvas:$("dots"), warm:$("warmLine"), ghostLegend:$("ghostLegend"),
+    who:$("whoLine"), big:$("bigNum"), bigUnit:$("bigUnit"), extra:$("bigExtra"),
+    formula:$("formula"), canvas:$("dots"), warm:$("warmLine"), ghostLegend:$("ghostLegend"),
     personChips:$("personChips"), freqChips:$("freqChips"),
     age:$("ageRange"), ageVal:$("ageVal"), ageLabel:$("ageLabel"), ageHint:$("ageHint"),
     ageModeChips:$("ageModeChips"), birthRow:$("birthRow"),
@@ -442,20 +1085,110 @@
     freqVal:$("freqVal"), freqStepVal:$("freqStepVal"),
     extraToggle:$("extraToggle"), extraDesc:$("extraDesc"),
     msg:$("msgText"), meetDate:$("meetDate"), meetTime:$("meetTime"),
-    scTop:$("scTop"), scNum:$("scNum"), scDots:$("scDots"), toast:$("toast")
+    scTop:$("scTop"), scNum:$("scNum"), scUnit:$("scUnit"), scDots:$("scDots"), toast:$("toast")
   };
 
-  function person(){ return PEOPLE[state.person]; }
+  function s(){ return S[lang]; }
+  function people(){ return P[lang].people; }
+  function freqs(){ return P[lang].freqs; }
+  function person(){ return people()[state.person] || people()[0]; }
+  function fmt(n){ return Number(n).toLocaleString(LOCALE[lang] || "en-US"); }
   function yearsLeft(){ return Math.max(0, state.life - state.age); }
   function meals(){ return yearsLeft() * state.freq; }
   function extraMeals(){ return yearsLeft() * 12; }
-  function fmt(n){ return n.toLocaleString("ko-KR"); }
   function freqPhrase(){
-    for (var i=0;i<FREQS.length;i++) if (FREQS[i].v===state.freq) return FREQS[i].label;
-    return "1년에 " + state.freq + "번";
+    var list = freqs();
+    for (var i=0;i<list.length;i++){
+      if (list[i].v === state.freq){
+        var label = list[i].label;
+        /* in a sentence, English labels read better in lower case */
+        if (lang === "en") label = label.charAt(0).toLowerCase() + label.slice(1);
+        return label;
+      }
+    }
+    return S[lang].freqPhrase(state.freq);
   }
 
-  /* ---------- chips ---------- */
+  /* ===================== language ===================== */
+  function detectLang(){
+    var q = null;
+    try{ q = new URLSearchParams(location.search).get("lang"); }catch(e){}
+    if (q){
+      q = String(q).toLowerCase();
+      if (q.indexOf("ko") === 0) return "ko";
+      if (q.indexOf("ja") === 0) return "ja";
+      if (q.indexOf("zh") === 0) return "zh";
+      if (q.indexOf("en") === 0) return "en";
+    }
+    var saved = null;
+    try{ saved = localStorage.getItem("ajig-lang"); }catch(e){}
+    if (saved && LANGS.indexOf(saved) >= 0) return saved;
+    var list = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || "en"];
+    for (var i=0;i<list.length;i++){
+      var v = String(list[i] || "").toLowerCase();
+      if (v.indexOf("ko") === 0) return "ko";
+      if (v.indexOf("ja") === 0) return "ja";
+      if (v.indexOf("zh") === 0) return "zh";
+      if (v.indexOf("en") === 0) return "en";
+    }
+    return "en";
+  }
+
+  function paintLangBar(){
+    var btns = document.querySelectorAll(".lang-btn");
+    for (var i=0;i<btns.length;i++){
+      btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-lang") === lang ? "true" : "false");
+    }
+  }
+
+  function applyStatic(){
+    var d = S[lang];
+    document.documentElement.lang = LANG_TAG[lang];
+    document.title = d.title;
+    var i, el, k;
+    var nodes = document.querySelectorAll("[data-i18n]");
+    for (i=0;i<nodes.length;i++){
+      el = nodes[i]; k = el.getAttribute("data-i18n");
+      if (typeof d[k] === "string") el.textContent = d[k];
+    }
+    nodes = document.querySelectorAll("[data-i18n-html]");
+    for (i=0;i<nodes.length;i++){
+      el = nodes[i]; k = el.getAttribute("data-i18n-html");
+      if (typeof d[k] === "string") el.innerHTML = d[k];
+    }
+    nodes = document.querySelectorAll("[data-i18n-aria]");
+    for (i=0;i<nodes.length;i++){
+      el = nodes[i]; k = el.getAttribute("data-i18n-aria");
+      if (typeof d[k] === "string") el.setAttribute("aria-label", d[k]);
+    }
+  }
+
+  function setLang(next, remember){
+    if (LANGS.indexOf(next) < 0) next = "en";
+    lang = next;
+    if (remember){
+      try{ localStorage.setItem("ajig-lang", lang); }catch(e){}
+      try{
+        var u = new URL(location.href);
+        u.searchParams.set("lang", lang);
+        history.replaceState(null, "", u.pathname + "?" + u.searchParams.toString() + (u.hash || ""));
+      }catch(e){}
+    }
+    paintLangBar();
+    applyStatic();
+    update(true);
+  }
+
+  function initLangBar(){
+    var btns = document.querySelectorAll(".lang-btn");
+    for (var i=0;i<btns.length;i++){
+      btns[i].addEventListener("click", function(){
+        setLang(this.getAttribute("data-lang"), true);
+      });
+    }
+  }
+
+  /* ===================== chips ===================== */
   function buildChips(container, items, getLabel, isActive, onPick){
     container.innerHTML = "";
     items.forEach(function(item, i){
@@ -469,101 +1202,99 @@
     });
   }
   function renderChips(){
-    buildChips(els.personChips, PEOPLE,
+    buildChips(els.personChips, people(),
       function(p){ return p.name; },
-      function(p,i){ return i===state.person; },
-      function(p,i){ state.person=i; update(true); });
-    buildChips(els.freqChips, FREQS,
+      function(p,i){ return i === state.person; },
+      function(p,i){ state.person = i; update(true); });
+    buildChips(els.freqChips, freqs(),
       function(f){ return f.label; },
-      function(f){ return f.v===state.freq; },
-      function(f){ state.freq=f.v; update(true); });
+      function(f){ return f.v === state.freq; },
+      function(f){ state.freq = f.v; update(true); });
   }
 
-  /* ---------- sliders ---------- */
+  /* ===================== sliders ===================== */
   function paintRange(input){
-    var min=+input.min, max=+input.max, v=+input.value;
-    input.style.setProperty("--fill", ((v-min)/(max-min)*100)+"%");
+    var min = +input.min, max = +input.max, v = +input.value;
+    input.style.setProperty("--fill", ((v-min)/(max-min)*100) + "%");
   }
   els.age.addEventListener("input", function(){
     if (state.mode === "birth"){ state.mode = "age"; els.birthRow.hidden = true; }
-    state.age=+els.age.value;
+    state.age = +els.age.value;
     update(false);
   });
-  els.life.addEventListener("input", function(){ state.life=+els.life.value; update(false); });
-  $("freqMinus").addEventListener("click", function(){ state.freq=Math.max(1,state.freq-1); update(true); });
-  $("freqPlus").addEventListener("click", function(){ state.freq=Math.min(104,state.freq+1); update(true); });
+  els.life.addEventListener("input", function(){ state.life = +els.life.value; update(false); });
+  $("freqMinus").addEventListener("click", function(){ state.freq = Math.max(1, state.freq-1); update(true); });
+  $("freqPlus").addEventListener("click", function(){ state.freq = Math.min(104, state.freq+1); update(true); });
   els.extraToggle.addEventListener("click", function(){
-    state.extra=!state.extra;
-    els.extraToggle.setAttribute("aria-pressed", state.extra?"true":"false");
+    state.extra = !state.extra;
+    els.extraToggle.setAttribute("aria-pressed", state.extra ? "true" : "false");
     update(true);
   });
 
-  /* ---------- birth date ---------- */
-  function pad2(n){ return (n<10?"0":"")+n; }
+  /* ===================== birth date ===================== */
   function daysInMonth(y,m){ return new Date(y, m, 0).getDate(); }
-  function birthText(b){ return b.y+"."+pad2(b.m)+"."+pad2(b.d); }
-  function birthTextLong(b){ return b.y+"년 "+b.m+"월 "+b.d+"일"; }
   function ageFromBirth(b){
-    var t=new Date();
-    var a=t.getFullYear()-b.y;
-    if (t.getMonth()+1 < b.m || (t.getMonth()+1===b.m && t.getDate() < b.d)) a--;
+    var t = new Date();
+    var a = t.getFullYear() - b.y;
+    if (t.getMonth()+1 < b.m || (t.getMonth()+1 === b.m && t.getDate() < b.d)) a--;
     return a;
   }
   function birthdayDaysLeft(b){
-    var t=new Date(); t.setHours(0,0,0,0);
-    var next=new Date(t.getFullYear(), b.m-1, b.d);
-    if (next < t) next=new Date(t.getFullYear()+1, b.m-1, b.d);
+    var t = new Date(); t.setHours(0,0,0,0);
+    var next = new Date(t.getFullYear(), b.m-1, b.d);
+    if (next < t) next = new Date(t.getFullYear()+1, b.m-1, b.d);
     return Math.round((next-t)/86400000);
   }
   function fillDays(keep){
-    var y=+els.birthYear.value, m=+els.birthMonth.value;
-    var last=daysInMonth(y,m), html="";
-    var sel=keep ? Math.min(+els.birthDay.value||1, last) : last;
+    var y = +els.birthYear.value, m = +els.birthMonth.value;
+    var last = daysInMonth(y,m), html = "";
+    var sel = keep ? Math.min(+els.birthDay.value || 1, last) : last;
     for (var d=1; d<=last; d++) html += '<option value="'+d+'"'+(d===sel?' selected':'')+'>'+d+'</option>';
-    els.birthDay.innerHTML=html;
+    els.birthDay.innerHTML = html;
   }
   function initBirthSelects(){
-    var now=new Date(), y1=now.getFullYear()-10, y0=now.getFullYear()-100, html="";
+    var now = new Date(), y1 = now.getFullYear()-10, y0 = now.getFullYear()-100, html = "";
     for (var y=y1; y>=y0; y--) html += '<option value="'+y+'">'+y+'</option>';
-    els.birthYear.innerHTML=html;
-    html="";
+    els.birthYear.innerHTML = html;
+    html = "";
     for (var m=1; m<=12; m++) html += '<option value="'+m+'"'+(m===(now.getMonth()+1)?' selected':'')+'>'+m+'</option>';
-    els.birthMonth.innerHTML=html;
+    els.birthMonth.innerHTML = html;
     fillDays(false);
     setBirth({y:now.getFullYear()-state.age, m:now.getMonth()+1, d:1});
   }
   function setBirth(b){
-    state.birth={y:b.y,m:b.m,d:b.d};
-    els.birthYear.value=b.y;
-    els.birthMonth.value=b.m;
+    state.birth = {y:b.y, m:b.m, d:b.d};
+    els.birthYear.value = b.y;
+    els.birthMonth.value = b.m;
     fillDays(false);
-    els.birthDay.value=Math.min(b.d, daysInMonth(b.y,b.m));
-    state.birth.d=+els.birthDay.value;
+    els.birthDay.value = Math.min(b.d, daysInMonth(b.y, b.m));
+    state.birth.d = +els.birthDay.value;
   }
   function readBirth(){
     setBirth({y:+els.birthYear.value, m:+els.birthMonth.value, d:+els.birthDay.value});
   }
   function syncAgeFromBirth(){
     if (!state.birth) return;
-    var real=ageFromBirth(state.birth);
-    state.age=Math.min(AGE_MAX, Math.max(AGE_MIN, real));
-    els.age.value=state.age;
+    var real = ageFromBirth(state.birth);
+    state.age = Math.min(AGE_MAX, Math.max(AGE_MIN, real));
+    els.age.value = state.age;
     return real;
   }
   function setAgeMode(mode){
-    state.mode=mode;
-    els.birthRow.hidden = mode!=="birth";
-    Array.prototype.forEach.call(els.ageModeChips.querySelectorAll(".chip"), function(c){
-      c.setAttribute("aria-pressed", c.getAttribute("data-mode")===mode ? "true" : "false");
-    });
-    if (mode==="birth"){
+    state.mode = mode;
+    els.birthRow.hidden = mode !== "birth";
+    var chips = els.ageModeChips.querySelectorAll(".chip");
+    for (var i=0;i<chips.length;i++){
+      chips[i].setAttribute("aria-pressed", chips[i].getAttribute("data-mode") === mode ? "true" : "false");
+    }
+    if (mode === "birth"){
       if (!state.birth) initBirthSelects();
       syncAgeFromBirth();
     }
     update(true);
   }
   els.ageModeChips.addEventListener("click", function(e){
-    var b=e.target.closest(".chip");
+    var b = e.target.closest(".chip");
     if (!b) return;
     setAgeMode(b.getAttribute("data-mode"));
   });
@@ -571,7 +1302,7 @@
   els.birthMonth.addEventListener("change", function(){ fillDays(true); readBirth(); syncAgeFromBirth(); update(true); });
   els.birthDay.addEventListener("change", function(){ readBirth(); syncAgeFromBirth(); update(true); });
 
-  /* ---------- dots canvas ---------- */
+  /* ===================== dots canvas ===================== */
   var dotAnim = null;
   function cssVar(name){
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -592,12 +1323,12 @@
     var ghost = state.extra ? extraMeals() : 0;
     var total = main + ghost;
     var canvas = els.canvas;
-    var width = canvas.parentElement.clientWidth - 44; /* card padding */
+    var width = canvas.parentElement.clientWidth - 44;
     if (width < 200) width = 300;
     var m = dotMetrics(Math.max(total,1), width-10);
     var dpr = Math.min(window.devicePixelRatio||1, 2);
     var h = Math.max(m.height+10, 25);
-    canvas.style.height = h+"px";
+    canvas.style.height = h + "px";
     if (canvas.width !== Math.round(width*dpr) || canvas.height !== Math.round(h*dpr)){
       canvas.width = Math.round(width*dpr);
       canvas.height = Math.round(h*dpr);
@@ -612,7 +1343,7 @@
     for (var i=0;i<shown;i++){
       var col = i % m.cols, row = Math.floor(i / m.cols);
       var x = col*(m.size+m.gap)+r+5, y = row*(m.size+m.gap)+r+5;
-      if (i===0 && main>0){
+      if (i === 0 && main > 0){
         ctx.beginPath(); ctx.arc(x,y,r+4.5,0,Math.PI*2);
         ctx.fillStyle = softColor; ctx.fill();
         ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
@@ -625,16 +1356,13 @@
         ctx.strokeStyle = ghostColor; ctx.lineWidth = 1.5; ctx.stroke();
       }
     }
-    if (total===0){
-      /* one hopeful dot for today */
+    if (total === 0){
       ctx.beginPath(); ctx.arc(12,12,10,0,Math.PI*2);
       ctx.fillStyle = softColor; ctx.fill();
       ctx.beginPath(); ctx.arc(12,12,6,0,Math.PI*2);
       ctx.fillStyle = firstColor; ctx.fill();
     }
-    canvas.setAttribute("aria-label",
-      person().name + "와 남은 식사 약 " + fmt(main) + "번을 점으로 나타낸 그림" +
-      (ghost ? ", 더 만나면 " + fmt(ghost) + "번이 더 생깁니다" : ""));
+    canvas.setAttribute("aria-label", S[lang].dotsLabel(person(), main, ghost));
   }
   function animateDots(){
     if (dotAnim) cancelAnimationFrame(dotAnim);
@@ -650,44 +1378,38 @@
     dotAnim = requestAnimationFrame(step);
   }
 
-  /* ---------- number tween ---------- */
+  /* ===================== number tween ===================== */
   var shownNum = 0, numAnim = null;
   function tweenNum(target){
     if (numAnim) cancelAnimationFrame(numAnim);
-    if (reduceMotion){ shownNum=target; els.big.textContent=fmt(target); return; }
-    var from = shownNum, start=null, dur=650;
+    if (reduceMotion){ shownNum = target; els.big.textContent = fmt(target); return; }
+    var from = shownNum, start = null, dur = 650;
     function step(t){
-      if (!start) start=t;
-      var p=Math.min(1,(t-start)/dur), e=1-Math.pow(1-p,3);
+      if (!start) start = t;
+      var p = Math.min(1,(t-start)/dur), e = 1-Math.pow(1-p,3);
       shownNum = Math.round(from+(target-from)*e);
       els.big.textContent = fmt(shownNum);
-      if (p<1) numAnim=requestAnimationFrame(step);
+      if (p<1) numAnim = requestAnimationFrame(step);
     }
-    numAnim=requestAnimationFrame(step);
+    numAnim = requestAnimationFrame(step);
   }
 
-  /* ---------- message ---------- */
+  /* ===================== message ===================== */
   function datePhrase(){
-    if (!els.meetDate.value) return "이번 주";
-    var d = new Date(els.meetDate.value+"T00:00:00");
-    if (isNaN(d)) return "이번 주";
-    var days=["일","월","화","수","목","금","토"];
-    var today=new Date(); today.setHours(0,0,0,0);
-    var diff=Math.round((d-today)/86400000);
-    if (diff===0) return "오늘";
-    if (diff===1) return "내일";
-    return (d.getMonth()+1)+"월 "+d.getDate()+"일 "+days[d.getDay()]+"요일";
+    var d = S[lang];
+    if (!els.meetDate.value) return d.dateWeek;
+    var dt = new Date(els.meetDate.value + "T00:00:00");
+    if (isNaN(dt)) return d.dateWeek;
+    var today = new Date(); today.setHours(0,0,0,0);
+    var diff = Math.round((dt-today)/86400000);
+    if (diff === 0) return d.dateToday;
+    if (diff === 1) return d.dateTomorrow;
+    return d.dateExact(dt);
   }
   function message(){
-    var call = person().call;
-    var hello = call ? call+", " : "";
-    var when = datePhrase(), meal = els.meetTime.value;
-    var templates = [
-      hello + when + " " + meal + "에 밥 한 끼 어때요? 제가 살게요.",
-      hello + "밥 먹었어요? " + when + " " + meal + "은 같이 먹어요.",
-      hello + "갑자기 생각나서요. " + when + " " + meal + ", 맛있는 거 먹으러 가요."
-    ];
-    return templates[state.msgIdx % templates.length];
+    var d = S[lang];
+    var meal = d.meal[els.meetTime.value] || d.meal.dinner;
+    return d.msg(person(), datePhrase(), meal, state.msgIdx);
   }
   $("nextMsgBtn").addEventListener("click", function(){
     state.msgIdx++; els.msg.textContent = message();
@@ -695,183 +1417,229 @@
   els.meetDate.addEventListener("change", function(){ els.msg.textContent = message(); });
   els.meetTime.addEventListener("change", function(){ els.msg.textContent = message(); });
 
-  /* ---------- toast + copy ---------- */
-  var toastTimer=null;
+  /* ===================== toast + copy ===================== */
+  var toastTimer = null;
   function toast(text){
-    els.toast.textContent=text;
+    els.toast.textContent = text;
     els.toast.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer=setTimeout(function(){ els.toast.classList.remove("show"); },2400);
+    toastTimer = setTimeout(function(){ els.toast.classList.remove("show"); }, 2400);
   }
   function copyText(text, doneMsg){
+    var d = S[lang];
     function fallback(){
       var ta=document.createElement("textarea");
       ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
       document.body.appendChild(ta); ta.select();
       try{ document.execCommand("copy"); toast(doneMsg); }
-      catch(e){ toast("복사가 안 됐어요. 문구를 길게 눌러 복사해주세요."); }
+      catch(e){ toast(d.toastCopyFail); }
       document.body.removeChild(ta);
     }
     if (navigator.clipboard && navigator.clipboard.writeText){
       navigator.clipboard.writeText(text).then(function(){ toast(doneMsg); }, fallback);
     } else fallback();
   }
-  function shareText(){
-    var p=person();
-    return p.name+p.particle+" 앞으로 함께 먹을 수 있는 밥, 약 "+fmt(meals())+"번 남았대요.\n"+
-      "점 하나가 한 끼예요. 가장 가까운 점 하나를 오늘로 당겨오려고요.\n— 아직, 남은 식사";
-  }
+  function shareText(){ return S[lang].shareText(person(), fmt(meals())); }
   $("copyMsgBtn").addEventListener("click", function(){
-    copyText(message(), "약속 문구를 복사했어요. 붙여넣어 보내세요.");
+    copyText(message(), S[lang].toastCopyMsg);
   });
   $("copyShareBtn").addEventListener("click", function(){
-    copyText(shareText(), "공유 문구를 복사했어요.");
+    copyText(shareText(), S[lang].toastCopyShare);
   });
   $("shareBtn").addEventListener("click", function(){
-    var text=shareText();
+    var text = shareText();
     if (navigator.share){
-      navigator.share({title:"아직 — 남은 식사", text:text}).catch(function(){});
+      navigator.share({title:S[lang].title, text:text}).catch(function(){});
     } else {
-      copyText(text, "공유 문구를 복사했어요. 원하는 곳에 붙여넣으세요.");
+      copyText(text, S[lang].toastCopyShare2);
     }
   });
 
-  /* ---------- share card image ---------- */
-  $("saveCardBtn").addEventListener("click", function(){
-    var W=1080,H=1350;
+  /* ===================== share card image ===================== */
+  function ensureFonts(){
+    if (!document.fonts || !document.fonts.load) return Promise.resolve();
+    var fams = ['"Noto Serif KR"', '"Noto Serif JP"', '"Noto Serif SC"'];
+    var jobs = fams.map(function(f){
+      try{ return document.fonts.load('900 100px ' + f, "가あ漢A").catch(function(){ return null; }); }
+      catch(e){ return Promise.resolve(null); }
+    });
+    return Promise.all(jobs).catch(function(){ return null; });
+  }
+  function serifFor(l){
+    if (l === "ja") return '"Noto Serif JP","Noto Serif KR",serif';
+    if (l === "zh") return '"Noto Serif SC","Noto Serif KR",serif';
+    return '"Noto Serif KR","Noto Serif JP","Noto Serif SC",serif';
+  }
+  function sansFor(l){
+    if (l === "ja") return '"Pretendard Variable",Pretendard,"Noto Sans JP","Hiragino Sans",sans-serif';
+    if (l === "zh") return '"Pretendard Variable",Pretendard,"Noto Sans SC","PingFang SC",sans-serif';
+    return '"Pretendard Variable",Pretendard,sans-serif';
+  }
+
+  function drawShareCardPNG(){
+    var d = S[lang], serif = serifFor(lang), sans = sansFor(lang);
+    var W=1080, H=1350;
     var c=document.createElement("canvas"); c.width=W; c.height=H;
     var x=c.getContext("2d");
     x.fillStyle="#1e1710"; x.fillRect(0,0,W,H);
     var glow=x.createRadialGradient(W-80,H-60,40,W-80,H-60,560);
     glow.addColorStop(0,"rgba(231,154,88,.38)"); glow.addColorStop(1,"rgba(231,154,88,0)");
     x.fillStyle=glow; x.fillRect(0,0,W,H);
-    var serif='"Noto Serif KR",serif';
-    var sans='"Pretendard Variable",Pretendard,sans-serif';
-    var cardTop = person().name + (state.mode==="birth" && state.birth ? " · "+birthText(state.birth)+"생" : person().particle) + " 남은 식사";
-    x.fillStyle="#cdbda4"; x.font="700 "+(cardTop.length>24?34:40)+"px "+sans;
-    x.fillText(cardTop,84,150);
-    x.fillStyle="#f4ead9"; x.font="900 230px "+serif;
-    var num=fmt(meals());
-    x.fillText(num,78,400);
-    var numW=x.measureText(num).width;
-    x.fillStyle="#cdbda4"; x.font="700 64px "+serif;
-    x.fillText("번",92+numW,400);
-    /* dots */
-    var main=meals(), ghost=state.extra?extraMeals():0, total=main+ghost;
-    var areaW=W-168, size=17, gap=13;
+
+    function fit(text, maxW, size, minSize, weight, fam){
+      var sz = size;
+      x.font = weight + " " + sz + "px " + fam;
+      while (sz > minSize && x.measureText(text).width > maxW){
+        sz -= 2;
+        x.font = weight + " " + sz + "px " + fam;
+      }
+      return sz;
+    }
+
+    var isBirth = state.mode === "birth" && state.birth;
+    var top = d.cardTop(person(), isBirth ? state.birth : null);
+    fit(top, W-168, 40, 22, "700", sans);
+    x.fillStyle="#cdbda4"; x.fillText(top, 84, 150);
+
+    var num = fmt(meals());
+    var numSize = fit(num, W-340, 230, 110, "900", serif);
+    x.fillStyle="#f4ead9"; x.fillText(num, 78, 400);
+    var numW = x.measureText(num).width;
+    x.fillStyle="#cdbda4"; x.font="700 " + Math.round(numSize*0.28) + "px " + serif;
+    x.fillText(d.bigUnit, 94+numW, 400);
+
+    var main = meals(), ghost = state.extra ? extraMeals() : 0, total = main+ghost;
+    var areaW = W-168, size = 17, gap = 13;
     if (total>420){ size=12; gap=9; }
     if (total>1100){ size=8.5; gap=6.5; }
-    var cols=Math.floor((areaW+gap)/(size+gap));
-    var maxRows=17, maxDots=cols*maxRows;
-    var drawTotal=Math.min(total,maxDots);
+    var cols = Math.floor((areaW+gap)/(size+gap));
+    var maxRows = 17, maxDots = cols*maxRows;
+    var drawTotal = Math.min(total, maxDots);
     for (var i=0;i<drawTotal;i++){
-      var col=i%cols,row=Math.floor(i/cols);
-      var cx=84+col*(size+gap)+size/2, cy=500+row*(size+gap)+size/2;
+      var col = i%cols, row = Math.floor(i/cols);
+      var cx = 84+col*(size+gap)+size/2, cy = 500+row*(size+gap)+size/2;
       if (i===0 && main>0){
-        x.beginPath();x.arc(cx,cy,size/2+6,0,Math.PI*2);
-        x.fillStyle="rgba(231,154,88,.3)";x.fill();
-        x.beginPath();x.arc(cx,cy,size/2,0,Math.PI*2);
-        x.fillStyle="#ffe3c2";x.fill();
+        x.beginPath(); x.arc(cx,cy,size/2+6,0,Math.PI*2);
+        x.fillStyle="rgba(231,154,88,.3)"; x.fill();
+        x.beginPath(); x.arc(cx,cy,size/2,0,Math.PI*2);
+        x.fillStyle="#ffe3c2"; x.fill();
       } else if (i<main){
-        x.beginPath();x.arc(cx,cy,size/2,0,Math.PI*2);
-        x.fillStyle="#e79a58";x.fill();
+        x.beginPath(); x.arc(cx,cy,size/2,0,Math.PI*2);
+        x.fillStyle="#e79a58"; x.fill();
       } else {
-        x.beginPath();x.arc(cx,cy,size/2-1,0,Math.PI*2);
-        x.strokeStyle="#7d6c52";x.lineWidth=2.4;x.stroke();
+        x.beginPath(); x.arc(cx,cy,size/2-1,0,Math.PI*2);
+        x.strokeStyle="#7d6c52"; x.lineWidth=2.4; x.stroke();
       }
     }
-    var lineY=500+Math.ceil(drawTotal/cols)*(size+gap)+90;
-    if (lineY<880) lineY=880;
-    if (lineY>1054) lineY=1054;
-    x.fillStyle="#f4ead9"; x.font="700 50px "+serif;
-    x.fillText("점 하나가 한 끼예요.",84,lineY);
-    x.fillText("가장 가까운 점 하나를",84,lineY+78);
-    x.fillText("오늘로 당겨오려고요.",84,lineY+156);
-    x.fillStyle="#9c8a70"; x.font="800 34px "+sans;
-    x.fillText("아 직 · 남 은 식 사",84,H-84);
+
+    var lines = d.cardLines;
+    var maxW = W-168;
+    var lineSize = d.cardLineSize || 50;
+    x.font="700 "+lineSize+"px "+serif;
+    while (lineSize > 26){
+      var ok = true;
+      for (var j=0;j<lines.length;j++){
+        x.font="700 "+lineSize+"px "+serif;
+        if (x.measureText(lines[j]).width > maxW){ ok = false; break; }
+      }
+      if (ok) break;
+      lineSize -= 2;
+    }
+    x.font="700 "+lineSize+"px "+serif;
+    var step = Math.round(lineSize*1.56);
+    var blockH = (lines.length-1)*step;
+    var lineY = 500 + Math.ceil(drawTotal/cols)*(size+gap) + 90;
+    if (lineY + blockH > H-170) lineY = H-170-blockH;
+    if (lineY < 860) lineY = 860;
+    x.fillStyle="#f4ead9";
+    for (var k=0;k<lines.length;k++) x.fillText(lines[k], 84, lineY + k*step);
+
+    var brand = d.cardBrandCanvas || d.scBrand;
+    x.fillStyle="#9c8a70";
+    fit(brand, W-168, 34, 20, "800", sans);
+    x.fillText(brand, 84, H-84);
+
     c.toBlob(function(blob){
-      if (!blob){ toast("이미지를 만들지 못했어요."); return; }
-      var url=URL.createObjectURL(blob);
-      var a=document.createElement("a");
-      a.href=url; a.download="ajig-remaining-meals.png";
+      if (!blob){ toast(S[lang].toastImgFail); return; }
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = "ajig-remaining-meals-" + lang + ".png";
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
-      setTimeout(function(){ URL.revokeObjectURL(url); },4000);
-      toast("카드 이미지를 저장했어요.");
-    },"image/png");
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+      toast(S[lang].toastImgSaved);
+    }, "image/png");
+  }
+  $("saveCardBtn").addEventListener("click", function(){
+    ensureFonts().then(function(){ drawShareCardPNG(); });
   });
 
-  /* ---------- main update ---------- */
+  /* ===================== main update ===================== */
   function update(animate){
-    var p=person(), yrs=yearsLeft(), m=meals(), ex=extraMeals();
+    var d = S[lang];
+    var p = person(), yrs = yearsLeft(), m = meals(), ex = extraMeals();
     renderChips();
     paintRange(els.age); paintRange(els.life);
-    var isBirth = state.mode==="birth" && state.birth;
-    els.ageVal.textContent = isBirth ? "만 "+state.age+"세" : state.age+"세";
-    els.ageLabel.textContent = isBirth ? "언제 태어나셨나요?" : "지금 몇 세인가요?";
+    var isBirth = state.mode === "birth" && state.birth;
+    els.ageVal.textContent = isBirth ? d.ageValBirth(state.age) : d.ageVal(state.age);
+    els.ageLabel.textContent = isBirth ? d.ageLabelBirth : d.ageLabelAge;
     if (isBirth){
-      var real=ageFromBirth(state.birth), left=birthdayDaysLeft(state.birth);
-      var note="<b>"+birthTextLong(state.birth)+"</b>생 · 오늘 기준 만 "+real+"세";
-      if (left===0) note += " · <b>오늘이 생신이에요</b>";
-      else if (left<=30) note += " · 생일까지 "+left+"일";
-      if (real<AGE_MIN) note += "<br>계산은 슬라이더 범위(40세)에 맞췄어요.";
-      else if (real>AGE_MAX) note += "<br>계산은 슬라이더 범위(98세)에 맞췄어요.";
-      els.ageHint.innerHTML = note;
+      els.ageHint.innerHTML = d.ageNote(state.birth, ageFromBirth(state.birth), birthdayDaysLeft(state.birth));
     } else {
-      els.ageHint.innerHTML = "정확한 생일을 알면 생년월일로 넣어보세요. 생일이 지났는지까지 반영해 만 나이로 계산해요.";
+      els.ageHint.innerHTML = d.ageHintAge;
     }
     els.age.value = state.age;
-    els.lifeVal.textContent=state.life+"세까지";
-    els.freqVal.textContent="연 "+state.freq+"번";
-    els.freqStepVal.textContent="1년에 "+state.freq+"번";
-    els.who.textContent=p.name+p.particle+" 남은 식사";
+    els.lifeVal.textContent = d.lifeVal(state.life);
+    els.freqVal.textContent = d.freqVal(state.freq);
+    els.freqStepVal.textContent = d.freqStep(state.freq);
+    els.who.textContent = d.who(p);
+    els.bigUnit.textContent = d.bigUnit;
     tweenNum(m);
-    els.extra.textContent = state.extra && ex>0 ? "+"+fmt(ex)+"번 더" : "";
+    els.extra.textContent = state.extra && ex>0 ? d.extraPlus(ex) : "";
     els.extra.classList.toggle("on", state.extra && ex>0);
     els.ghostLegend.hidden = !(state.extra && ex>0);
     if (yrs>0){
-      els.formula.innerHTML =
-        "<b>"+state.life+"세</b>까지 앞으로 <b>"+yrs+"년</b>, "+
-        "<b>"+freqPhrase()+"</b> 함께 먹는다면요.";
-      els.warm.innerHTML = m<=60
-        ? "많지 않죠. 그래서 다음 한 끼는 <em>미루지 않는 게</em> 좋아요."
-        : "아직 <em>"+fmt(m)+"번</em>의 식탁이 남아 있어요. 그중 가장 가까운 하나부터요.";
+      els.formula.innerHTML = d.formula(state.life, yrs, freqPhrase());
+      els.warm.innerHTML = m<=60 ? d.warmSmall(m) : d.warmBig(m);
     } else {
-      els.formula.innerHTML = "계산으로는 다 지난 시간이에요. 하지만 계산이 전부는 아니죠.";
-      els.warm.innerHTML = "숫자보다 오늘이 먼저예요. <em>지금 바로</em> 전화 한 통 어때요?";
+      els.formula.innerHTML = d.formulaPast;
+      els.warm.innerHTML = d.warmPast();
     }
-    els.extraDesc.innerHTML = yrs>0
-      ? "켜면 빈 점으로 보여드려요. 무려 <b>+"+fmt(ex)+"번</b>이 더 생깁니다."
-      : "지금부터 자주 만나면, 점은 얼마든지 더 생겨요.";
+    els.extraDesc.innerHTML = yrs>0 ? d.extraDesc(ex) : d.extraDescPast;
     els.msg.textContent = message();
-    /* share preview */
-    els.scTop.textContent = p.name+(isBirth?" · "+birthText(state.birth)+"생":p.particle)+" 남은 식사";
+    els.scTop.textContent = d.cardTop(p, isBirth ? state.birth : null);
     els.scNum.textContent = fmt(m);
+    els.scUnit.textContent = " " + d.bigUnit;
     var previewDots = Math.min(m + (state.extra?ex:0), 130);
-    var html="";
+    var html = "";
     for (var i=0;i<previewDots;i++) html += (i<m ? "<i></i>" : '<i class="ghost"></i>');
     els.scDots.innerHTML = html || "<i></i>";
     if (animate) animateDots(); else drawDots(1);
   }
 
-  /* default date = this Saturday-ish: +3 days */
+  /* default date = +3 days */
   (function(){
-    var d=new Date(); d.setDate(d.getDate()+3);
-    var iso=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-    els.meetDate.value=iso;
-    var today=new Date();
-    els.meetDate.min=today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");
+    var dt = new Date(); dt.setDate(dt.getDate()+3);
+    var iso = dt.getFullYear() + "-" + String(dt.getMonth()+1).padStart(2,"0") + "-" + String(dt.getDate()).padStart(2,"0");
+    els.meetDate.value = iso;
+    var today = new Date();
+    els.meetDate.min = today.getFullYear() + "-" + String(today.getMonth()+1).padStart(2,"0") + "-" + String(today.getDate()).padStart(2,"0");
   })();
 
-  var resizeTimer=null;
+  var resizeTimer = null;
   window.addEventListener("resize", function(){
     clearTimeout(resizeTimer);
-    resizeTimer=setTimeout(function(){ drawDots(1); },120);
+    resizeTimer = setTimeout(function(){ drawDots(1); }, 120);
   });
   if (window.matchMedia){
-    var mq=window.matchMedia("(prefers-color-scheme: dark)");
+    var mq = window.matchMedia("(prefers-color-scheme: dark)");
     if (mq.addEventListener) mq.addEventListener("change", function(){ drawDots(1); });
   }
 
+  /* ===================== boot ===================== */
+  lang = detectLang();
+  initLangBar();
+  paintLangBar();
+  applyStatic();
   update(true);
 })();
 </script>
