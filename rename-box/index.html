@@ -1,0 +1,1589 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>rename-box — 파일명 일괄 변경기 | K앱박스</title>
+  <meta name="description" content="윈도우 DarkNamer 같은 파일명 일괄 변경을 브라우저에서. 여러 파일 이름을 규칙대로 한 번에 바꾸고 ZIP으로 받는 무료 웹앱">
+
+  <!-- 구글 폰트: Do Hyeon(제목), Noto Sans KR(본문) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <!-- GA4 익명 통계 -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', 'G-SKQZEFH4ZR', { anonymize_ip: true });
+  </script>
+
+  <!-- JSZip CDN (오직 클라이언트 내부 처리용) -->
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #dfe5ee;
+      --text: #18202c;
+      --text-sub: #5a6678;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --ok: #15803d;
+      --ok-soft: #f0fdf4;
+      --muted-soft: #eef2f7;
+      --shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+      --radius: 16px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f141c;
+        --surface: #18202c;
+        --surface-alt: #1f2937;
+        --border: #2e3b4e;
+        --text: #f1f5f9;
+        --text-sub: #94a3b8;
+        --primary: #3b82f6;
+        --primary-hover: #60a5fa;
+        --primary-soft: rgba(59, 130, 246, 0.16);
+        --danger: #f87171;
+        --danger-soft: rgba(248, 113, 113, 0.15);
+        --warn: #fbbf24;
+        --warn-soft: rgba(251, 191, 36, 0.15);
+        --ok: #4ade80;
+        --ok-soft: rgba(74, 222, 128, 0.14);
+        --muted-soft: rgba(148, 163, 184, 0.14);
+        --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 16px 48px;
+    }
+
+    /* 헤더 */
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .brand-tag {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      letter-spacing: 0.03em;
+    }
+    h1 {
+      font-family: 'Do Hyeon', sans-serif;
+      font-size: clamp(1.8rem, 4.5vw, 2.5rem);
+      font-weight: 400;
+      margin: 0 0 8px;
+    }
+    .subtitle {
+      margin: 0 auto;
+      max-width: 640px;
+      color: var(--text-sub);
+      font-size: 0.95rem;
+    }
+
+    /* 카드 공통 */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .section-title {
+      font-family: 'Do Hyeon', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 400;
+      margin: 0 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* 드래그&드롭 영역 */
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 14px;
+      background: var(--surface-alt);
+      padding: 30px 18px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone:hover,
+    .dropzone.dragover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .dropzone:focus-visible,
+    .btn:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 3px solid var(--primary);
+      outline-offset: 2px;
+    }
+    .drop-icon {
+      font-size: 2.1rem;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+    .drop-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin: 0 0 5px;
+    }
+    .drop-desc {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text-sub);
+    }
+    .drop-actions {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .notice-bar {
+      margin-top: 12px;
+      font-size: 0.84rem;
+      color: var(--text-sub);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      justify-content: center;
+    }
+
+    /* 알림 */
+    .alert {
+      display: none;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      margin-bottom: 14px;
+      border: 1px solid transparent;
+    }
+    .alert.show { display: block; }
+    .alert-error {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    /* 규칙 카드 그리드 */
+    .rules-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .rule-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      transition: border-color 0.15s;
+    }
+    .rule-card.active {
+      border-color: var(--primary);
+    }
+    .rule-head {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+    }
+    .rule-head input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .rule-body {
+      display: grid;
+      gap: 8px;
+    }
+    .rule-card:not(.active) .rule-body {
+      opacity: 0.55;
+    }
+    .field-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .field-row.cols-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+    .field input[type="text"],
+    .field input[type="number"],
+    .field select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.88rem;
+    }
+    .check-inline {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.84rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .check-inline input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .rule-hint {
+      margin: 0;
+      font-size: 0.8rem;
+      color: var(--text-sub);
+    }
+
+    /* 버튼 */
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      padding: 11px 16px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.05s;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+    .btn-lg {
+      padding: 14px 20px;
+      font-size: 1.02rem;
+    }
+    .btn-sm {
+      padding: 8px 13px;
+      font-size: 0.85rem;
+    }
+
+    /* 요약 및 액션 */
+    .summary-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .stat-num {
+      font-family: 'Do Hyeon', sans-serif;
+      font-size: 1.55rem;
+      line-height: 1.1;
+    }
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      margin-top: 3px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .sort-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .sort-group label {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+    .sort-group select {
+      padding: 8px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 500;
+    }
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .action-row .btn-primary { flex: 1 1 240px; }
+
+    /* 진행률 */
+    .progress-wrap {
+      display: none;
+      margin-bottom: 14px;
+    }
+    .progress-wrap.show { display: block; }
+    .progress-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.86rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .progress-track {
+      height: 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      transition: width 0.15s ease;
+    }
+
+    /* 미리보기 표 */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      word-break: break-all;
+    }
+    th {
+      background: var(--surface-alt);
+      color: var(--text-sub);
+      font-weight: 700;
+      font-size: 0.82rem;
+    }
+    th.col-idx, td.col-idx {
+      width: 56px;
+      text-align: center;
+      white-space: nowrap;
+    }
+    th.col-status, td.col-status {
+      width: 84px;
+      text-align: center;
+      white-space: nowrap;
+    }
+    tr:last-child td { border-bottom: 0; }
+    .path-dir {
+      color: var(--text-sub);
+      font-size: 0.82rem;
+    }
+    .name-new {
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    /* 배지 */
+    .badge {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge-same { background: var(--muted-soft); color: var(--text-sub); }
+    .badge-changed { background: var(--ok-soft); color: var(--ok); }
+
+    .hidden { display: none !important; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* 하단 후원 및 앱 안내 카드 */
+    .promo-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 22px;
+    }
+    .promo-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      transition: border-color 0.15s, transform 0.12s;
+    }
+    .promo-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-2px);
+    }
+    .promo-title {
+      font-weight: 700;
+      font-size: 0.96rem;
+      margin: 0 0 3px;
+    }
+    .promo-desc {
+      font-size: 0.82rem;
+      color: var(--text-sub);
+      margin: 0;
+    }
+    .promo-pill {
+      flex-shrink: 0;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .promo-bmc .promo-pill {
+      background: #ffdd00;
+      color: #111827;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 28px;
+      font-size: 0.84rem;
+      color: var(--text-sub);
+    }
+    footer a {
+      color: inherit;
+      text-decoration: none;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* 모바일 반응형 (390px 대응) */
+    @media (max-width: 780px) {
+      .rules-grid { grid-template-columns: 1fr; }
+      .field-row, .field-row.cols-3 { grid-template-columns: 1fr; }
+      .promo-grid { grid-template-columns: 1fr; }
+
+      .table-wrap { border: 0; background: transparent; }
+      table, thead, tbody, th, td, tr { display: block; }
+      thead { display: none; }
+      tr {
+        background: var(--surface-alt);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 10px 12px;
+        margin-bottom: 10px;
+      }
+      td, td.col-idx, td.col-status {
+        width: auto;
+        border: 0;
+        padding: 4px 0;
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        text-align: right;
+      }
+      td::before {
+        content: attr(data-label);
+        font-weight: 700;
+        color: var(--text-sub);
+        text-align: left;
+        flex-shrink: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="brand-tag">K앱박스 · rename-box</div>
+      <h1>파일명 일괄 변경기</h1>
+      <p class="subtitle">
+        윈도우 DarkNamer 같은 파일명 일괄 변경을 맥 파인더 대신 브라우저에서.
+        여러 파일 이름을 규칙대로 한 번에 바꾸고 ZIP으로 바로 받으세요.
+      </p>
+    </header>
+
+    <!-- 1. 파일 선택 카드 -->
+    <section class="card" aria-label="파일 선택">
+      <div id="errorBox" class="alert alert-error" role="alert"></div>
+
+      <label for="inputFiles" class="sr-only">여러 파일 선택</label>
+      <input id="inputFiles" type="file" multiple class="hidden">
+
+      <label for="inputFolder" class="sr-only">폴더 선택</label>
+      <input id="inputFolder" type="file" webkitdirectory multiple class="hidden">
+
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="파일이나 폴더를 끌어다 놓거나 눌러서 선택">
+        <div class="drop-icon" aria-hidden="true">🗂️</div>
+        <p class="drop-title">파일 여러 개나 폴더를 끌어다 놓으세요</p>
+        <p class="drop-desc">원본 파일은 건드리지 않고, 폴더 구조를 유지한 새 ZIP으로만 저장합니다.</p>
+        <div class="drop-actions">
+          <button type="button" id="btnPickFiles" class="btn btn-sm">파일 여러 개 선택</button>
+          <button type="button" id="btnPickFolder" class="btn btn-sm">폴더 선택</button>
+        </div>
+      </div>
+
+      <div class="notice-bar">
+        <span>🔒 서버 전송 없음 (100% 브라우저 처리)</span>
+        <span>📏 파일 총량 최대 500MB</span>
+        <span>🛡️ 윈도우·맥 금지문자 및 예약어 자동 보정</span>
+      </div>
+    </section>
+
+    <!-- 2. 변경 규칙 카드 -->
+    <section class="card" aria-label="이름 변경 규칙">
+      <div class="section-title">
+        <span>변경 규칙 설정</span>
+        <button type="button" id="btnResetRules" class="btn btn-sm">규칙만 초기화</button>
+      </div>
+
+      <div class="rules-grid">
+        <!-- 규칙 1: 찾기 -> 바꾸기 -->
+        <div class="rule-card" id="cardReplace">
+          <label class="rule-head" for="enReplace">
+            <input id="enReplace" type="checkbox">
+            <span>찾기 → 바꾸기</span>
+          </label>
+          <div class="rule-body">
+            <div class="field-row">
+              <div class="field">
+                <label for="replaceFind">찾을 문자</label>
+                <input id="replaceFind" type="text" placeholder="예: 초안">
+              </div>
+              <div class="field">
+                <label for="replaceWith">바꿀 문자</label>
+                <input id="replaceWith" type="text" placeholder="예: 최종">
+              </div>
+            </div>
+            <label class="check-inline" for="replaceCase">
+              <input id="replaceCase" type="checkbox">
+              <span>대소문자 구분</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 규칙 2: 앞에/뒤에 붙이기 -->
+        <div class="rule-card" id="cardAffix">
+          <label class="rule-head" for="enAffix">
+            <input id="enAffix" type="checkbox">
+            <span>앞에 붙이기 / 뒤에 붙이기</span>
+          </label>
+          <div class="rule-body">
+            <div class="field-row">
+              <div class="field">
+                <label for="affixPrefix">앞에 붙일 문자</label>
+                <input id="affixPrefix" type="text" placeholder="예: 2026_">
+              </div>
+              <div class="field">
+                <label for="affixSuffix">뒤에 붙일 문자 (확장자 앞)</label>
+                <input id="affixSuffix" type="text" placeholder="예: _수정">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 규칙 3: 연번 -->
+        <div class="rule-card" id="cardSerial">
+          <label class="rule-head" for="enSerial">
+            <input id="enSerial" type="checkbox">
+            <span>연번 붙이기</span>
+          </label>
+          <div class="rule-body">
+            <div class="field-row">
+              <div class="field">
+                <label for="serialStart">시작 번호</label>
+                <input id="serialStart" type="number" value="1" min="0" max="99999">
+              </div>
+              <div class="field">
+                <label for="serialDigits">자릿수 (1~5)</label>
+                <select id="serialDigits">
+                  <option value="1">1자리 (1)</option>
+                  <option value="2" selected>2자리 (01)</option>
+                  <option value="3">3자리 (001)</option>
+                  <option value="4">4자리 (0001)</option>
+                  <option value="5">5자리 (00001)</option>
+                </select>
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="serialSep">구분자</label>
+                <select id="serialSep">
+                  <option value="_">밑줄 (_)</option>
+                  <option value="-">하이픈 (-)</option>
+                  <option value=" ">공백 ( )</option>
+                  <option value="">없음</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="serialPos">위치</label>
+                <select id="serialPos">
+                  <option value="prefix">앞에</option>
+                  <option value="suffix">뒤에 (확장자 앞)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 규칙 4: 날짜 넣기 -->
+        <div class="rule-card" id="cardDate">
+          <label class="rule-head" for="enDate">
+            <input id="enDate" type="checkbox">
+            <span>날짜 넣기 (파일 수정일 기준)</span>
+          </label>
+          <div class="rule-body">
+            <div class="field-row">
+              <div class="field">
+                <label for="dateFormat">날짜 형식</label>
+                <select id="dateFormat">
+                  <option value="YYYYMMDD">YYYYMMDD</option>
+                  <option value="YYMMDD">YYMMDD</option>
+                  <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="datePos">위치</label>
+                <select id="datePos">
+                  <option value="prefix">앞에</option>
+                  <option value="suffix">뒤에 (확장자 앞)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 규칙 5: 공백·특수문자 정리 -->
+        <div class="rule-card" id="cardClean">
+          <label class="rule-head" for="enClean">
+            <input id="enClean" type="checkbox">
+            <span>공백·특수문자 정리</span>
+          </label>
+          <div class="rule-body">
+            <label class="check-inline" for="cleanSpaces">
+              <input id="cleanSpaces" type="checkbox" checked>
+              <span>연속 공백을 _ 로 바꾸기</span>
+            </label>
+            <label class="check-inline" for="cleanSpecial">
+              <input id="cleanSpecial" type="checkbox" checked>
+              <span>괄호·대괄호·특수문자 제거</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 규칙 6: 확장자 -->
+        <div class="rule-card" id="cardExt">
+          <label class="rule-head" for="enExt">
+            <input id="enExt" type="checkbox">
+            <span>확장자 변경</span>
+          </label>
+          <div class="rule-body">
+            <div class="field-row">
+              <div class="field">
+                <label for="extMode">변경 방식</label>
+                <select id="extMode">
+                  <option value="lower">소문자로</option>
+                  <option value="upper">대문자로</option>
+                  <option value="custom">일괄 변경</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="extCustom">새 확장자 (일괄 변경 시)</label>
+                <input id="extCustom" type="text" placeholder="예: jpg" disabled>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 규칙 7: 한글 NFC 교정 (기본 켜짐) -->
+        <div class="rule-card active" id="cardNfc">
+          <label class="rule-head" for="enNfc">
+            <input id="enNfc" type="checkbox" checked>
+            <span>한글 자소분리(NFD) → NFC 교정</span>
+          </label>
+          <div class="rule-body">
+            <p class="rule-hint">맥에서 만든 한글 파일명이 윈도우에서 깨지지 않도록 표준 조합형으로 고칩니다.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 미리보기 및 다운로드 카드 -->
+    <section id="resultSection" class="card hidden" aria-label="미리보기 및 다운로드">
+      <div class="summary-bar">
+        <div class="stat-box">
+          <div id="statTotal" class="stat-num">0</div>
+          <div class="stat-label">전체 파일</div>
+        </div>
+        <div class="stat-box">
+          <div id="statChanged" class="stat-num">0</div>
+          <div class="stat-label">이름 바뀌는 파일</div>
+        </div>
+        <div class="stat-box">
+          <div id="statSame" class="stat-num">0</div>
+          <div class="stat-label">그대로인 파일</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="sort-group">
+          <label for="sortSelect">표 정렬 (연번 순서 기준)</label>
+          <select id="sortSelect">
+            <option value="name-asc">이름 오름차순 (A→Z)</option>
+            <option value="name-desc">이름 내림차순 (Z→A)</option>
+            <option value="date-asc">수정일 오래된 순</option>
+            <option value="date-desc">수정일 최신 순</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button type="button" id="btnDownload" class="btn btn-primary btn-lg">
+          이 이름으로 ZIP 다운로드
+        </button>
+        <button type="button" id="btnResetAll" class="btn btn-lg">
+          모두 초기화
+        </button>
+      </div>
+
+      <div id="progressWrap" class="progress-wrap" aria-live="polite">
+        <div class="progress-head">
+          <span id="progressText">ZIP 생성 중...</span>
+          <span id="progressPct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="col-idx">순번</th>
+              <th>원래 이름</th>
+              <th>바뀐 이름</th>
+              <th class="col-status">변경 여부</th>
+            </tr>
+          </thead>
+          <tbody id="previewBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 하단 후원 및 앱 안내 -->
+    <section class="promo-grid" aria-label="후원 및 관련 앱">
+      <a id="linkBmc" class="promo-card promo-bmc" href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener noreferrer">
+        <div>
+          <p class="promo-title">☕ K앱박스 응원하기</p>
+          <p class="promo-desc">무료 도구 제작에 커피 한 잔으로 힘을 보태주세요.</p>
+        </div>
+        <span class="promo-pill">후원하기</span>
+      </a>
+
+      <a id="linkDotbogi" class="promo-card" href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener noreferrer">
+        <div>
+          <p class="promo-title">🔍 돋보기 (Mac 앱)</p>
+          <p class="promo-desc">발표·녹화할 때 화면 일부를 깔끔하게 확대하는 맥 유틸리티</p>
+        </div>
+        <span class="promo-pill">$4.99</span>
+      </a>
+    </section>
+
+    <footer>
+      © K앱박스 · <a href="https://k-appbox.tistory.com" target="_blank" rel="noopener noreferrer">k-appbox.tistory.com</a>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // 총량 제한 (500MB)
+      const MAX_TOTAL_BYTES = 500 * 1024 * 1024;
+
+      // 윈도우 예약어 목록
+      const WIN_RESERVED = /^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/i;
+
+      // 앱 상태
+      const state = {
+        files: [], // { file, dir, origName, origPath, lastModified, size }
+        plan: [],  // { item, newName, newPath, changed }
+        busy: false
+      };
+
+      // DOM 캐시
+      const el = {
+        errorBox: document.getElementById('errorBox'),
+        dropzone: document.getElementById('dropzone'),
+        inputFiles: document.getElementById('inputFiles'),
+        inputFolder: document.getElementById('inputFolder'),
+        btnPickFiles: document.getElementById('btnPickFiles'),
+        btnPickFolder: document.getElementById('btnPickFolder'),
+        btnResetRules: document.getElementById('btnResetRules'),
+
+        // 규칙 컨트롤
+        cardReplace: document.getElementById('cardReplace'),
+        enReplace: document.getElementById('enReplace'),
+        replaceFind: document.getElementById('replaceFind'),
+        replaceWith: document.getElementById('replaceWith'),
+        replaceCase: document.getElementById('replaceCase'),
+
+        cardAffix: document.getElementById('cardAffix'),
+        enAffix: document.getElementById('enAffix'),
+        affixPrefix: document.getElementById('affixPrefix'),
+        affixSuffix: document.getElementById('affixSuffix'),
+
+        cardSerial: document.getElementById('cardSerial'),
+        enSerial: document.getElementById('enSerial'),
+        serialStart: document.getElementById('serialStart'),
+        serialDigits: document.getElementById('serialDigits'),
+        serialSep: document.getElementById('serialSep'),
+        serialPos: document.getElementById('serialPos'),
+
+        cardDate: document.getElementById('cardDate'),
+        enDate: document.getElementById('enDate'),
+        dateFormat: document.getElementById('dateFormat'),
+        datePos: document.getElementById('datePos'),
+
+        cardClean: document.getElementById('cardClean'),
+        enClean: document.getElementById('enClean'),
+        cleanSpaces: document.getElementById('cleanSpaces'),
+        cleanSpecial: document.getElementById('cleanSpecial'),
+
+        cardExt: document.getElementById('cardExt'),
+        enExt: document.getElementById('enExt'),
+        extMode: document.getElementById('extMode'),
+        extCustom: document.getElementById('extCustom'),
+
+        cardNfc: document.getElementById('cardNfc'),
+        enNfc: document.getElementById('enNfc'),
+
+        // 결과 및 액션
+        resultSection: document.getElementById('resultSection'),
+        statTotal: document.getElementById('statTotal'),
+        statChanged: document.getElementById('statChanged'),
+        statSame: document.getElementById('statSame'),
+        sortSelect: document.getElementById('sortSelect'),
+        btnDownload: document.getElementById('btnDownload'),
+        btnResetAll: document.getElementById('btnResetAll'),
+        progressWrap: document.getElementById('progressWrap'),
+        progressText: document.getElementById('progressText'),
+        progressPct: document.getElementById('progressPct'),
+        progressFill: document.getElementById('progressFill'),
+        previewBody: document.getElementById('previewBody'),
+
+        // 하단 링크
+        linkBmc: document.getElementById('linkBmc'),
+        linkDotbogi: document.getElementById('linkDotbogi')
+      };
+
+      // 익명 GA4 이벤트 전송
+      function trackEvent(name, params) {
+        try {
+          if (typeof window.gtag === 'function') {
+            window.gtag('event', name, params || {});
+          }
+        } catch (_) {
+          // 통계 오류 무시
+        }
+      }
+
+      // 에러 알림
+      function showError(msg) {
+        if (!el.errorBox) return;
+        el.errorBox.textContent = msg;
+        el.errorBox.classList.toggle('show', Boolean(msg));
+      }
+
+      // 진행률 표시
+      function setProgress(show, pct, text) {
+        if (!el.progressWrap) return;
+        el.progressWrap.classList.toggle('show', show);
+        const safePct = Math.max(0, Math.min(100, Math.round(pct || 0)));
+        if (el.progressFill) el.progressFill.style.width = safePct + '%';
+        if (el.progressPct) el.progressPct.textContent = safePct + '%';
+        if (el.progressText && text) el.progressText.textContent = text;
+      }
+
+      // 규칙 카드 활성 테두리 동기화
+      function syncCardStates() {
+        const pairs = [
+          [el.cardReplace, el.enReplace],
+          [el.cardAffix, el.enAffix],
+          [el.cardSerial, el.enSerial],
+          [el.cardDate, el.enDate],
+          [el.cardClean, el.enClean],
+          [el.cardExt, el.enExt],
+          [el.cardNfc, el.enNfc]
+        ];
+        for (const [card, chk] of pairs) {
+          if (card && chk) card.classList.toggle('active', chk.checked);
+        }
+        if (el.extCustom && el.extMode) {
+          el.extCustom.disabled = el.extMode.value !== 'custom';
+        }
+      }
+
+      // 파일명과 확장자 분리 (숨김파일 .gitignore 등은 확장자 없음으로 취급)
+      function splitNameExt(filename) {
+        const idx = filename.lastIndexOf('.');
+        if (idx <= 0) return { stem: filename, ext: '' };
+        return { stem: filename.slice(0, idx), ext: filename.slice(idx) };
+      }
+
+      // 정규식 특수문자 이스케이프
+      function escapeRegExp(str) {
+        return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      }
+
+      // 수정일 포맷 생성
+      function formatDate(timestamp, format) {
+        const d = new Date(timestamp || Date.now());
+        const yyyy = String(d.getFullYear());
+        const yy = yyyy.slice(-2);
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        if (format === 'YYMMDD') return yy + mm + dd;
+        if (format === 'YYYY-MM-DD') return yyyy + '-' + mm + '-' + dd;
+        return yyyy + mm + dd;
+      }
+
+      // 윈도우·맥 금지문자 및 예약어 안전 처리
+      function sanitizeFileName(stem, ext, fallbackName) {
+        let safeStem = stem.replace(/[/\\:*?"<>|]/g, '_');
+        let safeExt = ext.replace(/[/\\:*?"<>|]/g, '_');
+
+        // 이름 끝의 점·공백 제거
+        safeStem = safeStem.replace(/[. ]+$/g, '').trim();
+        safeExt = safeExt.replace(/[. ]+$/g, '');
+        if (safeExt && !safeExt.startsWith('.')) {
+          safeExt = '.' + safeExt;
+        }
+
+        // 빈 이름이 되면 원래 이름 유지
+        if (!safeStem) {
+          return fallbackName;
+        }
+
+        // 윈도우 예약어면 뒤에 _ 붙이기
+        if (WIN_RESERVED.test(safeStem)) {
+          safeStem += '_';
+        }
+
+        return safeStem + safeExt;
+      }
+
+      // 중복 파일명 회피: 뒤에 (1), (2) 추가
+      function deduplicatePath(dir, filename, usedLowerSet) {
+        const baseFull = dir + filename;
+        if (!usedLowerSet.has(baseFull.toLowerCase())) {
+          usedLowerSet.add(baseFull.toLowerCase());
+          return filename;
+        }
+
+        const { stem, ext } = splitNameExt(filename);
+        let n = 1;
+        while (true) {
+          const candidate = stem + '(' + n + ')' + ext;
+          const full = dir + candidate;
+          if (!usedLowerSet.has(full.toLowerCase())) {
+            usedLowerSet.add(full.toLowerCase());
+            return candidate;
+          }
+          n += 1;
+        }
+      }
+
+      // 정렬된 파일 목록 반환
+      function getSortedFiles() {
+        const sortVal = el.sortSelect ? el.sortSelect.value : 'name-asc';
+        const copy = state.files.slice();
+        copy.sort((a, b) => {
+          if (sortVal === 'name-desc') {
+            return b.origPath.localeCompare(a.origPath, 'ko', { numeric: true });
+          }
+          if (sortVal === 'date-asc') {
+            return (a.lastModified - b.lastModified) || a.origPath.localeCompare(b.origPath, 'ko', { numeric: true });
+          }
+          if (sortVal === 'date-desc') {
+            return (b.lastModified - a.lastModified) || a.origPath.localeCompare(b.origPath, 'ko', { numeric: true });
+          }
+          return a.origPath.localeCompare(b.origPath, 'ko', { numeric: true });
+        });
+        return copy;
+      }
+
+      // 규칙 적용 및 미리보기 갱신
+      function updatePreview() {
+        syncCardStates();
+        if (!el.resultSection || !el.previewBody) return;
+
+        if (state.files.length === 0) {
+          state.plan = [];
+          el.resultSection.classList.add('hidden');
+          return;
+        }
+
+        const sorted = getSortedFiles();
+        const usedLower = new Set();
+        const plan = [];
+
+        // 규칙 값 읽기
+        const useNfc = Boolean(el.enNfc && el.enNfc.checked);
+        const useReplace = Boolean(el.enReplace && el.enReplace.checked);
+        const findStr = el.replaceFind ? el.replaceFind.value : '';
+        const withStr = el.replaceWith ? el.replaceWith.value : '';
+        const caseSensitive = Boolean(el.replaceCase && el.replaceCase.checked);
+
+        const useAffix = Boolean(el.enAffix && el.enAffix.checked);
+        const prefixStr = el.affixPrefix ? el.affixPrefix.value : '';
+        const suffixStr = el.affixSuffix ? el.affixSuffix.value : '';
+
+        const useSerial = Boolean(el.enSerial && el.enSerial.checked);
+        const serialStart = Math.max(0, parseInt(el.serialStart ? el.serialStart.value : '1', 10) || 0);
+        const serialDigits = Math.min(5, Math.max(1, parseInt(el.serialDigits ? el.serialDigits.value : '2', 10) || 2));
+        const serialSep = el.serialSep ? el.serialSep.value : '_';
+        const serialPos = el.serialPos ? el.serialPos.value : 'prefix';
+
+        const useDate = Boolean(el.enDate && el.enDate.checked);
+        const dateFmt = el.dateFormat ? el.dateFormat.value : 'YYYYMMDD';
+        const datePos = el.datePos ? el.datePos.value : 'prefix';
+
+        const useClean = Boolean(el.enClean && el.enClean.checked);
+        const cleanSpaces = Boolean(el.cleanSpaces && el.cleanSpaces.checked);
+        const cleanSpecial = Boolean(el.cleanSpecial && el.cleanSpecial.checked);
+
+        const useExt = Boolean(el.enExt && el.enExt.checked);
+        const extMode = el.extMode ? el.extMode.value : 'lower';
+        const extCustomRaw = el.extCustom ? el.extCustom.value.trim().replace(/^\.+/, '') : '';
+
+        let changedCount = 0;
+
+        for (let i = 0; i < sorted.length; i += 1) {
+          const item = sorted[i];
+          const dir = useNfc ? item.dir.normalize('NFC') : item.dir;
+          const baseName = useNfc ? item.origName.normalize('NFC') : item.origName;
+          let { stem, ext } = splitNameExt(baseName);
+
+          // 1) 찾기 -> 바꾸기
+          if (useReplace && findStr) {
+            const flags = caseSensitive ? 'g' : 'gi';
+            const rx = new RegExp(escapeRegExp(findStr), flags);
+            stem = stem.replace(rx, withStr);
+          }
+
+          // 2) 공백·특수문자 정리
+          if (useClean) {
+            if (cleanSpecial) {
+              // 괄호, 대괄호, 중괄호 및 일반 특수문자 제거 (한글·영문·숫자·공백·밑줄·하이픈 유지)
+              stem = stem.replace(/[()[\]{}!@#$%^&+=~`'",;<>?/\\|:]/g, '');
+            }
+            if (cleanSpaces) {
+              stem = stem.replace(/\s+/g, '_');
+            }
+          }
+
+          // 3) 앞에/뒤에 붙이기
+          if (useAffix) {
+            if (prefixStr) stem = prefixStr + stem;
+            if (suffixStr) stem = stem + suffixStr;
+          }
+
+          // 4) 날짜 넣기
+          if (useDate) {
+            const dateStr = formatDate(item.lastModified, dateFmt);
+            if (datePos === 'prefix') {
+              stem = dateStr + '_' + stem;
+            } else {
+              stem = stem + '_' + dateStr;
+            }
+          }
+
+          // 5) 연번 붙이기 (정렬된 순서대로)
+          if (useSerial) {
+            const numStr = String(serialStart + i).padStart(serialDigits, '0');
+            if (serialPos === 'prefix') {
+              stem = numStr + serialSep + stem;
+            } else {
+              stem = stem + serialSep + numStr;
+            }
+          }
+
+          // 6) 확장자 변경
+          if (useExt) {
+            if (extMode === 'lower' && ext) {
+              ext = ext.toLowerCase();
+            } else if (extMode === 'upper' && ext) {
+              ext = ext.toUpperCase();
+            } else if (extMode === 'custom' && extCustomRaw) {
+              ext = '.' + extCustomRaw;
+            }
+          }
+
+          // 안전 보정 및 중복 회피
+          const sanitized = sanitizeFileName(stem, ext, baseName);
+          const finalName = deduplicatePath(dir, sanitized, usedLower);
+          const finalPath = dir + finalName;
+          const isChanged = finalPath !== item.origPath;
+          if (isChanged) changedCount += 1;
+
+          plan.push({
+            item,
+            dir,
+            newName: finalName,
+            newPath: finalPath,
+            changed: isChanged
+          });
+        }
+
+        state.plan = plan;
+
+        // 표 렌더링
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < plan.length; i += 1) {
+          const row = plan[i];
+          const tr = document.createElement('tr');
+
+          const tdIdx = document.createElement('td');
+          tdIdx.className = 'col-idx';
+          tdIdx.setAttribute('data-label', '순번');
+          tdIdx.textContent = String(i + 1);
+
+          const tdOrig = document.createElement('td');
+          tdOrig.setAttribute('data-label', '원래 이름');
+          if (row.item.dir) {
+            const spDir = document.createElement('span');
+            spDir.className = 'path-dir';
+            spDir.textContent = row.item.dir;
+            tdOrig.appendChild(spDir);
+          }
+          tdOrig.appendChild(document.createTextNode(row.item.origName));
+
+          const tdNew = document.createElement('td');
+          tdNew.setAttribute('data-label', '바뀐 이름');
+          if (row.dir) {
+            const spDir2 = document.createElement('span');
+            spDir2.className = 'path-dir';
+            spDir2.textContent = row.dir;
+            tdNew.appendChild(spDir2);
+          }
+          const spName = document.createElement('span');
+          if (row.changed) spName.className = 'name-new';
+          spName.textContent = row.newName;
+          tdNew.appendChild(spName);
+
+          const tdStatus = document.createElement('td');
+          tdStatus.className = 'col-status';
+          tdStatus.setAttribute('data-label', '변경 여부');
+          const badge = document.createElement('span');
+          badge.className = 'badge ' + (row.changed ? 'badge-changed' : 'badge-same');
+          badge.textContent = row.changed ? '변경' : '그대로';
+          tdStatus.appendChild(badge);
+
+          tr.appendChild(tdIdx);
+          tr.appendChild(tdOrig);
+          tr.appendChild(tdNew);
+          tr.appendChild(tdStatus);
+          frag.appendChild(tr);
+        }
+
+        el.previewBody.innerHTML = '';
+        el.previewBody.appendChild(frag);
+
+        if (el.statTotal) el.statTotal.textContent = String(plan.length);
+        if (el.statChanged) el.statChanged.textContent = String(changedCount);
+        if (el.statSame) el.statSame.textContent = String(plan.length - changedCount);
+
+        el.resultSection.classList.remove('hidden');
+      }
+
+      // 파일 목록 로드
+      function loadFilePairs(pairs) {
+        showError('');
+        if (!pairs || pairs.length === 0) return;
+
+        let totalBytes = 0;
+        const loaded = [];
+
+        for (const pair of pairs) {
+          const f = pair.file;
+          if (!f) continue;
+          totalBytes += f.size || 0;
+          if (totalBytes > MAX_TOTAL_BYTES) {
+            showError('선택한 파일 총량이 500MB를 초과해 중단되었습니다.');
+            return;
+          }
+
+          const rawPath = (pair.path || f.webkitRelativePath || f.name).replace(/\\/g, '/').replace(/^\/+/, '');
+          const slashIdx = rawPath.lastIndexOf('/');
+          const dir = slashIdx >= 0 ? rawPath.slice(0, slashIdx + 1) : '';
+          const origName = slashIdx >= 0 ? rawPath.slice(slashIdx + 1) : rawPath;
+
+          loaded.push({
+            file: f,
+            dir,
+            origName,
+            origPath: rawPath,
+            lastModified: f.lastModified || Date.now(),
+            size: f.size || 0
+          });
+        }
+
+        if (loaded.length === 0) return;
+        state.files = loaded;
+        setProgress(false, 0, '');
+        updatePreview();
+        trackEvent('renamebox_load', { file_count: loaded.length });
+      }
+
+      // 드래그&드롭 폴더 재귀 탐색
+      function readEntryRecursive(entry, prefix) {
+        return new Promise((resolve) => {
+          if (!entry) return resolve([]);
+          if (entry.isFile) {
+            entry.file(
+              (file) => resolve([{ file, path: prefix + file.name }]),
+              () => resolve([])
+            );
+          } else if (entry.isDirectory) {
+            const reader = entry.createReader();
+            const collected = [];
+            const readBatch = () => {
+              reader.readEntries(
+                async (entries) => {
+                  if (!entries || entries.length === 0) {
+                    resolve(collected);
+                    return;
+                  }
+                  for (const child of entries) {
+                    const sub = await readEntryRecursive(child, prefix + entry.name + '/');
+                    collected.push(...sub);
+                  }
+                  readBatch();
+                },
+                () => resolve(collected)
+              );
+            };
+            readBatch();
+          } else {
+            resolve([]);
+          }
+        });
+      }
+
+      // ZIP 생성 및 다운로드
+      async function downloadRenamedZip() {
+        if (state.busy || state.plan.length === 0) return;
+        if (typeof window.JSZip === 'undefined') {
+          showError('JSZip 라이브러리를 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.');
+          return;
+        }
+
+        showError('');
+        state.busy = true;
+        if (el.btnDownload) el.btnDownload.disabled = true;
+        setProgress(true, 5, '파일 읽는 중...');
+
+        try {
+          const zip = new window.JSZip();
+          let processedBytes = 0;
+
+          for (let i = 0; i < state.plan.length; i += 1) {
+            const row = state.plan[i];
+            const buf = await row.item.file.arrayBuffer();
+            processedBytes += buf.byteLength;
+            if (processedBytes > MAX_TOTAL_BYTES) {
+              throw new Error('LIMIT_EXCEEDED');
+            }
+
+            zip.file(row.newPath, buf);
+            const pct = 5 + Math.round(((i + 1) / state.plan.length) * 55);
+            setProgress(true, pct, '파일 담는 중... (' + (i + 1) + '/' + state.plan.length + ')');
+          }
+
+          setProgress(true, 65, 'renamed.zip 압축 중...');
+          const blob = await zip.generateAsync(
+            { type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } },
+            (meta) => {
+              const pct = 65 + Math.round((meta.percent || 0) * 0.35);
+              setProgress(true, pct, 'renamed.zip 압축 중...');
+            }
+          );
+
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'renamed.zip';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+          setProgress(true, 100, '완료! renamed.zip 다운로드가 시작되었습니다.');
+          trackEvent('renamebox_download', { file_count: state.plan.length });
+        } catch (err) {
+          setProgress(false, 0, '');
+          if (err && err.message === 'LIMIT_EXCEEDED') {
+            showError('파일 총량이 500MB를 초과해 중단되었습니다.');
+          } else {
+            showError('ZIP 생성 중 오류가 발생했습니다. 다시 시도해 주세요.');
+          }
+        } finally {
+          state.busy = false;
+          if (el.btnDownload) el.btnDownload.disabled = false;
+        }
+      }
+
+      // 규칙만 초기화
+      function resetRules() {
+        if (el.enReplace) el.enReplace.checked = false;
+        if (el.replaceFind) el.replaceFind.value = '';
+        if (el.replaceWith) el.replaceWith.value = '';
+        if (el.replaceCase) el.replaceCase.checked = false;
+
+        if (el.enAffix) el.enAffix.checked = false;
+        if (el.affixPrefix) el.affixPrefix.value = '';
+        if (el.affixSuffix) el.affixSuffix.value = '';
+
+        if (el.enSerial) el.enSerial.checked = false;
+        if (el.serialStart) el.serialStart.value = '1';
+        if (el.serialDigits) el.serialDigits.value = '2';
+        if (el.serialSep) el.serialSep.value = '_';
+        if (el.serialPos) el.serialPos.value = 'prefix';
+
+        if (el.enDate) el.enDate.checked = false;
+        if (el.dateFormat) el.dateFormat.value = 'YYYYMMDD';
+        if (el.datePos) el.datePos.value = 'prefix';
+
+        if (el.enClean) el.enClean.checked = false;
+        if (el.cleanSpaces) el.cleanSpaces.checked = true;
+        if (el.cleanSpecial) el.cleanSpecial.checked = true;
+
+        if (el.enExt) el.enExt.checked = false;
+        if (el.extMode) el.extMode.value = 'lower';
+        if (el.extCustom) el.extCustom.value = '';
+
+        if (el.enNfc) el.enNfc.checked = true;
+
+        updatePreview();
+      }
+
+      // 모두 초기화
+      function resetAll() {
+        state.files = [];
+        state.plan = [];
+        showError('');
+        setProgress(false, 0, '');
+        if (el.inputFiles) el.inputFiles.value = '';
+        if (el.inputFolder) el.inputFolder.value = '';
+        if (el.sortSelect) el.sortSelect.value = 'name-asc';
+        resetRules();
+      }
+
+      // 드래그&드롭 및 파일 선택 이벤트
+      if (el.dropzone) {
+        el.dropzone.addEventListener('click', (e) => {
+          if (e.target && e.target.closest('button')) return;
+          if (!state.busy && el.inputFiles) el.inputFiles.click();
+        });
+
+        el.dropzone.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            if (!state.busy && el.inputFiles) el.inputFiles.click();
+          }
+        });
+
+        el.dropzone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          el.dropzone.classList.add('dragover');
+        });
+
+        el.dropzone.addEventListener('dragleave', () => {
+          el.dropzone.classList.remove('dragover');
+        });
+
+        el.dropzone.addEventListener('drop', async (e) => {
+          e.preventDefault();
+          el.dropzone.classList.remove('dragover');
+          if (state.busy || !e.dataTransfer) return;
+
+          const dtItems = e.dataTransfer.items;
+          if (dtItems && dtItems.length > 0 && typeof dtItems[0].webkitGetAsEntry === 'function') {
+            const collected = [];
+            for (const item of dtItems) {
+              const entry = item.webkitGetAsEntry();
+              if (entry) {
+                const sub = await readEntryRecursive(entry, '');
+                collected.push(...sub);
+              }
+            }
+            loadFilePairs(collected);
+          } else if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            const list = Array.from(e.dataTransfer.files).map((f) => ({
+              file: f,
+              path: f.webkitRelativePath || f.name
+            }));
+            loadFilePairs(list);
+          }
+        });
+      }
+
+      if (el.btnPickFiles) {
+        el.btnPickFiles.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (!state.busy && el.inputFiles) el.inputFiles.click();
+        });
+      }
+
+      if (el.btnPickFolder) {
+        el.btnPickFolder.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (!state.busy && el.inputFolder) el.inputFolder.click();
+        });
+      }
+
+      if (el.inputFiles) {
+        el.inputFiles.addEventListener('change', () => {
+          if (!el.inputFiles.files || el.inputFiles.files.length === 0) return;
+          const list = Array.from(el.inputFiles.files).map((f) => ({ file: f, path: f.name }));
+          loadFilePairs(list);
+        });
+      }
+
+      if (el.inputFolder) {
+        el.inputFolder.addEventListener('change', () => {
+          if (!el.inputFolder.files || el.inputFolder.files.length === 0) return;
+          const list = Array.from(el.inputFolder.files).map((f) => ({
+            file: f,
+            path: f.webkitRelativePath || f.name
+          }));
+          loadFilePairs(list);
+        });
+      }
+
+      // 규칙 입력 변경 시 즉시 미리보기 갱신
+      const liveInputs = [
+        el.enReplace, el.replaceFind, el.replaceWith, el.replaceCase,
+        el.enAffix, el.affixPrefix, el.affixSuffix,
+        el.enSerial, el.serialStart, el.serialDigits, el.serialSep, el.serialPos,
+        el.enDate, el.dateFormat, el.datePos,
+        el.enClean, el.cleanSpaces, el.cleanSpecial,
+        el.enExt, el.extMode, el.extCustom,
+        el.enNfc, el.sortSelect
+      ];
+
+      liveInputs.forEach((node) => {
+        if (!node) return;
+        const evt = (node.tagName === 'INPUT' && (node.type === 'text' || node.type === 'number')) ? 'input' : 'change';
+        node.addEventListener(evt, updatePreview);
+      });
+
+      if (el.btnResetRules) el.btnResetRules.addEventListener('click', resetRules);
+      if (el.btnResetAll) el.btnResetAll.addEventListener('click', resetAll);
+      if (el.btnDownload) el.btnDownload.addEventListener('click', downloadRenamedZip);
+
+      // 하단 배너 GA4 이벤트
+      if (el.linkBmc) {
+        el.linkBmc.addEventListener('click', () => trackEvent('support_bmc'));
+      }
+      if (el.linkDotbogi) {
+        el.linkDotbogi.addEventListener('click', () => trackEvent('promo_dotbogi'));
+      }
+
+      syncCardStates();
+    })();
+  </script>
+</body>
+</html>
