@@ -567,7 +567,7 @@
     if (!b) return;
     setAgeMode(b.getAttribute("data-mode"));
   });
-  els.birthYear.addEventListener("change", function(){ fillDays(false); readBirth(); syncAgeFromBirth(); update(true); });
+  els.birthYear.addEventListener("change", function(){ fillDays(true); readBirth(); syncAgeFromBirth(); update(true); });
   els.birthMonth.addEventListener("change", function(){ fillDays(true); readBirth(); syncAgeFromBirth(); update(true); });
   els.birthDay.addEventListener("change", function(){ readBirth(); syncAgeFromBirth(); update(true); });
 
