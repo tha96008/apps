@@ -276,6 +276,13 @@ async function updateBadge() {
   } catch {}
 }
 
+async function safeRemoveTab(tab) {
+  if (typeof tab?.groupId === "number" && tab.groupId >= 0 && typeof chrome.tabs.ungroup === "function") {
+    await chrome.tabs.ungroup(tab.id).catch(() => {});
+  }
+  await chrome.tabs.remove(tab.id);
+}
+
 async function runSweep() {
   try {
     const { settings, lastActive, closed } = await getStorageData();
@@ -305,7 +312,7 @@ async function runSweep() {
     for (const item of closable) {
       const { tab, reason } = item;
       try {
-        await chrome.tabs.remove(tab.id);
+        await safeRemoveTab(tab);
         closed.unshift({
           title: tab.title || tab.url || "제목 없음",
           url: tab.url || "",
@@ -422,7 +429,7 @@ async function handleCloseGroup(groupId) {
     if (typeof tab.id !== "number") continue;
     if (isProtectedTab(tab)) continue;
     try {
-      await chrome.tabs.remove(tab.id);
+      await safeRemoveTab(tab);
       closed.unshift({
         title: tab.title || tab.url || "제목 없음",
         url: tab.url || "",
@@ -455,7 +462,7 @@ async function handleCleanupNow() {
     if (!isTargetTab(tab, settings, claudeGroupMap)) continue;
     if (isProtectedTab(tab)) continue;
     try {
-      await chrome.tabs.remove(tab.id);
+      await safeRemoveTab(tab);
       closed.unshift({
         title: tab.title || tab.url || "제목 없음",
         url: tab.url || "",
