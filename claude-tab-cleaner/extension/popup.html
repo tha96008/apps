@@ -26,7 +26,10 @@
 
     <section class="card" aria-label="대상 탭 목록">
       <div id="tabList" class="tab-list"></div>
-      <button type="button" id="cleanupNowBtn" class="primary-btn">지금 한 번에 정리</button>
+      <div class="action-row">
+        <button type="button" id="mergeGroupsBtn" class="secondary-btn">한 그룹으로 모으기</button>
+        <button type="button" id="cleanupNowBtn" class="primary-btn">지금 한 번에 정리</button>
+      </div>
     </section>
 
     <section class="card settings-card" aria-label="정리 설정">
@@ -46,6 +49,14 @@
         <label for="duplicateToggle" class="setting-label">중복 탭 자동 닫기</label>
         <label class="switch" aria-label="중복 탭 자동 닫기">
           <input type="checkbox" id="duplicateToggle" role="switch" aria-label="중복 탭 자동 닫기 활성화">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="setting-row">
+        <label for="autoMergeToggle" class="setting-label">클로드 그룹 하나로 자동 합치기</label>
+        <label class="switch" aria-label="클로드 그룹 하나로 자동 합치기">
+          <input type="checkbox" id="autoMergeToggle" role="switch" aria-label="클로드 그룹 하나로 자동 합치기 활성화">
           <span class="slider"></span>
         </label>
       </div>

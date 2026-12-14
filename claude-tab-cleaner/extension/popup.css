@@ -207,6 +207,20 @@ body {
   color: var(--text);
 }
 
+.action-row {
+  display: flex;
+  gap: 6px;
+}
+
+.action-row .secondary-btn {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.action-row .primary-btn {
+  flex: 1.2;
+}
+
 .icon-btn:focus-visible,
 .primary-btn:focus-visible,
 .secondary-btn:focus-visible,

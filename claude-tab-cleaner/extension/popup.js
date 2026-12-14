@@ -3,9 +3,11 @@ const statusBanner = document.getElementById("statusBanner");
 const errorBanner = document.getElementById("errorBanner");
 const summaryText = document.getElementById("summaryText");
 const tabList = document.getElementById("tabList");
+const mergeGroupsBtn = document.getElementById("mergeGroupsBtn");
 const cleanupNowBtn = document.getElementById("cleanupNowBtn");
 const idleSelect = document.getElementById("idleSelect");
 const duplicateToggle = document.getElementById("duplicateToggle");
+const autoMergeToggle = document.getElementById("autoMergeToggle");
 const domainChips = document.getElementById("domainChips");
 const domainInput = document.getElementById("domainInput");
 const addDomainBtn = document.getElementById("addDomainBtn");
@@ -263,6 +265,7 @@ function renderState(state) {
   enabledToggle.checked = Boolean(settings.enabled);
   idleSelect.value = String(settings.idleMinutes);
   duplicateToggle.checked = Boolean(settings.closeDuplicates);
+  autoMergeToggle.checked = Boolean(settings.autoMergeGroups);
   renderTabs(tabs, settings.idleMinutes, groups);
   renderDomains(settings.domains);
   renderClosed(closed);
@@ -307,6 +310,33 @@ duplicateToggle.addEventListener("change", async () => {
     patch: { closeDuplicates: duplicateToggle.checked }
   });
   if (res) await loadState();
+});
+
+autoMergeToggle.addEventListener("change", async () => {
+  const res = await sendMessage({
+    type: "saveSettings",
+    patch: { autoMergeGroups: autoMergeToggle.checked }
+  });
+  if (res) {
+    if (autoMergeToggle.checked) {
+      await sendMessage({ type: "mergeGroups" });
+    }
+    await loadState();
+  }
+});
+
+mergeGroupsBtn.addEventListener("click", async () => {
+  mergeGroupsBtn.disabled = true;
+  const res = await sendMessage({ type: "mergeGroups" });
+  mergeGroupsBtn.disabled = false;
+  if (res) {
+    showStatus(
+      res.mergedCount > 0
+        ? `${res.mergedCount}개 그룹을 '✅ Claude' 하나로 합쳤습니다`
+        : "이미 하나로 모여 있거나 합칠 그룹이 없습니다"
+    );
+    await loadState();
+  }
 });
 
 addDomainBtn.addEventListener("click", handleAddDomain);

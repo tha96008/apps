@@ -5,6 +5,7 @@ const DEFAULT_SETTINGS = {
   enabled: true,
   idleMinutes: 30,
   closeDuplicates: true,
+  autoMergeGroups: true,
   domains: ["claude.ai", "console.anthropic.com", "localhost", "127.0.0.1"]
 };
 
@@ -75,6 +76,48 @@ async function getClaudeGroupMap() {
   return map;
 }
 
+async function mergeClaudeGroups() {
+  if (!chrome.tabGroups || typeof chrome.tabGroups.query !== "function") {
+    return { mergedCount: 0 };
+  }
+  try {
+    const groups = await chrome.tabGroups.query({});
+    const byWindow = new Map();
+    for (const g of groups) {
+      if (!isClaudeGroup(g)) continue;
+      if (!byWindow.has(g.windowId)) byWindow.set(g.windowId, []);
+      byWindow.get(g.windowId).push(g);
+    }
+
+    let mergedCount = 0;
+    for (const list of byWindow.values()) {
+      if (list.length < 2) continue;
+      const primary =
+        list.find((g) => {
+          const t = (g.title || "").trim();
+          return t === "✅ Claude" || t === "✅Claude";
+        }) || list[0];
+
+      const otherIds = new Set(list.filter((g) => g.id !== primary.id).map((g) => g.id));
+      const allTabs = await chrome.tabs.query({ windowId: primary.windowId });
+      const tabIdsToMove = allTabs
+        .filter((t) => typeof t.id === "number" && otherIds.has(t.groupId))
+        .map((t) => t.id);
+
+      if (tabIdsToMove.length > 0) {
+        await chrome.tabs.group({ groupId: primary.id, tabIds: tabIdsToMove });
+        mergedCount += otherIds.size;
+      }
+      if ((primary.title || "").trim() !== "✅ Claude") {
+        await chrome.tabGroups.update(primary.id, { title: "✅ Claude" }).catch(() => {});
+      }
+    }
+    return { mergedCount };
+  } catch {
+    return { mergedCount: 0 };
+  }
+}
+
 function isTargetTab(tab, settings, claudeGroupMap) {
   if (typeof tab?.id !== "number") return false;
   if (
@@ -105,6 +148,10 @@ async function getStorageData() {
       typeof rawSettings.closeDuplicates === "boolean"
         ? rawSettings.closeDuplicates
         : DEFAULT_SETTINGS.closeDuplicates,
+    autoMergeGroups:
+      typeof rawSettings.autoMergeGroups === "boolean"
+        ? rawSettings.autoMergeGroups
+        : DEFAULT_SETTINGS.autoMergeGroups,
     domains: Array.isArray(rawSettings.domains)
       ? rawSettings.domains.map(normalizeDomain).filter(Boolean)
       : [...DEFAULT_SETTINGS.domains]
@@ -458,6 +505,9 @@ async function handleSaveSettings(patch) {
     if (typeof patch.closeDuplicates === "boolean") {
       next.closeDuplicates = patch.closeDuplicates;
     }
+    if (typeof patch.autoMergeGroups === "boolean") {
+      next.autoMergeGroups = patch.autoMergeGroups;
+    }
     if (Array.isArray(patch.domains)) {
       next.domains = Array.from(
         new Set(patch.domains.map(normalizeDomain).filter(Boolean))
@@ -498,6 +548,9 @@ chrome.runtime.onInstalled.addListener(async () => {
     const { settings } = await getStorageData();
     await chrome.storage.local.set({ settings });
     await ensureAlarm();
+    if (settings.autoMergeGroups) {
+      await mergeClaudeGroups();
+    }
     await seedExistingTargetTabs();
     await runSweep();
   } catch {}
@@ -505,11 +558,38 @@ chrome.runtime.onInstalled.addListener(async () => {
 
 chrome.runtime.onStartup.addListener(async () => {
   try {
+    const { settings } = await getStorageData();
     await ensureAlarm();
+    if (settings.autoMergeGroups) {
+      await mergeClaudeGroups();
+    }
     await seedExistingTargetTabs();
     await runSweep();
   } catch {}
 });
+
+let mergeTimer = null;
+function scheduleGroupMerge() {
+  if (mergeTimer) clearTimeout(mergeTimer);
+  mergeTimer = setTimeout(async () => {
+    try {
+      const { settings } = await getStorageData();
+      if (settings.autoMergeGroups) {
+        await mergeClaudeGroups();
+        await updateBadge();
+      }
+    } catch {}
+  }, 400);
+}
+
+if (chrome.tabGroups) {
+  chrome.tabGroups.onCreated?.addListener((group) => {
+    if (isClaudeGroup(group)) scheduleGroupMerge();
+  });
+  chrome.tabGroups.onUpdated?.addListener((group) => {
+    if (isClaudeGroup(group)) scheduleGroupMerge();
+  });
+}
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === ALARM_NAME) {
@@ -569,6 +649,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         case "cleanupNow":
           sendResponse(await handleCleanupNow());
           return;
+        case "mergeGroups": {
+          const result = await mergeClaudeGroups();
+          await updateBadge();
+          sendResponse({ ok: true, mergedCount: result.mergedCount });
+          return;
+        }
         case "closeGroup":
           sendResponse(await handleCloseGroup(message.groupId));
           return;
