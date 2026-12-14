@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>QA 하네스 (임시)</title>
+<style>
+  #popupHost{width:372px;margin:24px auto;border:1px solid #999;border-radius:10px;overflow:hidden;background:#f6f7f9}
+  #popupHost iframe{display:none}
+  pre{white-space:pre-wrap;font-size:12px;max-width:900px;margin:0 auto 24px;padding:12px;background:#111;color:#0f0}
+  h1{font:700 16px system-ui;text-align:center}
+</style>
+</head>
+<body>
+<h1>QA 하네스 (검증 후 삭제)</h1>
+<pre id="out">running…</pre>
+<div id="popupHost"></div>
+<script>
+window.__env = (function () {
+  const store = {}; const listeners = {}; const tabsData = { list: [], nextId: 500 };
+  const mk = (n) => ({ addListener: (fn) => { (listeners[n] = listeners[n] || []).push(fn); } });
+  const chromeStub = {
+    storage: { local: {
+      get: async (keys) => {
+        if (keys == null) return { ...store };
+        if (typeof keys === "string") return { [keys]: store[keys] };
+        if (Array.isArray(keys)) { const o = {}; for (const k of keys) o[k] = store[k]; return o; }
+        return { ...keys, ...store };
+      },
+      set: async (o) => { Object.assign(store, o); }
+    }},
+    tabs: {
+      query: async () => tabsData.list.map((t) => ({ ...t })),
+      get: async (id) => { const t = tabsData.list.find((x) => x.id === id); if (!t) throw new Error("no tab"); return { ...t }; },
+      remove: async (id) => {
+        const i = tabsData.list.findIndex((x) => x.id === id);
+        if (i < 0) throw new Error("no tab");
+        tabsData.list.splice(i, 1);
+        (listeners.removed || []).forEach((f) => f(id));
+      },
+      create: async (p) => { const t = { id: tabsData.nextId++, url: p.url, title: p.url, active: !!p.active, pinned: false, audible: false }; tabsData.list.push(t); return { ...t }; },
+      update: async (id, p) => { const t = tabsData.list.find((x) => x.id === id); if (!t) throw new Error("no tab"); Object.assign(t, p); return { ...t }; },
+      onActivated: mk("activated"), onUpdated: mk("updated"), onCreated: mk("created"), onRemoved: mk("removed")
+    },
+    alarms: { get: async () => undefined, create: async () => {}, clear: async () => {}, onAlarm: mk("alarm") },
+    action: { setBadgeText: async (o) => { store.__badge = o.text; }, setBadgeBackgroundColor: async () => {} },
+    runtime: { onInstalled: mk("installed"), onStartup: mk("startup"), onMessage: mk("message") }
+  };
+  window.chrome = chromeStub;
+  return { store, listeners, tabsData };
+})();
+</script>
+<script src="extension/background.js"></script>
+<pre id="bgerr"></pre><script>
+(async () => {
+  const env = window.__env, M = 60000, now = Date.now(), out = {};
+  try {
+    env.store.settings = { enabled: true, idleMinutes: 30, closeDuplicates: true, domains: ["claude.ai","console.anthropic.com","localhost","127.0.0.1"] };
+    env.tabsData.list = [
+      { id:1, url:"https://claude.ai/chat/1", title:"활성", active:true,  pinned:false, audible:false },
+      { id:2, url:"https://claude.ai/chat/2", title:"최근", active:false, pinned:false, audible:false },
+      { id:3, url:"https://claude.ai/chat/2", title:"중복", active:false, pinned:false, audible:false },
+      { id:4, url:"https://claude.ai/old", title:"방치", active:false, pinned:false, audible:false },
+      { id:5, url:"https://claude.ai/pin", title:"고정", active:false, pinned:true,  audible:false },
+      { id:6, url:"https://claude.ai/music", title:"소리", active:false, pinned:false, audible:true },
+      { id:7, url:"https://example.com/x", title:"대상아님", active:false, pinned:false, audible:false },
+      { id:8, url:"http://localhost:3000/", title:"개발", active:false, pinned:false, audible:false }
+    ];
+    const at = (id, min) => ({ at: now - min * M, url: env.tabsData.list.find((t) => t.id === id).url });
+    env.store.lastActive = { "1":at(1,0), "2":at(2,5), "3":at(3,10), "4":at(4,180), "5":at(5,300), "6":at(6,300), "7":at(7,300), "8":at(8,35) };
+
+    await window.runSweep();
+    out.afterSweep = env.tabsData.list.map((t) => t.id).sort((a, b) => a - b);
+    out.closed = (env.store.closed || []).map((c) => c.title + "/" + c.reason);
+    out.badge = env.store.__badge;
+    env.store.settings.enabled = false;
+    await window.updateBadge();
+    out.badgeOff = env.store.__badge;
+    await (env.listeners.alarm || [])[0]({ name: "claude-tab-cleaner-sweep" });
+    out.tabsWhileOff = env.tabsData.list.length;
+    env.store.settings.enabled = true;
+
+    out.cleanup = await window.handleCleanupNow();
+    out.afterCleanup = env.tabsData.list.map((t) => t.id).sort((a, b) => a - b);
+
+    out.addDomain = (await window.handleAddDomain(" https://ChatGPT.com/some/path?x=1 ")).ok;
+    out.domains = env.store.settings.domains.slice();
+    out.addDup = (await window.handleAddDomain("chatgpt.com")).ok;
+    out.domainsAfterDup = env.store.settings.domains.length;
+    out.remove = (await window.handleRemoveDomain("chatgpt.com")).ok;
+
+    const gs = await window.handleGetState();
+    out.state = { ok: gs.ok, count: gs.tabs.length, sorted: gs.tabs.every((t, i, a) => i === 0 || a[i-1].idleMs >= t.idleMs) };
+
+    env.tabsData.list.push({ id: 40, url: "https://claude.ai/new", title: "새", active: false, pinned: false, audible: false });
+    await (env.listeners.created || [])[0]({ id: 40, url: "https://claude.ai/new" });
+    await (env.listeners.activated || [])[0]({ tabId: 40 });
+    await (env.listeners.updated || [])[0](40, { status: "complete" }, { id: 40, url: "https://claude.ai/new" });
+    out.recorded = !!(env.store.lastActive["40"] && typeof env.store.lastActive["40"].at === "number");
+    await (env.listeners.removed || [])[0](40);
+    out.recordCleared = !("40" in env.store.lastActive);
+
+    const msg = (m) => new Promise((res) => (env.listeners.message || [])[0](m, {}, res));
+    const st = await msg({ type: "getState" });
+    out.msgStateOk = !!st.ok;
+    out.msgUnknown = (await msg({ type: "nope" })).error;
+    out.reopen = (await msg({ type: "reopen", index: 0 })).ok;
+    out.uiLanguage = navigator.language;
+  } catch (e) { out.error = String(e && e.stack || e); }
+  window.__bgResult = out;
+  document.getElementById("out").textContent = JSON.stringify(out, null, 1);
+  window.__bgDone = true;
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>팝업 미리보기 (임시)</title>
+<style>html,body{margin:0;background:#c9ced6}iframe{width:360px;height:660px;border:0;display:block;margin:0 auto;background:#f6f7f9}</style>
+</head>
+<body>
+<iframe id="pf" src="extension/popup.html"></iframe>
+<script>
+document.getElementById("pf").addEventListener("load", () => {
+  const w = document.getElementById("pf").contentWindow;
+  w.chrome = {
+    runtime: { sendMessage: async (msg) => {
+        const now = Date.now();
+        const state = {
+          ok: true,
+          settings: { enabled: true, idleMinutes: 30, closeDuplicates: true, domains: ["claude.ai", "console.anthropic.com", "localhost", "127.0.0.1"] },
+          tabs: [
+            { id: 11, title: "Claude — 채팅", url: "https://claude.ai/chat/a", host: "claude.ai", idleMs: 12 * 60000, active: true, pinned: false, audible: false },
+            { id: 12, title: "Claude — 프로젝트 정리", url: "https://claude.ai/project/1", host: "claude.ai", idleMs: 95 * 60000, active: false, pinned: false, audible: false },
+            { id: 13, title: "Developer Console", url: "http://localhost:5173/", host: "localhost", idleMs: 3 * 3600000, active: false, pinned: false, audible: false },
+            { id: 14, title: "콘솔 설정", url: "https://console.anthropic.com/settings", host: "console.anthropic.com", idleMs: 40 * 60000, active: false, pinned: true, audible: false }
+          ],
+          closed: [
+            { title: "Claude — 긴 대화", url: "https://claude.ai/chat/old", at: now - 600000, reason: "방치" },
+            { title: "localhost:3000", url: "http://localhost:3000/", at: now - 900000, reason: "중복" }
+          ],
+          lastSweep: { at: now - 60000, count: 2 }
+        };
+        if (msg.type === "getState") return state;
+        if (msg.type === "cleanupNow") return { ok: true, closedCount: 3 };
+        if (msg.type === "saveSettings") return { ok: true, settings: state.settings };
+        return { ok: true };
+      }},
+    tabs: { remove: async () => {}, update: async () => {} }
+  };
+  const s = w.document.createElement("script");
+  s.src = "extension/popup.js";
+  s.onload = () => { window.__ready = true; };
+  w.document.body.appendChild(s);
+});
+</script>
+</body>
+</html>

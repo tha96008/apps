@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "클로드 탭 청소기",
+  "version": "1.0.0",
+  "description": "오래 방치되거나 중복된 클로드·로컬 개발 서버 탭을 자동으로 정리하고 필요할 때 되살려주는 확장프로그램",
+  "permissions": ["tabs", "storage", "alarms"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

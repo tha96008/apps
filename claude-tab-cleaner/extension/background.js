@@ -1,0 +1,479 @@
+const ALARM_NAME = "claude-tab-cleaner-sweep";
+const MAX_CLOSED = 10;
+const ALLOWED_IDLE_MINUTES = [10, 30, 60, 180];
+const DEFAULT_SETTINGS = {
+  enabled: true,
+  idleMinutes: 30,
+  closeDuplicates: true,
+  domains: ["claude.ai", "console.anthropic.com", "localhost", "127.0.0.1"]
+};
+
+function normalizeDomain(input) {
+  if (typeof input !== "string") return "";
+  let value = input.trim().toLowerCase();
+  if (!value) return "";
+  value = value.replace(/^[a-z][a-z0-9+.-]*:\/\//, "");
+  value = value.split(/[/?#]/)[0];
+  value = value.replace(/:\d+$/, "");
+  value = value.replace(/^\.+|\.+$/g, "");
+  if (!value || /\s/.test(value)) return "";
+  return value;
+}
+
+function getHost(url) {
+  if (typeof url !== "string" || !url) return "";
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "";
+    return parsed.hostname.toLowerCase();
+  } catch {
+    return "";
+  }
+}
+
+function isDomainMatch(host, domains) {
+  if (!host || !Array.isArray(domains)) return false;
+  for (const raw of domains) {
+    const domain = normalizeDomain(raw);
+    if (!domain) continue;
+    if (domain === "localhost" || domain === "127.0.0.1") {
+      if (host === domain) return true;
+    } else if (host === domain || host.endsWith("." + domain)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isProtectedTab(tab) {
+  return Boolean(tab.active || tab.pinned || tab.audible);
+}
+
+async function getStorageData() {
+  const data = await chrome.storage.local.get([
+    "settings",
+    "lastActive",
+    "closed",
+    "lastSweep"
+  ]);
+  const rawSettings = data.settings || {};
+  const settings = {
+    enabled: typeof rawSettings.enabled === "boolean" ? rawSettings.enabled : DEFAULT_SETTINGS.enabled,
+    idleMinutes: ALLOWED_IDLE_MINUTES.includes(Number(rawSettings.idleMinutes))
+      ? Number(rawSettings.idleMinutes)
+      : DEFAULT_SETTINGS.idleMinutes,
+    closeDuplicates:
+      typeof rawSettings.closeDuplicates === "boolean"
+        ? rawSettings.closeDuplicates
+        : DEFAULT_SETTINGS.closeDuplicates,
+    domains: Array.isArray(rawSettings.domains)
+      ? rawSettings.domains.map(normalizeDomain).filter(Boolean)
+      : [...DEFAULT_SETTINGS.domains]
+  };
+  const lastActive = data.lastActive && typeof data.lastActive === "object" ? data.lastActive : {};
+  const closed = Array.isArray(data.closed) ? data.closed : [];
+  const lastSweep =
+    data.lastSweep && typeof data.lastSweep === "object"
+      ? data.lastSweep
+      : { at: 0, count: 0 };
+  return { settings, lastActive, closed, lastSweep };
+}
+
+async function ensureAlarm() {
+  const existing = await chrome.alarms.get(ALARM_NAME);
+  if (!existing) {
+    await chrome.alarms.create(ALARM_NAME, { periodInMinutes: 1 });
+  }
+}
+
+async function recordTabActivity(tabId, url) {
+  if (typeof tabId !== "number") return;
+  try {
+    const { lastActive } = await getStorageData();
+    const key = String(tabId);
+    const prev = lastActive[key];
+    const nextUrl = typeof url === "string" ? url : prev?.url || "";
+    lastActive[key] = { at: Date.now(), url: nextUrl };
+    await chrome.storage.local.set({ lastActive });
+  } catch {}
+}
+
+async function seedExistingTargetTabs() {
+  try {
+    const { settings, lastActive } = await getStorageData();
+    const tabs = await chrome.tabs.query({});
+    const now = Date.now();
+    let changed = false;
+    for (const tab of tabs) {
+      if (typeof tab.id !== "number") continue;
+      const host = getHost(tab.url);
+      if (isDomainMatch(host, settings.domains)) {
+        const key = String(tab.id);
+        if (!lastActive[key]) {
+          lastActive[key] = { at: now, url: tab.url || "" };
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      await chrome.storage.local.set({ lastActive });
+    }
+  } catch {}
+}
+
+function getClosableTargets(tabs, settings, lastActive, now) {
+  const targetTabs = tabs.filter((tab) => {
+    if (typeof tab.id !== "number") return false;
+    return isDomainMatch(getHost(tab.url), settings.domains);
+  });
+
+  const closableMap = new Map();
+  const idleLimitMs = settings.idleMinutes * 60 * 1000;
+
+  if (settings.closeDuplicates) {
+    const byUrl = new Map();
+    for (const tab of targetTabs) {
+      if (!tab.url) continue;
+      if (!byUrl.has(tab.url)) byUrl.set(tab.url, []);
+      byUrl.get(tab.url).push(tab);
+    }
+    for (const group of byUrl.values()) {
+      if (group.length < 2) continue;
+      group.sort((a, b) => {
+        const aTime = lastActive[String(a.id)]?.at || 0;
+        const bTime = lastActive[String(b.id)]?.at || 0;
+        if (bTime !== aTime) return bTime - aTime;
+        return (b.id || 0) - (a.id || 0);
+      });
+      for (let i = 1; i < group.length; i++) {
+        const tab = group[i];
+        if (!isProtectedTab(tab)) {
+          closableMap.set(tab.id, { tab, reason: "중복" });
+        }
+      }
+    }
+  }
+
+  for (const tab of targetTabs) {
+    if (closableMap.has(tab.id) || isProtectedTab(tab)) continue;
+    const entry = lastActive[String(tab.id)];
+    const lastAt = entry && typeof entry.at === "number" ? entry.at : now;
+    if (now - lastAt >= idleLimitMs) {
+      closableMap.set(tab.id, { tab, reason: "방치" });
+    }
+  }
+
+  return Array.from(closableMap.values());
+}
+
+async function updateBadge() {
+  try {
+    const { settings, lastActive } = await getStorageData();
+    if (!settings.enabled) {
+      await chrome.action.setBadgeText({ text: "" });
+      return;
+    }
+    const tabs = await chrome.tabs.query({});
+    const closable = getClosableTargets(tabs, settings, lastActive, Date.now());
+    const text = closable.length > 0 ? String(closable.length) : "";
+    await chrome.action.setBadgeText({ text });
+    if (text) {
+      await chrome.action.setBadgeBackgroundColor({ color: "#D97706" });
+    }
+  } catch {}
+}
+
+async function runSweep() {
+  try {
+    const { settings, lastActive, closed } = await getStorageData();
+    if (!settings.enabled) {
+      await updateBadge();
+      return;
+    }
+    const tabs = await chrome.tabs.query({});
+    const now = Date.now();
+    let activeChanged = false;
+
+    for (const tab of tabs) {
+      if (typeof tab.id !== "number") continue;
+      if (isDomainMatch(getHost(tab.url), settings.domains)) {
+        const key = String(tab.id);
+        if (!lastActive[key]) {
+          lastActive[key] = { at: now, url: tab.url || "" };
+          activeChanged = true;
+        }
+      }
+    }
+
+    const closable = getClosableTargets(tabs, settings, lastActive, now);
+    let closedCount = 0;
+
+    for (const item of closable) {
+      const { tab, reason } = item;
+      try {
+        await chrome.tabs.remove(tab.id);
+        closed.unshift({
+          title: tab.title || tab.url || "제목 없음",
+          url: tab.url || "",
+          at: Date.now(),
+          reason
+        });
+        delete lastActive[String(tab.id)];
+        closedCount += 1;
+        activeChanged = true;
+      } catch {}
+    }
+
+    const trimmedClosed = closed.slice(0, MAX_CLOSED);
+    const updates = {
+      lastSweep: { at: now, count: closedCount }
+    };
+    if (activeChanged) updates.lastActive = lastActive;
+    if (closedCount > 0) updates.closed = trimmedClosed;
+
+    await chrome.storage.local.set(updates);
+    await updateBadge();
+  } catch {}
+}
+
+async function handleGetState() {
+  const { settings, lastActive, closed, lastSweep } = await getStorageData();
+  const allTabs = await chrome.tabs.query({});
+  const now = Date.now();
+  let changed = false;
+  const targetTabs = [];
+
+  for (const tab of allTabs) {
+    if (typeof tab.id !== "number") continue;
+    const host = getHost(tab.url);
+    if (!isDomainMatch(host, settings.domains)) continue;
+    const key = String(tab.id);
+    if (!lastActive[key]) {
+      lastActive[key] = { at: now, url: tab.url || "" };
+      changed = true;
+    }
+    const lastAt = tab.active ? now : lastActive[key].at;
+    targetTabs.push({
+      id: tab.id,
+      title: tab.title || tab.url || "제목 없음",
+      url: tab.url || "",
+      host,
+      idleMs: Math.max(0, now - lastAt),
+      active: Boolean(tab.active),
+      pinned: Boolean(tab.pinned),
+      audible: Boolean(tab.audible)
+    });
+  }
+
+  if (changed) {
+    await chrome.storage.local.set({ lastActive });
+  }
+
+  targetTabs.sort((a, b) => b.idleMs - a.idleMs);
+  await updateBadge();
+
+  return {
+    ok: true,
+    settings,
+    tabs: targetTabs,
+    closed,
+    lastSweep
+  };
+}
+
+async function handleCleanupNow() {
+  const { settings, lastActive, closed } = await getStorageData();
+  const tabs = await chrome.tabs.query({});
+  let closedCount = 0;
+
+  for (const tab of tabs) {
+    if (typeof tab.id !== "number") continue;
+    const host = getHost(tab.url);
+    if (!isDomainMatch(host, settings.domains)) continue;
+    if (isProtectedTab(tab)) continue;
+    try {
+      await chrome.tabs.remove(tab.id);
+      closed.unshift({
+        title: tab.title || tab.url || "제목 없음",
+        url: tab.url || "",
+        at: Date.now(),
+        reason: "방치"
+      });
+      delete lastActive[String(tab.id)];
+      closedCount += 1;
+    } catch {}
+  }
+
+  await chrome.storage.local.set({
+    lastActive,
+    closed: closed.slice(0, MAX_CLOSED),
+    lastSweep: { at: Date.now(), count: closedCount }
+  });
+  await updateBadge();
+
+  return { ok: true, closedCount };
+}
+
+async function handleReopen(index) {
+  const { closed } = await getStorageData();
+  if (typeof index !== "number" || index < 0 || index >= closed.length) {
+    return { ok: false, error: "되살릴 탭을 찾을 수 없습니다." };
+  }
+  const target = closed[index];
+  if (!target || !target.url) {
+    return { ok: false, error: "유효한 URL이 아닙니다." };
+  }
+  await chrome.tabs.create({ url: target.url, active: true });
+  closed.splice(index, 1);
+  await chrome.storage.local.set({ closed });
+  return { ok: true };
+}
+
+async function handleSaveSettings(patch) {
+  const { settings } = await getStorageData();
+  const next = { ...settings };
+  if (patch && typeof patch === "object") {
+    if (typeof patch.enabled === "boolean") {
+      next.enabled = patch.enabled;
+    }
+    if (ALLOWED_IDLE_MINUTES.includes(Number(patch.idleMinutes))) {
+      next.idleMinutes = Number(patch.idleMinutes);
+    }
+    if (typeof patch.closeDuplicates === "boolean") {
+      next.closeDuplicates = patch.closeDuplicates;
+    }
+    if (Array.isArray(patch.domains)) {
+      next.domains = Array.from(
+        new Set(patch.domains.map(normalizeDomain).filter(Boolean))
+      );
+    }
+  }
+  await chrome.storage.local.set({ settings: next });
+  await updateBadge();
+  return { ok: true, settings: next };
+}
+
+async function handleAddDomain(domain) {
+  const normalized = normalizeDomain(domain);
+  if (!normalized) {
+    return { ok: false, error: "올바른 도메인을 입력해 주세요." };
+  }
+  const { settings } = await getStorageData();
+  if (!settings.domains.includes(normalized)) {
+    settings.domains.push(normalized);
+    await chrome.storage.local.set({ settings });
+    await seedExistingTargetTabs();
+    await updateBadge();
+  }
+  return { ok: true, settings };
+}
+
+async function handleRemoveDomain(domain) {
+  const normalized = normalizeDomain(domain);
+  const { settings } = await getStorageData();
+  settings.domains = settings.domains.filter((d) => d !== normalized);
+  await chrome.storage.local.set({ settings });
+  await updateBadge();
+  return { ok: true, settings };
+}
+
+chrome.runtime.onInstalled.addListener(async () => {
+  try {
+    const { settings } = await getStorageData();
+    await chrome.storage.local.set({ settings });
+    await ensureAlarm();
+    await seedExistingTargetTabs();
+    await updateBadge();
+  } catch {}
+});
+
+chrome.runtime.onStartup.addListener(async () => {
+  try {
+    await ensureAlarm();
+    await seedExistingTargetTabs();
+    await updateBadge();
+  } catch {}
+});
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === ALARM_NAME) {
+    runSweep();
+  }
+});
+
+chrome.tabs.onActivated.addListener(async (activeInfo) => {
+  try {
+    const tab = await chrome.tabs.get(activeInfo.tabId);
+    await recordTabActivity(activeInfo.tabId, tab.url || "");
+    await updateBadge();
+  } catch {}
+});
+
+chrome.tabs.onCreated.addListener(async (tab) => {
+  try {
+    if (typeof tab.id === "number") {
+      await recordTabActivity(tab.id, tab.url || tab.pendingUrl || "");
+      await updateBadge();
+    }
+  } catch {}
+});
+
+chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
+  try {
+    if (changeInfo.url || changeInfo.status) {
+      await recordTabActivity(tabId, changeInfo.url || tab.url || "");
+      await updateBadge();
+    }
+  } catch {}
+});
+
+chrome.tabs.onRemoved.addListener(async (tabId) => {
+  try {
+    const { lastActive } = await getStorageData();
+    const key = String(tabId);
+    if (key in lastActive) {
+      delete lastActive[key];
+      await chrome.storage.local.set({ lastActive });
+    }
+    await updateBadge();
+  } catch {}
+});
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  (async () => {
+    try {
+      if (!message || typeof message.type !== "string") {
+        sendResponse({ ok: false, error: "잘못된 요청입니다." });
+        return;
+      }
+      switch (message.type) {
+        case "getState":
+          sendResponse(await handleGetState());
+          return;
+        case "cleanupNow":
+          sendResponse(await handleCleanupNow());
+          return;
+        case "reopen":
+          sendResponse(await handleReopen(message.index));
+          return;
+        case "saveSettings":
+          sendResponse(await handleSaveSettings(message.patch));
+          return;
+        case "addDomain":
+          sendResponse(await handleAddDomain(message.domain));
+          return;
+        case "removeDomain":
+          sendResponse(await handleRemoveDomain(message.domain));
+          return;
+        default:
+          sendResponse({ ok: false, error: "알 수 없는 요청입니다." });
+      }
+    } catch (err) {
+      sendResponse({
+        ok: false,
+        error: err && err.message ? err.message : "요청 처리 중 오류가 발생했습니다."
+      });
+    }
+  })();
+  return true;
+});

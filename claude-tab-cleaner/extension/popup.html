@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>클로드 탭 청소기</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <img src="icons/icon48.png" alt="클로드 탭 청소기 아이콘" class="brand-icon" width="24" height="24">
+        <h1 class="brand-title">클로드 탭 청소기</h1>
+      </div>
+      <label class="switch" aria-label="자동 정리 켜기 또는 끄기">
+        <input type="checkbox" id="enabledToggle" role="switch" aria-label="자동 정리 활성화">
+        <span class="slider"></span>
+      </label>
+    </header>
+
+    <div id="statusBanner" class="banner hidden" role="status" aria-live="polite"></div>
+    <div id="errorBanner" class="banner error hidden" role="alert"></div>
+
+    <p id="summaryText" class="summary">대상 탭 0개 · 30분 넘게 방치 0개</p>
+
+    <section class="card" aria-label="대상 탭 목록">
+      <div id="tabList" class="tab-list"></div>
+      <button type="button" id="cleanupNowBtn" class="primary-btn">지금 한 번에 정리</button>
+    </section>
+
+    <section class="card settings-card" aria-label="정리 설정">
+      <h2 class="section-title">설정</h2>
+
+      <div class="setting-row">
+        <label for="idleSelect" class="setting-label">방치 기준 시간</label>
+        <select id="idleSelect" class="select-input" aria-label="방치 기준 시간 선택">
+          <option value="10">10분</option>
+          <option value="30">30분</option>
+          <option value="60">1시간</option>
+          <option value="180">3시간</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <label for="duplicateToggle" class="setting-label">중복 탭 자동 닫기</label>
+        <label class="switch" aria-label="중복 탭 자동 닫기">
+          <input type="checkbox" id="duplicateToggle" role="switch" aria-label="중복 탭 자동 닫기 활성화">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="domain-section">
+        <label for="domainInput" class="setting-label">대상 도메인</label>
+        <div id="domainChips" class="chip-list"></div>
+        <div class="domain-form">
+          <input
+            type="text"
+            id="domainInput"
+            class="text-input"
+            placeholder="예: chatgpt.com"
+            aria-label="추가할 도메인 입력"
+          >
+          <button type="button" id="addDomainBtn" class="secondary-btn">추가</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-label="최근 정리된 탭">
+      <h2 class="section-title">최근 정리된 탭</h2>
+      <div id="closedList" class="closed-list"></div>
+    </section>
+
+    <footer class="footer">
+      <a href="https://tha96008.github.io/apps/claude-tab-cleaner/" target="_blank" rel="noopener noreferrer">사용 안내</a>
+      <span class="dot" aria-hidden="true">·</span>
+      <a href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener noreferrer">커피 한 잔 후원</a>
+    </footer>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
