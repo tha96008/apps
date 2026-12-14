@@ -146,6 +146,16 @@
   @media (prefers-color-scheme: dark){
     .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#241505}
   }
+  .mode-chips{margin-bottom:10px}
+  .mode-chips .chip{padding:8px 14px;font-size:14px}
+  .birth-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 0 0}
+  .birth-row select{
+    flex:1 1 0;min-width:76px;padding:8px 4px;text-align:center;
+    font-variant-numeric:tabular-nums;letter-spacing:.02em;
+  }
+  .birth-row .unit{font-size:13.5px;font-weight:800;color:var(--ink-3);margin-right:2px}
+  .field .age-note{font-size:12.5px;color:var(--ink-3);margin:9px 0 0;line-height:1.55;word-break:keep-all}
+  .field .age-note b{color:var(--accent);font-weight:900}
   input[type="range"]{
     -webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0;cursor:pointer;
   }
@@ -293,9 +303,19 @@
       </div>
 
       <div class="field">
-        <label for="ageRange">지금 몇 세인가요? <span class="val" id="ageVal">68세</span></label>
+        <div class="flabel"><label for="ageRange" id="ageLabel">지금 몇 세인가요?</label> <span class="val" id="ageVal">68세</span></div>
+        <div class="chips mode-chips" id="ageModeChips" role="group" aria-label="나이 입력 방식">
+          <button type="button" class="chip" data-mode="age" aria-pressed="true">나이로 입력</button>
+          <button type="button" class="chip" data-mode="birth" aria-pressed="false">생년월일로 입력</button>
+        </div>
         <input type="range" id="ageRange" min="40" max="98" step="1" value="68" aria-label="대상 나이">
         <div class="range-ends"><span>40세</span><span>98세</span></div>
+        <div class="birth-row" id="birthRow" hidden>
+          <select id="birthYear" aria-label="태어난 해"></select><span class="unit">년</span>
+          <select id="birthMonth" aria-label="태어난 달"></select><span class="unit">월</span>
+          <select id="birthDay" aria-label="태어난 날"></select><span class="unit">일</span>
+        </div>
+        <p class="age-note" id="ageHint">정확한 생일을 알면 생년월일로 넣어보세요.</p>
       </div>
 
       <div class="field">
@@ -402,7 +422,8 @@
     {v:24, label:"한 달에 두 번"},
     {v:52, label:"매주 한 번"}
   ];
-  var state = { person:0, age:68, freq:12, life:85, extra:false, msgIdx:0 };
+  var state = { person:0, age:68, freq:12, life:85, extra:false, msgIdx:0, mode:"age", birth:null };
+  var AGE_MIN = 40, AGE_MAX = 98;
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   var $ = function(id){ return document.getElementById(id); };
@@ -410,7 +431,10 @@
     who:$("whoLine"), big:$("bigNum"), extra:$("bigExtra"), formula:$("formula"),
     canvas:$("dots"), warm:$("warmLine"), ghostLegend:$("ghostLegend"),
     personChips:$("personChips"), freqChips:$("freqChips"),
-    age:$("ageRange"), ageVal:$("ageVal"), life:$("lifeRange"), lifeVal:$("lifeVal"),
+    age:$("ageRange"), ageVal:$("ageVal"), ageLabel:$("ageLabel"), ageHint:$("ageHint"),
+    ageModeChips:$("ageModeChips"), birthRow:$("birthRow"),
+    birthYear:$("birthYear"), birthMonth:$("birthMonth"), birthDay:$("birthDay"),
+    life:$("lifeRange"), lifeVal:$("lifeVal"),
     freqVal:$("freqVal"), freqStepVal:$("freqStepVal"),
     extraToggle:$("extraToggle"), extraDesc:$("extraDesc"),
     msg:$("msgText"), meetDate:$("meetDate"), meetTime:$("meetTime"),
@@ -456,7 +480,11 @@
     var min=+input.min, max=+input.max, v=+input.value;
     input.style.setProperty("--fill", ((v-min)/(max-min)*100)+"%");
   }
-  els.age.addEventListener("input", function(){ state.age=+els.age.value; update(false); });
+  els.age.addEventListener("input", function(){
+    if (state.mode === "birth"){ state.mode = "age"; els.birthRow.hidden = true; }
+    state.age=+els.age.value;
+    update(false);
+  });
   els.life.addEventListener("input", function(){ state.life=+els.life.value; update(false); });
   $("freqMinus").addEventListener("click", function(){ state.freq=Math.max(1,state.freq-1); update(true); });
   $("freqPlus").addEventListener("click", function(){ state.freq=Math.min(104,state.freq+1); update(true); });
@@ -465,6 +493,79 @@
     els.extraToggle.setAttribute("aria-pressed", state.extra?"true":"false");
     update(true);
   });
+
+  /* ---------- birth date ---------- */
+  function pad2(n){ return (n<10?"0":"")+n; }
+  function daysInMonth(y,m){ return new Date(y, m, 0).getDate(); }
+  function birthText(b){ return b.y+"."+pad2(b.m)+"."+pad2(b.d); }
+  function birthTextLong(b){ return b.y+"년 "+b.m+"월 "+b.d+"일"; }
+  function ageFromBirth(b){
+    var t=new Date();
+    var a=t.getFullYear()-b.y;
+    if (t.getMonth()+1 < b.m || (t.getMonth()+1===b.m && t.getDate() < b.d)) a--;
+    return a;
+  }
+  function birthdayDaysLeft(b){
+    var t=new Date(); t.setHours(0,0,0,0);
+    var next=new Date(t.getFullYear(), b.m-1, b.d);
+    if (next < t) next=new Date(t.getFullYear()+1, b.m-1, b.d);
+    return Math.round((next-t)/86400000);
+  }
+  function fillDays(keep){
+    var y=+els.birthYear.value, m=+els.birthMonth.value;
+    var last=daysInMonth(y,m), html="";
+    var sel=keep ? Math.min(+els.birthDay.value||1, last) : last;
+    for (var d=1; d<=last; d++) html += '<option value="'+d+'"'+(d===sel?' selected':'')+'>'+d+'</option>';
+    els.birthDay.innerHTML=html;
+  }
+  function initBirthSelects(){
+    var now=new Date(), y1=now.getFullYear()-10, y0=now.getFullYear()-100, html="";
+    for (var y=y1; y>=y0; y--) html += '<option value="'+y+'">'+y+'</option>';
+    els.birthYear.innerHTML=html;
+    html="";
+    for (var m=1; m<=12; m++) html += '<option value="'+m+'"'+(m===(now.getMonth()+1)?' selected':'')+'>'+m+'</option>';
+    els.birthMonth.innerHTML=html;
+    fillDays(false);
+    setBirth({y:now.getFullYear()-state.age, m:now.getMonth()+1, d:1});
+  }
+  function setBirth(b){
+    state.birth={y:b.y,m:b.m,d:b.d};
+    els.birthYear.value=b.y;
+    els.birthMonth.value=b.m;
+    fillDays(false);
+    els.birthDay.value=Math.min(b.d, daysInMonth(b.y,b.m));
+    state.birth.d=+els.birthDay.value;
+  }
+  function readBirth(){
+    setBirth({y:+els.birthYear.value, m:+els.birthMonth.value, d:+els.birthDay.value});
+  }
+  function syncAgeFromBirth(){
+    if (!state.birth) return;
+    var real=ageFromBirth(state.birth);
+    state.age=Math.min(AGE_MAX, Math.max(AGE_MIN, real));
+    els.age.value=state.age;
+    return real;
+  }
+  function setAgeMode(mode){
+    state.mode=mode;
+    els.birthRow.hidden = mode!=="birth";
+    Array.prototype.forEach.call(els.ageModeChips.querySelectorAll(".chip"), function(c){
+      c.setAttribute("aria-pressed", c.getAttribute("data-mode")===mode ? "true" : "false");
+    });
+    if (mode==="birth"){
+      if (!state.birth) initBirthSelects();
+      syncAgeFromBirth();
+    }
+    update(true);
+  }
+  els.ageModeChips.addEventListener("click", function(e){
+    var b=e.target.closest(".chip");
+    if (!b) return;
+    setAgeMode(b.getAttribute("data-mode"));
+  });
+  els.birthYear.addEventListener("change", function(){ fillDays(false); readBirth(); syncAgeFromBirth(); update(true); });
+  els.birthMonth.addEventListener("change", function(){ fillDays(true); readBirth(); syncAgeFromBirth(); update(true); });
+  els.birthDay.addEventListener("change", function(){ readBirth(); syncAgeFromBirth(); update(true); });
 
   /* ---------- dots canvas ---------- */
   var dotAnim = null;
@@ -642,8 +743,9 @@
     x.fillStyle=glow; x.fillRect(0,0,W,H);
     var serif='"Noto Serif KR",serif';
     var sans='"Pretendard Variable",Pretendard,sans-serif';
-    x.fillStyle="#cdbda4"; x.font="700 40px "+sans;
-    x.fillText(person().name+person().particle+" 남은 식사",84,150);
+    var cardTop = person().name + (state.mode==="birth" && state.birth ? " · "+birthText(state.birth)+"생" : person().particle) + " 남은 식사";
+    x.fillStyle="#cdbda4"; x.font="700 "+(cardTop.length>24?34:40)+"px "+sans;
+    x.fillText(cardTop,84,150);
     x.fillStyle="#f4ead9"; x.font="900 230px "+serif;
     var num=fmt(meals());
     x.fillText(num,78,400);
@@ -697,7 +799,21 @@
     var p=person(), yrs=yearsLeft(), m=meals(), ex=extraMeals();
     renderChips();
     paintRange(els.age); paintRange(els.life);
-    els.ageVal.textContent=state.age+"세";
+    var isBirth = state.mode==="birth" && state.birth;
+    els.ageVal.textContent = isBirth ? "만 "+state.age+"세" : state.age+"세";
+    els.ageLabel.textContent = isBirth ? "언제 태어나셨나요?" : "지금 몇 세인가요?";
+    if (isBirth){
+      var real=ageFromBirth(state.birth), left=birthdayDaysLeft(state.birth);
+      var note="<b>"+birthTextLong(state.birth)+"</b>생 · 오늘 기준 만 "+real+"세";
+      if (left===0) note += " · <b>오늘이 생신이에요</b>";
+      else if (left<=30) note += " · 생일까지 "+left+"일";
+      if (real<AGE_MIN) note += "<br>계산은 슬라이더 범위(40세)에 맞췄어요.";
+      else if (real>AGE_MAX) note += "<br>계산은 슬라이더 범위(98세)에 맞췄어요.";
+      els.ageHint.innerHTML = note;
+    } else {
+      els.ageHint.innerHTML = "정확한 생일을 알면 생년월일로 넣어보세요. 생일이 지났는지까지 반영해 만 나이로 계산해요.";
+    }
+    els.age.value = state.age;
     els.lifeVal.textContent=state.life+"세까지";
     els.freqVal.textContent="연 "+state.freq+"번";
     els.freqStepVal.textContent="1년에 "+state.freq+"번";
@@ -722,7 +838,7 @@
       : "지금부터 자주 만나면, 점은 얼마든지 더 생겨요.";
     els.msg.textContent = message();
     /* share preview */
-    els.scTop.textContent = p.name+p.particle+" 남은 식사";
+    els.scTop.textContent = p.name+(isBirth?" · "+birthText(state.birth):p.particle)+" 남은 식사";
     els.scNum.textContent = fmt(m);
     var previewDots = Math.min(m + (state.extra?ex:0), 130);
     var html="";
