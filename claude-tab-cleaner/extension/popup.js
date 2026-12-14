@@ -33,6 +33,16 @@ function showStatus(message) {
 }
 
 async function sendMessage(payload) {
+  if (
+    typeof chrome === "undefined" ||
+    !chrome.runtime ||
+    typeof chrome.runtime.sendMessage !== "function"
+  ) {
+    showError(
+      "크롬 주소창 오른쪽 퍼즐 아이콘(🧩)에서 '클로드 탭 청소기'를 눌러 열어주세요. (파일을 직접 열면 크롬 탭에 접근할 수 없습니다)"
+    );
+    return null;
+  }
   try {
     const response = await chrome.runtime.sendMessage(payload);
     if (!response || !response.ok) {

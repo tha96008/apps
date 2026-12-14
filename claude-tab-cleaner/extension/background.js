@@ -98,6 +98,13 @@ async function recordTabActivity(tabId, url) {
   } catch {}
 }
 
+function getInitialTabTimestamp(tab, now) {
+  if (tab && typeof tab.lastAccessed === "number" && tab.lastAccessed > 0) {
+    return tab.lastAccessed;
+  }
+  return now;
+}
+
 async function seedExistingTargetTabs() {
   try {
     const { settings, lastActive } = await getStorageData();
@@ -110,7 +117,7 @@ async function seedExistingTargetTabs() {
       if (isDomainMatch(host, settings.domains)) {
         const key = String(tab.id);
         if (!lastActive[key]) {
-          lastActive[key] = { at: now, url: tab.url || "" };
+          lastActive[key] = { at: getInitialTabTimestamp(tab, now), url: tab.url || "" };
           changed = true;
         }
       }
@@ -199,7 +206,7 @@ async function runSweep() {
       if (isDomainMatch(getHost(tab.url), settings.domains)) {
         const key = String(tab.id);
         if (!lastActive[key]) {
-          lastActive[key] = { at: now, url: tab.url || "" };
+          lastActive[key] = { at: getInitialTabTimestamp(tab, now), url: tab.url || "" };
           activeChanged = true;
         }
       }
@@ -249,7 +256,7 @@ async function handleGetState() {
     if (!isDomainMatch(host, settings.domains)) continue;
     const key = String(tab.id);
     if (!lastActive[key]) {
-      lastActive[key] = { at: now, url: tab.url || "" };
+      lastActive[key] = { at: getInitialTabTimestamp(tab, now), url: tab.url || "" };
       changed = true;
     }
     const lastAt = tab.active ? now : lastActive[key].at;
@@ -383,7 +390,7 @@ chrome.runtime.onInstalled.addListener(async () => {
     await chrome.storage.local.set({ settings });
     await ensureAlarm();
     await seedExistingTargetTabs();
-    await updateBadge();
+    await runSweep();
   } catch {}
 });
 
@@ -391,7 +398,7 @@ chrome.runtime.onStartup.addListener(async () => {
   try {
     await ensureAlarm();
     await seedExistingTargetTabs();
-    await updateBadge();
+    await runSweep();
   } catch {}
 });
 
