@@ -49,6 +49,45 @@ function isProtectedTab(tab) {
   return Boolean(tab.active || tab.pinned || tab.audible);
 }
 
+function isClaudeGroup(group) {
+  const title = typeof group?.title === "string" ? group.title.trim() : "";
+  if (!title) return false;
+  return (
+    title.startsWith("✅") ||
+    title.toLowerCase().includes("claude") ||
+    title.includes("클로드")
+  );
+}
+
+async function getClaudeGroupMap() {
+  const map = new Map();
+  if (!chrome.tabGroups || typeof chrome.tabGroups.query !== "function") {
+    return map;
+  }
+  try {
+    const groups = await chrome.tabGroups.query({});
+    for (const group of groups) {
+      if (typeof group.id === "number" && isClaudeGroup(group)) {
+        map.set(group.id, group);
+      }
+    }
+  } catch {}
+  return map;
+}
+
+function isTargetTab(tab, settings, claudeGroupMap) {
+  if (typeof tab?.id !== "number") return false;
+  if (
+    typeof tab.groupId === "number" &&
+    tab.groupId >= 0 &&
+    claudeGroupMap &&
+    claudeGroupMap.has(tab.groupId)
+  ) {
+    return true;
+  }
+  return isDomainMatch(getHost(tab.url), settings.domains);
+}
+
 async function getStorageData() {
   const data = await chrome.storage.local.get([
     "settings",
@@ -108,18 +147,18 @@ function getInitialTabTimestamp(tab, now) {
 async function seedExistingTargetTabs() {
   try {
     const { settings, lastActive } = await getStorageData();
-    const tabs = await chrome.tabs.query({});
+    const [tabs, claudeGroupMap] = await Promise.all([
+      chrome.tabs.query({}),
+      getClaudeGroupMap()
+    ]);
     const now = Date.now();
     let changed = false;
     for (const tab of tabs) {
-      if (typeof tab.id !== "number") continue;
-      const host = getHost(tab.url);
-      if (isDomainMatch(host, settings.domains)) {
-        const key = String(tab.id);
-        if (!lastActive[key]) {
-          lastActive[key] = { at: getInitialTabTimestamp(tab, now), url: tab.url || "" };
-          changed = true;
-        }
+      if (!isTargetTab(tab, settings, claudeGroupMap)) continue;
+      const key = String(tab.id);
+      if (!lastActive[key]) {
+        lastActive[key] = { at: getInitialTabTimestamp(tab, now), url: tab.url || "" };
+        changed = true;
       }
     }
     if (changed) {
@@ -128,11 +167,8 @@ async function seedExistingTargetTabs() {
   } catch {}
 }
 
-function getClosableTargets(tabs, settings, lastActive, now) {
-  const targetTabs = tabs.filter((tab) => {
-    if (typeof tab.id !== "number") return false;
-    return isDomainMatch(getHost(tab.url), settings.domains);
-  });
+function getClosableTargets(tabs, settings, lastActive, now, claudeGroupMap) {
+  const targetTabs = tabs.filter((tab) => isTargetTab(tab, settings, claudeGroupMap));
 
   const closableMap = new Map();
   const idleLimitMs = settings.idleMinutes * 60 * 1000;
@@ -180,8 +216,11 @@ async function updateBadge() {
       await chrome.action.setBadgeText({ text: "" });
       return;
     }
-    const tabs = await chrome.tabs.query({});
-    const closable = getClosableTargets(tabs, settings, lastActive, Date.now());
+    const [tabs, claudeGroupMap] = await Promise.all([
+      chrome.tabs.query({}),
+      getClaudeGroupMap()
+    ]);
+    const closable = getClosableTargets(tabs, settings, lastActive, Date.now(), claudeGroupMap);
     const text = closable.length > 0 ? String(closable.length) : "";
     await chrome.action.setBadgeText({ text });
     if (text) {
@@ -197,22 +236,23 @@ async function runSweep() {
       await updateBadge();
       return;
     }
-    const tabs = await chrome.tabs.query({});
+    const [tabs, claudeGroupMap] = await Promise.all([
+      chrome.tabs.query({}),
+      getClaudeGroupMap()
+    ]);
     const now = Date.now();
     let activeChanged = false;
 
     for (const tab of tabs) {
-      if (typeof tab.id !== "number") continue;
-      if (isDomainMatch(getHost(tab.url), settings.domains)) {
-        const key = String(tab.id);
-        if (!lastActive[key]) {
-          lastActive[key] = { at: getInitialTabTimestamp(tab, now), url: tab.url || "" };
-          activeChanged = true;
-        }
+      if (!isTargetTab(tab, settings, claudeGroupMap)) continue;
+      const key = String(tab.id);
+      if (!lastActive[key]) {
+        lastActive[key] = { at: getInitialTabTimestamp(tab, now), url: tab.url || "" };
+        activeChanged = true;
       }
     }
 
-    const closable = getClosableTargets(tabs, settings, lastActive, now);
+    const closable = getClosableTargets(tabs, settings, lastActive, now, claudeGroupMap);
     let closedCount = 0;
 
     for (const item of closable) {
@@ -245,32 +285,66 @@ async function runSweep() {
 
 async function handleGetState() {
   const { settings, lastActive, closed, lastSweep } = await getStorageData();
-  const allTabs = await chrome.tabs.query({});
+  const [allTabs, claudeGroupMap] = await Promise.all([
+    chrome.tabs.query({}),
+    getClaudeGroupMap()
+  ]);
   const now = Date.now();
   let changed = false;
   const targetTabs = [];
+  const groupStats = new Map();
 
   for (const tab of allTabs) {
-    if (typeof tab.id !== "number") continue;
-    const host = getHost(tab.url);
-    if (!isDomainMatch(host, settings.domains)) continue;
+    if (!isTargetTab(tab, settings, claudeGroupMap)) continue;
+    const host = getHost(tab.url) || "브라우저 탭";
     const key = String(tab.id);
     if (!lastActive[key]) {
       lastActive[key] = { at: getInitialTabTimestamp(tab, now), url: tab.url || "" };
       changed = true;
     }
     const lastAt = tab.active ? now : lastActive[key].at;
+    const idleMs = Math.max(0, now - lastAt);
+    const groupObj =
+      typeof tab.groupId === "number" && tab.groupId >= 0
+        ? claudeGroupMap.get(tab.groupId)
+        : null;
+    const groupTitle = groupObj ? groupObj.title : "";
+
+    if (groupObj) {
+      if (!groupStats.has(groupObj.id)) {
+        groupStats.set(groupObj.id, {
+          id: groupObj.id,
+          title: groupObj.title || "클로드 그룹",
+          tabCount: 0,
+          idleMs: Number.MAX_SAFE_INTEGER,
+          hasActive: false
+        });
+      }
+      const g = groupStats.get(groupObj.id);
+      g.tabCount += 1;
+      if (tab.active) g.hasActive = true;
+      g.idleMs = Math.min(g.idleMs, idleMs);
+    }
+
     targetTabs.push({
       id: tab.id,
       title: tab.title || tab.url || "제목 없음",
       url: tab.url || "",
       host,
-      idleMs: Math.max(0, now - lastAt),
+      groupId: groupObj ? groupObj.id : -1,
+      groupTitle,
+      idleMs,
       active: Boolean(tab.active),
       pinned: Boolean(tab.pinned),
       audible: Boolean(tab.audible)
     });
   }
+
+  const groups = Array.from(groupStats.values()).map((g) => ({
+    ...g,
+    idleMs: g.idleMs === Number.MAX_SAFE_INTEGER ? 0 : g.idleMs
+  }));
+  groups.sort((a, b) => b.idleMs - a.idleMs);
 
   if (changed) {
     await chrome.storage.local.set({ lastActive });
@@ -282,21 +356,56 @@ async function handleGetState() {
   return {
     ok: true,
     settings,
+    groups,
     tabs: targetTabs,
     closed,
     lastSweep
   };
 }
 
-async function handleCleanupNow() {
-  const { settings, lastActive, closed } = await getStorageData();
-  const tabs = await chrome.tabs.query({});
+async function handleCloseGroup(groupId) {
+  if (typeof groupId !== "number" || groupId < 0) {
+    return { ok: false, error: "올바른 탭 그룹이 아닙니다." };
+  }
+  const { lastActive, closed } = await getStorageData();
+  const tabs = await chrome.tabs.query({ groupId });
   let closedCount = 0;
 
   for (const tab of tabs) {
     if (typeof tab.id !== "number") continue;
-    const host = getHost(tab.url);
-    if (!isDomainMatch(host, settings.domains)) continue;
+    if (isProtectedTab(tab)) continue;
+    try {
+      await chrome.tabs.remove(tab.id);
+      closed.unshift({
+        title: tab.title || tab.url || "제목 없음",
+        url: tab.url || "",
+        at: Date.now(),
+        reason: "그룹 정리"
+      });
+      delete lastActive[String(tab.id)];
+      closedCount += 1;
+    } catch {}
+  }
+
+  await chrome.storage.local.set({
+    lastActive,
+    closed: closed.slice(0, MAX_CLOSED),
+    lastSweep: { at: Date.now(), count: closedCount }
+  });
+  await updateBadge();
+  return { ok: true, closedCount };
+}
+
+async function handleCleanupNow() {
+  const { settings, lastActive, closed } = await getStorageData();
+  const [tabs, claudeGroupMap] = await Promise.all([
+    chrome.tabs.query({}),
+    getClaudeGroupMap()
+  ]);
+  let closedCount = 0;
+
+  for (const tab of tabs) {
+    if (!isTargetTab(tab, settings, claudeGroupMap)) continue;
     if (isProtectedTab(tab)) continue;
     try {
       await chrome.tabs.remove(tab.id);
@@ -459,6 +568,9 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           return;
         case "cleanupNow":
           sendResponse(await handleCleanupNow());
+          return;
+        case "closeGroup":
+          sendResponse(await handleCloseGroup(message.groupId));
           return;
         case "reopen":
           sendResponse(await handleReopen(message.index));

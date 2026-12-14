@@ -72,16 +72,17 @@ function formatThresholdLabel(minutes) {
   return `${minutes}분`;
 }
 
-function renderTabs(tabs, idleMinutes) {
+function renderTabs(tabs, idleMinutes, groups = []) {
   tabList.textContent = "";
   const thresholdMs = idleMinutes * 60 * 1000;
   const staleCount = tabs.filter(
     (tab) => !tab.active && !tab.pinned && !tab.audible && tab.idleMs >= thresholdMs
   ).length;
 
-  summaryText.textContent = `대상 탭 ${tabs.length}개 · ${formatThresholdLabel(idleMinutes)} 넘게 방치 ${staleCount}개`;
+  const groupPrefix = groups.length > 0 ? `클로드 그룹 ${groups.length}개 · ` : "";
+  summaryText.textContent = `${groupPrefix}대상 탭 ${tabs.length}개 · ${formatThresholdLabel(idleMinutes)} 넘게 방치 ${staleCount}개`;
 
-  if (tabs.length === 0) {
+  if (tabs.length === 0 && groups.length === 0) {
     const empty = document.createElement("div");
     empty.className = "empty-state";
     empty.textContent = "지금은 정리할 탭이 없습니다";
@@ -89,7 +90,47 @@ function renderTabs(tabs, idleMinutes) {
     return;
   }
 
-  for (const tab of tabs) {
+  for (const group of groups) {
+    const row = document.createElement("div");
+    row.className = "tab-row";
+
+    const info = document.createElement("div");
+    info.className = "tab-info";
+
+    const titleEl = document.createElement("div");
+    titleEl.className = "tab-title";
+    titleEl.textContent = `📁 ${group.title}`;
+
+    const metaEl = document.createElement("div");
+    metaEl.className = "tab-meta";
+    const statusText = group.hasActive ? "사용 중 포함" : formatIdleMinutes(group.idleMs);
+    metaEl.textContent = `탭 ${group.tabCount}개 · ${statusText}`;
+
+    info.appendChild(titleEl);
+    info.appendChild(metaEl);
+
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "icon-btn";
+    closeBtn.textContent = "×";
+    closeBtn.setAttribute("aria-label", `${group.title} 그룹 닫기`);
+    closeBtn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const res = await sendMessage({ type: "closeGroup", groupId: group.id });
+      if (res) {
+        showStatus(`${res.closedCount}개 탭을 정리했습니다`);
+        await loadState();
+      }
+    });
+
+    row.appendChild(info);
+    row.appendChild(closeBtn);
+    tabList.appendChild(row);
+  }
+
+  const standaloneTabs = groups.length > 0 ? tabs.filter((t) => t.groupId < 0) : tabs;
+
+  for (const tab of standaloneTabs) {
     const row = document.createElement("div");
     row.className = "tab-row";
     row.tabIndex = 0;
@@ -218,11 +259,11 @@ function renderClosed(closed) {
 }
 
 function renderState(state) {
-  const { settings, tabs, closed } = state;
+  const { settings, groups = [], tabs = [], closed = [] } = state;
   enabledToggle.checked = Boolean(settings.enabled);
   idleSelect.value = String(settings.idleMinutes);
   duplicateToggle.checked = Boolean(settings.closeDuplicates);
-  renderTabs(tabs, settings.idleMinutes);
+  renderTabs(tabs, settings.idleMinutes, groups);
   renderDomains(settings.domains);
   renderClosed(closed);
 }
