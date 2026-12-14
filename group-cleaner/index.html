@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>🧹 그룹 청소기 — 크롬에 쌓인 탭 그룹 칩, 한 번에 지우기 (무료 확장프로그램)</title>
+<meta name="description" content="크롬 탭 그룹을 그냥 닫으면 북마크바 왼쪽에 칩으로 남습니다. 그룹을 해제한 뒤 닫아야 저장된 그룹까지 지워집니다. 「그룹 청소기」는 그걸 원클릭으로 해 주는 무료 크롬 확장프로그램입니다. 1분 설치, 광고 없음, 단축키 Alt+Shift+C.">
+<meta name="theme-color" content="#f07436">
+<meta property="og:type" content="website">
+<meta property="og:title" content="🧹 그룹 청소기 — 쌓인 크롬 탭 그룹, 한 번에 지우기">
+<meta property="og:description" content="크롬 탭 그룹, 그냥 닫으면 칩으로 남습니다. 그룹 해제 후 닫아 주는 무료 확장프로그램. 1분 설치 · 광고 없음 · Alt+Shift+C.">
+<meta property="og:image" content="https://tha96008.github.io/apps/group-cleaner/og.png">
+<meta property="og:url" content="https://tha96008.github.io/apps/group-cleaner/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A7%B9%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --cream:#fff8f1; --surface:#ffffff; --ink:#2b211c; --muted:#6f5a4f;
+    --accent:#f07436; --accent-dark:#e05f2a; --line:#f0dfd2; --soft:#fdeee2;
+    --ok:#2e7d4f;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--cream); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Segoe UI",Roboto,sans-serif;
+    line-height:1.7; word-break:keep-all; overflow-wrap:break-word;
+    padding:28px max(18px,env(safe-area-inset-left,0px)) 56px max(18px,env(safe-area-inset-right,0px));
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:720px;margin:0 auto}
+
+  /* hero */
+  .hero{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:34px 28px 30px;text-align:center;
+    box-shadow:0 10px 30px rgba(240,116,54,.07)}
+  .badge{display:inline-block;background:var(--soft);color:var(--accent-dark);font-weight:800;font-size:13px;
+    padding:6px 13px;border-radius:999px;letter-spacing:-.01em}
+  h1{margin:16px 0 10px;font-size:clamp(30px,7vw,42px);line-height:1.2;letter-spacing:-.035em;font-weight:800}
+  .lead{margin:0 auto;max-width:34em;color:var(--muted);font-size:clamp(15px,3.6vw,17px)}
+  .lead b{color:var(--accent-dark)}
+
+  .cta{display:flex;flex-direction:column;align-items:center;gap:10px;margin:26px 0 6px}
+  .btn{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;font-weight:800;
+    font-size:clamp(16px,4vw,18px);padding:17px 34px;border-radius:16px;letter-spacing:-.02em;
+    box-shadow:0 8px 20px rgba(240,116,54,.28);transition:transform .15s ease,background-color .15s ease}
+  .btn:hover{background:var(--accent-dark);transform:translateY(-1px)}
+  .btn:focus-visible{outline:3px solid #ffc8a8;outline-offset:3px}
+  .under{font-size:13px;color:var(--muted);margin:0}
+
+  /* chip demo */
+  .demo{margin:26px auto 0;max-width:520px;background:var(--cream);border:1px dashed var(--line);border-radius:16px;padding:16px 14px}
+  .demo .lbl{font-size:12px;font-weight:700;color:var(--muted);margin:0 0 8px;letter-spacing:.02em}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;min-height:30px}
+  .chip{font-size:12px;font-weight:700;padding:5px 10px;border-radius:8px;background:#fff;border:1px solid var(--line);white-space:nowrap}
+  .chip.c1{border-left:4px solid #6ea8fe}
+  .chip.c2{border-left:4px solid #9bd47f}
+  .chip.c3{border-left:4px solid #f6c453}
+  .chip.c4{border-left:4px solid #c9a0f0}
+  .demo .arrow{text-align:center;color:var(--accent);font-weight:800;font-size:18px;margin:10px 0 8px}
+  .clean{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ok);font-weight:700}
+  .clean::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--ok);display:inline-block}
+
+  /* sections */
+  section{margin-top:38px}
+  h2{font-size:clamp(19px,4.4vw,22px);letter-spacing:-.03em;margin:0 0 14px;line-height:1.35}
+  h2 .num{color:var(--accent);margin-right:8px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px 22px 18px}
+  p{margin:0 0 12px}
+  p:last-child{margin-bottom:0}
+  .muted{color:var(--muted)}
+  strong{color:var(--accent-dark)}
+
+  ol.steps,ul.list{margin:0;padding:0;list-style:none;counter-reset:s}
+  ol.steps li{position:relative;padding:0 0 16px 42px;counter-increment:s}
+  ol.steps li:last-child{padding-bottom:0}
+  ol.steps li::before{content:counter(s);position:absolute;left:0;top:1px;width:28px;height:28px;border-radius:50%;
+    background:var(--accent);color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}
+  ol.steps b{display:block;color:var(--ink);font-size:16px;letter-spacing:-.01em}
+  ol.steps span{color:var(--muted);font-size:14.5px}
+  ul.list li{position:relative;padding:0 0 12px 18px}
+  ul.list li:last-child{padding-bottom:0}
+  ul.list li::before{content:"";position:absolute;left:0;top:11px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+
+  code{background:var(--soft);color:var(--accent-dark);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:.92em;padding:2px 7px;border-radius:6px;font-weight:700}
+  kbd{background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-radius:7px;padding:2px 8px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;font-weight:700}
+
+  .note{background:var(--soft);border-radius:16px;padding:18px 20px}
+  .note h2{font-size:17px;margin:0 0 10px}
+  .note ul.list li::before{background:var(--accent-dark)}
+
+  footer{margin-top:42px;text-align:center;color:var(--muted);font-size:13px}
+  footer a{color:var(--accent-dark);text-decoration:none;font-weight:700}
+  footer a:hover{text-decoration:underline}
+
+  @media (max-width:480px){
+    body{padding-top:20px}
+    .hero{padding:26px 18px 24px;border-radius:20px}
+    .card{padding:18px 16px 14px}
+    .note{padding:16px}
+    .btn{width:100%;text-align:center;padding:17px 20px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <span class="badge">무료 · 광고 없음 · 1분 설치</span>
+    <h1>🧹 그룹 청소기</h1>
+    <p class="lead">크롬 탭 그룹을 그냥 닫으면 북마크바 왼쪽에 <b>칩</b>으로 남습니다.<br>
+    「그룹 청소기」는 탭을 닫기 전에 <b>그룹 해제(ungroup)</b>를 먼저 해서, 저장된 그룹까지 깔끔하게 지워 주는 크롬 확장프로그램입니다.</p>
+
+    <div class="cta">
+      <a class="btn" href="group-cleaner.zip" download>⬇ group-cleaner.zip 다운로드</a>
+      <p class="under">PC 크롬 전용 · 약 5KB · 설치 비용 없음</p>
+    </div>
+
+    <div class="demo" aria-hidden="true">
+      <p class="lbl">닫기만 하면 이렇게 쌓입니다</p>
+      <div class="chips">
+        <span class="chip c1">✅ 자료조사</span><span class="chip c2">✅ 회의정리</span>
+        <span class="chip c3">✅ 뉴스스크랩</span><span class="chip c4">✅ 비교견적</span>
+        <span class="chip c1">✅ 장바구니</span><span class="chip c2">✅ 여행</span>
+        <span class="chip c3">✅ 강의</span><span class="chip c4">✅ 리서치</span>
+        <span class="chip c1">✅ 정리중</span><span class="chip c2">✅ 나중에</span>
+        <span class="chip c3">✅ 스크랩</span><span class="chip c4">✅ 기타</span>
+      </div>
+      <div class="arrow">↓ 그룹 청소기 한 번</div>
+      <div class="clean">칩도, 저장된 그룹도 남지 않은 깨끗한 탭바</div>
+    </div>
+  </header>
+
+  <section>
+    <h2>왜 닫아도 계속 남을까요?</h2>
+    <div class="card">
+      <p>크롬에서 탭 그룹을 <strong>닫기</strong>만 하면, 그룹은 사라지지 않고 <strong>북마크바 왼쪽에 칩으로 저장</strong>됩니다. 나중에 다시 열어 보라고 크롬이 남겨 두는 거예요.</p>
+      <p>이 칩을 없애려면 그룹을 <strong>삭제</strong>해야 합니다. 그런데 탭을 닫으면서 그룹을 삭제하면, 크롬은 이미 닫힌 그룹의 목록을 확장프로그램에 보여 주지 않아서 나중에 지울 방법이 없어요.</p>
+      <p class="muted">그래서 순서가 중요합니다. <strong>그룹을 먼저 해제(ungroup)하고, 그다음 탭을 닫기.</strong> 이 순서로 하면 저장된 그룹이 남지 않습니다. 「그룹 청소기」는 이 두 동작을 버튼 하나로 묶었습니다.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">1</span>1분 설치 방법 (4단계)</h2>
+    <div class="card">
+      <ol class="steps">
+        <li><b>내려받은 zip 파일의 압축을 풉니다</b><span>압축을 풀면 <code>claude-group-cleaner</code> 폴더가 나옵니다. 폴더째로 쓰면 되고, 안의 파일은 건드리지 않아도 됩니다.</span></li>
+        <li><b>크롬 주소창에 <code>chrome://extensions</code> 입력</b><span>확장프로그램 관리 화면이 열립니다.</span></li>
+        <li><b>오른쪽 위 <strong>개발자 모드</strong>를 켭니다</b><span>켜면 위쪽에 버튼이 세 개 더 나타납니다.</span></li>
+        <li><b><strong>압축해제된 확장 프로그램을 로드합니다</strong> → 압축을 푼 폴더 선택</b><span>목록에 「그룹 청소기」가 생기면 설치 끝입니다. 주소창 오른쪽 퍼즐(🧩) 아이콘을 눌러 <strong>핀</strong>을 눌러 두면 바로 열 수 있어요.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">2</span>사용법</h2>
+    <div class="card">
+      <ol class="steps">
+        <li><b>북마크바 왼쪽에 쌓인 칩을 클릭해 그룹을 엽니다</b><span>한 번에 여러 개를 열어 두셔도 됩니다. 닫힌 그룹은 크롬이 목록을 보여 주지 않아서, 열어야 지울 수 있어요.</span></li>
+        <li><b>확장프로그램 버튼 → <strong>모든 그룹 원클릭 삭제</strong></b><span>열어 둔 그룹을 전부 해제하고 탭을 닫습니다. 다시 묻지 않고 바로 지웁니다.</span></li>
+      </ol>
+      <p style="margin-top:16px">버튼을 열기 귀찮을 때는 단축키 <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> 하나면 됩니다.</p>
+    </div>
+  </section>
+
+  <section class="note">
+    <h2>알아둘 점</h2>
+    <ul class="list">
+      <li>앞으로 안 쌓이게 하려면, 작업이 끝났을 때 그룹을 <strong>닫지 말고 이 버튼으로 지우세요.</strong></li>
+      <li>그룹 삭제는 같은 구글 계정으로 로그인한 <strong>다른 기기에도 반영</strong>됩니다. (윈도·맥 크롬 모두 동일)</li>
+      <li>이미 닫혀서 저장만 된 그룹은 크롬 정책상 확장프로그램이 지울 수 없습니다. 칩을 한 번 열어 둔 뒤 버튼을 눌러 주세요.</li>
+      <li>설치 폴더를 지우거나 옮기면 확장프로그램이 꺼집니다. 폴더는 그대로 두세요.</li>
+    </ul>
+  </section>
+
+  <footer>
+    © K앱박스 · <a href="https://k-appbox.tistory.com">k-appbox.tistory.com</a><br>
+    설치 안내·사용법은 블로그 글에서도 볼 수 있습니다.
+  </footer>
+
+</div>
+</body>
+</html>
