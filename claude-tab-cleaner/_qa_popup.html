@@ -37,7 +37,7 @@ document.getElementById("pf").addEventListener("load", () => {
     tabs: { remove: async () => {}, update: async () => {} }
   };
   const s = w.document.createElement("script");
-  s.src = "extension/popup.js";
+  s.src = "popup.js";
   s.onload = () => { window.__ready = true; };
   w.document.body.appendChild(s);
 });
