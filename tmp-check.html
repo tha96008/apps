@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>check</title>
+<style>body{margin:0;background:#ddd;font:13px/1.4 monospace}
+#m{width:390px;height:900px;border:0;background:#fff;display:block}
+#rep{padding:8px;white-space:pre-wrap}</style></head>
+<body>
+<iframe id="m" src="https://tha96008.github.io/apps/group-cleaner/"></iframe>
+<div id="rep">loading…</div>
+<script>
+document.getElementById('m').addEventListener('load',()=>{
+  const f=document.getElementById('m'), d=f.contentDocument, w=f.contentWindow;
+  const de=d.documentElement;
+  const wide=[...d.querySelectorAll('*')].filter(e=>e.getBoundingClientRect().right>390.5).map(e=>e.tagName+'.'+(e.className||'').toString().slice(0,24));
+  document.getElementById('rep').textContent=JSON.stringify({
+    innerW:w.innerWidth, scrollW:de.scrollWidth, clientW:de.clientWidth,
+    over:de.scrollWidth-de.clientWidth, h2:[...d.querySelectorAll('h2')].map(h=>h.textContent),
+    btnW:Math.round(d.querySelector('.btn').getBoundingClientRect().width),
+    wideCount:wide.length, wide:wide.slice(0,6),
+    scripts:d.scripts.length, imgs:d.images.length
+  },null,1);
+});
+</script>
+</body></html>
