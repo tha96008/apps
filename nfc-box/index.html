@@ -1,0 +1,1342 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>nfc-box — 맥·윈도우 파일명 정리함 | K앱박스</title>
+  <meta name="description" content="맥에서 보낸 파일의 한글 자소 분리(NFD)를 NFC로 고치고 맥 찌꺼기 파일을 지워 윈도우 호환 ZIP으로 다시 묶는 무료 웹앱">
+
+  <!-- 구글 폰트: Do Hyeon(제목), Noto Sans KR(본문) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <!-- GA4 익명 통계 -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', 'G-SKQZEFH4ZR', { anonymize_ip: true });
+  </script>
+
+  <!-- JSZip CDN (오직 클라이언트 내부 처리용) -->
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #dfe5ee;
+      --text: #18202c;
+      --text-sub: #5a6678;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --ok: #15803d;
+      --ok-soft: #f0fdf4;
+      --muted-soft: #eef2f7;
+      --shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+      --radius: 16px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f141c;
+        --surface: #18202c;
+        --surface-alt: #1f2937;
+        --border: #2e3b4e;
+        --text: #f1f5f9;
+        --text-sub: #94a3b8;
+        --primary: #3b82f6;
+        --primary-hover: #60a5fa;
+        --primary-soft: rgba(59, 130, 246, 0.16);
+        --danger: #f87171;
+        --danger-soft: rgba(248, 113, 113, 0.15);
+        --warn: #fbbf24;
+        --warn-soft: rgba(251, 191, 36, 0.15);
+        --ok: #4ade80;
+        --ok-soft: rgba(74, 222, 128, 0.14);
+        --muted-soft: rgba(148, 163, 184, 0.14);
+        --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 28px 16px 48px;
+    }
+
+    /* 헤더 */
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .brand-tag {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      letter-spacing: 0.03em;
+    }
+    h1 {
+      font-family: 'Do Hyeon', sans-serif;
+      font-size: clamp(1.8rem, 4.5vw, 2.5rem);
+      font-weight: 400;
+      margin: 0 0 8px;
+      letter-spacing: 0.01em;
+    }
+    .subtitle {
+      margin: 0 auto;
+      max-width: 620px;
+      color: var(--text-sub);
+      font-size: 0.95rem;
+    }
+
+    /* 카드 공통 */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    /* 모드 탭 */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--surface-alt);
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--text-sub);
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 12px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .tab-btn[aria-selected="true"] {
+      background: var(--primary);
+      color: #ffffff;
+    }
+    .tab-btn:focus-visible,
+    .btn:focus-visible,
+    .dropzone:focus-visible {
+      outline: 3px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    /* 드래그&드롭 영역 */
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 14px;
+      background: var(--surface-alt);
+      padding: 34px 18px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone:hover,
+    .dropzone.dragover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .drop-icon {
+      font-size: 2.2rem;
+      line-height: 1;
+      margin-bottom: 10px;
+    }
+    .drop-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin: 0 0 6px;
+    }
+    .drop-desc {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text-sub);
+    }
+    .drop-actions {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .notice-bar {
+      margin-top: 12px;
+      font-size: 0.84rem;
+      color: var(--text-sub);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      justify-content: center;
+    }
+
+    /* 옵션 체크박스 */
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .opt-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      cursor: pointer;
+    }
+    .opt-item input {
+      width: 18px;
+      height: 18px;
+      margin: 2px 0 0;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .opt-label {
+      font-size: 0.9rem;
+      font-weight: 700;
+      display: block;
+    }
+    .opt-hint {
+      font-size: 0.78rem;
+      color: var(--text-sub);
+      display: block;
+      margin-top: 2px;
+    }
+
+    /* 알림 메시지 */
+    .alert {
+      display: none;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      margin-bottom: 16px;
+      border: 1px solid transparent;
+    }
+    .alert.show { display: block; }
+    .alert-error {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+    .alert-warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border-color: var(--warn);
+    }
+
+    /* 진행 표시 */
+    .progress-wrap {
+      display: none;
+      margin: 16px 0;
+    }
+    .progress-wrap.show { display: block; }
+    .progress-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .progress-track {
+      height: 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      transition: width 0.15s ease;
+    }
+
+    /* 요약 줄 */
+    .summary-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .stat-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .stat-num {
+      font-family: 'Do Hyeon', sans-serif;
+      font-size: 1.6rem;
+      line-height: 1.1;
+    }
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      margin-top: 3px;
+    }
+
+    /* 버튼 */
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      padding: 12px 18px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.05s;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+    .btn-lg {
+      padding: 15px 22px;
+      font-size: 1.05rem;
+    }
+    .btn-sm {
+      padding: 8px 14px;
+      font-size: 0.86rem;
+    }
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .action-row .btn-primary { flex: 1 1 240px; }
+
+    /* 결과 표 */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      word-break: break-all;
+    }
+    th {
+      background: var(--surface-alt);
+      color: var(--text-sub);
+      font-weight: 700;
+      font-size: 0.82rem;
+    }
+    tr:last-child td { border-bottom: 0; }
+    tr.row-removed td {
+      color: var(--text-sub);
+      text-decoration: line-through;
+    }
+    tr.row-removed td:last-child { text-decoration: none; }
+
+    /* 상태 배지 */
+    .badge {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge-same { background: var(--muted-soft); color: var(--text-sub); }
+    .badge-changed { background: var(--ok-soft); color: var(--ok); }
+    .badge-removed { background: var(--danger-soft); color: var(--danger); }
+    .badge-conflict { background: var(--warn-soft); color: var(--warn); }
+
+    .hidden { display: none !important; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* 하단 후원 및 앱 안내 카드 */
+    .promo-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 22px;
+    }
+    .promo-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      transition: border-color 0.15s, transform 0.12s;
+    }
+    .promo-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-2px);
+    }
+    .promo-title {
+      font-weight: 700;
+      font-size: 0.96rem;
+      margin: 0 0 3px;
+    }
+    .promo-desc {
+      font-size: 0.82rem;
+      color: var(--text-sub);
+      margin: 0;
+    }
+    .promo-pill {
+      flex-shrink: 0;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .promo-bmc .promo-pill {
+      background: #ffdd00;
+      color: #111827;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 28px;
+      font-size: 0.84rem;
+      color: var(--text-sub);
+    }
+    footer a {
+      color: inherit;
+      text-decoration: none;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* 모바일 반응형 (390px 대응) */
+    @media (max-width: 720px) {
+      .options-grid { grid-template-columns: 1fr; }
+      .summary-bar { grid-template-columns: repeat(2, 1fr); }
+      .promo-grid { grid-template-columns: 1fr; }
+
+      .table-wrap { border: 0; background: transparent; }
+      table, thead, tbody, th, td, tr { display: block; }
+      thead { display: none; }
+      tr {
+        background: var(--surface-alt);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 10px 12px;
+        margin-bottom: 10px;
+      }
+      td {
+        border: 0;
+        padding: 4px 0;
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        text-align: right;
+      }
+      td::before {
+        content: attr(data-label);
+        font-weight: 700;
+        color: var(--text-sub);
+        text-align: left;
+        flex-shrink: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="brand-tag">K앱박스 · nfc-box</div>
+      <h1>맥·윈도우 파일명 정리함</h1>
+      <p class="subtitle">
+        맥에서 보낸 파일이 윈도우에서 'ㄱㅣㅎㅚㄱㅅㅓ.pdf'처럼 깨지지 않도록 한글 파일명을 NFC로 고치고,
+        __MACOSX·.DS_Store·._* 찌꺼기를 지워 윈도우에서 그대로 열리는 ZIP으로 다시 묶습니다.
+      </p>
+    </header>
+
+    <section class="card" aria-label="파일 선택 및 옵션">
+      <!-- 모드 탭 -->
+      <div class="tabs" role="tablist" aria-label="작업 모드 선택">
+        <button type="button" id="tabZip" class="tab-btn" role="tab" aria-selected="true" aria-controls="panelMain">
+          ZIP 정리
+        </button>
+        <button type="button" id="tabFiles" class="tab-btn" role="tab" aria-selected="false" aria-controls="panelMain">
+          파일 묶기
+        </button>
+      </div>
+
+      <!-- 알림 영역 -->
+      <div id="errorBox" class="alert alert-error" role="alert"></div>
+      <div id="warnBox" class="alert alert-warn" role="status"></div>
+
+      <!-- 숨겨진 파일 입력 -->
+      <label for="inputZip" class="sr-only">ZIP 파일 선택</label>
+      <input id="inputZip" type="file" accept=".zip,application/zip,application/x-zip-compressed" class="hidden">
+
+      <label for="inputFiles" class="sr-only">여러 파일 선택</label>
+      <input id="inputFiles" type="file" multiple class="hidden">
+
+      <label for="inputFolder" class="sr-only">폴더 선택</label>
+      <input id="inputFolder" type="file" webkitdirectory multiple class="hidden">
+
+      <!-- 드래그&드롭 영역 -->
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="파일을 끌어다 놓거나 눌러서 선택">
+        <div class="drop-icon" aria-hidden="true">📦</div>
+        <p id="dropTitle" class="drop-title">ZIP 파일을 끌어다 놓거나 클릭해서 선택하세요</p>
+        <p id="dropDesc" class="drop-desc">원본은 수정하지 않고 브라우저 안에서만 새 ZIP을 만듭니다.</p>
+        <div id="fileModeBtns" class="drop-actions hidden">
+          <button type="button" id="btnPickFiles" class="btn btn-sm">파일 여러 개 선택</button>
+          <button type="button" id="btnPickFolder" class="btn btn-sm">폴더 선택</button>
+        </div>
+      </div>
+
+      <div class="notice-bar">
+        <span>🔒 서버 전송 없음 (100% 브라우저 처리)</span>
+        <span>⚠️ 비밀번호 ZIP·분할 ZIP 미지원</span>
+        <span>📏 ZIP 최대 200MB · 해제 총량 500MB</span>
+      </div>
+
+      <!-- 옵션 3개 -->
+      <div class="options-grid" aria-label="정리 옵션">
+        <label class="opt-item" for="optNfc">
+          <input id="optNfc" type="checkbox" checked>
+          <span>
+            <span class="opt-label">한글 파일명 NFC 정규화</span>
+            <span class="opt-hint">자소 분리(NFD)를 윈도우 표준으로 변환</span>
+          </span>
+        </label>
+
+        <label class="opt-item" for="optMac">
+          <input id="optMac" type="checkbox" checked>
+          <span>
+            <span class="opt-label">맥 찌꺼기 제거</span>
+            <span class="opt-hint">__MACOSX, .DS_Store, ._* 제외</span>
+          </span>
+        </label>
+
+        <label class="opt-item" for="optDedup">
+          <input id="optDedup" type="checkbox" checked>
+          <span>
+            <span class="opt-label">중복 이름 자동 회피</span>
+            <span class="opt-hint">이름이 겹치면 뒤에 (1), (2) 추가</span>
+          </span>
+        </label>
+      </div>
+
+      <!-- 진행률 -->
+      <div id="progressWrap" class="progress-wrap" aria-live="polite">
+        <div class="progress-head">
+          <span id="progressText">처리 중...</span>
+          <span id="progressPct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 결과 섹션 -->
+    <section id="resultSection" class="card hidden" aria-label="정리 결과">
+      <!-- 요약 줄 -->
+      <div class="summary-bar">
+        <div class="stat-box">
+          <div id="statTotal" class="stat-num">0</div>
+          <div class="stat-label">전체 파일</div>
+        </div>
+        <div class="stat-box">
+          <div id="statChanged" class="stat-num">0</div>
+          <div class="stat-label">이름 바뀜</div>
+        </div>
+        <div class="stat-box">
+          <div id="statRemoved" class="stat-num">0</div>
+          <div class="stat-label">제거함</div>
+        </div>
+        <div class="stat-box">
+          <div id="statConflict" class="stat-num">0</div>
+          <div class="stat-label">충돌</div>
+        </div>
+      </div>
+
+      <!-- 다운로드 및 초기화 버튼 -->
+      <div class="action-row">
+        <button type="button" id="btnDownload" class="btn btn-primary btn-lg">
+          윈도우 호환 ZIP 다운로드
+        </button>
+        <button type="button" id="btnReset" class="btn btn-lg">
+          다시 하기
+        </button>
+      </div>
+
+      <!-- 결과 표 -->
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>원래 이름</th>
+              <th>바뀐 이름</th>
+              <th>상태</th>
+            </tr>
+          </thead>
+          <tbody id="resultBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 하단 후원 및 앱 안내 -->
+    <section class="promo-grid" aria-label="후원 및 관련 앱">
+      <a id="linkBmc" class="promo-card promo-bmc" href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener noreferrer">
+        <div>
+          <p class="promo-title">☕ K앱박스 응원하기</p>
+          <p class="promo-desc">무료 도구 제작에 커피 한 잔으로 힘을 보태주세요.</p>
+        </div>
+        <span class="promo-pill">후원하기</span>
+      </a>
+
+      <a id="linkDotbogi" class="promo-card" href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener noreferrer">
+        <div>
+          <p class="promo-title">🔍 돋보기 (Mac 앱)</p>
+          <p class="promo-desc">발표·녹화할 때 화면 일부를 깔끔하게 확대하는 맥 유틸리티</p>
+        </div>
+        <span class="promo-pill">$4.99</span>
+      </a>
+    </section>
+
+    <footer>
+      © K앱박스 · <a href="https://k-appbox.tistory.com" target="_blank" rel="noopener noreferrer">k-appbox.tistory.com</a>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // 제한 상수 (ZIP 200MB, 해제 총량 500MB)
+      const MAX_ZIP_BYTES = 200 * 1024 * 1024;
+      const MAX_UNCOMPRESSED_BYTES = 500 * 1024 * 1024;
+
+      // 앱 상태
+      const state = {
+        mode: 'zip',        // 'zip' | 'files'
+        rawItems: [],       // { origPath, size, sourceType, zipEntry, file }
+        plan: [],           // { origPath, newPath, status, raw }
+        unsafeCount: 0,
+        busy: false
+      };
+
+      // DOM 요소 캐시
+      const el = {
+        tabZip: document.getElementById('tabZip'),
+        tabFiles: document.getElementById('tabFiles'),
+        dropzone: document.getElementById('dropzone'),
+        dropTitle: document.getElementById('dropTitle'),
+        dropDesc: document.getElementById('dropDesc'),
+        fileModeBtns: document.getElementById('fileModeBtns'),
+        btnPickFiles: document.getElementById('btnPickFiles'),
+        btnPickFolder: document.getElementById('btnPickFolder'),
+        inputZip: document.getElementById('inputZip'),
+        inputFiles: document.getElementById('inputFiles'),
+        inputFolder: document.getElementById('inputFolder'),
+        optNfc: document.getElementById('optNfc'),
+        optMac: document.getElementById('optMac'),
+        optDedup: document.getElementById('optDedup'),
+        errorBox: document.getElementById('errorBox'),
+        warnBox: document.getElementById('warnBox'),
+        progressWrap: document.getElementById('progressWrap'),
+        progressText: document.getElementById('progressText'),
+        progressPct: document.getElementById('progressPct'),
+        progressFill: document.getElementById('progressFill'),
+        resultSection: document.getElementById('resultSection'),
+        statTotal: document.getElementById('statTotal'),
+        statChanged: document.getElementById('statChanged'),
+        statRemoved: document.getElementById('statRemoved'),
+        statConflict: document.getElementById('statConflict'),
+        btnDownload: document.getElementById('btnDownload'),
+        btnReset: document.getElementById('btnReset'),
+        resultBody: document.getElementById('resultBody'),
+        linkBmc: document.getElementById('linkBmc'),
+        linkDotbogi: document.getElementById('linkDotbogi')
+      };
+
+      // 익명 GA4 이벤트 전송 (파일명·개인정보 전송 금지)
+      function trackEvent(eventName, params) {
+        try {
+          if (typeof window.gtag === 'function') {
+            window.gtag('event', eventName, params || {});
+          }
+        } catch (_) {
+          // 통계 오류는 무시
+        }
+      }
+
+      // 알림 표시
+      function showError(msg) {
+        if (!el.errorBox) return;
+        el.errorBox.textContent = msg;
+        el.errorBox.classList.toggle('show', Boolean(msg));
+      }
+
+      function showWarn(msg) {
+        if (!el.warnBox) return;
+        el.warnBox.textContent = msg;
+        el.warnBox.classList.toggle('show', Boolean(msg));
+      }
+
+      // 진행률 표시
+      function setProgress(show, pct, text) {
+        if (!el.progressWrap) return;
+        el.progressWrap.classList.toggle('show', show);
+        const safePct = Math.max(0, Math.min(100, Math.round(pct || 0)));
+        if (el.progressFill) el.progressFill.style.width = safePct + '%';
+        if (el.progressPct) el.progressPct.textContent = safePct + '%';
+        if (el.progressText && text) el.progressText.textContent = text;
+      }
+
+      // 경로 보안 검사 (../ 또는 절대경로 차단)
+      function isUnsafePath(rawPath) {
+        if (typeof rawPath !== 'string' || !rawPath) return true;
+        if (rawPath.includes('\0')) return true;
+        if (rawPath.startsWith('/') || rawPath.startsWith('\\')) return true;
+        if (/^[a-zA-Z]:/.test(rawPath)) return true;
+        const parts = rawPath.replace(/\\/g, '/').split('/');
+        return parts.some((seg) => seg === '..');
+      }
+
+      // 맥 찌꺼기 파일 여부 확인
+      function isMacJunk(normSlashPath) {
+        const parts = normSlashPath.split('/').filter(Boolean);
+        if (parts.length === 0) return false;
+        if (parts.some((seg) => seg === '__MACOSX')) return true;
+        const base = parts[parts.length - 1];
+        if (base === '.DS_Store') return true;
+        if (base.startsWith('._')) return true;
+        return false;
+      }
+
+      // 중복 파일명 회피: 뒤에 (1), (2) 붙이기
+      function makeUniquePath(targetPath, usedLowerSet) {
+        const idx = targetPath.lastIndexOf('/');
+        const dir = idx >= 0 ? targetPath.slice(0, idx + 1) : '';
+        const name = idx >= 0 ? targetPath.slice(idx + 1) : targetPath;
+
+        // 숨김 파일(.env 등)이 아닌 경우 마지막 점 기준으로 확장자 분리
+        const dotIdx = name.lastIndexOf('.');
+        const hasExt = dotIdx > 0;
+        const stem = hasExt ? name.slice(0, dotIdx) : name;
+        const ext = hasExt ? name.slice(dotIdx) : '';
+
+        let n = 1;
+        while (true) {
+          const candidate = dir + stem + '(' + n + ')' + ext;
+          if (!usedLowerSet.has(candidate.toLowerCase())) {
+            return candidate;
+          }
+          n += 1;
+        }
+      }
+
+      // 현재 옵션으로 변환 계획 재계산
+      function buildPlan() {
+        const useNfc = Boolean(el.optNfc && el.optNfc.checked);
+        const removeMac = Boolean(el.optMac && el.optMac.checked);
+        const autoDedup = Boolean(el.optDedup && el.optDedup.checked);
+
+        const usedLower = new Set();
+        const plan = [];
+
+        for (const item of state.rawItems) {
+          const cleanOrig = item.origPath.replace(/\\/g, '/').replace(/^\/+/, '');
+
+          // 맥 찌꺼기 제거
+          if (removeMac && isMacJunk(cleanOrig)) {
+            plan.push({
+              origPath: cleanOrig,
+              newPath: '-',
+              status: '제거',
+              raw: item
+            });
+            continue;
+          }
+
+          // 한글 NFC 정규화
+          let nextPath = useNfc ? cleanOrig.normalize('NFC') : cleanOrig;
+          let status = nextPath !== cleanOrig ? '변경' : '그대로';
+
+          // 윈도우 기준 대소문자 무시 중복 체크
+          const lowerKey = nextPath.toLowerCase();
+          if (usedLower.has(lowerKey)) {
+            status = '충돌';
+            if (autoDedup) {
+              nextPath = makeUniquePath(nextPath, usedLower);
+              usedLower.add(nextPath.toLowerCase());
+            }
+          } else {
+            usedLower.add(lowerKey);
+          }
+
+          plan.push({
+            origPath: cleanOrig,
+            newPath: nextPath,
+            status,
+            raw: item
+          });
+        }
+
+        state.plan = plan;
+        renderResult();
+      }
+
+      // 결과 표 및 요약 렌더링
+      function renderResult() {
+        if (!el.resultSection || !el.resultBody) return;
+
+        if (state.plan.length === 0) {
+          el.resultSection.classList.add('hidden');
+          return;
+        }
+
+        let changed = 0;
+        let removed = 0;
+        let conflict = 0;
+
+        const frag = document.createDocumentFragment();
+        const badgeClassMap = {
+          '그대로': 'badge-same',
+          '변경': 'badge-changed',
+          '제거': 'badge-removed',
+          '충돌': 'badge-conflict'
+        };
+
+        for (const row of state.plan) {
+          if (row.status === '변경') changed += 1;
+          else if (row.status === '제거') removed += 1;
+          else if (row.status === '충돌') conflict += 1;
+
+          const tr = document.createElement('tr');
+          if (row.status === '제거') tr.className = 'row-removed';
+
+          const tdOrig = document.createElement('td');
+          tdOrig.setAttribute('data-label', '원래 이름');
+          tdOrig.textContent = row.origPath;
+
+          const tdNew = document.createElement('td');
+          tdNew.setAttribute('data-label', '바뀐 이름');
+          tdNew.textContent = row.newPath;
+
+          const tdStatus = document.createElement('td');
+          tdStatus.setAttribute('data-label', '상태');
+          const badge = document.createElement('span');
+          badge.className = 'badge ' + (badgeClassMap[row.status] || 'badge-same');
+          badge.textContent = row.status;
+          tdStatus.appendChild(badge);
+
+          tr.appendChild(tdOrig);
+          tr.appendChild(tdNew);
+          tr.appendChild(tdStatus);
+          frag.appendChild(tr);
+        }
+
+        el.resultBody.innerHTML = '';
+        el.resultBody.appendChild(frag);
+
+        if (el.statTotal) el.statTotal.textContent = String(state.plan.length);
+        if (el.statChanged) el.statChanged.textContent = String(changed);
+        if (el.statRemoved) el.statRemoved.textContent = String(removed);
+        if (el.statConflict) el.statConflict.textContent = String(conflict);
+
+        const keptCount = state.plan.length - removed;
+        if (el.btnDownload) el.btnDownload.disabled = keptCount <= 0 || state.busy;
+
+        el.resultSection.classList.remove('hidden');
+      }
+
+      // 모드 전환
+      function switchMode(mode) {
+        if (state.busy) return;
+        state.mode = mode;
+        const isZip = mode === 'zip';
+
+        if (el.tabZip) el.tabZip.setAttribute('aria-selected', String(isZip));
+        if (el.tabFiles) el.tabFiles.setAttribute('aria-selected', String(!isZip));
+        if (el.fileModeBtns) el.fileModeBtns.classList.toggle('hidden', isZip);
+
+        if (el.dropTitle) {
+          el.dropTitle.textContent = isZip
+            ? 'ZIP 파일을 끌어다 놓거나 클릭해서 선택하세요'
+            : '여러 파일이나 폴더를 끌어다 놓거나 아래 버튼으로 선택하세요';
+        }
+        if (el.dropDesc) {
+          el.dropDesc.textContent = isZip
+            ? '원본은 수정하지 않고 브라우저 안에서만 새 ZIP을 만듭니다.'
+            : '폴더 구조를 유지한 채 윈도우 호환 ZIP으로 새로 묶습니다.';
+        }
+
+        resetAll();
+      }
+
+      // 상태 초기화
+      function resetAll() {
+        state.rawItems = [];
+        state.plan = [];
+        state.unsafeCount = 0;
+        showError('');
+        showWarn('');
+        setProgress(false, 0, '');
+        if (el.resultSection) el.resultSection.classList.add('hidden');
+        if (el.resultBody) el.resultBody.innerHTML = '';
+        if (el.inputZip) el.inputZip.value = '';
+        if (el.inputFiles) el.inputFiles.value = '';
+        if (el.inputFolder) el.inputFolder.value = '';
+      }
+
+      // ZIP 파일 분석
+      async function handleZipFile(file) {
+        if (!file) return;
+        resetAll();
+
+        if (typeof window.JSZip === 'undefined') {
+          showError('JSZip 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침하세요.');
+          return;
+        }
+
+        if (file.size > MAX_ZIP_BYTES) {
+          showError('ZIP 파일 크기가 200MB를 초과해 처리할 수 없습니다.');
+          return;
+        }
+
+        state.busy = true;
+        setProgress(true, 15, 'ZIP 파일 읽는 중...');
+
+        try {
+          const zip = await window.JSZip.loadAsync(file);
+          const entries = Object.keys(zip.files);
+
+          let estimatedTotal = 0;
+          let unsafeCount = 0;
+          const items = [];
+
+          for (const key of entries) {
+            const entry = zip.files[key];
+            if (!entry || entry.dir) continue;
+
+            // 경로 탈출(../) 또는 절대경로 차단
+            if (isUnsafePath(entry.name)) {
+              unsafeCount += 1;
+              continue;
+            }
+
+            const uncompSize = (entry._data && typeof entry._data.uncompressedSize === 'number')
+              ? entry._data.uncompressedSize
+              : 0;
+            estimatedTotal += Math.max(0, uncompSize);
+
+            if (estimatedTotal > MAX_UNCOMPRESSED_BYTES) {
+              showError('압축 해제 총량이 500MB를 초과해 처리할 수 없습니다.');
+              state.busy = false;
+              setProgress(false, 0, '');
+              return;
+            }
+
+            items.push({
+              origPath: entry.name,
+              size: uncompSize,
+              sourceType: 'zip',
+              zipEntry: entry,
+              file: null
+            });
+          }
+
+          if (unsafeCount > 0) {
+            showWarn('보안상 위험한 경로(../ 또는 절대경로) ' + unsafeCount + '개 항목을 건너뛰었습니다.');
+          }
+
+          if (items.length === 0) {
+            showError('ZIP 안에 처리할 수 있는 파일이 없습니다.');
+            state.busy = false;
+            setProgress(false, 0, '');
+            return;
+          }
+
+          state.rawItems = items;
+          state.unsafeCount = unsafeCount;
+          state.busy = false;
+          setProgress(false, 100, '');
+          buildPlan();
+          trackEvent('nfcbox_load', { mode: 'zip', file_count: items.length });
+        } catch (_) {
+          state.busy = false;
+          setProgress(false, 0, '');
+          showError('ZIP 파일을 열 수 없습니다. 비밀번호 ZIP, 분할 ZIP, 또는 손상된 파일은 지원하지 않습니다.');
+        }
+      }
+
+      // 파일/폴더 목록 처리 ('파일 묶기' 모드)
+      function handleFileList(filePairs) {
+        resetAll();
+        if (!filePairs || filePairs.length === 0) return;
+
+        let totalBytes = 0;
+        let unsafeCount = 0;
+        const items = [];
+
+        for (const pair of filePairs) {
+          const f = pair.file;
+          const relPath = pair.path || (f && (f.webkitRelativePath || f.name)) || '';
+          if (!f || !relPath) continue;
+
+          if (isUnsafePath(relPath)) {
+            unsafeCount += 1;
+            continue;
+          }
+
+          totalBytes += f.size || 0;
+          if (totalBytes > MAX_UNCOMPRESSED_BYTES) {
+            showError('선택한 파일 총량이 500MB를 초과해 처리할 수 없습니다.');
+            return;
+          }
+
+          items.push({
+            origPath: relPath,
+            size: f.size || 0,
+            sourceType: 'file',
+            zipEntry: null,
+            file: f
+          });
+        }
+
+        if (unsafeCount > 0) {
+          showWarn('보안상 위험한 경로(../ 또는 절대경로) ' + unsafeCount + '개 항목을 건너뛰었습니다.');
+        }
+
+        if (items.length === 0) {
+          showError('추가할 수 있는 파일이 없습니다.');
+          return;
+        }
+
+        state.rawItems = items;
+        state.unsafeCount = unsafeCount;
+        buildPlan();
+        trackEvent('nfcbox_load', { mode: 'files', file_count: items.length });
+      }
+
+      // 드래그&드롭으로 들어온 폴더 재귀 탐색
+      function readEntryRecursive(entry, prefix) {
+        return new Promise((resolve) => {
+          if (!entry) return resolve([]);
+          if (entry.isFile) {
+            entry.file(
+              (file) => resolve([{ file, path: prefix + file.name }]),
+              () => resolve([])
+            );
+          } else if (entry.isDirectory) {
+            const reader = entry.createReader();
+            const collected = [];
+            const readBatch = () => {
+              reader.readEntries(
+                async (entries) => {
+                  if (!entries || entries.length === 0) {
+                    resolve(collected);
+                    return;
+                  }
+                  for (const child of entries) {
+                    const sub = await readEntryRecursive(child, prefix + entry.name + '/');
+                    collected.push(...sub);
+                  }
+                  readBatch();
+                },
+                () => resolve(collected)
+              );
+            };
+            readBatch();
+          } else {
+            resolve([]);
+          }
+        });
+      }
+
+      // 새 윈도우 호환 ZIP 생성 및 다운로드
+      async function downloadCleanZip() {
+        if (state.busy || state.plan.length === 0) return;
+        if (typeof window.JSZip === 'undefined') {
+          showError('JSZip 라이브러리를 불러오지 못했습니다.');
+          return;
+        }
+
+        const targets = state.plan.filter((row) => row.status !== '제거');
+        if (targets.length === 0) {
+          showError('다운로드할 파일이 남아있지 않습니다.');
+          return;
+        }
+
+        showError('');
+        state.busy = true;
+        if (el.btnDownload) el.btnDownload.disabled = true;
+        setProgress(true, 5, '파일 정리 중...');
+
+        try {
+          const outZip = new window.JSZip();
+          let processedBytes = 0;
+
+          for (let i = 0; i < targets.length; i += 1) {
+            const row = targets[i];
+            let data;
+
+            if (row.raw.sourceType === 'zip' && row.raw.zipEntry) {
+              data = await row.raw.zipEntry.async('uint8array');
+            } else if (row.raw.file) {
+              const buf = await row.raw.file.arrayBuffer();
+              data = new Uint8Array(buf);
+            } else {
+              continue;
+            }
+
+            // 실제 해제 바이트 기준 500MB 초과 이중 차단
+            processedBytes += data.byteLength;
+            if (processedBytes > MAX_UNCOMPRESSED_BYTES) {
+              throw new Error('LIMIT_EXCEEDED');
+            }
+
+            // JSZip 기본 UTF-8 파일명 플래그 유지
+            outZip.file(row.newPath, data);
+
+            const pct = 5 + Math.round(((i + 1) / targets.length) * 55);
+            setProgress(true, pct, '파일 담는 중... (' + (i + 1) + '/' + targets.length + ')');
+          }
+
+          setProgress(true, 65, '윈도우 호환 ZIP 압축 중...');
+          const blob = await outZip.generateAsync(
+            { type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } },
+            (meta) => {
+              const pct = 65 + Math.round((meta.percent || 0) * 0.35);
+              setProgress(true, pct, '윈도우 호환 ZIP 압축 중...');
+            }
+          );
+
+          // 다운로드 실행
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'windows-compatible.zip';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+          setProgress(true, 100, '완료! windows-compatible.zip 다운로드가 시작되었습니다.');
+          trackEvent('nfcbox_download', { mode: state.mode, file_count: targets.length });
+        } catch (err) {
+          setProgress(false, 0, '');
+          if (err && err.message === 'LIMIT_EXCEEDED') {
+            showError('압축 해제 총량이 500MB를 초과해 중단되었습니다.');
+          } else {
+            showError('ZIP 생성 중 오류가 발생했습니다. 다시 시도해 주세요.');
+          }
+        } finally {
+          state.busy = false;
+          if (el.btnDownload) el.btnDownload.disabled = false;
+        }
+      }
+
+      // 이벤트 바인딩
+      if (el.tabZip) el.tabZip.addEventListener('click', () => switchMode('zip'));
+      if (el.tabFiles) el.tabFiles.addEventListener('click', () => switchMode('files'));
+
+      function openPicker() {
+        if (state.busy) return;
+        if (state.mode === 'zip') {
+          if (el.inputZip) el.inputZip.click();
+        } else {
+          if (el.inputFiles) el.inputFiles.click();
+        }
+      }
+
+      if (el.dropzone) {
+        el.dropzone.addEventListener('click', (e) => {
+          if (e.target && e.target.closest('button')) return;
+          openPicker();
+        });
+
+        // 키보드 Enter / Space로 파일 선택 열기
+        el.dropzone.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openPicker();
+          }
+        });
+
+        el.dropzone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          el.dropzone.classList.add('dragover');
+        });
+
+        el.dropzone.addEventListener('dragleave', () => {
+          el.dropzone.classList.remove('dragover');
+        });
+
+        el.dropzone.addEventListener('drop', async (e) => {
+          e.preventDefault();
+          el.dropzone.classList.remove('dragover');
+          if (state.busy || !e.dataTransfer) return;
+
+          if (state.mode === 'zip') {
+            const file = e.dataTransfer.files && e.dataTransfer.files[0];
+            if (file) handleZipFile(file);
+            return;
+          }
+
+          // '파일 묶기' 모드: 폴더 드롭 지원
+          const dtItems = e.dataTransfer.items;
+          if (dtItems && dtItems.length > 0 && typeof dtItems[0].webkitGetAsEntry === 'function') {
+            const collected = [];
+            for (const item of dtItems) {
+              const entry = item.webkitGetAsEntry();
+              if (entry) {
+                const sub = await readEntryRecursive(entry, '');
+                collected.push(...sub);
+              }
+            }
+            handleFileList(collected);
+          } else if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            const list = Array.from(e.dataTransfer.files).map((f) => ({
+              file: f,
+              path: f.webkitRelativePath || f.name
+            }));
+            handleFileList(list);
+          }
+        });
+      }
+
+      if (el.btnPickFiles) {
+        el.btnPickFiles.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (!state.busy && el.inputFiles) el.inputFiles.click();
+        });
+      }
+
+      if (el.btnPickFolder) {
+        el.btnPickFolder.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (!state.busy && el.inputFolder) el.inputFolder.click();
+        });
+      }
+
+      if (el.inputZip) {
+        el.inputZip.addEventListener('change', () => {
+          const file = el.inputZip.files && el.inputZip.files[0];
+          if (file) handleZipFile(file);
+        });
+      }
+
+      if (el.inputFiles) {
+        el.inputFiles.addEventListener('change', () => {
+          if (!el.inputFiles.files || el.inputFiles.files.length === 0) return;
+          const list = Array.from(el.inputFiles.files).map((f) => ({
+            file: f,
+            path: f.name
+          }));
+          handleFileList(list);
+        });
+      }
+
+      if (el.inputFolder) {
+        el.inputFolder.addEventListener('change', () => {
+          if (!el.inputFolder.files || el.inputFolder.files.length === 0) return;
+          const list = Array.from(el.inputFolder.files).map((f) => ({
+            file: f,
+            path: f.webkitRelativePath || f.name
+          }));
+          handleFileList(list);
+        });
+      }
+
+      // 옵션 변경 시 즉시 재계산
+      [el.optNfc, el.optMac, el.optDedup].forEach((opt) => {
+        if (opt) {
+          opt.addEventListener('change', () => {
+            if (state.rawItems.length > 0) buildPlan();
+          });
+        }
+      });
+
+      if (el.btnDownload) el.btnDownload.addEventListener('click', downloadCleanZip);
+      if (el.btnReset) el.btnReset.addEventListener('click', resetAll);
+
+      // 하단 배너 GA4 이벤트
+      if (el.linkBmc) {
+        el.linkBmc.addEventListener('click', () => trackEvent('support_bmc'));
+      }
+      if (el.linkDotbogi) {
+        el.linkDotbogi.addEventListener('click', () => trackEvent('promo_dotbogi'));
+      }
+    })();
+  </script>
+</body>
+</html>
