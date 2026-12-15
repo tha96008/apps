@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>순발력 나이</title>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f2f4f1;
+        --ink: #14181d;
+        --muted: #5d6660;
+        --arena: #171d26;
+        --arena-ink: #f4f7f2;
+        --arena-muted: #9aa7b4;
+        --line: #d9ded8;
+        --accent: #c8f169;      /* lime */
+        --accent-ink: #1d2a08;
+        --dot: #ff4d3d;         /* coral red */
+        --dot-ring: #ffffff;
+        --chip: #e7ebe5;
+        --foul: #ffb02e;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0d1014;
+          --ink: #eef2ec;
+          --muted: #98a29b;
+          --arena: #1a212c;
+          --line: #2a3138;
+          --chip: #222932;
+        }
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        min-height: 100dvh;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button { font: inherit; min-height: 2.75rem; cursor: pointer; }
+      main {
+        width: min(560px, 100%);
+        margin: 0 auto;
+        padding: 20px 16px 18px;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      /* ---------- head ---------- */
+      .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+      h1 {
+        font-family: "Black Han Sans", "Pretendard Variable", sans-serif;
+        font-weight: 400;
+        font-size: clamp(30px, 8.4vw, 42px);
+        line-height: 1.08;
+        margin: 0;
+        letter-spacing: -0.01em;
+      }
+      h1 .hl { color: var(--dot); }
+      .sub { margin: 6px 0 0; color: var(--muted); font-size: 15px; font-weight: 600; }
+      .avg-badge {
+        flex: none; text-align: center;
+        background: var(--chip); border: 1px solid var(--line);
+        border-radius: 14px; padding: 8px 12px; min-width: 84px;
+      }
+      .avg-badge .k { display: block; font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .04em; }
+      .avg-badge .v { display: block; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.25; }
+
+      /* ---------- progress ---------- */
+      .progress { display: flex; align-items: center; gap: 8px; }
+      .progress .label { font-size: 13px; font-weight: 800; color: var(--muted); white-space: nowrap; }
+      .slots { display: flex; gap: 6px; flex: 1; }
+      .slot {
+        flex: 1; height: 34px; border-radius: 10px;
+        background: var(--chip); border: 1px solid var(--line);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--muted);
+        transition: background .2s, color .2s, border-color .2s;
+      }
+      .slot.current { border-color: var(--ink); color: var(--ink); }
+      .slot.done { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+      /* ---------- arena ---------- */
+      .arena {
+        position: relative;
+        flex: 1;
+        min-height: 380px;
+        background: var(--arena);
+        color: var(--arena-ink);
+        border-radius: 24px;
+        overflow: hidden;
+        touch-action: manipulation;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .arena::before {
+        /* faint dotted grid so the dot's random spot reads against something */
+        content: "";
+        position: absolute; inset: 0;
+        background-image: radial-gradient(circle, rgba(255,255,255,.09) 1.5px, transparent 1.6px);
+        background-size: 34px 34px;
+        background-position: center;
+      }
+      .arena.shake { animation: shake .3s ease; }
+      @keyframes shake {
+        0%,100% { transform: translateX(0); }
+        25% { transform: translateX(-7px); }
+        55% { transform: translateX(6px); }
+        80% { transform: translateX(-3px); }
+      }
+      .arena-status {
+        position: absolute; top: 0; left: 0; right: 0;
+        padding: 20px 20px 0;
+        text-align: center;
+        pointer-events: none;
+        z-index: 3;
+      }
+      .arena-status .big {
+        font-family: "Black Han Sans", "Pretendard Variable", sans-serif;
+        font-size: clamp(26px, 7vw, 34px);
+        line-height: 1.15;
+      }
+      .arena-status .small { margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--arena-muted); }
+      .arena-status .big.foul { color: var(--foul); }
+      .arena-status .big.good { color: var(--accent); }
+
+      .waiting-dots { display: none; justify-content: center; gap: 8px; margin-top: 18px; }
+      .arena[data-state="waiting"] .waiting-dots { display: flex; }
+      .waiting-dots i {
+        width: 10px; height: 10px; border-radius: 50%;
+        background: var(--arena-muted);
+        animation: blink 1.1s infinite;
+      }
+      .waiting-dots i:nth-child(2) { animation-delay: .18s; }
+      .waiting-dots i:nth-child(3) { animation-delay: .36s; }
+      @keyframes blink { 0%,100% { opacity: .25; transform: translateY(0);} 40% { opacity: 1; transform: translateY(-4px);} }
+
+      /* the dot */
+      .dot {
+        position: absolute;
+        width: 84px; height: 84px;
+        margin: -42px 0 0 -42px;
+        border-radius: 50%;
+        border: 5px solid var(--dot-ring);
+        background: var(--dot);
+        padding: 0;
+        z-index: 4;
+        display: none;
+        box-shadow: 0 10px 28px rgba(255,77,61,.45);
+      }
+      .dot.show { display: block; animation: pop .16s cubic-bezier(.2,1.6,.4,1); }
+      .dot::after {
+        content: "";
+        position: absolute; inset: -5px;
+        border-radius: 50%;
+        border: 3px solid rgba(255,77,61,.55);
+        animation: halo .9s ease-out infinite;
+      }
+      @keyframes pop { from { transform: scale(.3); } to { transform: scale(1); } }
+      @keyframes halo { from { transform: scale(1); opacity: 1; } to { transform: scale(1.55); opacity: 0; } }
+      .dot.gone { display: block; animation: shrink .25s ease forwards; }
+      @keyframes shrink { to { transform: scale(0); opacity: 0; } }
+
+      .burst {
+        position: absolute; z-index: 5; pointer-events: none;
+        transform: translate(-50%, -130%);
+        font-family: "Black Han Sans", sans-serif;
+        font-size: 30px; color: var(--accent);
+        text-shadow: 0 2px 10px rgba(0,0,0,.5);
+        animation: rise .95s ease forwards;
+        white-space: nowrap;
+      }
+      @keyframes rise {
+        0% { opacity: 0; transform: translate(-50%, -90%) scale(.7); }
+        18% { opacity: 1; transform: translate(-50%, -130%) scale(1.08); }
+        100% { opacity: 0; transform: translate(-50%, -210%) scale(1); }
+      }
+
+      /* start / result overlays inside arena */
+      .overlay {
+        position: absolute; inset: 0; z-index: 6;
+        display: none;
+        flex-direction: column; align-items: center; justify-content: center;
+        text-align: center; padding: 28px 24px; gap: 8px;
+      }
+      .overlay.show { display: flex; }
+      .overlay .demo-dot {
+        width: 72px; height: 72px; border-radius: 50%;
+        background: var(--dot); border: 5px solid var(--dot-ring);
+        box-shadow: 0 10px 28px rgba(255,77,61,.45);
+        animation: bob 1.4s ease-in-out infinite;
+        margin-bottom: 10px;
+      }
+      @keyframes bob { 0%,100% { transform: translateY(0) scale(1);} 50% { transform: translateY(-9px) scale(1.04);} }
+      .overlay h2 {
+        font-family: "Black Han Sans", sans-serif; font-weight: 400;
+        font-size: clamp(24px, 6.6vw, 32px); margin: 0; line-height: 1.2;
+      }
+      .overlay p { margin: 0; color: var(--arena-muted); font-size: 15px; font-weight: 600; line-height: 1.55; }
+      .overlay p b { color: var(--arena-ink); }
+
+      .btn {
+        border: 0; border-radius: 999px;
+        padding: 14px 30px;
+        font-size: 18px; font-weight: 800;
+        background: var(--accent); color: var(--accent-ink);
+        margin-top: 14px;
+        transition: transform .12s ease;
+      }
+      .btn:active { transform: scale(.96); }
+      .btn.ghost {
+        background: transparent; color: var(--arena-ink);
+        border: 2px solid rgba(255,255,255,.35);
+        font-size: 16px; padding: 12px 24px;
+      }
+
+      /* result card */
+      .result-age {
+        font-family: "Black Han Sans", sans-serif;
+        font-size: clamp(84px, 24vw, 124px);
+        line-height: 1; color: var(--accent);
+      }
+      .result-age small { font-size: .38em; color: var(--arena-ink); margin-left: 2px; }
+      .result-verdict { font-size: 19px; font-weight: 800; }
+      .result-detail { color: var(--arena-muted); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.6; }
+      .result-btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 8px; }
+      .result-btns .btn { margin-top: 6px; }
+
+      /* ---------- footer scale ---------- */
+      .scale {
+        font-size: 12.5px; line-height: 1.7; color: var(--muted); font-weight: 600;
+        text-align: center;
+      }
+      .scale b { color: var(--ink); font-variant-numeric: tabular-nums; }
+      .toast {
+        position: fixed; left: 50%; bottom: calc(28px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        transform: translate(-50%, 16px);
+        background: var(--ink); color: var(--bg);
+        font-size: 15px; font-weight: 700;
+        padding: 12px 20px; border-radius: 999px;
+        opacity: 0; pointer-events: none; z-index: 20;
+        transition: opacity .25s, transform .25s;
+        max-width: calc(100vw - 32px); text-align: center;
+      }
+      .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+      @media (prefers-reduced-motion: reduce) {
+        .dot.show, .dot::after, .overlay .demo-dot, .waiting-dots i, .arena.shake { animation: none; }
+        .burst { animation-duration: .01s; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="head">
+        <div>
+          <h1>내 순발력은<br /><span class="hl">몇 살?</span></h1>
+          <p class="sub">점이 뜨는 순간, 바로 눌러!</p>
+        </div>
+        <div class="avg-badge" aria-label="지금까지 평균 반응 시간">
+          <span class="k">평균</span>
+          <span class="v" id="avgVal">—</span>
+        </div>
+      </div>
+
+      <div class="progress" aria-label="측정 진행">
+        <span class="label" id="roundLabel">준비</span>
+        <div class="slots" id="slots">
+          <div class="slot">1</div><div class="slot">2</div><div class="slot">3</div><div class="slot">4</div><div class="slot">5</div>
+        </div>
+      </div>
+
+      <section class="arena" id="arena" data-state="idle" aria-label="반응속도 측정 영역">
+        <div class="arena-status" aria-live="polite">
+          <div class="big" id="statusBig"></div>
+          <div class="small" id="statusSmall"></div>
+          <div class="waiting-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+        </div>
+
+        <button class="dot" id="dot" type="button" aria-label="지금 눌러!"></button>
+
+        <div class="overlay show" id="startOverlay">
+          <div class="demo-dot" aria-hidden="true"></div>
+          <h2>빨간 점이 뜨면<br />최대한 빨리 눌러</h2>
+          <p>어디에 뜰지 몰라요. <b>5번</b> 재서 평균으로<br />순발력 나이를 정해요. 미리 누르면 <b>실격!</b></p>
+          <button class="btn" id="startBtn" type="button">시작하기</button>
+        </div>
+
+        <div class="overlay" id="resultOverlay">
+          <p style="font-weight:800; color:var(--arena-ink);">내 순발력 나이는</p>
+          <div class="result-age"><span id="resultAge">27</span><small>세</small></div>
+          <div class="result-verdict" id="resultVerdict"></div>
+          <div class="result-detail" id="resultDetail"></div>
+          <div class="result-btns">
+            <button class="btn" id="shareBtn" type="button">친구에게 도전</button>
+            <button class="btn ghost" id="copyBtn" type="button">결과 복사</button>
+            <button class="btn ghost" id="retryBtn" type="button">다시 하기</button>
+          </div>
+        </div>
+      </section>
+
+      <p class="scale">
+        <b>100ms대</b> 10대 · <b>200ms대</b> 20대 · <b>300ms대</b> 30대 · <b>400ms대</b> 40대 ·
+        <b>500ms대</b> 50대 · <b>600ms대</b> 60대 · <b>700ms 이상</b> 70대 이상<br />
+        반응속도를 10으로 나누면 순발력 나이예요. 300ms면 30세!
+      </p>
+    </main>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+      (function () {
+        "use strict";
+        var TOTAL = 5;
+        var MISS_MS = 2000; // dot vanishes if untouched
+
+        var arena = document.getElementById("arena");
+        var dot = document.getElementById("dot");
+        var statusBig = document.getElementById("statusBig");
+        var statusSmall = document.getElementById("statusSmall");
+        var startOverlay = document.getElementById("startOverlay");
+        var resultOverlay = document.getElementById("resultOverlay");
+        var slots = Array.prototype.slice.call(document.querySelectorAll(".slot"));
+        var roundLabel = document.getElementById("roundLabel");
+        var avgVal = document.getElementById("avgVal");
+        var toast = document.getElementById("toast");
+
+        var state = "idle"; // idle | waiting | ready | between | done
+        var times = [];
+        var shownAt = 0;
+        var waitTimer = null;
+        var missTimer = null;
+        var nextTimer = null;
+        var toastTimer = null;
+
+        /* ms -> age: simply ms / 10.
+           100ms대=10대, 200ms대=20대, 300ms대=30대, 400ms대=40대,
+           500ms대=50대, 600ms대=60대, 700ms 이상=70대 이상 */
+        function ageFromMs(ms) {
+          var age = Math.round(ms / 10);
+          if (age < 10) return 10;
+          if (age > 99) return 99;
+          return age;
+        }
+        function verdict(age) {
+          if (age < 20) return "번개손가락, 10대 순발력!";
+          if (age < 30) return "팔팔한 20대 순발력!";
+          if (age < 40) return "아직 쌩쌩한 30대 순발력";
+          if (age < 50) return "노련한 40대 순발력";
+          if (age < 60) return "여유로운 50대 순발력";
+          if (age < 70) return "느긋한 60대 순발력";
+          return "선인 모드, 70대 이상 순발력";
+        }
+
+        function setStatus(big, small, cls) {
+          statusBig.textContent = big || "";
+          statusBig.className = "big" + (cls ? " " + cls : "");
+          statusSmall.textContent = small || "";
+        }
+        function setState(s) {
+          state = s;
+          arena.setAttribute("data-state", s);
+        }
+        function clearTimers() {
+          [waitTimer, missTimer, nextTimer].forEach(function (t) { if (t) clearTimeout(t); });
+          waitTimer = missTimer = nextTimer = null;
+        }
+        function buzz(ms) {
+          if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} }
+        }
+        function showToast(msg) {
+          toast.textContent = msg;
+          toast.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 2400);
+        }
+
+        function renderProgress() {
+          slots.forEach(function (slot, i) {
+            slot.classList.remove("done", "current");
+            if (i < times.length) {
+              slot.classList.add("done");
+              slot.textContent = times[i] + "";
+            } else {
+              slot.textContent = String(i + 1);
+              if (i === times.length && state !== "idle" && state !== "done") slot.classList.add("current");
+            }
+          });
+          if (state === "idle") roundLabel.textContent = "준비";
+          else if (state === "done") roundLabel.textContent = "완료";
+          else roundLabel.textContent = (times.length + 1) + " / " + TOTAL;
+          if (times.length) {
+            var avg = Math.round(times.reduce(function (a, b) { return a + b; }, 0) / times.length);
+            avgVal.textContent = avg + "ms";
+          } else {
+            avgVal.textContent = "—";
+          }
+        }
+
+        function startGame() {
+          clearTimers();
+          times = [];
+          startOverlay.classList.remove("show");
+          resultOverlay.classList.remove("show");
+          dot.className = "dot";
+          nextRound();
+        }
+
+        function nextRound() {
+          clearTimers();
+          dot.className = "dot";
+          setState("waiting");
+          renderProgress();
+          setStatus("기다려…", "점이 뜨면 바로 눌러. 미리 누르면 실격!");
+          var delay = 1000 + Math.random() * 2300;
+          waitTimer = setTimeout(showDot, delay);
+        }
+
+        function showDot() {
+          if (state !== "waiting") return;
+          var rect = arena.getBoundingClientRect();
+          var pad = 58;
+          var topPad = 118; // keep clear of the status text
+          var x = pad + Math.random() * Math.max(10, rect.width - pad * 2);
+          var y = topPad + Math.random() * Math.max(10, rect.height - topPad - pad);
+          dot.style.left = x + "px";
+          dot.style.top = y + "px";
+          setStatus("", "");
+          setState("ready");
+          dot.className = "dot show";
+          shownAt = performance.now();
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              if (state === "ready") shownAt = performance.now();
+            });
+          });
+          missTimer = setTimeout(missDot, MISS_MS);
+        }
+
+        function missDot() {
+          if (state !== "ready") return;
+          clearTimers();
+          setState("between");
+          dot.className = "dot gone";
+          buzz(60);
+          setStatus("놓쳤어요!", "점이 사라졌어요. 이번 회차는 다시!", "foul");
+          nextTimer = setTimeout(nextRound, 1200);
+        }
+
+        function foul() {
+          clearTimers();
+          setState("between");
+          buzz([40, 40, 40]);
+          arena.classList.remove("shake");
+          void arena.offsetWidth;
+          arena.classList.add("shake");
+          setStatus("실격!", "너무 일찍 눌렀어요. 이번 회차는 다시!", "foul");
+          nextTimer = setTimeout(nextRound, 1300);
+        }
+
+        function hit(x, y) {
+          var ms = Math.max(1, Math.round(performance.now() - shownAt));
+          clearTimers();
+          times.push(ms);
+          setState("between");
+          dot.className = "dot gone";
+          buzz(25);
+          var burst = document.createElement("div");
+          burst.className = "burst";
+          burst.textContent = ms + "ms";
+          burst.style.left = x + "px";
+          burst.style.top = y + "px";
+          arena.appendChild(burst);
+          setTimeout(function () { burst.remove(); }, 1000);
+          renderProgress();
+          if (times.length >= TOTAL) {
+            setStatus("", "");
+            nextTimer = setTimeout(showResult, 750);
+          } else {
+            setStatus(ms + "ms", ageFromMs(ms) + "세 순발력 · " + (TOTAL - times.length) + "번 남았어요", "good");
+            nextTimer = setTimeout(nextRound, 1050);
+          }
+        }
+
+        function showResult() {
+          setState("done");
+          dot.className = "dot";
+          setStatus("", "");
+          renderProgress();
+          var avg = Math.round(times.reduce(function (a, b) { return a + b; }, 0) / times.length);
+          var best = Math.min.apply(null, times);
+          var age = ageFromMs(avg);
+          document.getElementById("resultAge").textContent = age;
+          document.getElementById("resultVerdict").textContent = verdict(age);
+          document.getElementById("resultDetail").innerHTML =
+            "평균 <b>" + avg + "ms</b> · 최고 " + best + "ms<br />" +
+            times.map(function (t) { return t + "ms"; }).join(" · ");
+          resultOverlay.classList.add("show");
+          buzz([30, 50, 30]);
+        }
+
+        function resultText() {
+          var avg = Math.round(times.reduce(function (a, b) { return a + b; }, 0) / times.length);
+          var age = ageFromMs(avg);
+          return "내 순발력 나이는 " + age + "세! (평균 " + avg + "ms, 5회 측정)\n" +
+                 "점이 뜨는 순간 눌러봐. 너는 몇 살 나와?";
+        }
+
+        function copyResult() {
+          var text = resultText();
+          function done() { showToast("결과가 복사됐어요. 친구에게 붙여넣어 도전!"); }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+          } else {
+            fallbackCopy(text);
+            done();
+          }
+        }
+        function fallbackCopy(text) {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); } catch (e) {}
+          ta.remove();
+        }
+
+        arena.addEventListener("pointerdown", function (e) {
+          if (e.target.closest(".overlay")) return; // buttons handle themselves
+          var rect = arena.getBoundingClientRect();
+          var x = e.clientX - rect.left;
+          var y = e.clientY - rect.top;
+          if (state === "waiting") {
+            foul();
+          } else if (state === "ready") {
+            var dx = x - parseFloat(dot.style.left);
+            var dy = y - parseFloat(dot.style.top);
+            if (Math.sqrt(dx * dx + dy * dy) <= 60) {
+              hit(parseFloat(dot.style.left), parseFloat(dot.style.top));
+            } else {
+              arena.classList.remove("shake");
+              void arena.offsetWidth;
+              arena.classList.add("shake");
+              setStatus("점을 눌러!", "시간은 계속 가고 있어요", "foul");
+            }
+          }
+        });
+
+        document.getElementById("startBtn").addEventListener("click", startGame);
+        document.getElementById("retryBtn").addEventListener("click", startGame);
+        document.getElementById("copyBtn").addEventListener("click", copyResult);
+        document.getElementById("shareBtn").addEventListener("click", function () {
+          var text = resultText();
+          if (navigator.share) {
+            navigator.share({ title: "순발력 나이", text: text }).catch(function () {});
+          } else {
+            copyResult();
+          }
+        });
+
+        renderProgress();
+      })();
+    </script>
+  </body>
+</html>
