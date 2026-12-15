@@ -129,7 +129,7 @@
 
       .route-card {
         margin: clamp(18px, 2.6vw, 26px) 0 0;
-        padding: clamp(10px, 1.6vw, 16px) clamp(8px, 1.6vw, 16px) 2px;
+        padding: clamp(8px, 1.2vw, 12px) clamp(12px, 1.8vw, 18px) clamp(6px, 1vw, 10px);
         background: var(--card);
         border: 1px solid var(--line);
         border-radius: 22px;
@@ -147,8 +147,8 @@
       .route .start-dot { fill: var(--teal); }
       .route .pin { fill: var(--accent); }
       .route .pin-hole { fill: var(--card); }
-      .route .thumb-ring { fill: var(--card); stroke: var(--accent); stroke-width: 3; }
-      .route .thumb { font-size: 15px; }
+      .route .thumb-ring { fill: var(--card); stroke: var(--accent); stroke-width: 2.8; }
+      .route .thumb { font-size: 16px; }
       .route text {
         font-family: inherit; font-size: 11.5px; font-weight: 700; fill: var(--muted);
       }
@@ -457,7 +457,7 @@
           <p class="lede">스크롤할 때마다 엄지는 조금씩 움직입니다. 하루에 폰을 보는 시간만 알려주면, 1년 동안 엄지가 걸은 거리를 계산해 드려요.</p>
 
           <figure class="route-card">
-            <svg class="route" viewBox="0 0 360 104" role="img" aria-label="오늘에서 1년 뒤까지 엄지가 이동한 거리를 나타내는 여정 경로">
+            <svg class="route" viewBox="0 -12 360 128" role="img" aria-label="오늘에서 1년 뒤까지 엄지가 이동한 거리를 나타내는 여정 경로">
               <path class="base" d="M14 82 C 66 18, 116 96, 172 48 C 224 4, 292 20, 340 44" />
               <path id="routeDone" class="done" d="M14 82 C 66 18, 116 96, 172 48 C 224 4, 292 20, 340 44" />
               <circle class="start-dot" cx="14" cy="82" r="4.5" />
@@ -466,8 +466,8 @@
               <circle class="pin-hole" cx="340" cy="43" r="4.6" />
               <text x="315" y="84">1년 뒤</text>
               <g id="thumbMarker">
-                <circle class="thumb-ring" id="thumbDot" cx="14" cy="82" r="9" />
-                <text class="thumb" id="thumbGlyph" x="14" y="87" text-anchor="middle">👍</text>
+                <circle class="thumb-ring" id="thumbDot" cx="14" cy="82" r="11" />
+                <text class="thumb" id="thumbGlyph" x="14" y="88" text-anchor="middle">👍</text>
               </g>
             </svg>
           </figure>
@@ -663,7 +663,7 @@
           thumbDot.setAttribute("cx", pt.x);
           thumbDot.setAttribute("cy", pt.y);
           thumbGlyph.setAttribute("x", pt.x);
-          thumbGlyph.setAttribute("y", pt.y + 5);
+          thumbGlyph.setAttribute("y", pt.y + 6);
 
           presets.forEach(function (b) {
             b.setAttribute("aria-pressed", String(parseFloat(b.getAttribute("data-hours")) === hours));
@@ -777,41 +777,44 @@
           // 리드
           ctx.fillStyle = CARD.muted;
           ctx.font = "650 40px " + font;
-          ctx.fillText("내 엄지는 1년에 약", W / 2, 268);
+          ctx.fillText("내 엄지는 1년에 약", W / 2, 262);
 
           // 숫자 + 단위
           var num = String(current.km);
           ctx.fillStyle = CARD.ink;
-          ctx.font = "800 210px " + font;
+          ctx.font = "800 200px " + font;
           var numW = ctx.measureText(num).width;
-          ctx.font = "800 64px " + font;
+          ctx.font = "800 62px " + font;
           var unitW = ctx.measureText("km").width;
           var totalW = numW + 18 + unitW;
           var left = (W - totalW) / 2;
           ctx.textAlign = "left";
-          ctx.font = "800 210px " + font;
-          ctx.fillText(num, left, 470);
+          ctx.font = "800 200px " + font;
+          ctx.fillText(num, left, 448);
           ctx.fillStyle = CARD.accent;
-          ctx.font = "800 64px " + font;
-          ctx.fillText("km", left + numW + 18, 470);
+          ctx.font = "800 62px " + font;
+          ctx.fillText("km", left + numW + 18, 448);
 
           // 칭호 pill
           ctx.textAlign = "center";
           ctx.font = "750 38px " + font;
           var pillW = ctx.measureText(current.title).width + 76;
-          var pillH = 82;
+          var pillH = 80;
           var pillX = (W - pillW) / 2;
-          var pillY = 508;
+          var pillY = 492;
           ctx.fillStyle = CARD.ink;
           roundRect(ctx, pillX, pillY, pillW, pillH, pillH / 2);
           ctx.fill();
           ctx.fillStyle = CARD.paper;
-          ctx.fillText(current.title, W / 2, pillY + 54);
+          ctx.fillText(current.title, W / 2, pillY + 53);
 
-          // 여정 경로
+          // 여정 경로 (칭호 아래 · 비교 문장 위)
           var path = routeSamples(40);
-          var padX = 150, areaY = 640, scale = (W - padX * 2) / 326, offX = padX - 14 * scale, offY = areaY - 82 * scale;
-          function toXY(p) { return [offX + p[0] * scale, offY + p[1] * scale]; }
+          var routeTop = 620, routeHeight = 196;
+          var vScale = routeHeight / 92;            // y는 4~96 범위
+          var offY = routeTop - 4 * vScale;
+          var offX = (W - 326 * vScale) / 2 - 14 * vScale;
+          function toXY(p) { return [offX + p[0] * vScale, offY + p[1] * vScale]; }
 
           ctx.lineCap = "round";
           ctx.lineJoin = "round";
@@ -878,7 +881,7 @@
           ctx.font = "700 44px " + font;
           ctx.fillStyle = CARD.ink;
           var lines = wrapText(ctx, current.compareText, W - 260);
-          var y = 900;
+          var y = 906;
           lines.slice(0, 3).forEach(function (ln) {
             ctx.fillText(ln, W / 2, y);
             y += 60;
@@ -887,8 +890,8 @@
           // 하루 요약
           ctx.font = "650 32px " + font;
           ctx.fillStyle = CARD.muted;
-          ctx.fillText("하루 " + formatHours(current.hours) + " 화면 · 하루 " +
-            formatMeters(current.hours * 60 * METERS_PER_MINUTE) + " 이동", W / 2, y + 26);
+          ctx.fillText("하루 " + formatHours(current.hours) + " 화면 · 매일 " +
+            formatMeters(current.hours * 60 * METERS_PER_MINUTE) + " 이동", W / 2, y + 20);
 
           // 구분선 + 주소
           ctx.strokeStyle = CARD.line;
