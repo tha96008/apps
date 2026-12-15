@@ -234,7 +234,7 @@ h1,h2,h3{margin:0;font-weight:400;font-family:var(--font-disp);text-wrap:balance
       <span class="mark" aria-hidden="true"></span>
       <div>
         <h1>도로주행 코스 암기장</h1>
-        <p class="sub">학원 6곳 · 운전면허시험장 5곳의 A·B·C·D 코스를 지도에서 따라 달리며 외워 보세요. (한미학원은 학원 공개 약도 위에서)</p>
+        <p class="sub">학원 6곳과 운전면허시험장 5곳의 A·B·C·D 코스를 지도에서 확인하고 익힐 수 있습니다. (한미학원은 공개 약도 사용)</p>
       </div>
     </div>
     <button class="btn primary" id="btnNew" type="button">새 코스</button>
@@ -275,11 +275,11 @@ h1,h2,h3{margin:0;font-weight:400;font-family:var(--font-disp);text-wrap:balance
             <canvas id="ec"></canvas>
             <div class="drop" id="drop">
               <b>지도 캡처를 올려 주세요</b>
-              <span>네이버 지도·로드뷰 화면을 캡처한 뒤 이 화면에서 붙여넣기(Ctrl+V)하거나 파일을 고르세요.</span>
+              <span>네이버 지도나 로드뷰 화면을 캡처해 붙여넣거나 파일을 선택하세요.</span>
               <button class="btn" id="pick" type="button">사진 파일 고르기</button>
             </div>
           </div>
-          <p class="note" style="margin-top:8px">지도를 눌러 지점을 찍으면 번호 순서대로 이어져요. 점을 끌면 옮길 수 있어요.</p>
+          <p class="note" style="margin-top:8px">지도를 클릭해 지점을 찍으면 순서대로 연결됩니다. 점을 드래그해 위치를 바꿀 수 있습니다.</p>
           <div class="legend" id="legend"></div>
         </div>
         <aside class="panel">
@@ -309,7 +309,7 @@ h1,h2,h3{margin:0;font-weight:400;font-family:var(--font-disp);text-wrap:balance
               <button class="btn sm primary" id="calOk" type="button">적용</button>
             </div>
             <label class="f">제한 속도 (km/h)<input type="number" id="eLim" min="20" max="110" step="10" value="50"></label>
-            <p class="note">지도의 축척 막대나 길이를 아는 도로 구간 두 곳을 눌러 거리를 넣으면, 경로 길이가 실제와 같아져요. 도로주행 시험 코스는 보통 5km 이상이에요.</p>
+            <p class="note">지도의 축척 막대나 실제 길이를 아는 도로 구간을 이용해 거리를 설정하세요. 도로주행 시험 코스는 보통 5km 이상입니다.</p>
           </div>
           <ol class="steps" id="eSteps"></ol>
         </aside>
@@ -374,27 +374,27 @@ h1,h2,h3{margin:0;font-weight:400;font-family:var(--font-disp);text-wrap:balance
 
   <section class="rec" id="rec" aria-labelledby="recTitle">
     <div class="rhead">
-      <h2 id="recTitle">초보운전 추천템 3가지</h2>
-      <p>연습하며 함께 챙기면 좋은 것들 · 가격·재고는 쿠팡에서 확인</p>
+      <h2 id="recTitle">초보운전 용품</h2>
+      <p>상품 정보와 가격은 쿠팡에서 확인하세요.</p>
     </div>
     <div class="rgrid">
       <div class="ritem">
         <span class="rn">탐사 초보운전 반사 자석 스티커 (가로형)</span>
-        <p class="rd">차에 붙였다 뗐다 할 수 있는 자석식 초보운전 표시.</p>
+        <p class="rd">차량에 붙였다 뗄 수 있는 자석식 표시입니다.</p>
         <a class="rgo" href="https://link.coupang.com/a/i6AwoY275w" target="_blank" rel="noopener noreferrer">쿠팡에서 보기</a>
       </div>
       <div class="ritem">
         <span class="rn">카멜레온360 송풍구형 차량용 휴대폰 거치대</span>
-        <p class="rd">송풍구에 끼워 쓰는 휴대폰 거치대.</p>
+        <p class="rd">차량 송풍구에 장착하는 거치대입니다.</p>
         <a class="rgo" href="https://link.coupang.com/a/i6AxutChQO" target="_blank" rel="noopener noreferrer">쿠팡에서 보기</a>
       </div>
       <div class="ritem">
         <span class="rn">토드 실리콘 파워핸들</span>
-        <p class="rd">핸들에 끼워 잡는 실리콘 파워핸들.</p>
+        <p class="rd">운전대에 장착하는 실리콘 손잡이입니다.</p>
         <a class="rgo" href="https://link.coupang.com/a/i6AyrFDSAC" target="_blank" rel="noopener noreferrer">쿠팡에서 보기</a>
       </div>
     </div>
-    <p class="notice">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+    <p class="notice">쿠팡 파트너스 활동으로 구매 시 일정액의 수수료를 제공받습니다.</p>
   </section>
 
   <div id="toast" role="status" aria-live="polite"></div>

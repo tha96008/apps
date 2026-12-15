@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>한글깨짐 복구 — CSV·TXT 인코딩 변환기 | K앱박스</title>
+  <title>한글깨짐 복구 — CSV·TXT 인코딩 변환 | K앱박스</title>
   <meta name="description" content="엑셀에서 깨진 한글 CSV·TXT를 브라우저에서 바로 복구하는 무료 웹앱">
 
   <!-- Google Fonts: Do Hyeon + Noto Sans KR -->
@@ -749,7 +749,7 @@
     <header class="app-header">
       <div class="brand-pill">K앱박스 · 무료 웹 도구</div>
       <h1>한글깨짐 복구</h1>
-      <p class="app-subtitle">윈도우·맥 엑셀에서 깨진 CSV·TXT·TSV 파일의 인코딩을 자동 감지하고 바로 복구합니다.</p>
+      <p class="app-subtitle">엑셀에서 한글이 깨지는 CSV·TXT·TSV 파일의 인코딩을 자동으로 감지하고 복구합니다.</p>
     </header>
 
     <!-- 접근성 알림 영역 -->
@@ -765,8 +765,8 @@
 
       <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="CSV, TXT, TSV 파일 선택 또는 드래그앤드롭">
         <div class="dropzone-icon" aria-hidden="true">📄</div>
-        <div class="dropzone-title">CSV · TXT · TSV 파일을 여기에 끌어다 놓으세요</div>
-        <div class="dropzone-sub">여러 파일 동시 선택 가능 · 파일당 최대 50MB (20MB 초과 시 경고)</div>
+        <div class="dropzone-title">CSV · TXT · TSV 파일을 끌어다 놓거나 선택하세요.</div>
+        <div class="dropzone-sub">여러 파일 선택 가능 · 파일당 최대 50MB (20MB 초과 시 경고)</div>
         <label for="fileInput" class="btn btn-primary" onclick="event.stopPropagation()">파일 선택</label>
         <input
           id="fileInput"
@@ -777,7 +777,7 @@
         >
       </div>
 
-      <p class="privacy-note">🔒 파일은 브라우저에서만 처리되고 서버로 전송되지 않습니다.</p>
+      <p class="privacy-note">🔒 파일은 서버로 전송되지 않고 브라우저에서 처리됩니다.</p>
 
       <div id="fileListWrap" style="margin-top: 14px; display: none;">
         <ul id="fileList" class="file-list" aria-label="불러온 파일 목록"></ul>
@@ -874,7 +874,7 @@
       <div id="zipWarning" class="helper-note" style="display: none; color: var(--warn-text); border-color: var(--warn-border); background: var(--warn-bg);"></div>
 
       <div class="helper-note">
-        ℹ️ 읽기는 EUC-KR 지원, 저장은 UTF-8 계열만 지원합니다. 저장 파일명은 <code>{원본이름}_utf8bom.csv</code> 형식으로 원본 확장자를 유지합니다.
+        ℹ️ EUC-KR 파일을 읽을 수 있으며, 저장 형식은 UTF-8 계열입니다. 저장 파일명은 <code>{원본이름}_utf8bom.csv</code> 형식입니다.
       </div>
     </section>
 
@@ -884,7 +884,7 @@
         <div class="promo-title">
           <span>☕ K앱박스 응원하기</span>
         </div>
-        <p class="promo-desc">무료 도구 제작에 커피 한 잔으로 힘을 보태주세요.</p>
+        <p class="promo-desc">무료 도구 제작을 응원해 주세요.</p>
       </a>
 
       <a class="promo-card" href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener noreferrer">
@@ -892,7 +892,7 @@
           <span>🔍 돋보기 (Mac 앱)</span>
           <span class="promo-price">$4.99</span>
         </div>
-        <p class="promo-desc">Mac에서 파일·폴더를 초고속으로 찾아주는 파일 검색 앱</p>
+        <p class="promo-desc">파일과 폴더를 이름으로 검색하는 Mac 앱</p>
       </a>
     </section>
 

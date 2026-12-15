@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>nfc-box — 맥·윈도우 파일명 정리함 | K앱박스</title>
+  <title>맥·윈도우 파일명 정리함 | K앱박스</title>
   <meta name="description" content="맥에서 보낸 파일의 한글 자소 분리(NFD)를 NFC로 고치고 맥 찌꺼기 파일을 지워 윈도우 호환 ZIP으로 다시 묶는 무료 웹앱">
 
   <!-- 구글 폰트: Do Hyeon(제목), Noto Sans KR(본문) -->
@@ -515,11 +515,11 @@
 <body>
   <main class="wrap">
     <header>
-      <div class="brand-tag">K앱박스 · nfc-box</div>
+      <div class="brand-tag">K앱박스 · 무료 웹 도구</div>
       <h1>맥·윈도우 파일명 정리함</h1>
       <p class="subtitle">
-        맥에서 보낸 파일이 윈도우에서 'ㄱㅣㅎㅚㄱㅅㅓ.pdf'처럼 깨지지 않도록 한글 파일명을 NFC로 고치고,
-        __MACOSX·.DS_Store·._* 찌꺼기를 지워 윈도우에서 그대로 열리는 ZIP으로 다시 묶습니다.
+        맥에서 만든 ZIP의 한글 파일명을 윈도우에서 정상적으로 보이도록 바꾸고,
+        __MACOSX·.DS_Store·._* 파일을 제거해 새 ZIP으로 저장합니다.
       </p>
     </header>
 
@@ -551,8 +551,8 @@
       <!-- 드래그&드롭 영역 -->
       <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="파일을 끌어다 놓거나 눌러서 선택">
         <div class="drop-icon" aria-hidden="true">📦</div>
-        <p id="dropTitle" class="drop-title">ZIP 파일을 끌어다 놓거나 클릭해서 선택하세요</p>
-        <p id="dropDesc" class="drop-desc">원본은 수정하지 않고 브라우저 안에서만 새 ZIP을 만듭니다.</p>
+        <p id="dropTitle" class="drop-title">ZIP 파일을 끌어다 놓거나 선택하세요.</p>
+        <p id="dropDesc" class="drop-desc">원본은 수정하지 않으며, 브라우저에서 새 ZIP을 만듭니다.</p>
         <div id="fileModeBtns" class="drop-actions hidden">
           <button type="button" id="btnPickFiles" class="btn btn-sm">파일 여러 개 선택</button>
           <button type="button" id="btnPickFolder" class="btn btn-sm">폴더 선택</button>
@@ -560,9 +560,9 @@
       </div>
 
       <div class="notice-bar">
-        <span>🔒 서버 전송 없음 (100% 브라우저 처리)</span>
+        <span>🔒 서버 전송 없음 · 브라우저 처리</span>
         <span>⚠️ 비밀번호 ZIP·분할 ZIP 미지원</span>
-        <span>📏 ZIP 최대 200MB · 해제 총량 500MB</span>
+        <span>📏 ZIP 최대 200MB · 압축 해제 후 최대 500MB</span>
       </div>
 
       <!-- 옵션 3개 -->
@@ -570,15 +570,15 @@
         <label class="opt-item" for="optNfc">
           <input id="optNfc" type="checkbox" checked>
           <span>
-            <span class="opt-label">한글 파일명 NFC 정규화</span>
-            <span class="opt-hint">자소 분리(NFD)를 윈도우 표준으로 변환</span>
+            <span class="opt-label">한글 파일명 정리</span>
+            <span class="opt-hint">자소 분리(NFD)를 조합형(NFC)으로 변환</span>
           </span>
         </label>
 
         <label class="opt-item" for="optMac">
           <input id="optMac" type="checkbox" checked>
           <span>
-            <span class="opt-label">맥 찌꺼기 제거</span>
+            <span class="opt-label">맥 파일 제거</span>
             <span class="opt-hint">__MACOSX, .DS_Store, ._* 제외</span>
           </span>
         </label>
@@ -586,8 +586,8 @@
         <label class="opt-item" for="optDedup">
           <input id="optDedup" type="checkbox" checked>
           <span>
-            <span class="opt-label">중복 이름 자동 회피</span>
-            <span class="opt-hint">이름이 겹치면 뒤에 (1), (2) 추가</span>
+            <span class="opt-label">중복 이름 처리</span>
+            <span class="opt-hint">이름이 겹치면 (1), (2)를 추가</span>
           </span>
         </label>
       </div>
@@ -656,7 +656,7 @@
       <a id="linkBmc" class="promo-card promo-bmc" href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener noreferrer">
         <div>
           <p class="promo-title">☕ K앱박스 응원하기</p>
-          <p class="promo-desc">무료 도구 제작에 커피 한 잔으로 힘을 보태주세요.</p>
+          <p class="promo-desc">무료 도구 제작을 응원해 주세요.</p>
         </div>
         <span class="promo-pill">후원하기</span>
       </a>
@@ -664,7 +664,7 @@
       <a id="linkDotbogi" class="promo-card" href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener noreferrer">
         <div>
           <p class="promo-title">🔍 돋보기 (Mac 앱)</p>
-          <p class="promo-desc">Mac에서 파일·폴더를 초고속으로 찾아주는 파일 검색 앱</p>
+          <p class="promo-desc">파일과 폴더를 이름으로 검색하는 Mac 앱</p>
         </div>
         <span class="promo-pill">$4.99</span>
       </a>
@@ -815,7 +815,7 @@
         for (const item of state.rawItems) {
           const cleanOrig = item.origPath.replace(/\\/g, '/').replace(/^\/+/, '');
 
-          // 맥 찌꺼기 제거
+          // 맥 파일 제거
           if (removeMac && isMacJunk(cleanOrig)) {
             plan.push({
               origPath: cleanOrig,
@@ -930,12 +930,12 @@
 
         if (el.dropTitle) {
           el.dropTitle.textContent = isZip
-            ? 'ZIP 파일을 끌어다 놓거나 클릭해서 선택하세요'
+            ? 'ZIP 파일을 끌어다 놓거나 선택하세요.'
             : '여러 파일이나 폴더를 끌어다 놓거나 아래 버튼으로 선택하세요';
         }
         if (el.dropDesc) {
           el.dropDesc.textContent = isZip
-            ? '원본은 수정하지 않고 브라우저 안에서만 새 ZIP을 만듭니다.'
+            ? '원본은 수정하지 않으며, 브라우저에서 새 ZIP을 만듭니다.'
             : '폴더 구조를 유지한 채 윈도우 호환 ZIP으로 새로 묶습니다.';
         }
 

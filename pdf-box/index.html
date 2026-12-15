@@ -1297,7 +1297,7 @@
           aria-label="K앱박스 홈페이지로 이동"
         >K앱박스</a>
         <h1 class="app-title">간편 PDF 정리함</h1>
-        <p class="app-subtitle">PDF·사진 합치기부터 페이지 삭제·회전·순서 변경까지 한 번에 정리하세요.</p>
+        <p class="app-subtitle">PDF와 사진을 합치고 페이지를 삭제·회전하거나 순서를 바꿀 수 있습니다.</p>
       </div>
       <button
         type="button"
@@ -1319,12 +1319,12 @@
         </svg>
       </div>
       <div class="privacy-copy">
-        <p class="privacy-headline">서버로 파일을 보내지 않습니다. 비행기 모드에서도 동작합니다.</p>
+        <p class="privacy-headline">파일은 서버로 전송되지 않습니다. 인터넷 연결이 끊겨도 정리할 수 있습니다.</p>
         <p class="privacy-desc">
-          파일은 이 브라우저 안에서만 열리고, 어디에도 업로드되지 않습니다. 통계 도구에는 버튼 이름만 익명으로 기록되고 파일명·내용은 절대 전송하지 않습니다.
+          파일은 브라우저에서만 열리며 서버에 업로드되지 않습니다. 통계에는 버튼 이름만 익명으로 기록되고 파일명과 내용은 전송되지 않습니다.
         </p>
         <p class="privacy-desc">
-          인터넷은 이 화면을 처음 불러올 때만 쓰고, 그 뒤의 합치기·정리는 인터넷이 끊겨도 그대로 됩니다.
+          화면을 처음 불러올 때만 인터넷이 필요합니다. 이후 합치기와 정리는 오프라인에서도 됩니다.
         </p>
       </div>
     </section>
@@ -1358,8 +1358,8 @@
             <line x1="12" y1="3" x2="12" y2="15"></line>
           </svg>
         </div>
-        <p class="dropzone-title">PDF 또는 사진(JPG·PNG)을 여기에 끌어다 놓으세요</p>
-        <p class="dropzone-hint">사진은 A4 세로/가로에 여백을 두고 원본 비율 그대로 고해상도 변환됩니다.</p>
+        <p class="dropzone-title">PDF 또는 사진(JPG·PNG)을 끌어다 놓으세요.</p>
+        <p class="dropzone-hint">사진은 원본 비율을 유지해 A4 용지에 맞춰 변환합니다.</p>
         <button type="button" id="selectFilesBtn" class="btn btn-primary btn-lg" aria-label="PDF 또는 이미지 파일 선택">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -1396,7 +1396,7 @@
 
       <div id="emptyFileState" class="empty-state">
         <strong>아직 추가된 파일이 없습니다</strong>
-        <span>위에서 PDF나 JPG·PNG 이미지를 추가하면 순서를 바꾸어 하나로 합치거나, 각 파일의 페이지를 정리할 수 있습니다.</span>
+        <span>PDF나 JPG·PNG 이미지를 추가하면 순서를 바꾸거나 하나로 합칠 수 있습니다. 페이지 삭제와 회전도 됩니다.</span>
       </div>
 
       <ul id="fileList" class="file-list" aria-label="추가된 파일 목록"></ul>
@@ -1439,7 +1439,7 @@
       </div>
 
       <p class="organizer-note">
-        회전·삭제·순서 변경은 화면에만 임시 반영됩니다. 원본 파일은 그대로 유지되며, 아래 <strong>적용해서 PDF 만들기</strong>를 눌러야 새 PDF가 생성됩니다.
+        회전·삭제·순서 변경은 화면에만 반영됩니다. 원본은 그대로 유지되며, <strong>적용해서 PDF 만들기</strong>를 눌러야 새 PDF가 생성됩니다.
       </p>
 
       <div class="organizer-toolbar">
@@ -1514,7 +1514,7 @@
     <section class="support-card" aria-label="무료 앱 후원 안내">
       <div>
         <p class="support-text">이 앱은 무료입니다. 도움이 되셨다면 커피 한 잔</p>
-        <p class="support-sub">광고와 파일 업로드 없이 계속 유지할 수 있도록 응원해 주세요.</p>
+        <p class="support-sub">무료 앱 제작을 응원해 주세요.</p>
       </div>
       <a
         id="bmcLink"
@@ -1536,12 +1536,12 @@
       href="https://kappbox.gumroad.com/l/dotbogi"
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Mac 파일 초고속 검색 앱 돋보기 소개와 구입 (새 창)"
+      aria-label="Mac 파일 검색 앱 돋보기 소개와 구입 (새 창)"
     >
       <span class="promo-ico" aria-hidden="true">🔍</span>
       <span class="promo-txt">
         <b>돋보기 <span class="promo-price">$4.99</span></b>
-        <span class="promo-sub">Mac 파일 초고속 검색 앱 · 폴더 정리 없이 파일 이름만 쳐도 바로 찾습니다 (macOS 14 이상)</span>
+        <span class="promo-sub">파일과 폴더를 이름으로 검색하는 Mac 앱 (macOS 14 이상)</span>
       </span>
       <span class="promo-go" aria-hidden="true">보기 →</span>
     </a>
@@ -1553,7 +1553,7 @@
         <a href="https://k-appbox.tistory.com" target="_blank" rel="noopener noreferrer" aria-label="K앱박스 블로그 열기">K앱박스 (k-appbox.tistory.com)</a>
         · <a href="https://k-appbox.tistory.com/52" target="_blank" rel="noopener noreferrer" aria-label="돋보기 소개·설치 안내 글 열기">돋보기 설치 안내</a>
       </div>
-      <div>모든 PDF 처리는 사용자의 기기 브라우저 내부에서만 안전하게 실행됩니다.</div>
+      <div>PDF 처리는 브라우저에서 이루어집니다.</div>
     </footer>
   </div>
 
