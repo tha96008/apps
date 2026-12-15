@@ -472,30 +472,31 @@
 
       /* 완료 후 아레나 안의 5회 막대 그래프 */
       .arena-chart {
-        position: absolute; left: 0; right: 0; top: 92px; bottom: 0;
+        position: absolute; left: 0; right: 0; top: 106px; bottom: 0;
         display: flex; align-items: flex-end; gap: 8px;
-        padding: 0 24px 22px;
+        padding: 0 24px 20px;
         z-index: 2; pointer-events: none;
       }
       .bar-col {
         flex: 1; height: 100%; min-width: 0;
-        display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+        display: flex; flex-direction: column; align-items: center;
         gap: 7px;
       }
+      .bar-wrap { position: relative; flex: 1 1 auto; width: 100%; min-height: 0; }
       .bar {
-        position: relative;
-        width: 100%; max-width: 58px; min-height: 10px;
+        position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+        width: 100%; max-width: 56px; min-height: 8px;
         border-radius: 9px 9px 4px 4px;
         background: rgba(255, 255, 255, 0.14);
       }
       .bar-col.best .bar { background: var(--lime); }
       .bar-val {
-        position: absolute; top: -24px; left: 50%; transform: translateX(-50%);
+        position: absolute; top: -23px; left: 50%; transform: translateX(-50%);
         font-size: 12px; font-weight: 800; color: var(--arena-ink);
         font-variant-numeric: tabular-nums;
       }
       .bar-col.best .bar-val { color: var(--lime); }
-      .bar-lab { font-size: 11px; font-weight: 700; color: var(--arena-muted); }
+      .bar-lab { font-size: 11px; font-weight: 700; color: var(--arena-muted); line-height: 1; }
 
       /* ---------------- support ---------------- */
       .promos { display: grid; gap: 10px; margin-top: 2px; }
@@ -963,8 +964,11 @@
             var lab = document.createElement("span");
             lab.className = "bar-lab";
             lab.textContent = (i + 1) + "회";
+            var wrapEl = document.createElement("div");
+            wrapEl.className = "bar-wrap";
             bar.appendChild(val);
-            col.appendChild(bar);
+            wrapEl.appendChild(bar);
+            col.appendChild(wrapEl);
             col.appendChild(lab);
             wrap.appendChild(col);
           });
@@ -1178,8 +1182,8 @@
           ctx.font = "700 25px " + FONT;
           var tickLabels = ["10대", "20대", "30대", "40대", "50대", "60대", "70+"];
           tickLabels.forEach(function (label, i) {
-            var t = (i * 10 + 5 - 10) / 70;
-            ctx.fillText(label, barX + barW * Math.max(0, Math.min(1, t)), barY + 70);
+            var t = (5 + i * 10) / 70;
+            ctx.fillText(label, barX + barW * t, barY + 70);
           });
 
           /* 5회 기록 */
