@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>엄지여행</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #eef3ec;
+        --bg-2: #e2ecdf;
+        --ink: #16241d;
+        --muted: #5b6f63;
+        --card: #fbfdf9;
+        --line: #c9d8c8;
+        --accent: #e4572e;
+        --accent-ink: #ffffff;
+        --teal: #147d72;
+        --route: #b9cdb6;
+        --track: #d3dfd0;
+        --shadow: 0 18px 44px rgba(22, 61, 44, 0.14);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0c1712;
+          --bg-2: #10221a;
+          --ink: #eef6ef;
+          --muted: #a7bcae;
+          --card: #15251d;
+          --line: #2a4234;
+          --accent: #ff7a4d;
+          --accent-ink: #1c0f08;
+          --teal: #4fd1bd;
+          --route: #33503f;
+          --track: #294335;
+          --shadow: 0 18px 44px rgba(0, 0, 0, 0.4);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
+          "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(560px 380px at 88% -6%, var(--bg-2), transparent 70%),
+          radial-gradient(480px 360px at -10% 108%, var(--bg-2), transparent 70%),
+          var(--bg);
+        min-height: 100dvh;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        width: min(560px, 100%);
+        margin: 0 auto;
+        min-height: 100dvh;
+        min-height: calc(100dvh - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: clamp(10px, 2.2dvh, 22px);
+        padding: clamp(18px, 3.5dvh, 36px) 22px clamp(14px, 2.5dvh, 28px);
+      }
+
+      /* ---------- hook ---------- */
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        color: var(--teal);
+        margin: 0 0 10px;
+      }
+      .eyebrow::before {
+        content: "";
+        width: 22px; height: 2px;
+        border-radius: 2px;
+        background: var(--accent);
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(30px, 8.4vw, 44px);
+        line-height: 1.18;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        word-break: keep-all;
+      }
+      h1 .hl { color: var(--accent); }
+
+      /* ---------- route ---------- */
+      .route { width: 100%; height: auto; display: block; margin-top: 2px; }
+      .route .base {
+        fill: none; stroke: var(--route); stroke-width: 3;
+        stroke-linecap: round; stroke-dasharray: 1 9;
+      }
+      .route .done {
+        fill: none; stroke: var(--accent); stroke-width: 3.5;
+        stroke-linecap: round;
+      }
+      .route .start-dot { fill: var(--teal); }
+      .route .pin { fill: var(--accent); }
+      .route .pin-hole { fill: var(--bg); }
+      .route .thumb-dot { fill: var(--card); stroke: var(--accent); stroke-width: 3.5; }
+      .route text {
+        font-family: inherit; font-size: 11.5px; font-weight: 700; fill: var(--muted);
+      }
+
+      /* ---------- result ---------- */
+      .result { text-align: center; }
+      .result .lead {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+      .km {
+        margin: 2px 0 0;
+        font-size: clamp(76px, 24vw, 128px);
+        line-height: 1.02;
+        font-weight: 850;
+        letter-spacing: -0.035em;
+        font-variant-numeric: tabular-nums;
+      }
+      .km .unit {
+        font-size: 0.34em;
+        font-weight: 750;
+        letter-spacing: -0.01em;
+        color: var(--accent);
+        margin-left: 0.08em;
+      }
+      .title-pill {
+        display: inline-block;
+        margin-top: 10px;
+        padding: 8px 16px;
+        border-radius: 999px;
+        background: var(--ink);
+        color: var(--bg);
+        font-size: 16px;
+        font-weight: 750;
+        letter-spacing: -0.01em;
+      }
+      .compare {
+        margin: 12px auto 0;
+        max-width: 42ch;
+        font-size: clamp(15px, 4.2vw, 17px);
+        line-height: 1.5;
+        font-weight: 550;
+        color: var(--muted);
+        word-break: keep-all;
+        min-height: 1.5em;
+      }
+      .compare strong { color: var(--ink); font-weight: 750; }
+
+      /* ---------- slider ---------- */
+      .control {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 24px;
+        box-shadow: var(--shadow);
+        padding: 20px 22px 14px;
+      }
+      .control-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 6px;
+      }
+      .control label {
+        font-size: clamp(17px, 4.8vw, 20px);
+        font-weight: 750;
+        letter-spacing: -0.01em;
+        word-break: keep-all;
+      }
+      .hours-value {
+        flex: none;
+        font-size: clamp(20px, 5.6vw, 26px);
+        font-weight: 850;
+        color: var(--accent);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 52px;
+        margin: 0;
+        background: transparent;
+        cursor: pointer;
+        --fill: 39.13%;
+      }
+      input[type="range"]::-webkit-slider-runnable-track {
+        height: 12px;
+        border-radius: 999px;
+        background: linear-gradient(to right, var(--accent) var(--fill), var(--track) var(--fill));
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 38px; height: 38px;
+        margin-top: -13px;
+        border-radius: 50%;
+        background: var(--card);
+        border: 4px solid var(--accent);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+      }
+      input[type="range"]::-moz-range-track {
+        height: 12px;
+        border-radius: 999px;
+        background: var(--track);
+      }
+      input[type="range"]::-moz-range-progress {
+        height: 12px;
+        border-radius: 999px;
+        background: var(--accent);
+      }
+      input[type="range"]::-moz-range-thumb {
+        width: 30px; height: 30px;
+        border-radius: 50%;
+        background: var(--card);
+        border: 4px solid var(--accent);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+      }
+      input[type="range"]:focus-visible {
+        outline: 3px solid var(--teal);
+        outline-offset: 2px;
+        border-radius: 999px;
+      }
+      .ticks {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--muted);
+        margin-top: -4px;
+      }
+
+      /* ---------- button + footnote ---------- */
+      .share-btn {
+        width: 100%;
+        min-height: 60px;
+        border: 0;
+        border-radius: 18px;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-family: inherit;
+        font-size: 18px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        cursor: pointer;
+        box-shadow: 0 12px 28px rgba(228, 87, 46, 0.32);
+        transition: transform 0.12s ease, filter 0.12s ease;
+      }
+      .share-btn:hover { filter: brightness(1.05); }
+      .share-btn:active { transform: scale(0.985); }
+      .share-btn:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
+      .status {
+        margin: 10px 0 0;
+        text-align: center;
+        font-size: 14.5px;
+        font-weight: 700;
+        color: var(--teal);
+        min-height: 1.4em;
+        opacity: 0;
+        transition: opacity 0.25s ease;
+      }
+      .status.show { opacity: 1; }
+      .footnote {
+        margin: 0;
+        text-align: center;
+        font-size: 12.5px;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .share-btn, .status { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="eyebrow">1년치 스크롤 여정</p>
+        <h1>네 <span class="hl">엄지</span>는 1년에<br />몇 km나 여행했을까?</h1>
+        <svg class="route" viewBox="0 0 360 104" role="img" aria-label="엄지가 이동한 거리를 나타내는 여정 경로">
+          <path id="routeBase" class="base" d="M14 82 C 66 18, 116 96, 172 48 C 224 4, 292 20, 340 44" />
+          <path id="routeDone" class="done" d="M14 82 C 66 18, 116 96, 172 48 C 224 4, 292 20, 340 44" />
+          <circle class="start-dot" cx="14" cy="82" r="5" />
+          <text x="8" y="100">오늘</text>
+          <path class="pin" d="M340 30c-7.2 0-13 5.7-13 12.7C327 52.6 340 66 340 66s13-13.4 13-23.3C353 35.7 347.2 30 340 30z" />
+          <circle class="pin-hole" cx="340" cy="43" r="5" />
+          <text x="318" y="84">1년 뒤</text>
+          <circle id="thumbDot" class="thumb-dot" cx="14" cy="82" r="9" />
+        </svg>
+      </header>
+
+      <section class="result" aria-live="polite">
+        <p class="lead">내 엄지는 1년에 약</p>
+        <p class="km"><span id="kmNumber">329</span><span class="unit">km</span></p>
+        <span class="title-pill" id="titlePill">마라톤 엄지</span>
+        <p class="compare" id="compareLine"></p>
+      </section>
+
+      <section class="control">
+        <div class="control-head">
+          <label for="hours">하루에 폰을 몇 시간 봐?</label>
+          <output class="hours-value" id="hoursValue" for="hours">5시간</output>
+        </div>
+        <input id="hours" type="range" min="0.5" max="12" step="0.5" value="5"
+               aria-label="하루 화면 시간" />
+        <div class="ticks" aria-hidden="true"><span>0.5시간</span><span>12시간</span></div>
+      </section>
+
+      <footer>
+        <button class="share-btn" id="shareBtn" type="button">결과 복사하기</button>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+        <p class="footnote">엄지가 1분에 3m 움직인다고 친 재미 계산이에요.</p>
+      </footer>
+    </main>
+
+    <script>
+      (function () {
+        var slider = document.getElementById("hours");
+        var hoursValue = document.getElementById("hoursValue");
+        var kmNumber = document.getElementById("kmNumber");
+        var titlePill = document.getElementById("titlePill");
+        var compareLine = document.getElementById("compareLine");
+        var shareBtn = document.getElementById("shareBtn");
+        var status = document.getElementById("status");
+        var routeDone = document.getElementById("routeDone");
+        var thumbDot = document.getElementById("thumbDot");
+
+        var routeLength = routeDone.getTotalLength();
+        routeDone.style.strokeDasharray = routeLength;
+
+        var current = { hours: 5, km: 329, title: "마라톤 엄지" };
+        var displayedKm = 329;
+        var rafId = null;
+        var statusTimer = null;
+        var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        function titleFor(hours) {
+          if (hours <= 1.5) return "가벼운 산책 엄지";
+          if (hours <= 3.5) return "동네 탐험 엄지";
+          if (hours <= 6) return "마라톤 엄지";
+          if (hours <= 8.5) return "전국일주 엄지";
+          if (hours <= 10.5) return "한강 종주 엄지";
+          return "지구 반대편 엄지";
+        }
+
+        function compareFor(km) {
+          var marathons = (km / 42.195).toFixed(1);
+          if (km < 100) return "마라톤 코스를 <strong>약 " + marathons + "번</strong> 달린 거리예요.";
+          if (km < 200) return "<strong>서울에서 대전까지</strong> 가는 거리와 비슷해요. 마라톤 약 " + marathons + "번!";
+          if (km < 300) return "<strong>서울에서 대구까지</strong> 가는 거리와 비슷해요. 마라톤 약 " + marathons + "번!";
+          if (km < 380) return "<strong>서울에서 부산까지</strong> 직선거리만큼이에요. 마라톤 약 " + marathons + "번!";
+          if (km < 460) return "<strong>경부고속도로 서울→부산</strong>을 한 번 달린 거리만큼이에요.";
+          if (km < 560) return "<strong>서울에서 제주도까지</strong> 날아가는 거리와 비슷해요.";
+          if (km < 680) return "<strong>한강 전체 길이(약 514km)</strong>보다 더 멀리 갔어요.";
+          return "<strong>서울↔부산 직선거리</strong>를 왕복하고도 남아요. 마라톤 약 " + marathons + "번!";
+        }
+
+        function formatHours(hours) {
+          return (hours % 1 === 0 ? String(hours) : hours.toFixed(1)) + "시간";
+        }
+
+        function animateKm(target) {
+          if (rafId) cancelAnimationFrame(rafId);
+          if (reducedMotion) {
+            displayedKm = target;
+            kmNumber.textContent = target;
+            return;
+          }
+          var from = displayedKm;
+          var start = null;
+          var duration = 280;
+          function step(ts) {
+            if (!start) start = ts;
+            var t = Math.min((ts - start) / duration, 1);
+            var eased = 1 - Math.pow(1 - t, 3);
+            displayedKm = Math.round(from + (target - from) * eased);
+            kmNumber.textContent = displayedKm;
+            if (t < 1) rafId = requestAnimationFrame(step);
+          }
+          rafId = requestAnimationFrame(step);
+        }
+
+        function update() {
+          var hours = parseFloat(slider.value);
+          var km = Math.round(hours * 65.7);
+          var title = titleFor(hours);
+          current = { hours: hours, km: km, title: title };
+
+          hoursValue.textContent = formatHours(hours);
+          titlePill.textContent = title;
+          compareLine.innerHTML = compareFor(km);
+          animateKm(km);
+
+          var pct = (hours - 0.5) / (12 - 0.5);
+          slider.style.setProperty("--fill", (pct * 100).toFixed(2) + "%");
+          routeDone.style.strokeDashoffset = routeLength * (1 - pct);
+          var pt = routeDone.getPointAtLength(routeLength * pct);
+          thumbDot.setAttribute("cx", pt.x);
+          thumbDot.setAttribute("cy", pt.y);
+        }
+
+        function showStatus(message) {
+          status.textContent = message;
+          status.classList.add("show");
+          if (statusTimer) clearTimeout(statusTimer);
+          statusTimer = setTimeout(function () {
+            status.classList.remove("show");
+          }, 2600);
+        }
+
+        function copyFallback(text) {
+          function legacyCopy() {
+            var ta = document.createElement("textarea");
+            ta.value = text;
+            ta.setAttribute("readonly", "");
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            var ok = false;
+            try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+            document.body.removeChild(ta);
+            return ok;
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            return navigator.clipboard.writeText(text).then(
+              function () { return true; },
+              function () { return legacyCopy(); }
+            );
+          }
+          return Promise.resolve(legacyCopy());
+        }
+
+        shareBtn.addEventListener("click", function () {
+          var text = "내 엄지는 1년에 " + current.km + "km 여행한대. 나는 " +
+            current.title + ". 너는 몇 km?";
+          function doCopy() {
+            copyFallback(text).then(function (ok) {
+              showStatus(ok
+                ? "복사됐어요! 친구에게 붙여넣어 보세요."
+                : "복사가 안 됐어요. 한 번 더 눌러보세요.");
+            });
+          }
+          if (navigator.share) {
+            navigator.share({ title: "엄지여행", text: text }).then(
+              function () { showStatus("공유했어요!"); },
+              function () { doCopy(); }
+            );
+          } else {
+            doCopy();
+          }
+        });
+
+        slider.addEventListener("input", update);
+        update();
+      })();
+    </script>
+  </body>
+</html>
