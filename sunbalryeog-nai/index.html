@@ -112,19 +112,22 @@
       .best[hidden] { display: none; }
 
       /* ---------------- layout ---------------- */
-      .grid { display: grid; gap: clamp(14px, 2vw, 20px); grid-template-areas: "hero" "arena" "result" "scale"; }
-      .hero { grid-area: hero; }
-      .arena-card { grid-area: arena; }
-      .result { grid-area: result; }
-      .scale-card { grid-area: scale; }
+      .grid { display: flex; flex-direction: column; gap: clamp(14px, 2vw, 20px); }
+      .col-left, .col-right { display: contents; }
+      .hero { order: 1; }
+      .arena-card { order: 2; }
+      .result { order: 3; }
+      .scale-card { order: 4; }
       @media (min-width: 980px) {
         .grid {
+          display: grid;
           grid-template-columns: minmax(0, 1fr) minmax(400px, 0.88fr);
-          grid-template-areas: "hero arena" "result arena" "scale arena";
-          align-items: start;
           column-gap: clamp(24px, 3.4vw, 44px);
+          align-items: start;
         }
-        .arena-card { position: sticky; top: 20px; }
+        .col-left { display: flex; flex-direction: column; gap: clamp(16px, 2vw, 22px); min-width: 0; }
+        .col-right { display: block; grid-row: 1 / span 2; align-self: start; position: sticky; top: 20px; min-width: 0; }
+        .hero, .arena-card, .result, .scale-card { order: 0; }
       }
 
       .card {
@@ -333,6 +336,7 @@
       .overlay p {
         margin: 0; max-width: 30ch;
         color: var(--arena-muted); font-size: 13.5px; font-weight: 600; line-height: 1.6;
+        word-break: keep-all;
       }
       .overlay p b { color: var(--arena-ink); font-weight: 800; }
 
@@ -532,6 +536,7 @@
       </div>
 
       <div class="grid">
+        <div class="col-left">
         <section class="hero">
           <p class="eyebrow">반응속도로 재는 나이</p>
           <h1>점이 뜨면 바로 눌러.<br />내 순발력은 <span class="hl">몇 살</span>일까?</h1>
@@ -546,6 +551,9 @@
           </ul>
         </section>
 
+        </div>
+
+        <div class="col-right">
         <section class="arena-card card" aria-label="반응속도 측정">
           <div class="arena-top">
             <span class="round" id="roundLabel">준비</span>
@@ -573,7 +581,9 @@
             <li class="chip">1</li><li class="chip">2</li><li class="chip">3</li><li class="chip">4</li><li class="chip">5</li>
           </ol>
         </section>
+        </div>
 
+        <div class="col-left col-left-2">
         <section class="result card" id="resultPanel" aria-label="측정 결과" hidden>
           <p class="lead">내 순발력 나이는</p>
           <p class="age"><span id="resultAge">30</span><span class="unit">세</span></p>
@@ -624,6 +634,7 @@
             사람 평균은 250~300ms 정도예요. 점이 여러 곳에 뜨기 때문에 숫자를 외워 두면 더 빨라집니다.
           </p>
         </section>
+        </div>
       </div>
 
       <div class="promos">
