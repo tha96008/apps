@@ -979,7 +979,9 @@
               navigator.share({ files: [file], text: text, title: "엄지여행" }).then(
                 function () { showStatus("공유했어요!"); track("eomji_share", { type: "image" }); },
                 function () { copyText(text).then(function (ok) {
-                  showStatus(ok ? "문구를 복사했어요. 붙여넣어 보세요." : "공유가 취소됐어요.");
+                  showStatus(ok
+                    ? "공유 창이 닫혀서 문구를 복사했어요. 붙여넣어 보세요."
+                    : "공유 창이 닫혔어요. '결과 이미지 저장'으로 저장할 수 있어요.");
                 }); }
               );
               return;
@@ -989,7 +991,9 @@
                 function () { showStatus("공유했어요!"); track("eomji_share", { type: "text" }); },
                 function () {
                   copyText(text).then(function (ok) {
-                    showStatus(ok ? "문구를 복사했어요. 붙여넣어 보세요." : "공유가 취소됐어요.");
+                    showStatus(ok
+                      ? "공유 창이 닫혀서 문구를 복사했어요. 붙여넣어 보세요."
+                      : "공유 창이 닫혔어요. '결과 이미지 저장'으로 저장할 수 있어요.");
                   });
                 }
               );
