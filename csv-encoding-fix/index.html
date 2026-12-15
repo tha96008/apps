@@ -1,0 +1,1695 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>한글깨짐 복구 — CSV·TXT 인코딩 변환기 | K앱박스</title>
+  <meta name="description" content="엑셀에서 깨진 한글 CSV·TXT를 브라우저에서 바로 복구하는 무료 웹앱">
+
+  <!-- Google Fonts: Do Hyeon + Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Google Analytics 4 (파일명·내용 전송 금지) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-SKQZEFH4ZR', { anonymize_ip: true });
+  </script>
+
+  <!-- JSZip 3.10.1 CDN -->
+  <script defer src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-sub: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --primary-border: #bfdbfe;
+      --ok-bg: #ecfdf5;
+      --ok-text: #047857;
+      --ok-border: #a7f3d0;
+      --warn-bg: #fffbeb;
+      --warn-text: #b45309;
+      --warn-border: #fde68a;
+      --err-bg: #fef2f2;
+      --err-text: #b91c1c;
+      --err-border: #fecaca;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --focus: 0 0 0 3px rgba(37, 99, 235, 0.35);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --surface: #111827;
+        --surface-sub: #1e293b;
+        --border: #263244;
+        --border-strong: #334155;
+        --text: #f1f5f9;
+        --text-muted: #cbd5e1;
+        --text-soft: #94a3b8;
+        --primary: #3b82f6;
+        --primary-hover: #60a5fa;
+        --primary-soft: rgba(59, 130, 246, 0.14);
+        --primary-border: rgba(96, 165, 250, 0.35);
+        --ok-bg: rgba(16, 185, 129, 0.14);
+        --ok-text: #6ee7b7;
+        --ok-border: rgba(16, 185, 129, 0.35);
+        --warn-bg: rgba(245, 158, 11, 0.14);
+        --warn-text: #fcd34d;
+        --warn-border: rgba(245, 158, 11, 0.35);
+        --err-bg: rgba(239, 68, 68, 0.14);
+        --err-text: #fca5a5;
+        --err-border: rgba(239, 68, 68, 0.35);
+        --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+        --focus: 0 0 0 3px rgba(96, 165, 250, 0.45);
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, .font-title {
+      font-family: 'Do Hyeon', 'Noto Sans KR', sans-serif;
+      font-weight: 400;
+      letter-spacing: 0.01em;
+      margin: 0;
+    }
+
+    a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    button, select, input {
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    button:focus-visible,
+    select:focus-visible,
+    input:focus-visible,
+    a:focus-visible,
+    [tabindex]:focus-visible {
+      outline: none;
+      box-shadow: var(--focus);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+    }
+
+    /* Header */
+    .app-header {
+      margin-bottom: 18px;
+      text-align: center;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--primary-border);
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .app-header h1 {
+      font-size: clamp(28px, 6vw, 38px);
+      line-height: 1.2;
+      color: var(--text);
+    }
+
+    .app-subtitle {
+      margin: 8px auto 0;
+      max-width: 600px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      margin-bottom: 16px;
+      min-width: 0;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Upload Dropzone */
+    .dropzone {
+      border: 2px dashed var(--primary-border);
+      background: var(--primary-soft);
+      border-radius: var(--radius-sm);
+      padding: 26px 16px;
+      text-align: center;
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+      cursor: pointer;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--primary);
+      transform: scale(0.995);
+    }
+
+    .dropzone-icon {
+      font-size: 32px;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .dropzone-title {
+      font-weight: 700;
+      font-size: 16px;
+      margin-bottom: 4px;
+    }
+
+    .dropzone-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .file-input-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .privacy-note {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-sub);
+      border-color: var(--primary);
+    }
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-ghost {
+      border-color: transparent;
+      background: transparent;
+      color: var(--text-muted);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface-sub);
+      color: var(--text);
+    }
+
+    .btn-sm {
+      min-height: 44px;
+      padding: 0 12px;
+      font-size: 13px;
+    }
+
+    /* Status / Alert Banner */
+    .status-banner {
+      display: none;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+    }
+
+    .status-banner.show {
+      display: flex;
+    }
+
+    .status-banner.info {
+      background: var(--primary-soft);
+      border-color: var(--primary-border);
+      color: var(--text);
+    }
+
+    .status-banner.warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .status-banner.error {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: var(--err-text);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      max-width: 100%;
+    }
+
+    .badge-ok {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border-color: var(--ok-border);
+    }
+
+    .badge-warn {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border-color: var(--warn-border);
+    }
+
+    .badge-info {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: var(--primary-border);
+    }
+
+    /* File List */
+    .file-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .file-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-sub);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+      min-width: 0;
+    }
+
+    .file-item:hover {
+      border-color: var(--primary-border);
+    }
+
+    .file-item.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .file-meta {
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .file-name {
+      font-weight: 700;
+      font-size: 14.5px;
+      overflow-wrap: anywhere;
+      margin-bottom: 4px;
+    }
+
+    .file-sub {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .file-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Controls Grid */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .field label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .select-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    /* Preview Toolbar */
+    .preview-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .preview-toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+    }
+
+    .segmented button {
+      min-height: 38px;
+      padding: 0 14px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text-muted);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .segmented button[aria-pressed="true"] {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .checkbox-label input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .detect-summary {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    /* Table & Raw Preview */
+    .table-wrap {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+    }
+
+    .preview-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      text-align: left;
+    }
+
+    .preview-table th,
+    .preview-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      vertical-align: top;
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-width: 90px;
+      max-width: 280px;
+    }
+
+    .preview-table th:last-child,
+    .preview-table td:last-child {
+      border-right: 0;
+    }
+
+    .preview-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .preview-table thead th {
+      background: var(--surface-sub);
+      font-weight: 700;
+      color: var(--text);
+      position: sticky;
+      top: 0;
+    }
+
+    .preview-table .row-num {
+      min-width: 44px;
+      width: 44px;
+      text-align: right;
+      color: var(--text-soft);
+      background: var(--surface-sub);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .raw-preview {
+      width: 100%;
+      max-width: 100%;
+      max-height: 360px;
+      overflow: auto;
+      margin: 0;
+      padding: 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-sub);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.55;
+      white-space: pre;
+      tab-size: 4;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 12px;
+      color: var(--text-soft);
+      font-size: 14px;
+    }
+
+    /* Save Action Bar */
+    .save-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .helper-note {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Promo Cards */
+    .promo-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 20px;
+      margin-bottom: 20px;
+    }
+
+    .promo-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 16px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      color: var(--text);
+      transition: border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .promo-card:hover {
+      border-color: var(--primary);
+      text-decoration: none;
+      transform: translateY(-1px);
+    }
+
+    .promo-title {
+      font-weight: 700;
+      font-size: 15.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .promo-price {
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--primary-border);
+      white-space: nowrap;
+    }
+
+    .promo-desc {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    /* Footer */
+    .app-footer {
+      text-align: center;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      color: var(--text-soft);
+      font-size: 13px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 14px 12px 32px;
+      }
+
+      .card {
+        padding: 14px;
+      }
+
+      .file-item {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .file-actions {
+        width: 100%;
+      }
+
+      .file-actions .btn {
+        flex: 1 1 0;
+      }
+
+      .save-actions .btn {
+        width: 100%;
+      }
+
+      .promo-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="app-header">
+      <div class="brand-pill">K앱박스 · 무료 웹 도구</div>
+      <h1>한글깨짐 복구</h1>
+      <p class="app-subtitle">윈도우·맥 엑셀에서 깨진 CSV·TXT·TSV 파일의 인코딩을 자동 감지하고 바로 복구합니다.</p>
+    </header>
+
+    <!-- 접근성 알림 영역 -->
+    <div id="liveRegion" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+    <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
+
+    <!-- 1. 파일 업로드 카드 -->
+    <section class="card" aria-labelledby="uploadHeading">
+      <div class="card-header">
+        <h2 id="uploadHeading" class="card-title">1. 파일 불러오기</h2>
+        <button type="button" id="clearAllBtn" class="btn btn-ghost btn-sm" disabled>목록 비우기</button>
+      </div>
+
+      <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="CSV, TXT, TSV 파일 선택 또는 드래그앤드롭">
+        <div class="dropzone-icon" aria-hidden="true">📄</div>
+        <div class="dropzone-title">CSV · TXT · TSV 파일을 여기에 끌어다 놓으세요</div>
+        <div class="dropzone-sub">여러 파일 동시 선택 가능 · 파일당 최대 50MB (20MB 초과 시 경고)</div>
+        <label for="fileInput" class="btn btn-primary" onclick="event.stopPropagation()">파일 선택</label>
+        <input
+          id="fileInput"
+          class="file-input-hidden"
+          type="file"
+          accept=".csv,.txt,.tsv,text/csv,text/plain,text/tab-separated-values"
+          multiple
+        >
+      </div>
+
+      <p class="privacy-note">🔒 파일은 브라우저에서만 처리되고 서버로 전송되지 않습니다.</p>
+
+      <div id="fileListWrap" style="margin-top: 14px; display: none;">
+        <ul id="fileList" class="file-list" aria-label="불러온 파일 목록"></ul>
+      </div>
+    </section>
+
+    <!-- 2. 인코딩 확인 및 미리보기 카드 -->
+    <section class="card" aria-labelledby="previewHeading">
+      <div class="card-header">
+        <h2 id="previewHeading" class="card-title">2. 깨짐 진단 및 미리보기</h2>
+        <span id="activeFileName" style="font-size: 13px; color: var(--text-muted); overflow-wrap: anywhere;"></span>
+      </div>
+
+      <div class="controls-grid">
+        <div class="field">
+          <label for="sourceEncodingSelect">원본 인코딩 선택</label>
+          <select id="sourceEncodingSelect" class="select-input" disabled>
+            <option value="auto">자동 감지</option>
+            <option value="utf-8">UTF-8</option>
+            <option value="utf-8-bom">UTF-8(BOM)</option>
+            <option value="euc-kr">EUC-KR(CP949)</option>
+            <option value="utf-16le">UTF-16LE</option>
+            <option value="utf-16be">UTF-16BE</option>
+            <option value="iso-8859-1">ISO-8859-1</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="delimiterSelect">구분자 (표 미리보기)</label>
+          <select id="delimiterSelect" class="select-input" disabled>
+            <option value="auto">자동 감지</option>
+            <option value=",">쉼표 (,)</option>
+            <option value="&#9;">탭 (Tab)</option>
+            <option value=";">세미콜론 (;)</option>
+            <option value="|">파이프 (|)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="detectSummary" class="detect-summary" style="display: none;">
+        <span id="detectReasonBadge" class="badge badge-info"></span>
+        <span id="brokenBadge" class="badge"></span>
+        <span id="delimBadge" class="badge badge-info"></span>
+      </div>
+
+      <div class="preview-toolbar">
+        <div class="preview-toolbar-group">
+          <div class="segmented" role="group" aria-label="미리보기 보기 방식">
+            <button type="button" id="viewTableBtn" aria-pressed="true" disabled>표 (첫 20행)</button>
+            <button type="button" id="viewRawBtn" aria-pressed="false" disabled>원문</button>
+          </div>
+          <label class="checkbox-label" for="hasHeaderCheckbox">
+            <input type="checkbox" id="hasHeaderCheckbox" checked disabled>
+            <span>1행 헤더</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="previewContainer">
+        <div class="empty-state">파일을 불러오면 인코딩 감지 결과와 첫 20행 미리보기가 여기에 표시됩니다.</div>
+      </div>
+    </section>
+
+    <!-- 3. 저장 설정 및 다운로드 카드 -->
+    <section class="card" aria-labelledby="saveHeading">
+      <div class="card-header">
+        <h2 id="saveHeading" class="card-title">3. 복구 파일 저장</h2>
+      </div>
+
+      <div class="controls-grid">
+        <div class="field">
+          <label for="targetEncodingSelect">저장 인코딩</label>
+          <select id="targetEncodingSelect" class="select-input">
+            <option value="utf-8-bom" selected>UTF-8(BOM) — 윈도우 엑셀에서 바로 열림</option>
+            <option value="utf-8">UTF-8(무BOM) — 맥·구글시트용</option>
+            <option value="utf-16le">UTF-16LE</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="lineEndingSelect">줄바꿈 형식</label>
+          <select id="lineEndingSelect" class="select-input">
+            <option value="crlf" selected>CRLF (윈도우)</option>
+            <option value="lf">LF (맥·리눅스)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="save-actions">
+        <button type="button" id="downloadCurrentBtn" class="btn btn-primary" disabled>선택 파일 다운로드</button>
+        <button type="button" id="downloadZipBtn" class="btn" disabled>전체 ZIP 다운로드</button>
+      </div>
+
+      <div id="zipWarning" class="helper-note" style="display: none; color: var(--warn-text); border-color: var(--warn-border); background: var(--warn-bg);"></div>
+
+      <div class="helper-note">
+        ℹ️ 읽기는 EUC-KR 지원, 저장은 UTF-8 계열만 지원합니다. 저장 파일명은 <code>{원본이름}_utf8bom.csv</code> 형식으로 원본 확장자를 유지합니다.
+      </div>
+    </section>
+
+    <!-- 하단 추천 카드 2개 -->
+    <section class="promo-grid" aria-label="K앱박스 안내">
+      <a class="promo-card" href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener noreferrer">
+        <div class="promo-title">
+          <span>☕ K앱박스 응원하기</span>
+        </div>
+        <p class="promo-desc">무료 도구 제작에 커피 한 잔으로 힘을 보태주세요.</p>
+      </a>
+
+      <a class="promo-card" href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener noreferrer">
+        <div class="promo-title">
+          <span>🔍 돋보기 (Mac 앱)</span>
+          <span class="promo-price">$4.99</span>
+        </div>
+        <p class="promo-desc">Mac에서 파일·폴더를 초고속으로 찾아주는 파일 검색 앱</p>
+      </a>
+    </section>
+
+    <footer class="app-footer">
+      © K앱박스 · <a href="https://k-appbox.tistory.com" target="_blank" rel="noopener noreferrer">k-appbox.tistory.com</a>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const WARN_SIZE = 20 * 1024 * 1024; // 20MB
+      const MAX_SIZE = 50 * 1024 * 1024;  // 50MB
+      const MAX_PREVIEW_ROWS = 20;
+
+      const state = {
+        files: [], // { id, name, size, bytes, autoEncoding, autoReason, selectedEncoding, delimiterPref, decodedText, effectiveEncoding, effectiveReason, brokenCount, isLarge }
+        activeId: null,
+        viewMode: 'table', // 'table' | 'raw'
+        hasHeader: true,
+        jszipReady: false
+      };
+
+      let nextId = 1;
+
+      const el = {
+        liveRegion: document.getElementById('liveRegion'),
+        statusBanner: document.getElementById('statusBanner'),
+        dropzone: document.getElementById('dropzone'),
+        fileInput: document.getElementById('fileInput'),
+        clearAllBtn: document.getElementById('clearAllBtn'),
+        fileListWrap: document.getElementById('fileListWrap'),
+        fileList: document.getElementById('fileList'),
+        activeFileName: document.getElementById('activeFileName'),
+        sourceEncodingSelect: document.getElementById('sourceEncodingSelect'),
+        delimiterSelect: document.getElementById('delimiterSelect'),
+        detectSummary: document.getElementById('detectSummary'),
+        detectReasonBadge: document.getElementById('detectReasonBadge'),
+        brokenBadge: document.getElementById('brokenBadge'),
+        delimBadge: document.getElementById('delimBadge'),
+        viewTableBtn: document.getElementById('viewTableBtn'),
+        viewRawBtn: document.getElementById('viewRawBtn'),
+        hasHeaderCheckbox: document.getElementById('hasHeaderCheckbox'),
+        previewContainer: document.getElementById('previewContainer'),
+        targetEncodingSelect: document.getElementById('targetEncodingSelect'),
+        lineEndingSelect: document.getElementById('lineEndingSelect'),
+        downloadCurrentBtn: document.getElementById('downloadCurrentBtn'),
+        downloadZipBtn: document.getElementById('downloadZipBtn'),
+        zipWarning: document.getElementById('zipWarning')
+      };
+
+      function trackEvent(eventName, params) {
+        try {
+          if (typeof window.gtag === 'function') {
+            window.gtag('event', eventName, params || {});
+          }
+        } catch (_) {
+          // GA 예외 무시
+        }
+      }
+
+      function announce(message, type) {
+        el.liveRegion.textContent = message;
+        if (!message) {
+          el.statusBanner.className = 'status-banner';
+          el.statusBanner.textContent = '';
+          return;
+        }
+        el.statusBanner.className = 'status-banner show ' + (type || 'info');
+        el.statusBanner.textContent = message;
+      }
+
+      function formatBytes(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+      }
+
+      function countBrokenChars(text) {
+        let count = 0;
+        for (let i = 0; i < text.length; i++) {
+          if (text.charCodeAt(i) === 0xFFFD) count++;
+        }
+        return count;
+      }
+
+      function stripLeadingBom(text) {
+        return text.charCodeAt(0) === 0xFEFF ? text.slice(1) : text;
+      }
+
+      function encodingLabel(code) {
+        const map = {
+          'utf-8': 'UTF-8',
+          'utf-8-bom': 'UTF-8(BOM)',
+          'euc-kr': 'EUC-KR(CP949)',
+          'utf-16le': 'UTF-16LE',
+          'utf-16be': 'UTF-16BE',
+          'iso-8859-1': 'ISO-8859-1'
+        };
+        return map[code] || code;
+      }
+
+      function delimiterLabel(delim) {
+        if (delim === ',') return '쉼표 (,)';
+        if (delim === '\t') return '탭 (Tab)';
+        if (delim === ';') return '세미콜론 (;)';
+        if (delim === '|') return '파이프 (|)';
+        return delim;
+      }
+
+      // 2. 인코딩 자동 감지: BOM 확인 -> UTF-8 엄격 디코드 -> EUC-KR 폴백
+      function autoDetectAndDecode(bytes) {
+        try {
+          if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+            const text = stripLeadingBom(new TextDecoder('utf-8', { fatal: false }).decode(bytes));
+            return { encoding: 'utf-8-bom', reason: 'UTF-8 BOM 감지', text };
+          }
+          if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) {
+            const text = stripLeadingBom(new TextDecoder('utf-16le', { fatal: false }).decode(bytes));
+            return { encoding: 'utf-16le', reason: 'UTF-16LE BOM 감지', text };
+          }
+          if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) {
+            const text = stripLeadingBom(new TextDecoder('utf-16be', { fatal: false }).decode(bytes));
+            return { encoding: 'utf-16be', reason: 'UTF-16BE BOM 감지', text };
+          }
+
+          try {
+            const strictDecoder = new TextDecoder('utf-8', { fatal: true });
+            const text = stripLeadingBom(strictDecoder.decode(bytes));
+            return { encoding: 'utf-8', reason: 'BOM 없음 · UTF-8로 읽힘', text };
+          } catch (_) {
+            const eucDecoder = new TextDecoder('euc-kr', { fatal: false });
+            const text = stripLeadingBom(eucDecoder.decode(bytes));
+            return { encoding: 'euc-kr', reason: 'UTF-8 실패 → EUC-KR로 읽음', text };
+          }
+        } catch (_) {
+          const fallback = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+          return { encoding: 'utf-8', reason: '기본 UTF-8로 읽음', text: stripLeadingBom(fallback) };
+        }
+      }
+
+      function decodeWithEncoding(bytes, encodingChoice) {
+        if (encodingChoice === 'auto') {
+          return autoDetectAndDecode(bytes);
+        }
+        const decoderName = encodingChoice === 'utf-8-bom' ? 'utf-8' : encodingChoice;
+        try {
+          const decoder = new TextDecoder(decoderName, { fatal: false });
+          const text = stripLeadingBom(decoder.decode(bytes));
+          return {
+            encoding: encodingChoice,
+            reason: '수동 선택 · ' + encodingLabel(encodingChoice),
+            text
+          };
+        } catch (_) {
+          throw new Error('선택한 인코딩(' + encodingLabel(encodingChoice) + ')을 이 브라우저에서 읽을 수 없습니다.');
+        }
+      }
+
+      // 구분자 자동 감지 (따옴표 내부 제외)
+      function detectDelimiter(text) {
+        const sample = text.slice(0, 6000);
+        const candidates = [',', '\t', ';', '|'];
+        const counts = { ',': 0, '\t': 0, ';': 0, '|': 0 };
+        let inQuotes = false;
+
+        for (let i = 0; i < sample.length; i++) {
+          const ch = sample[i];
+          if (ch === '"') {
+            if (inQuotes && sample[i + 1] === '"') {
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (!inQuotes && Object.prototype.hasOwnProperty.call(counts, ch)) {
+            counts[ch]++;
+          }
+        }
+
+        let best = ',';
+        let maxCount = 0;
+        for (const c of candidates) {
+          if (counts[c] > maxCount) {
+            maxCount = counts[c];
+            best = c;
+          }
+        }
+        return best;
+      }
+
+      // 줄바꿈 포함 따옴표 셀을 보존하는 CSV/TSV 파서 (최대 maxRows행)
+      function parseDelimited(text, delimiter, maxRows) {
+        const rows = [];
+        let row = [];
+        let cell = '';
+        let inQuotes = false;
+        const len = text.length;
+
+        for (let i = 0; i < len; i++) {
+          const ch = text[i];
+
+          if (inQuotes) {
+            if (ch === '"') {
+              if (i + 1 < len && text[i + 1] === '"') {
+                cell += '"';
+                i++;
+              } else {
+                inQuotes = false;
+              }
+            } else {
+              cell += ch;
+            }
+          } else {
+            if (ch === '"' && cell.length === 0) {
+              inQuotes = true;
+            } else if (ch === delimiter) {
+              row.push(cell);
+              cell = '';
+            } else if (ch === '\r' || ch === '\n') {
+              if (ch === '\r' && i + 1 < len && text[i + 1] === '\n') {
+                i++;
+              }
+              row.push(cell);
+              rows.push(row);
+              row = [];
+              cell = '';
+              if (rows.length >= maxRows) {
+                break;
+              }
+            } else {
+              cell += ch;
+            }
+          }
+        }
+
+        if (rows.length < maxRows && (cell.length > 0 || row.length > 0)) {
+          row.push(cell);
+          rows.push(row);
+        }
+
+        return rows;
+      }
+
+      function getRawPreviewSlice(text, maxLines) {
+        let lines = 0;
+        let idx = 0;
+        const maxChars = 12000;
+        while (idx < text.length && idx < maxChars && lines < maxLines) {
+          const nl = text.indexOf('\n', idx);
+          if (nl === -1) {
+            idx = text.length;
+            break;
+          }
+          idx = nl + 1;
+          lines++;
+        }
+        const snippet = text.slice(0, idx);
+        return idx < text.length ? snippet + '\n... (이후 생략됨)' : snippet;
+      }
+
+      function encodeForSave(text, targetEncoding, lineEnding) {
+        const clean = stripLeadingBom(text);
+        const nl = lineEnding === 'lf' ? '\n' : '\r\n';
+        const normalized = clean.replace(/\r\n|\r|\n/g, nl);
+
+        if (targetEncoding === 'utf-8-bom') {
+          const body = new TextEncoder().encode(normalized);
+          const out = new Uint8Array(3 + body.length);
+          out[0] = 0xEF;
+          out[1] = 0xBB;
+          out[2] = 0xBF;
+          out.set(body, 3);
+          return out;
+        }
+
+        if (targetEncoding === 'utf-8') {
+          return new TextEncoder().encode(normalized);
+        }
+
+        if (targetEncoding === 'utf-16le') {
+          const out = new Uint8Array(2 + normalized.length * 2);
+          out[0] = 0xFF;
+          out[1] = 0xFE;
+          for (let i = 0; i < normalized.length; i++) {
+            const code = normalized.charCodeAt(i);
+            out[2 + i * 2] = code & 0xFF;
+            out[2 + i * 2 + 1] = (code >> 8) & 0xFF;
+          }
+          return out;
+        }
+
+        throw new Error('지원하지 않는 저장 인코딩입니다.');
+      }
+
+      function buildOutputFileName(originalName, targetEncoding) {
+        const suffixMap = {
+          'utf-8-bom': '_utf8bom',
+          'utf-8': '_utf8',
+          'utf-16le': '_utf16le'
+        };
+        const suffix = suffixMap[targetEncoding] || '_utf8bom';
+        const dotIdx = originalName.lastIndexOf('.');
+        if (dotIdx > 0) {
+          const base = originalName.slice(0, dotIdx);
+          const ext = originalName.slice(dotIdx);
+          return base + suffix + ext;
+        }
+        return originalName + suffix;
+      }
+
+      function getUniqueZipName(fileName, usedNames) {
+        if (!usedNames.has(fileName)) {
+          usedNames.add(fileName);
+          return fileName;
+        }
+        const dotIdx = fileName.lastIndexOf('.');
+        const base = dotIdx > 0 ? fileName.slice(0, dotIdx) : fileName;
+        const ext = dotIdx > 0 ? fileName.slice(dotIdx) : '';
+        let n = 2;
+        let candidate = base + ' (' + n + ')' + ext;
+        while (usedNames.has(candidate)) {
+          n++;
+          candidate = base + ' (' + n + ')' + ext;
+        }
+        usedNames.add(candidate);
+        return candidate;
+      }
+
+      function triggerDownload(blob, fileName) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () {
+          URL.revokeObjectURL(url);
+        }, 1500);
+      }
+
+      function getActiveFile() {
+        return state.files.find(function (f) { return f.id === state.activeId; }) || null;
+      }
+
+      async function handleIncomingFiles(fileListObj) {
+        const incoming = Array.from(fileListObj || []);
+        if (incoming.length === 0) return;
+
+        let addedCount = 0;
+        let rejectedCount = 0;
+        let largeCount = 0;
+
+        for (const file of incoming) {
+          if (file.size > MAX_SIZE) {
+            rejectedCount++;
+            continue;
+          }
+          const isLarge = file.size > WARN_SIZE;
+          if (isLarge) largeCount++;
+
+          try {
+            const buffer = await file.arrayBuffer();
+            const bytes = new Uint8Array(buffer);
+            const result = autoDetectAndDecode(bytes);
+            const brokenCount = countBrokenChars(result.text);
+
+            const item = {
+              id: nextId++,
+              name: file.name,
+              size: file.size,
+              bytes: bytes,
+              autoEncoding: result.encoding,
+              autoReason: result.reason,
+              selectedEncoding: 'auto',
+              delimiterPref: 'auto',
+              decodedText: result.text,
+              effectiveEncoding: result.encoding,
+              effectiveReason: result.reason,
+              brokenCount: brokenCount,
+              isLarge: isLarge
+            };
+
+            state.files.push(item);
+            state.activeId = item.id;
+            addedCount++;
+          } catch (_) {
+            announce('파일을 읽는 중 오류가 발생했습니다. 손상된 파일인지 확인해 주세요.', 'error');
+          }
+        }
+
+        renderAll();
+
+        if (rejectedCount > 0 && addedCount === 0) {
+          announce('50MB를 초과하는 파일은 처리할 수 없습니다.', 'error');
+        } else if (rejectedCount > 0) {
+          announce(addedCount + '개 파일을 불러왔습니다. (50MB 초과 파일 ' + rejectedCount + '개 제외)', 'warn');
+        } else if (largeCount > 0) {
+          announce('큰 파일(20MB 초과)이 포함되어 처리 시간이 다소 걸릴 수 있습니다. 총 ' + addedCount + '개 파일 준비 완료.', 'warn');
+        } else if (addedCount > 0) {
+          announce(addedCount + '개 파일을 불러왔습니다. 인코딩 자동 감지가 완료되었습니다.', 'info');
+        }
+
+        if (addedCount > 0) {
+          trackEvent('file_loaded', { file_count: addedCount });
+        }
+      }
+
+      function renderFileList() {
+        const hasFiles = state.files.length > 0;
+        el.fileListWrap.style.display = hasFiles ? 'block' : 'none';
+        el.clearAllBtn.disabled = !hasFiles;
+        el.fileList.innerHTML = '';
+
+        for (const item of state.files) {
+          const li = document.createElement('li');
+          li.className = 'file-item' + (item.id === state.activeId ? ' active' : '');
+          li.tabIndex = 0;
+          li.setAttribute('role', 'button');
+          li.setAttribute('aria-pressed', item.id === state.activeId ? 'true' : 'false');
+
+          const meta = document.createElement('div');
+          meta.className = 'file-meta';
+
+          const nameEl = document.createElement('div');
+          nameEl.className = 'file-name';
+          nameEl.textContent = item.name;
+
+          const subEl = document.createElement('div');
+          subEl.className = 'file-sub';
+
+          const sizeSpan = document.createElement('span');
+          sizeSpan.textContent = formatBytes(item.size);
+          subEl.appendChild(sizeSpan);
+
+          const encBadge = document.createElement('span');
+          encBadge.className = 'badge badge-info';
+          encBadge.textContent = encodingLabel(item.effectiveEncoding);
+          subEl.appendChild(encBadge);
+
+          const statusBadge = document.createElement('span');
+          if (item.brokenCount > 0) {
+            statusBadge.className = 'badge badge-warn';
+            statusBadge.textContent = '깨짐 ' + item.brokenCount + '개';
+          } else {
+            statusBadge.className = 'badge badge-ok';
+            statusBadge.textContent = '정상';
+          }
+          subEl.appendChild(statusBadge);
+
+          if (item.isLarge) {
+            const largeBadge = document.createElement('span');
+            largeBadge.className = 'badge badge-warn';
+            largeBadge.textContent = '큰 파일';
+            subEl.appendChild(largeBadge);
+          }
+
+          meta.appendChild(nameEl);
+          meta.appendChild(subEl);
+
+          const actions = document.createElement('div');
+          actions.className = 'file-actions';
+
+          const dlBtn = document.createElement('button');
+          dlBtn.type = 'button';
+          dlBtn.className = 'btn btn-primary btn-sm';
+          dlBtn.textContent = '다운로드';
+          dlBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            downloadSingleFile(item);
+          });
+
+          const rmBtn = document.createElement('button');
+          rmBtn.type = 'button';
+          rmBtn.className = 'btn btn-ghost btn-sm';
+          rmBtn.textContent = '삭제';
+          rmBtn.setAttribute('aria-label', item.name + ' 삭제');
+          rmBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            removeFile(item.id);
+          });
+
+          actions.appendChild(dlBtn);
+          actions.appendChild(rmBtn);
+
+          li.appendChild(meta);
+          li.appendChild(actions);
+
+          li.addEventListener('click', function () {
+            state.activeId = item.id;
+            renderAll();
+          });
+
+          li.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              state.activeId = item.id;
+              renderAll();
+            }
+          });
+
+          el.fileList.appendChild(li);
+        }
+      }
+
+      function renderPreview() {
+        const active = getActiveFile();
+        const hasActive = Boolean(active);
+
+        el.sourceEncodingSelect.disabled = !hasActive;
+        el.delimiterSelect.disabled = !hasActive;
+        el.viewTableBtn.disabled = !hasActive;
+        el.viewRawBtn.disabled = !hasActive;
+        el.hasHeaderCheckbox.disabled = !hasActive || state.viewMode !== 'table';
+        el.downloadCurrentBtn.disabled = !hasActive;
+        el.downloadZipBtn.disabled = state.files.length === 0 || !state.jszipReady;
+
+        if (!active) {
+          el.activeFileName.textContent = '';
+          el.detectSummary.style.display = 'none';
+          el.sourceEncodingSelect.value = 'auto';
+          el.delimiterSelect.value = 'auto';
+          el.previewContainer.innerHTML = '<div class="empty-state">파일을 불러오면 인코딩 감지 결과와 첫 20행 미리보기가 여기에 표시됩니다.</div>';
+          return;
+        }
+
+        el.activeFileName.textContent = active.name;
+        el.sourceEncodingSelect.value = active.selectedEncoding;
+        el.delimiterSelect.value = active.delimiterPref;
+
+        const effectiveDelim = active.delimiterPref === 'auto'
+          ? detectDelimiter(active.decodedText)
+          : active.delimiterPref;
+
+        el.detectSummary.style.display = 'flex';
+        el.detectReasonBadge.textContent = active.effectiveReason;
+
+        if (active.brokenCount > 0) {
+          el.brokenBadge.className = 'badge badge-warn';
+          el.brokenBadge.textContent = '깨진 글자 ' + active.brokenCount + '개 — 다른 인코딩을 선택해 보세요';
+        } else {
+          el.brokenBadge.className = 'badge badge-ok';
+          el.brokenBadge.textContent = '정상 · 깨진 글자 없음';
+        }
+
+        el.delimBadge.textContent = '구분자: ' + delimiterLabel(effectiveDelim) + (active.delimiterPref === 'auto' ? ' (자동)' : '');
+
+        el.viewTableBtn.setAttribute('aria-pressed', state.viewMode === 'table' ? 'true' : 'false');
+        el.viewRawBtn.setAttribute('aria-pressed', state.viewMode === 'raw' ? 'true' : 'false');
+        el.hasHeaderCheckbox.checked = state.hasHeader;
+
+        el.previewContainer.innerHTML = '';
+
+        if (state.viewMode === 'raw') {
+          const pre = document.createElement('pre');
+          pre.className = 'raw-preview';
+          pre.textContent = getRawPreviewSlice(active.decodedText, 30);
+          el.previewContainer.appendChild(pre);
+          return;
+        }
+
+        // 표 미리보기 (첫 20행)
+        const rows = parseDelimited(active.decodedText, effectiveDelim, MAX_PREVIEW_ROWS);
+        if (rows.length === 0) {
+          el.previewContainer.innerHTML = '<div class="empty-state">표시할 내용이 없는 빈 파일입니다.</div>';
+          return;
+        }
+
+        let maxCols = 0;
+        for (const r of rows) {
+          if (r.length > maxCols) maxCols = r.length;
+        }
+
+        const wrap = document.createElement('div');
+        wrap.className = 'table-wrap';
+
+        const table = document.createElement('table');
+        table.className = 'preview-table';
+
+        const thead = document.createElement('thead');
+        const tbody = document.createElement('tbody');
+
+        let startRowIndex = 0;
+        if (state.hasHeader && rows.length > 0) {
+          const tr = document.createElement('tr');
+          const numTh = document.createElement('th');
+          numTh.className = 'row-num';
+          numTh.textContent = '#';
+          tr.appendChild(numTh);
+
+          for (let c = 0; c < maxCols; c++) {
+            const th = document.createElement('th');
+            th.textContent = rows[0][c] !== undefined ? rows[0][c] : '';
+            tr.appendChild(th);
+          }
+          thead.appendChild(tr);
+          table.appendChild(thead);
+          startRowIndex = 1;
+        }
+
+        for (let r = startRowIndex; r < rows.length; r++) {
+          const tr = document.createElement('tr');
+          const numTd = document.createElement('td');
+          numTd.className = 'row-num';
+          numTd.textContent = String(r + 1);
+          tr.appendChild(numTd);
+
+          for (let c = 0; c < maxCols; c++) {
+            const td = document.createElement('td');
+            td.textContent = rows[r][c] !== undefined ? rows[r][c] : '';
+            tr.appendChild(td);
+          }
+          tbody.appendChild(tr);
+        }
+
+        table.appendChild(tbody);
+        wrap.appendChild(table);
+        el.previewContainer.appendChild(wrap);
+      }
+
+      function renderAll() {
+        renderFileList();
+        renderPreview();
+      }
+
+      function removeFile(id) {
+        state.files = state.files.filter(function (f) { return f.id !== id; });
+        if (state.activeId === id) {
+          state.activeId = state.files.length > 0 ? state.files[0].id : null;
+        }
+        renderAll();
+        announce('파일을 목록에서 제거했습니다.', 'info');
+      }
+
+      function downloadSingleFile(item) {
+        try {
+          const targetEnc = el.targetEncodingSelect.value;
+          const lineEnding = el.lineEndingSelect.value;
+          const outBytes = encodeForSave(item.decodedText, targetEnc, lineEnding);
+          const outName = buildOutputFileName(item.name, targetEnc);
+          const blob = new Blob([outBytes], { type: 'application/octet-stream' });
+          triggerDownload(blob, outName);
+          announce('복구 파일 다운로드를 시작했습니다.', 'info');
+          trackEvent('file_download', { target_encoding: targetEnc, line_ending: lineEnding });
+        } catch (err) {
+          announce(err && err.message ? err.message : '파일 저장 중 오류가 발생했습니다.', 'error');
+        }
+      }
+
+      async function downloadAllZip() {
+        if (!state.jszipReady || typeof window.JSZip === 'undefined') {
+          announce('ZIP 라이브러리를 불러오지 못해 개별 다운로드만 가능합니다.', 'warn');
+          return;
+        }
+        if (state.files.length === 0) return;
+
+        try {
+          el.downloadZipBtn.disabled = true;
+          el.downloadZipBtn.textContent = 'ZIP 생성 중...';
+
+          const targetEnc = el.targetEncodingSelect.value;
+          const lineEnding = el.lineEndingSelect.value;
+          const zip = new window.JSZip();
+          const usedNames = new Set();
+
+          for (const item of state.files) {
+            const outBytes = encodeForSave(item.decodedText, targetEnc, lineEnding);
+            const baseOutName = buildOutputFileName(item.name, targetEnc);
+            const uniqueName = getUniqueZipName(baseOutName, usedNames);
+            zip.file(uniqueName, outBytes);
+          }
+
+          const blob = await zip.generateAsync({ type: 'blob' });
+          triggerDownload(blob, '한글깨짐복구_모음.zip');
+          announce('전체 ' + state.files.length + '개 파일을 ZIP으로 저장했습니다.', 'info');
+          trackEvent('zip_download', {
+            file_count: state.files.length,
+            target_encoding: targetEnc,
+            line_ending: lineEnding
+          });
+        } catch (_) {
+          announce('ZIP 파일 생성 중 오류가 발생했습니다. 개별 다운로드를 이용해 주세요.', 'error');
+        } finally {
+          el.downloadZipBtn.textContent = '전체 ZIP 다운로드';
+          el.downloadZipBtn.disabled = state.files.length === 0 || !state.jszipReady;
+        }
+      }
+
+      // 이벤트 바인딩
+      el.fileInput.addEventListener('change', function (e) {
+        handleIncomingFiles(e.target.files);
+        el.fileInput.value = '';
+      });
+
+      el.dropzone.addEventListener('click', function () {
+        el.fileInput.click();
+      });
+
+      el.dropzone.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          el.fileInput.click();
+        }
+      });
+
+      ['dragenter', 'dragover'].forEach(function (evtName) {
+        el.dropzone.addEventListener(evtName, function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          el.dropzone.classList.add('dragover');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(function (evtName) {
+        el.dropzone.addEventListener(evtName, function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          el.dropzone.classList.remove('dragover');
+        });
+      });
+
+      el.dropzone.addEventListener('drop', function (e) {
+        if (e.dataTransfer && e.dataTransfer.files) {
+          handleIncomingFiles(e.dataTransfer.files);
+        }
+      });
+
+      el.clearAllBtn.addEventListener('click', function () {
+        state.files = [];
+        state.activeId = null;
+        renderAll();
+        announce('파일 목록을 비웠습니다.', 'info');
+      });
+
+      el.sourceEncodingSelect.addEventListener('change', function () {
+        const active = getActiveFile();
+        if (!active) return;
+
+        const choice = el.sourceEncodingSelect.value;
+        try {
+          const decoded = decodeWithEncoding(active.bytes, choice);
+          active.selectedEncoding = choice;
+          active.decodedText = decoded.text;
+          active.effectiveEncoding = decoded.encoding;
+          active.effectiveReason = decoded.reason;
+          active.brokenCount = countBrokenChars(decoded.text);
+          renderAll();
+          announce('원본 인코딩을 ' + encodingLabel(decoded.encoding) + ' 기준으로 다시 읽었습니다.', 'info');
+        } catch (err) {
+          el.sourceEncodingSelect.value = active.selectedEncoding;
+          announce(err && err.message ? err.message : '인코딩 변경 중 오류가 발생했습니다.', 'error');
+        }
+      });
+
+      el.delimiterSelect.addEventListener('change', function () {
+        const active = getActiveFile();
+        if (!active) return;
+        active.delimiterPref = el.delimiterSelect.value;
+        renderPreview();
+      });
+
+      el.viewTableBtn.addEventListener('click', function () {
+        state.viewMode = 'table';
+        renderPreview();
+      });
+
+      el.viewRawBtn.addEventListener('click', function () {
+        state.viewMode = 'raw';
+        renderPreview();
+      });
+
+      el.hasHeaderCheckbox.addEventListener('change', function () {
+        state.hasHeader = el.hasHeaderCheckbox.checked;
+        renderPreview();
+      });
+
+      el.downloadCurrentBtn.addEventListener('click', function () {
+        const active = getActiveFile();
+        if (active) downloadSingleFile(active);
+      });
+
+      el.downloadZipBtn.addEventListener('click', downloadAllZip);
+
+      // JSZip 로드 상태 확인
+      window.addEventListener('load', function () {
+        if (typeof window.JSZip !== 'undefined') {
+          state.jszipReady = true;
+          el.zipWarning.style.display = 'none';
+        } else {
+          state.jszipReady = false;
+          el.zipWarning.textContent = '⚠️ ZIP 라이브러리를 불러오지 못해 전체 ZIP 다운로드가 비활성화되었습니다. 파일별 개별 다운로드는 정상 작동합니다.';
+          el.zipWarning.style.display = 'block';
+        }
+        el.downloadZipBtn.disabled = state.files.length === 0 || !state.jszipReady;
+      });
+    })();
+  </script>
+</body>
+</html>
