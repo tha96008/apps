@@ -489,13 +489,13 @@
         border-radius: 9px 9px 4px 4px;
         background: rgba(255, 255, 255, 0.14);
       }
-      .bar-col.best .bar { background: var(--lime); }
+      .bar-col.is-best .bar { background: var(--lime); }
       .bar-val {
         position: absolute; top: -23px; left: 50%; transform: translateX(-50%);
         font-size: 12px; font-weight: 800; color: var(--arena-ink);
         font-variant-numeric: tabular-nums;
       }
-      .bar-col.best .bar-val { color: var(--lime); }
+      .bar-col.is-best .bar-val { color: var(--lime); }
       .bar-lab { font-size: 11px; font-weight: 700; color: var(--arena-muted); line-height: 1; }
 
       /* ---------------- support ---------------- */
@@ -954,7 +954,7 @@
           var max = Math.max.apply(null, last.times) || 1;
           last.times.forEach(function (t, i) {
             var col = document.createElement("div");
-            col.className = "bar-col" + (t === last.best ? " best" : "");
+            col.className = "bar-col" + (t === last.best ? " is-best" : "");
             var bar = document.createElement("div");
             bar.className = "bar";
             bar.style.height = Math.max(8, Math.round((t / max) * 100)) + "%";
