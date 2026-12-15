@@ -435,7 +435,7 @@
       .scale-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
       .scale-head h2 { margin: 0; font-size: 15.5px; font-weight: 850; letter-spacing: -0.015em; }
       .scale-head span { font-size: 12px; font-weight: 700; color: var(--muted); }
-      .ruler { position: relative; margin: 34px 6px 0; }
+      .ruler { position: relative; margin: 52px 6px 0; }
       .ruler-track {
         height: 12px; border-radius: 999px;
         background: linear-gradient(90deg, #c8f169 0%, #d9e95a 26%, #ffd45e 50%, #ff9a3d 74%, #f2543c 100%);
@@ -469,6 +469,33 @@
         font-variant-numeric: tabular-nums;
       }
       .scale-note { margin: 10px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--muted); word-break: keep-all; }
+
+      /* 완료 후 아레나 안의 5회 막대 그래프 */
+      .arena-chart {
+        position: absolute; left: 0; right: 0; top: 92px; bottom: 0;
+        display: flex; align-items: flex-end; gap: 8px;
+        padding: 0 24px 22px;
+        z-index: 2; pointer-events: none;
+      }
+      .bar-col {
+        flex: 1; height: 100%; min-width: 0;
+        display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+        gap: 7px;
+      }
+      .bar {
+        position: relative;
+        width: 100%; max-width: 58px; min-height: 10px;
+        border-radius: 9px 9px 4px 4px;
+        background: rgba(255, 255, 255, 0.14);
+      }
+      .bar-col.best .bar { background: var(--lime); }
+      .bar-val {
+        position: absolute; top: -24px; left: 50%; transform: translateX(-50%);
+        font-size: 12px; font-weight: 800; color: var(--arena-ink);
+        font-variant-numeric: tabular-nums;
+      }
+      .bar-col.best .bar-val { color: var(--lime); }
+      .bar-lab { font-size: 11px; font-weight: 700; color: var(--arena-muted); }
 
       /* ---------------- support ---------------- */
       .promos { display: grid; gap: 10px; margin-top: 2px; }
@@ -804,6 +831,8 @@
           resultPanel.hidden = true;
           resultPanel.classList.remove("in");
           dot.className = "dot";
+          var chart = arena.querySelector(".arena-chart");
+          if (chart && chart.parentNode) chart.parentNode.removeChild(chart);
           nextRound();
           track("start_test", {});
         }
@@ -915,6 +944,33 @@
         });
 
         /* ---------------- result ---------------- */
+        function renderArenaChart() {
+          var old = arena.querySelector(".arena-chart");
+          if (old && old.parentNode) old.parentNode.removeChild(old);
+          if (!last) return;
+          var wrap = document.createElement("div");
+          wrap.className = "arena-chart";
+          var max = Math.max.apply(null, last.times) || 1;
+          last.times.forEach(function (t, i) {
+            var col = document.createElement("div");
+            col.className = "bar-col" + (t === last.best ? " best" : "");
+            var bar = document.createElement("div");
+            bar.className = "bar";
+            bar.style.height = Math.max(8, Math.round((t / max) * 100)) + "%";
+            var val = document.createElement("span");
+            val.className = "bar-val";
+            val.textContent = Math.round(t) + "";
+            var lab = document.createElement("span");
+            lab.className = "bar-lab";
+            lab.textContent = (i + 1) + "회";
+            bar.appendChild(val);
+            col.appendChild(bar);
+            col.appendChild(lab);
+            wrap.appendChild(col);
+          });
+          arena.appendChild(wrap);
+        }
+
         function showResult() {
           setState("done");
           dot.className = "dot";
@@ -928,6 +984,7 @@
           var tier = tierFor(age);
 
           last = { avg: avg, best: best, worst: worst, age: age, tier: tier, times: times.slice() };
+          renderArenaChart();
 
           document.getElementById("resultAge").textContent = age;
           document.getElementById("resultTitle").textContent = tier.title;
