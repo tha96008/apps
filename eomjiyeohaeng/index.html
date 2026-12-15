@@ -76,7 +76,10 @@
       }
       .shell {
         width: min(1080px, 100%);
+        min-height: 100dvh;
         margin: 0 auto;
+        display: grid;
+        align-content: center;
         padding: clamp(20px, 4.4vw, 52px) clamp(18px, 4vw, 44px) clamp(28px, 5vw, 56px);
         padding-bottom: max(clamp(28px, 5vw, 56px), env(safe-area-inset-bottom));
       }
@@ -87,7 +90,6 @@
           gap: clamp(28px, 4vw, 56px);
           align-items: start;
         }
-        .hero { position: sticky; top: clamp(20px, 4vw, 48px); }
       }
 
       /* ---------------- hero ---------------- */
@@ -290,8 +292,7 @@
         font-weight: 600;
         color: var(--muted);
         font-variant-numeric: tabular-nums;
-      }
-      .presets {
+      }      .presets {
         display: flex;
         flex-wrap: wrap;
         gap: 8px;
@@ -387,15 +388,12 @@
 
       /* ---------------- support ---------------- */
       .promo-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-      @media (min-width: 420px) {
-        .promo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      }
       .promo {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
-        padding: 14px 16px;
+        gap: 12px;
+        padding: 13px 16px;
         background: var(--card);
         border: 1px solid var(--line);
         border-radius: 16px;
@@ -406,7 +404,7 @@
       }
       .promo:hover { transform: translateY(-2px); border-color: var(--accent); }
       .promo:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
-      .promo-title { margin: 0; font-size: 14px; font-weight: 750; letter-spacing: -0.01em; }
+      .promo-title { margin: 0; font-size: 14.5px; font-weight: 750; letter-spacing: -0.01em; word-break: keep-all; }
       .promo-desc { margin: 3px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); word-break: keep-all; }
       .promo-pill {
         flex: none;
@@ -492,7 +490,7 @@
               <output class="hours-value" id="hoursValue" for="hours">5시간</output>
             </div>
             <input id="hours" type="range" min="0.5" max="12" step="0.5" value="5" aria-label="하루 화면 시간" />
-            <div class="ticks" aria-hidden="true"><span>0.5시간</span><span>3</span><span>6</span><span>9</span><span>12시간</span></div>
+            <div class="ticks" aria-hidden="true"><span>0.5시간</span><span>3시간</span><span>6시간</span><span>9시간</span><span>12시간</span></div>
             <div class="presets" role="group" aria-label="자주 쓰는 화면 시간">
               <button class="preset" type="button" data-hours="1" aria-pressed="false">1시간</button>
               <button class="preset" type="button" data-hours="3" aria-pressed="false">3시간</button>
@@ -528,7 +526,7 @@
             </a>
           </div>
 
-          <p class="footnote">엄지가 화면을 보는 1분에 3m씩 움직인다고 친 재미 계산이에요. 하루 24시간 내내 본다고 해도 1년에 900km가 조금 넘습니다.</p>
+          <p class="footnote">엄지가 화면을 보는 1분에 3m씩 움직인다고 친 재미 계산이에요. 하루 12시간을 꽉 채워 봐도 1년에 약 790km, 실제 거리는 이보다 훨씬 짧습니다.</p>
 
           <footer>
             <span>© K앱박스</span>
