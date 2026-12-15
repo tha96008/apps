@@ -125,8 +125,9 @@
           column-gap: clamp(24px, 3.4vw, 44px);
           align-items: start;
         }
-        .col-left { display: flex; flex-direction: column; gap: clamp(16px, 2vw, 22px); min-width: 0; }
-        .col-right { display: block; grid-row: 1 / span 2; align-self: start; position: sticky; top: 20px; min-width: 0; }
+        .col-left { display: flex; flex-direction: column; gap: clamp(16px, 2vw, 22px); grid-column: 1; grid-row: 1; min-width: 0; }
+        .col-left-2 { display: flex; flex-direction: column; gap: clamp(16px, 2vw, 22px); grid-column: 1; grid-row: 2; min-width: 0; }
+        .col-right { display: block; grid-column: 2; grid-row: 1 / span 2; align-self: start; position: sticky; top: 20px; min-width: 0; }
         .hero, .arena-card, .result, .scale-card { order: 0; }
       }
 
