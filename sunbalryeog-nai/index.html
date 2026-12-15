@@ -1010,7 +1010,7 @@
           resultPanel.classList.add("in");
           drawCard();
 
-          track("finish_test", { age: age, band: bandFor(age), rounds: TOTAL });
+          track("finish_test", {});
 
           var prev = loadBest();
           if (!prev || age < prev.age) {
@@ -1296,7 +1296,7 @@
             document.body.removeChild(a);
             setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
             setResultStatus("이미지로 저장했어요. 사진첩이나 다운로드 폴더를 확인해 보세요.");
-            track("save_card", { age: last ? last.age : 0 });
+            track("save_card", {});
           });
         });
 
