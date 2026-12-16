@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>인생몇시</title>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+    />
+    <style>
+      @property --sky-top { syntax: "<color>"; inherits: true; initial-value: #7ec8f7; }
+      @property --sky-bottom { syntax: "<color>"; inherits: true; initial-value: #e8f7ff; }
+      @property --ink { syntax: "<color>"; inherits: true; initial-value: #17233b; }
+      @property --accent { syntax: "<color>"; inherits: true; initial-value: #ff6b4a; }
+      @property --on-ink { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+
+      :root {
+        --sky-top: #7ec8f7;
+        --sky-bottom: #e8f7ff;
+        --ink: #17233b;
+        --accent: #ff6b4a;
+        --on-ink: #ffffff;
+        transition:
+          --sky-top 0.35s ease,
+          --sky-bottom 0.35s ease,
+          --ink 0.35s ease,
+          --accent 0.35s ease,
+          --on-ink 0.35s ease;
+      }
+
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+      html, body { height: 100%; }
+
+      body {
+        margin: 0;
+        font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
+          "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+        color: var(--ink);
+        background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 100%);
+        overflow: hidden;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+
+      main {
+        height: 100%;
+        height: 100dvh;
+        max-width: 520px;
+        margin: 0 auto;
+        padding: clamp(14px, 2.6dvh, 28px) 22px clamp(10px, 1.8dvh, 20px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+
+      /* ---------- header ---------- */
+      .app-name {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.32em;
+        text-indent: 0.32em;
+        opacity: 0.72;
+      }
+
+      h1 {
+        margin: clamp(6px, 1.2dvh, 12px) 0 0;
+        font-size: clamp(25px, 6.8vw, 34px);
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1.18;
+        word-break: keep-all;
+      }
+
+      /* ---------- clock ---------- */
+      .clock-wrap {
+        margin-top: clamp(10px, 2.2dvh, 24px);
+        width: min(84vw, 43dvh, 380px);
+        aspect-ratio: 1;
+        flex: none;
+      }
+
+      .clock {
+        width: 100%;
+        height: 100%;
+        display: block;
+        filter: drop-shadow(0 18px 34px rgba(10, 18, 40, 0.28));
+      }
+
+      .clock .face {
+        fill: rgba(255, 255, 255, 0.16);
+        stroke: color-mix(in srgb, var(--ink) 34%, transparent);
+        stroke-width: 1.4;
+      }
+      .clock .face-sheen { fill: url(#sheen); }
+      .clock .track {
+        fill: none;
+        stroke: color-mix(in srgb, var(--ink) 16%, transparent);
+        stroke-width: 7;
+      }
+      .clock .progress {
+        fill: none;
+        stroke: var(--accent);
+        stroke-width: 7;
+        stroke-linecap: round;
+        transform: rotate(-90deg);
+        transform-origin: 160px 160px;
+        transition: stroke-dashoffset 0.18s ease-out;
+      }
+      .clock .tick { stroke: var(--ink); stroke-linecap: round; }
+      .clock .tick.minor { stroke-width: 1.6; opacity: 0.38; }
+      .clock .tick.major { stroke-width: 3.4; opacity: 0.85; }
+      .clock .label {
+        fill: var(--ink);
+        font-size: 12.5px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        opacity: 0.88;
+      }
+      .clock .star { fill: #ffffff; transition: opacity 0.55s ease; }
+      .clock .hand {
+        stroke: var(--accent);
+        stroke-width: 6;
+        stroke-linecap: round;
+        transition: transform 0.18s ease-out;
+        transform-origin: 160px 160px;
+      }
+      .clock .hand-tip {
+        fill: var(--accent);
+        stroke: rgba(255, 255, 255, 0.9);
+        stroke-width: 3;
+        transition: transform 0.18s ease-out;
+        transform-origin: 160px 160px;
+      }
+      .clock .hub {
+        fill: var(--ink);
+        stroke: rgba(255, 255, 255, 0.85);
+        stroke-width: 3;
+      }
+
+      /* ---------- result ---------- */
+      .result {
+        margin-top: clamp(8px, 1.8dvh, 20px);
+        font-size: clamp(38px, 10.5vw, 52px);
+        font-weight: 800;
+        letter-spacing: -0.035em;
+        line-height: 1.08;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      .message {
+        margin: clamp(5px, 1dvh, 10px) 0 0;
+        font-size: clamp(15px, 4.2vw, 17px);
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        line-height: 1.35;
+        word-break: keep-all;
+      }
+
+      .remaining {
+        margin: 4px 0 0;
+        font-size: clamp(13.5px, 3.8vw, 15px);
+        font-weight: 500;
+        letter-spacing: -0.02em;
+        opacity: 0.74;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      .spacer { flex: 1 1 auto; min-height: 8px; }
+
+      /* ---------- slider ---------- */
+      .slider-block { width: 100%; flex: none; }
+
+      .age-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-bottom: 2px;
+      }
+      .age-row .age-label {
+        font-size: 14px;
+        font-weight: 600;
+        opacity: 0.74;
+      }
+      .age-row .age-value {
+        font-size: 24px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+      }
+
+      input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 44px;
+        margin: 0;
+        background: transparent;
+        cursor: pointer;
+      }
+      input[type="range"]::-webkit-slider-runnable-track {
+        height: 8px;
+        border-radius: 999px;
+        background: var(--track-bg, rgba(127, 127, 127, 0.35));
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 32px;
+        height: 32px;
+        margin-top: -12px;
+        border-radius: 50%;
+        background: #ffffff;
+        border: 3px solid var(--accent);
+        box-shadow: 0 3px 10px rgba(10, 18, 40, 0.32);
+      }
+      input[type="range"]::-moz-range-track {
+        height: 8px;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--ink) 22%, transparent);
+      }
+      input[type="range"]::-moz-range-progress {
+        height: 8px;
+        border-radius: 999px;
+        background: var(--accent);
+      }
+      input[type="range"]::-moz-range-thumb {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: #ffffff;
+        border: 3px solid var(--accent);
+        box-shadow: 0 3px 10px rgba(10, 18, 40, 0.32);
+      }
+      input[type="range"]:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+        border-radius: 12px;
+      }
+
+      .range-ends {
+        display: flex;
+        justify-content: space-between;
+        margin-top: -4px;
+        font-size: 12px;
+        font-weight: 500;
+        opacity: 0.6;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* ---------- share ---------- */
+      .share-btn {
+        margin-top: clamp(10px, 1.8dvh, 18px);
+        width: 100%;
+        min-height: 54px;
+        border: none;
+        border-radius: 16px;
+        background: var(--ink);
+        color: var(--on-ink);
+        font-family: inherit;
+        font-size: 16.5px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        cursor: pointer;
+        box-shadow: 0 10px 24px rgba(10, 18, 40, 0.26);
+        transition: transform 0.12s ease, background 0.55s ease, color 0.55s ease;
+        flex: none;
+      }
+      .share-btn:active { transform: scale(0.98); }
+      .share-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+      .share-btn svg { width: 19px; height: 19px; flex: none; }
+
+      .footnote {
+        margin: clamp(9px, 1.5dvh, 16px) 0 0;
+        font-size: 12.5px;
+        font-weight: 500;
+        letter-spacing: -0.01em;
+        opacity: 0.62;
+        flex: none;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        :root, .clock .progress, .clock .hand, .clock .hand-tip,
+        .clock .star, .share-btn { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="app-name">인생몇시</p>
+      <h1>당신 인생은 지금 몇 시예요?</h1>
+
+      <div class="clock-wrap" aria-hidden="true">
+        <svg class="clock" viewBox="0 0 320 320" role="img" aria-label="인생 시계">
+          <defs>
+            <radialGradient id="sheen" cx="50%" cy="32%" r="75%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.30" />
+              <stop offset="55%" stop-color="#ffffff" stop-opacity="0.06" />
+              <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <circle class="face" cx="160" cy="160" r="152" />
+          <circle class="face-sheen" cx="160" cy="160" r="152" />
+          <g id="stars"></g>
+          <circle class="track" cx="160" cy="160" r="140" />
+          <circle class="progress" id="progress" cx="160" cy="160" r="140" />
+          <g id="ticks"></g>
+          <text class="label" x="160" y="60" text-anchor="middle">자정</text>
+          <text class="label" x="248" y="165" text-anchor="middle">오전 6시</text>
+          <text class="label" x="160" y="272" text-anchor="middle">낮 12시</text>
+          <text class="label" x="72" y="165" text-anchor="middle">오후 6시</text>
+          <line class="hand" id="hand" x1="160" y1="178" x2="160" y2="46" />
+          <circle class="hand-tip" id="handTip" cx="160" cy="40" r="10" />
+          <circle class="hub" cx="160" cy="160" r="9" />
+        </svg>
+      </div>
+
+      <div class="result" id="result">오전 8시 24분</div>
+      <p class="message" id="message">아직 아침이에요. 천천히 시작해도 돼요.</p>
+      <p class="remaining" id="remaining">오늘은 아직 15시간 36분 남았어요</p>
+
+      <div class="spacer"></div>
+
+      <div class="slider-block">
+        <div class="age-row">
+          <label class="age-label" for="age">나이</label>
+          <span class="age-value" id="ageValue">35살</span>
+        </div>
+        <input
+          type="range"
+          id="age"
+          min="1"
+          max="99"
+          step="1"
+          value="35"
+          aria-label="나이"
+          aria-valuetext="35살"
+        />
+        <div class="range-ends" aria-hidden="true"><span>1살</span><span>99살</span></div>
+      </div>
+
+      <button type="button" class="share-btn" id="shareBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 15V4" /><path d="m7.5 8.5 4.5-4.5 4.5 4.5" />
+          <path d="M5 13v6a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6" />
+        </svg>
+        <span id="shareLabel">결과 공유하기</span>
+      </button>
+
+      <p class="footnote">100살을 하루 24시간으로 바꿨어요</p>
+    </main>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var SHARE_URL = "https://tha96008.github.io/apps/insaeng-myeotsi/";
+
+        var ageInput = document.getElementById("age");
+        var ageValue = document.getElementById("ageValue");
+        var resultEl = document.getElementById("result");
+        var messageEl = document.getElementById("message");
+        var remainingEl = document.getElementById("remaining");
+        var hand = document.getElementById("hand");
+        var handTip = document.getElementById("handTip");
+        var progress = document.getElementById("progress");
+        var shareBtn = document.getElementById("shareBtn");
+        var shareLabel = document.getElementById("shareLabel");
+        var root = document.documentElement;
+
+        /* ---------- clock ticks & stars ---------- */
+        var ticks = document.getElementById("ticks");
+        var svgNS = "http://www.w3.org/2000/svg";
+        for (var i = 0; i < 24; i++) {
+          var major = i % 6 === 0;
+          var a = (i / 24) * Math.PI * 2;
+          var r1 = major ? 118 : 124;
+          var r2 = 130;
+          var line = document.createElementNS(svgNS, "line");
+          line.setAttribute("x1", 160 + Math.sin(a) * r1);
+          line.setAttribute("y1", 160 - Math.cos(a) * r1);
+          line.setAttribute("x2", 160 + Math.sin(a) * r2);
+          line.setAttribute("y2", 160 - Math.cos(a) * r2);
+          line.setAttribute("class", "tick " + (major ? "major" : "minor"));
+          ticks.appendChild(line);
+        }
+
+        var stars = document.getElementById("stars");
+        var starDots = [];
+        var seed = 42;
+        function rand() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+        for (var s = 0; s < 42; s++) {
+          var ang = rand() * Math.PI * 2;
+          var rad = 26 + rand() * 112;
+          var dot = document.createElementNS(svgNS, "circle");
+          dot.setAttribute("cx", 160 + Math.cos(ang) * rad);
+          dot.setAttribute("cy", 160 + Math.sin(ang) * rad);
+          dot.setAttribute("r", (0.9 + rand() * 1.5).toFixed(2));
+          dot.setAttribute("class", "star");
+          dot.dataset.base = (0.35 + rand() * 0.65).toFixed(2);
+          stars.appendChild(dot);
+          starDots.push(dot);
+        }
+
+        var CIRC = 2 * Math.PI * 140;
+        progress.style.strokeDasharray = CIRC.toFixed(1);
+
+        /* ---------- sky palette by hour ---------- */
+        // [hour, skyTop, skyBottom, ink, accent, onInk]
+        // Ink flips sharply between integer ages (5.82→5.95, 17.82→17.95)
+        // so no settled age lands on a washed-out mid-tone.
+        var STOPS = [
+          [0,     "#0b1026", "#1e2c52", "#f2f5ff", "#ffd166", "#17233b"],
+          [3.5,   "#131a3d", "#2c3568", "#f2f5ff", "#ffd166", "#17233b"],
+          [5,     "#35427e", "#96606a", "#fff4ec", "#ffb35c", "#2c2c4a"],
+          [5.82,  "#4f6cae", "#b87a5e", "#fff4ec", "#ffb35c", "#2c2c4a"],
+          [5.95,  "#5b7dbb", "#d9a878", "#26304d", "#ff7a45", "#ffffff"],
+          [6.5,   "#6f9fd8", "#f6c98b", "#26304d", "#ff7a45", "#ffffff"],
+          [8.5,   "#7ec8f7", "#e8f7ff", "#17233b", "#ff6b4a", "#ffffff"],
+          [12,    "#5fb8f2", "#dff4ff", "#14263f", "#ff6b4a", "#ffffff"],
+          [15.5,  "#6db9e8", "#e6f3e8", "#17303a", "#f2762e", "#ffffff"],
+          [17.5,  "#7d9fd6", "#f9cf8e", "#2c2c4a", "#f2762e", "#ffffff"],
+          [17.82, "#6d84c4", "#f0b978", "#2c2c4a", "#f2762e", "#ffffff"],
+          [17.95, "#5d5f9e", "#cf7a52", "#fff1e6", "#ffd166", "#2c2c4a"],
+          [18.8,  "#4a4a86", "#c06547", "#fff1e6", "#ffd166", "#2c2c4a"],
+          [20,    "#232a5c", "#5c4a7a", "#f2f0ff", "#ffd166", "#232a5c"],
+          [22,    "#101736", "#27335e", "#f2f5ff", "#ffd166", "#17233b"],
+          [24,    "#0b1026", "#1e2c52", "#f2f5ff", "#ffd166", "#17233b"]
+        ];
+
+        function hexRgb(hex) {
+          return [
+            parseInt(hex.slice(1, 3), 16),
+            parseInt(hex.slice(3, 5), 16),
+            parseInt(hex.slice(5, 7), 16)
+          ];
+        }
+        function mix(c1, c2, t) {
+          var a = hexRgb(c1), b = hexRgb(c2);
+          var out = a.map(function (v, idx) { return Math.round(v + (b[idx] - v) * t); });
+          return "rgb(" + out[0] + "," + out[1] + "," + out[2] + ")";
+        }
+
+        function paintSky(hour) {
+          var lo = STOPS[0], hi = STOPS[STOPS.length - 1];
+          for (var k = 0; k < STOPS.length - 1; k++) {
+            if (hour >= STOPS[k][0] && hour <= STOPS[k + 1][0]) {
+              lo = STOPS[k]; hi = STOPS[k + 1]; break;
+            }
+          }
+          var span = hi[0] - lo[0] || 1;
+          var t = (hour - lo[0]) / span;
+          root.style.setProperty("--sky-top", mix(lo[1], hi[1], t));
+          root.style.setProperty("--sky-bottom", mix(lo[2], hi[2], t));
+          root.style.setProperty("--ink", mix(lo[3], hi[3], t));
+          root.style.setProperty("--accent", mix(lo[4], hi[4], t));
+          root.style.setProperty("--on-ink", mix(lo[5], hi[5], t));
+
+          // stars fade in at night, out by morning
+          var night;
+          if (hour < 4) night = 1;
+          else if (hour < 6.5) night = 1 - (hour - 4) / 2.5;
+          else if (hour < 18) night = 0;
+          else if (hour < 21) night = (hour - 18) / 3;
+          else night = 1;
+          starDots.forEach(function (d) {
+            d.style.opacity = (night * parseFloat(d.dataset.base)).toFixed(2);
+          });
+        }
+
+        /* ---------- time formatting ---------- */
+        function formatClock(totalMinutes) {
+          var h = Math.floor(totalMinutes / 60) % 24;
+          var m = totalMinutes % 60;
+          var label, displayH;
+          if (h < 5) { label = "새벽"; displayH = h; }
+          else if (h < 12) { label = "오전"; displayH = h; }
+          else if (h === 12) { label = "낮"; displayH = 12; }
+          else if (h < 21) { label = "오후"; displayH = h - 12; }
+          else { label = "밤"; displayH = h - 12; }
+          return label + " " + displayH + "시" + (m > 0 ? " " + m + "분" : "");
+        }
+
+        function messageFor(hour) {
+          if (hour < 5) return "아직 새벽이에요. 하루는 이제 시작돼요.";
+          if (hour < 9) return "아직 아침이에요. 천천히 시작해도 돼요.";
+          if (hour < 12) return "오전이에요. 아직 할 수 있는 게 많아요.";
+          if (hour < 15) return "한낮이에요. 가장 환한 시간이에요.";
+          if (hour < 18) return "오후예요. 빛이 아직 넉넉히 남아 있어요.";
+          if (hour < 21) return "노을이 지는 저녁이에요. 참 아름다워요.";
+          return "밤이에요. 하루는 아직 끝나지 않았어요.";
+        }
+
+        function formatRemaining(totalMinutes) {
+          var h = Math.floor(totalMinutes / 60);
+          var m = totalMinutes % 60;
+          var parts = "";
+          if (h > 0) parts += h + "시간";
+          if (m > 0) parts += (parts ? " " : "") + m + "분";
+          return "오늘은 아직 " + parts + " 남았어요";
+        }
+
+        /* ---------- update ---------- */
+        var currentTimeText = "";
+
+        function update() {
+          var age = parseInt(ageInput.value, 10);
+          var totalMinutes = Math.round(age * 14.4); // 100살 = 24시간
+          var hourFloat = age * 0.24;
+
+          currentTimeText = formatClock(totalMinutes);
+          resultEl.textContent = currentTimeText;
+          messageEl.textContent = messageFor(hourFloat);
+          remainingEl.textContent = formatRemaining(1440 - totalMinutes);
+          ageValue.textContent = age + "살";
+          ageInput.setAttribute("aria-valuetext", age + "살");
+
+          var deg = (age / 100) * 360;
+          hand.style.transform = "rotate(" + deg + "deg)";
+          handTip.style.transform = "rotate(" + deg + "deg)";
+          progress.style.strokeDashoffset = (CIRC * (1 - age / 100)).toFixed(1);
+
+          var pct = ((age - 1) / 98) * 100;
+          ageInput.style.setProperty(
+            "--track-bg",
+            "linear-gradient(90deg, var(--accent) 0%, var(--accent) " + pct +
+              "%, color-mix(in srgb, var(--ink) 22%, transparent) " + pct + "%)"
+          );
+
+          paintSky(hourFloat);
+        }
+
+        ageInput.addEventListener("input", update);
+        update();
+
+        /* ---------- share / copy ---------- */
+        var feedbackTimer = null;
+        function showFeedback(text) {
+          shareLabel.textContent = text;
+          if (feedbackTimer) clearTimeout(feedbackTimer);
+          feedbackTimer = setTimeout(function () {
+            shareLabel.textContent = "결과 공유하기";
+          }, 2200);
+        }
+
+        function copyText(text) {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            return navigator.clipboard.writeText(text);
+          }
+          return new Promise(function (resolve, reject) {
+            var ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+              document.execCommand("copy") ? resolve() : reject(new Error("copy failed"));
+            } catch (e) {
+              reject(e);
+            } finally {
+              document.body.removeChild(ta);
+            }
+          });
+        }
+
+        shareBtn.addEventListener("click", function () {
+          var text =
+            "내 인생은 지금 " + currentTimeText +
+            "이에요. 당신 인생은 몇 시예요? " + SHARE_URL;
+
+          if (navigator.share) {
+            navigator.share({ text: text }).then(
+              function () { showFeedback("공유했어요"); },
+              function (err) {
+                if (err && err.name === "AbortError") return; // 사용자가 취소
+                copyText(text).then(
+                  function () { showFeedback("복사됐어요 ✓"); },
+                  function () { showFeedback("복사에 실패했어요"); }
+                );
+              }
+            );
+          } else {
+            copyText(text).then(
+              function () { showFeedback("복사됐어요 ✓"); },
+              function () { showFeedback("복사에 실패했어요"); }
+            );
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
