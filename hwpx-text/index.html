@@ -1,0 +1,2050 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>한글 파일 내용 꺼내기 · K앱박스</title>
+  <meta name="description" content="한컴오피스 없이 맥과 브라우저에서 관공서·학교 .hwpx 한글 파일의 본문 텍스트와 표를 바로 확인·복사·저장하는 K앱박스 무료 웹앱입니다.">
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-SKQZEFH4ZR');
+  </script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- JSZip 3.x CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --primary-border: #bfdbfe;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --warn-text: #92400e;
+      --err-bg: #fef2f2;
+      --err-border: #fecaca;
+      --err-text: #991b1b;
+      --ok-bg: #0f172a;
+      --radius: 16px;
+      --radius-sm: 12px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      overflow-x: clip;
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .app-wrap {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+
+    /* Header */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding: 16px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 48px;
+      height: 48px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      border-radius: 14px;
+      font-size: 26px;
+      line-height: 1;
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.3;
+      word-break: keep-all;
+    }
+
+    .brand-desc {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--text-sub);
+      word-break: keep-all;
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 24px 20px;
+      margin-bottom: 18px;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface-soft);
+      padding: 40px 20px;
+      text-align: center;
+      transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.12s ease;
+      cursor: pointer;
+    }
+
+    .dropzone:hover,
+    .dropzone:focus-visible {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      outline: none;
+    }
+
+    .dropzone.is-dragover {
+      border-color: var(--primary);
+      background: #dbeafe;
+      transform: scale(0.995);
+    }
+
+    .drop-emoji {
+      font-size: 52px;
+      line-height: 1;
+      margin-bottom: 14px;
+      display: block;
+    }
+
+    .drop-title {
+      margin: 0 0 8px;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      word-break: keep-all;
+    }
+
+    .drop-sub {
+      margin: 0 0 20px;
+      font-size: 14px;
+      color: var(--text-sub);
+      word-break: keep-all;
+    }
+
+    .drop-meta {
+      margin: 16px 0 0;
+      font-size: 12px;
+      color: var(--text-muted);
+      word-break: keep-all;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-soft);
+      border-color: #94a3b8;
+    }
+
+    .btn-ghost {
+      background: var(--surface-soft);
+      color: var(--text-sub);
+      border-color: var(--border);
+    }
+
+    .btn-ghost:hover {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .btn-sm {
+      min-height: 40px;
+      padding: 8px 14px;
+      font-size: 13px;
+    }
+
+    /* Alerts */
+    .alert {
+      display: none;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      line-height: 1.55;
+      margin-bottom: 18px;
+      word-break: keep-all;
+    }
+
+    .alert.is-visible {
+      display: flex;
+    }
+
+    .alert-icon {
+      font-size: 18px;
+      line-height: 1.4;
+      flex-shrink: 0;
+    }
+
+    .alert-error {
+      background: var(--err-bg);
+      border: 1px solid var(--err-border);
+      color: var(--err-text);
+    }
+
+    .alert-warn {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    /* Loading */
+    .loading-box {
+      display: none;
+      text-align: center;
+      padding: 36px 20px;
+    }
+
+    .loading-box.is-visible {
+      display: block;
+    }
+
+    .spinner {
+      width: 36px;
+      height: 36px;
+      border: 3px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      margin: 0 auto 14px;
+      animation: spin 0.75s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Workspace */
+    .workspace {
+      display: none;
+    }
+
+    .workspace.is-visible {
+      display: block;
+    }
+
+    /* Doc Info */
+    .doc-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .doc-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1 1 240px;
+    }
+
+    .doc-emoji {
+      font-size: 28px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .doc-name {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      word-break: break-all;
+      overflow-wrap: anywhere;
+    }
+
+    .doc-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat-item {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      text-align: center;
+    }
+
+    .stat-label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .stat-value {
+      display: block;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* Tabs */
+    .tab-bar {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      padding: 6px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 46px;
+      padding: 10px 12px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 15px;
+      font-weight: 600;
+      transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .tab-btn.is-active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    }
+
+    .tab-count {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--border);
+      color: var(--text-sub);
+    }
+
+    .tab-btn.is-active .tab-count {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.is-active {
+      display: block;
+    }
+
+    /* Toolbar */
+    .panel-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-heading {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .toolbar-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Paragraph List */
+    .para-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .para-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 14px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .para-num {
+      flex-shrink: 0;
+      min-width: 28px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding-top: 2px;
+      text-align: right;
+      user-select: none;
+    }
+
+    .para-text {
+      margin: 0;
+      flex: 1;
+      min-width: 0;
+      font-size: 15px;
+      line-height: 1.7;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    /* Tables */
+    .table-list {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .table-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    .table-card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 16px;
+      background: var(--surface-soft);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .table-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .table-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .table-dim {
+      font-size: 12px;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .nested-badge {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--warn-text);
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .table-nested-note {
+      padding: 10px 16px;
+      background: var(--warn-bg);
+      border-bottom: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      font-size: 13px;
+    }
+
+    .table-scroll-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .preview-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      line-height: 1.55;
+      min-width: 100%;
+    }
+
+    .preview-table td {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      vertical-align: top;
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-width: 72px;
+      background: var(--surface);
+    }
+
+    .preview-table tr:first-child td {
+      background: #f8fafc;
+      font-weight: 600;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .empty-emoji {
+      display: block;
+      font-size: 38px;
+      margin-bottom: 10px;
+    }
+
+    /* Notice */
+    .notice-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      margin-bottom: 18px;
+      font-size: 13px;
+      color: var(--text-sub);
+      line-height: 1.65;
+      word-break: keep-all;
+    }
+
+    .notice-label {
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Bottom Promo & Support */
+    .promo-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .promo-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      transition: transform 0.15s ease, border-color 0.15s ease;
+      min-height: 88px;
+    }
+
+    .promo-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary-border);
+    }
+
+    .promo-coffee {
+      background: linear-gradient(135deg, #fffdf5 0%, #fff7db 100%);
+      border-color: #fde68a;
+    }
+
+    .promo-emoji {
+      font-size: 34px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .promo-body {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .promo-top {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .promo-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .price-badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #047857;
+      background: #d1fae5;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .promo-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-sub);
+      word-break: keep-all;
+    }
+
+    /* Footer */
+    .app-footer {
+      text-align: center;
+      padding: 12px 0 8px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--ok-bg);
+      color: #ffffff;
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 1000;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+    }
+
+    .toast.is-show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Mobile Responsive (390px 포함) */
+    @media (max-width: 640px) {
+      .app-wrap {
+        padding: 14px 12px 36px;
+      }
+
+      .app-header {
+        padding: 14px 16px;
+      }
+
+      .brand-title {
+        font-size: 18px;
+      }
+
+      .card {
+        padding: 18px 14px;
+      }
+
+      .dropzone {
+        padding: 32px 14px;
+      }
+
+      .drop-emoji {
+        font-size: 44px;
+      }
+
+      .doc-actions {
+        width: 100%;
+      }
+
+      .doc-actions .btn {
+        flex: 1 1 auto;
+      }
+
+      .stats-grid {
+        gap: 8px;
+      }
+
+      .stat-item {
+        padding: 10px 8px;
+      }
+
+      .stat-value {
+        font-size: 15px;
+      }
+
+      .toolbar-btns {
+        width: 100%;
+      }
+
+      .toolbar-btns .btn {
+        flex: 1 1 auto;
+      }
+
+      .table-card-head .toolbar-btns {
+        width: 100%;
+      }
+
+      .para-item {
+        padding: 10px 12px;
+        gap: 8px;
+      }
+
+      .para-num {
+        min-width: 22px;
+      }
+
+      .promo-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrap">
+    <!-- 상단 로고 + 앱 이름 -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">📄</div>
+        <div class="brand-text">
+          <span class="brand-badge">K앱박스</span>
+          <h1 class="brand-title">한글 파일 내용 꺼내기</h1>
+          <p class="brand-desc">한컴오피스 없이 .hwpx 문서의 본문과 표를 바로 확인·복사·저장</p>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- 오류 안내 -->
+      <div id="errorBox" class="alert alert-error" role="alert">
+        <span class="alert-icon" aria-hidden="true">⚠️</span>
+        <div id="errorMessage"></div>
+      </div>
+
+      <!-- 업로드 영역 -->
+      <section id="uploadCard" class="card" aria-label="HWPX 파일 업로드">
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="HWPX 파일 선택 또는 드래그앤드롭">
+          <span class="drop-emoji" aria-hidden="true">📂</span>
+          <h2 class="drop-title">.hwpx 파일을 여기에 끌어다 놓으세요</h2>
+          <p class="drop-sub">또는 아래 버튼을 눌러 관공서·학교 한글 문서(.hwpx)를 선택하세요.</p>
+          <button type="button" id="selectFileBtn" class="btn btn-primary">📁 HWPX 파일 선택하기</button>
+          <p class="drop-meta">최대 50MB · 서버 전송 없이 브라우저에서 100% 처리</p>
+        </div>
+        <input type="file" id="fileInput" class="sr-only" accept=".hwpx,application/hwp+zip">
+
+        <div id="loadingBox" class="loading-box" aria-live="polite">
+          <div class="spinner" aria-hidden="true"></div>
+          <p style="margin:0; font-weight:600;">문서에서 본문과 표를 꺼내는 중입니다...</p>
+        </div>
+      </section>
+
+      <!-- 추출 결과 영역 -->
+      <section id="workspace" class="workspace" aria-label="추출 결과">
+        <!-- 문서 정보 카드 -->
+        <div class="card">
+          <div class="doc-header">
+            <div class="doc-title-wrap">
+              <span class="doc-emoji" aria-hidden="true">📑</span>
+              <h2 id="docFileName" class="doc-name">문서명.hwpx</h2>
+            </div>
+            <div class="doc-actions">
+              <button type="button" id="reselectBtn" class="btn btn-secondary btn-sm">📂 파일 다시 선택</button>
+              <button type="button" id="resetBtn" class="btn btn-ghost btn-sm">🔄 초기화</button>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-item">
+              <span class="stat-label">파일 크기</span>
+              <span id="statSize" class="stat-value">0 KB</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">본문 문단</span>
+              <span id="statParagraphs" class="stat-value">0개</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">추출된 표</span>
+              <span id="statTables" class="stat-value">0개</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 중첩 표 경고 배너 -->
+        <div id="nestedWarnBox" class="alert alert-warn" role="status">
+          <span class="alert-icon" aria-hidden="true">💡</span>
+          <div id="nestedWarnMessage"></div>
+        </div>
+
+        <!-- 본문 / 표 탭 카드 -->
+        <div class="card">
+          <div class="tab-bar" role="tablist" aria-label="추출 내용 보기 전환">
+            <button type="button" id="tabBtnText" class="tab-btn is-active" role="tab" aria-selected="true" aria-controls="panelText">
+              <span>📝 본문</span>
+              <span id="tabCountText" class="tab-count">0</span>
+            </button>
+            <button type="button" id="tabBtnTables" class="tab-btn" role="tab" aria-selected="false" aria-controls="panelTables">
+              <span>📊 표</span>
+              <span id="tabCountTables" class="tab-count">0</span>
+            </button>
+          </div>
+
+          <!-- 본문 탭 -->
+          <div id="panelText" class="tab-panel is-active" role="tabpanel" aria-labelledby="tabBtnText">
+            <div class="panel-toolbar">
+              <h3 class="panel-heading">추출된 본문 문단</h3>
+              <div class="toolbar-btns">
+                <button type="button" id="copyAllTextBtn" class="btn btn-primary btn-sm">📋 전체 복사</button>
+                <button type="button" id="saveTxtBtn" class="btn btn-secondary btn-sm">💾 TXT 저장</button>
+              </div>
+            </div>
+            <div id="paraContainer" class="para-list"></div>
+          </div>
+
+          <!-- 표 탭 -->
+          <div id="panelTables" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnTables">
+            <div class="panel-toolbar">
+              <h3 class="panel-heading">추출된 표 목록</h3>
+              <span style="font-size:12px; color:var(--text-muted);">모바일에서는 표를 좌우로 스크롤할 수 있습니다.</span>
+            </div>
+            <div id="tableContainer" class="table-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 주의 문구 (화면 하단) -->
+      <section class="notice-box" aria-label="이용 안내">
+        <div class="notice-label"><span aria-hidden="true">ℹ️</span> 안내 사항</div>
+        <p style="margin:0;">
+          이 도구는 HWPX 파일의 텍스트와 표를 추출합니다. 원본 문서의 레이아웃, 글꼴, 이미지 및 일부 복잡한 개체는 추출되지 않을 수 있습니다. 암호화된 문서와 구형 HWP 파일은 지원하지 않습니다. 파일은 서버로 전송되지 않으며 브라우저에서 처리됩니다.
+        </p>
+      </section>
+
+      <!-- 후원 & 돋보기 안내 카드 -->
+      <section class="promo-grid" aria-label="후원 및 K앱박스 앱 안내">
+        <a href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener noreferrer" class="promo-card promo-coffee">
+          <span class="promo-emoji" aria-hidden="true">☕</span>
+          <div class="promo-body">
+            <div class="promo-top">
+              <span class="promo-title">커피 한 잔으로 응원하기</span>
+            </div>
+            <p class="promo-desc">K앱박스의 무료 웹앱 개발과 운영에 큰 힘이 됩니다.</p>
+          </div>
+        </a>
+
+        <a href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener noreferrer" class="promo-card">
+          <span class="promo-emoji" aria-hidden="true">🔍</span>
+          <div class="promo-body">
+            <div class="promo-top">
+              <span class="promo-title">돋보기</span>
+              <span class="price-badge">무료</span>
+            </div>
+            <p class="promo-desc">K앱박스에서 만든 또 다른 실용 도구를 무료로 만나보세요.</p>
+          </div>
+        </a>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      © K앱박스
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // 보안 및 용량 제한 상수
+      const MAX_FILE_SIZE = 50 * 1024 * 1024;          // 50MB
+      const MAX_ZIP_ENTRIES = 5000;                    // 파일 수 5,000개
+      const MAX_TOTAL_UNCOMPRESSED = 200 * 1024 * 1024; // 총 해제 크기 200MB
+      const MAX_SINGLE_XML_SIZE = 30 * 1024 * 1024;    // 개별 XML 30MB
+
+      // 본문/표 추출 시 제외할 컨테이너 요소 (localName 기준)
+      const EXCLUDED_ELEMENTS = new Set([
+        'header', 'footer', 'masterPage',
+        'pic', 'img', 'drawingObject', 'rect', 'line', 'ellipse',
+        'arc', 'polygon', 'curve', 'connectLine', 'ole',
+        'equation', 'chart', 'video', 'audio',
+        'secPr', 'colPr', 'pageNum', 'hiddenComment', 'compose'
+      ]);
+
+      // 상태
+      const state = {
+        fileName: '',
+        baseName: 'document',
+        fileSize: 0,
+        paragraphs: [],
+        tables: []
+      };
+
+      // DOM 참조
+      const els = {
+        errorBox: document.getElementById('errorBox'),
+        errorMessage: document.getElementById('errorMessage'),
+        uploadCard: document.getElementById('uploadCard'),
+        dropzone: document.getElementById('dropzone'),
+        selectFileBtn: document.getElementById('selectFileBtn'),
+        fileInput: document.getElementById('fileInput'),
+        loadingBox: document.getElementById('loadingBox'),
+        workspace: document.getElementById('workspace'),
+        docFileName: document.getElementById('docFileName'),
+        statSize: document.getElementById('statSize'),
+        statParagraphs: document.getElementById('statParagraphs'),
+        statTables: document.getElementById('statTables'),
+        reselectBtn: document.getElementById('reselectBtn'),
+        resetBtn: document.getElementById('resetBtn'),
+        nestedWarnBox: document.getElementById('nestedWarnBox'),
+        nestedWarnMessage: document.getElementById('nestedWarnMessage'),
+        tabBtnText: document.getElementById('tabBtnText'),
+        tabBtnTables: document.getElementById('tabBtnTables'),
+        tabCountText: document.getElementById('tabCountText'),
+        tabCountTables: document.getElementById('tabCountTables'),
+        panelText: document.getElementById('panelText'),
+        panelTables: document.getElementById('panelTables'),
+        copyAllTextBtn: document.getElementById('copyAllTextBtn'),
+        saveTxtBtn: document.getElementById('saveTxtBtn'),
+        paraContainer: document.getElementById('paraContainer'),
+        tableContainer: document.getElementById('tableContainer'),
+        toast: document.getElementById('toast')
+      };
+
+      let toastTimer = null;
+
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add('is-show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toast.classList.remove('is-show');
+        }, 2400);
+      }
+
+      function showError(msg) {
+        els.errorMessage.textContent = msg;
+        els.errorBox.classList.add('is-visible');
+      }
+
+      function clearError() {
+        els.errorMessage.textContent = '';
+        els.errorBox.classList.remove('is-visible');
+      }
+
+      function setLoading(isLoading) {
+        if (isLoading) {
+          els.dropzone.style.display = 'none';
+          els.loadingBox.classList.add('is-visible');
+        } else {
+          els.dropzone.style.display = 'block';
+          els.loadingBox.classList.remove('is-visible');
+        }
+      }
+
+      function formatBytes(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+      }
+
+      function sanitizeBaseName(filename) {
+        return filename.replace(/\.[^/.]+$/, '').replace(/[\\/:*?"<>|]/g, '_') || 'document';
+      }
+
+      // 파일 시그니처 확인
+      function isOle2Signature(bytes) {
+        const sig = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1];
+        if (bytes.length < 8) return false;
+        for (let i = 0; i < 8; i++) {
+          if (bytes[i] !== sig[i]) return false;
+        }
+        return true;
+      }
+
+      function isZipSignature(bytes) {
+        if (bytes.length < 4) return false;
+        return bytes[0] === 0x50 && bytes[1] === 0x4B &&
+          ((bytes[2] === 0x03 && bytes[3] === 0x04) ||
+           (bytes[2] === 0x05 && bytes[3] === 0x06) ||
+           (bytes[2] === 0x07 && bytes[3] === 0x08));
+      }
+
+      // 경로 정규화
+      function normalizeZipPath(baseDir, href) {
+        const cleanHref = href.replace(/\\/g, '/').replace(/^\/+/, '');
+        const combined = baseDir ? (baseDir + '/' + cleanHref) : cleanHref;
+        const parts = combined.split('/');
+        const stack = [];
+        for (const part of parts) {
+          if (!part || part === '.') continue;
+          if (part === '..') stack.pop();
+          else stack.push(part);
+        }
+        return stack.join('/');
+      }
+
+      // 대소문자 무시 ZIP 파일 탐색
+      function findZipEntry(zip, targetPath) {
+        if (zip.files[targetPath]) return zip.files[targetPath];
+        const lower = targetPath.toLowerCase();
+        const keys = Object.keys(zip.files);
+        for (const key of keys) {
+          if (key.toLowerCase() === lower) {
+            return zip.files[key];
+          }
+        }
+        return null;
+      }
+
+      // 안전한 XML 텍스트 추출 (크기 제한 검증 포함)
+      async function readXmlEntrySafely(entry, tracker) {
+        if (entry._data && typeof entry._data.uncompressedSize === 'number') {
+          if (entry._data.uncompressedSize > MAX_SINGLE_XML_SIZE) {
+            throw new Error('개별 XML 크기가 30MB를 초과하여 보안상 처리를 중단했습니다.');
+          }
+        }
+        const u8 = await entry.async('uint8array');
+        if (u8.byteLength > MAX_SINGLE_XML_SIZE) {
+          throw new Error('개별 XML 크기가 30MB를 초과하여 보안상 처리를 중단했습니다.');
+        }
+        tracker.totalExtracted += u8.byteLength;
+        if (tracker.totalExtracted > MAX_TOTAL_UNCOMPRESSED) {
+          throw new Error('압축 해제 크기가 200MB를 초과하여 보안상 처리를 중단했습니다.');
+        }
+        const decoder = new TextDecoder('utf-8', { fatal: false });
+        return decoder.decode(u8);
+      }
+
+      // XML 파싱 (DOMParser + parsererror 검사)
+      function parseXmlStrict(xmlText) {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(xmlText, 'application/xml');
+        const errNodes = doc.getElementsByTagName('parsererror');
+        if (errNodes && errNodes.length > 0) {
+          return null;
+        }
+        return doc;
+      }
+
+      // localName 기반 DOM 헬퍼
+      function findElementsByLocalName(root, localName) {
+        const result = [];
+        const all = root.getElementsByTagNameNS('*', localName);
+        for (let i = 0; i < all.length; i++) {
+          result.push(all[i]);
+        }
+        return result;
+      }
+
+      function getDirectChildrenByLocalName(parent, localName) {
+        const result = [];
+        const children = parent.childNodes;
+        for (let i = 0; i < children.length; i++) {
+          const node = children[i];
+          if (node.nodeType === Node.ELEMENT_NODE && node.localName === localName) {
+            result.push(node);
+          }
+        }
+        return result;
+      }
+
+      function getAttrValue(el, attrLocalName) {
+        if (!el || !el.attributes) return null;
+        for (let i = 0; i < el.attributes.length; i++) {
+          const attr = el.attributes[i];
+          if (attr.localName === attrLocalName || attr.name === attrLocalName) {
+            return attr.value;
+          }
+        }
+        return null;
+      }
+
+      // 암호화 문서 여부 점검
+      async function detectEncryption(zip, tracker) {
+        const keys = Object.keys(zip.files);
+        for (const key of keys) {
+          const lower = key.toLowerCase();
+          if (lower === 'meta-inf/encryption.xml' || lower === 'encryption.xml' || lower.endsWith('/encryption.xml')) {
+            return true;
+          }
+        }
+        const manifestEntry = findZipEntry(zip, 'META-INF/manifest.xml');
+        if (manifestEntry && !manifestEntry.dir) {
+          const xmlText = await readXmlEntrySafely(manifestEntry, tracker);
+          const doc = parseXmlStrict(xmlText);
+          if (doc) {
+            const encNodes = findElementsByLocalName(doc, 'encryption-data');
+            const encNodesAlt = findElementsByLocalName(doc, 'encryptData');
+            if (encNodes.length > 0 || encNodesAlt.length > 0) {
+              return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      // Contents/content.hpf spine 기반 section XML 목록 결정
+      async function resolveSectionEntries(zip, tracker) {
+        const hpfEntry = findZipEntry(zip, 'Contents/content.hpf');
+        const sectionEntries = [];
+        const seenPaths = new Set();
+
+        if (hpfEntry && !hpfEntry.dir) {
+          const hpfXml = await readXmlEntrySafely(hpfEntry, tracker);
+          const hpfDoc = parseXmlStrict(hpfXml);
+          if (hpfDoc) {
+            const hpfDir = hpfEntry.name.includes('/')
+              ? hpfEntry.name.slice(0, hpfEntry.name.lastIndexOf('/'))
+              : '';
+
+            const manifestMap = new Map();
+            const items = findElementsByLocalName(hpfDoc, 'item');
+            for (const item of items) {
+              const id = getAttrValue(item, 'id');
+              const href = getAttrValue(item, 'href');
+              if (id && href) {
+                manifestMap.set(id, href);
+              }
+            }
+
+            const spineEl = findElementsByLocalName(hpfDoc, 'spine')[0];
+            if (spineEl) {
+              const itemrefs = findElementsByLocalName(spineEl, 'itemref');
+              for (const ref of itemrefs) {
+                const idref = getAttrValue(ref, 'idref');
+                if (!idref || !manifestMap.has(idref)) continue;
+                const href = manifestMap.get(idref);
+                const resolvedPath = normalizeZipPath(hpfDir, href);
+                let entry = findZipEntry(zip, resolvedPath);
+                if (!entry) {
+                  entry = findZipEntry(zip, href.replace(/^\/+/, ''));
+                }
+                if (entry && !entry.dir) {
+                  const lowerName = entry.name.toLowerCase();
+                  if (lowerName.endsWith('.xml') && !lowerName.endsWith('header.xml') && !seenPaths.has(lowerName)) {
+                    seenPaths.add(lowerName);
+                    sectionEntries.push(entry);
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        // spine에서 찾지 못한 경우 section*.xml 숫자순 정렬 폴백
+        if (sectionEntries.length === 0) {
+          const fallback = [];
+          for (const key of Object.keys(zip.files)) {
+            const entry = zip.files[key];
+            if (entry.dir) continue;
+            const match = key.match(/(?:^|\/)section(\d+)\.xml$/i);
+            if (match) {
+              fallback.push({ num: parseInt(match[1], 10), entry });
+            }
+          }
+          fallback.sort((a, b) => a.num - b.num);
+          for (const item of fallback) {
+            sectionEntries.push(item.entry);
+          }
+        }
+
+        return sectionEntries;
+      }
+
+      // <t> 요소 내부 텍스트 추출 (줄바꿈/탭/공백 개체 및 XML 엔티티 디코딩 유지)
+      function extractTextFromTElement(tEl) {
+        let out = '';
+        const children = tEl.childNodes;
+        for (let i = 0; i < children.length; i++) {
+          const node = children[i];
+          if (node.nodeType === Node.TEXT_NODE || node.nodeType === Node.CDATA_SECTION_NODE) {
+            out += node.nodeValue || '';
+          } else if (node.nodeType === Node.ELEMENT_NODE) {
+            const name = node.localName;
+            if (name === 'lineBreak') {
+              out += '\n';
+            } else if (name === 'tab') {
+              out += '\t';
+            } else if (name === 'fwSpace' || name === 'nbSpace') {
+              out += ' ';
+            } else if (name === 'hyphen') {
+              out += '-';
+            } else if (!EXCLUDED_ELEMENTS.has(name)) {
+              out += extractTextFromTElement(node);
+            }
+          }
+        }
+        return out;
+      }
+
+      // 표 셀(<tc>) 내부 텍스트 추출 (여러 문단 줄바꿈 유지 + 중첩 표 감지)
+      function extractCellContent(tcEl) {
+        let hasNestedTable = false;
+        const cellParagraphs = [];
+
+        function walkForParagraphs(node) {
+          const children = node.childNodes;
+          for (let i = 0; i < children.length; i++) {
+            const child = children[i];
+            if (child.nodeType !== Node.ELEMENT_NODE) continue;
+            const name = child.localName;
+            if (EXCLUDED_ELEMENTS.has(name)) continue;
+
+            if (name === 'tbl') {
+              hasNestedTable = true;
+              // 중첩 표 안의 텍스트도 완전히 사라지지 않도록 줄 단위로 수집
+              const nestedText = extractNestedTableFlatText(child);
+              if (nestedText) {
+                cellParagraphs.push(nestedText);
+              }
+              continue;
+            }
+
+            if (name === 'p') {
+              const pResult = extractParagraphTextOnly(child);
+              if (pResult.hasNestedTable) hasNestedTable = true;
+              cellParagraphs.push(pResult.text);
+              continue;
+            }
+
+            walkForParagraphs(child);
+          }
+        }
+
+        walkForParagraphs(tcEl);
+
+        // 앞뒤 빈 문단 정리하되 셀 내부 문단 간 줄바꿈 유지
+        while (cellParagraphs.length > 0 && cellParagraphs[0] === '') {
+          cellParagraphs.shift();
+        }
+        while (cellParagraphs.length > 0 && cellParagraphs[cellParagraphs.length - 1] === '') {
+          cellParagraphs.pop();
+        }
+
+        return {
+          text: cellParagraphs.join('\n'),
+          hasNestedTable
+        };
+      }
+
+      function extractNestedTableFlatText(tblEl) {
+        const lines = [];
+        const rows = getDirectChildrenByLocalName(tblEl, 'tr');
+        for (const tr of rows) {
+          const rowTexts = [];
+          const cells = getDirectChildrenByLocalName(tr, 'tc');
+          for (const tc of cells) {
+            const res = extractCellContent(tc);
+            if (res.text.trim()) {
+              rowTexts.push(res.text.trim());
+            }
+          }
+          if (rowTexts.length > 0) {
+            lines.push(rowTexts.join(' | '));
+          }
+        }
+        return lines.join('\n');
+      }
+
+      function extractParagraphTextOnly(pEl) {
+        let text = '';
+        let hasNestedTable = false;
+
+        function walk(node) {
+          const children = node.childNodes;
+          for (let i = 0; i < children.length; i++) {
+            const child = children[i];
+            if (child.nodeType !== Node.ELEMENT_NODE) continue;
+            const name = child.localName;
+            if (EXCLUDED_ELEMENTS.has(name)) continue;
+
+            if (name === 'tbl') {
+              hasNestedTable = true;
+              const nestedText = extractNestedTableFlatText(child);
+              if (nestedText) {
+                text += (text ? '\n' : '') + nestedText;
+              }
+              continue;
+            }
+
+            if (name === 't') {
+              text += extractTextFromTElement(child);
+              continue;
+            }
+
+            walk(child);
+          }
+        }
+
+        walk(pEl);
+        return { text: text.replace(/\r\n/g, '\n').trimEnd(), hasNestedTable };
+      }
+
+      // 표(<tbl>) 파싱: 미리보기용 행/셀 정보 + TSV/CSV용 2차원 행렬 생성
+      function parseTableElement(tblEl) {
+        const trEls = getDirectChildrenByLocalName(tblEl, 'tr');
+        const previewRows = [];
+        let hasNestedTable = false;
+        let maxCols = 0;
+
+        // 2차원 매트릭스 구성 (병합 셀 반영)
+        const matrix = [];
+        const occupied = [];
+
+        function ensureRow(r) {
+          while (matrix.length <= r) matrix.push([]);
+          while (occupied.length <= r) occupied.push([]);
+        }
+
+        for (let r = 0; r < trEls.length; r++) {
+          const tr = trEls[r];
+          const tcEls = getDirectChildrenByLocalName(tr, 'tc');
+          const previewCells = [];
+          ensureRow(r);
+
+          let colCursor = 0;
+          for (let c = 0; c < tcEls.length; c++) {
+            const tc = tcEls[c];
+            const cellInfo = extractCellContent(tc);
+            if (cellInfo.hasNestedTable) {
+              hasNestedTable = true;
+            }
+
+            let colSpan = 1;
+            let rowSpan = 1;
+            const spanEl = getDirectChildrenByLocalName(tc, 'cellSpan')[0];
+            if (spanEl) {
+              const cs = parseInt(getAttrValue(spanEl, 'colSpan'), 10);
+              const rs = parseInt(getAttrValue(spanEl, 'rowSpan'), 10);
+              if (Number.isFinite(cs) && cs > 1) colSpan = cs;
+              if (Number.isFinite(rs) && rs > 1) rowSpan = rs;
+            }
+
+            previewCells.push({
+              text: cellInfo.text,
+              colSpan,
+              rowSpan
+            });
+
+            // 2D 매트릭스 배치
+            while (occupied[r][colCursor]) {
+              colCursor++;
+            }
+            const startCol = colCursor;
+
+            for (let dr = 0; dr < rowSpan; dr++) {
+              ensureRow(r + dr);
+              for (let dc = 0; dc < colSpan; dc++) {
+                const targetCol = startCol + dc;
+                occupied[r + dr][targetCol] = true;
+                matrix[r + dr][targetCol] = (dr === 0 && dc === 0) ? cellInfo.text : '';
+              }
+            }
+
+            colCursor = startCol + colSpan;
+            if (colCursor > maxCols) maxCols = colCursor;
+          }
+
+          if (previewCells.length > 0) {
+            previewRows.push(previewCells);
+          }
+        }
+
+        // 모든 행의 열 길이를 동일하게 패딩
+        const normalizedMatrix = matrix.map((row) => {
+          const filled = new Array(maxCols).fill('');
+          for (let i = 0; i < maxCols; i++) {
+            if (typeof row[i] === 'string') filled[i] = row[i];
+          }
+          return filled;
+        });
+
+        return {
+          rowCount: previewRows.length,
+          colCount: maxCols,
+          previewRows,
+          matrix: normalizedMatrix,
+          hasNestedTable
+        };
+      }
+
+      // 섹션 XML에서 본문 문단과 표를 문서 순서대로 추출
+      function parseSectionDocument(doc, paragraphs, tables) {
+        const root = doc.documentElement;
+        if (!root) return;
+
+        function walkTopParagraph(pEl) {
+          let buf = '';
+
+          function flushBuffer() {
+            const cleaned = buf.replace(/\r\n/g, '\n').trim();
+            if (cleaned.length > 0) {
+              paragraphs.push(cleaned);
+            }
+            buf = '';
+          }
+
+          function walkInsideP(node) {
+            const children = node.childNodes;
+            for (let i = 0; i < children.length; i++) {
+              const child = children[i];
+              if (child.nodeType !== Node.ELEMENT_NODE) continue;
+              const name = child.localName;
+              if (EXCLUDED_ELEMENTS.has(name)) continue;
+
+              if (name === 'tbl') {
+                flushBuffer();
+                const parsedTable = parseTableElement(child);
+                if (parsedTable.rowCount > 0) {
+                  tables.push(parsedTable);
+                }
+                continue;
+              }
+
+              if (name === 't') {
+                buf += extractTextFromTElement(child);
+                continue;
+              }
+
+              walkInsideP(child);
+            }
+          }
+
+          walkInsideP(pEl);
+          flushBuffer();
+        }
+
+        function walkSection(node) {
+          const children = node.childNodes;
+          for (let i = 0; i < children.length; i++) {
+            const child = children[i];
+            if (child.nodeType !== Node.ELEMENT_NODE) continue;
+            const name = child.localName;
+            if (EXCLUDED_ELEMENTS.has(name)) continue;
+
+            if (name === 'p') {
+              walkTopParagraph(child);
+              continue;
+            }
+
+            if (name === 'tbl') {
+              const parsedTable = parseTableElement(child);
+              if (parsedTable.rowCount > 0) {
+                tables.push(parsedTable);
+              }
+              continue;
+            }
+
+            walkSection(child);
+          }
+        }
+
+        walkSection(root);
+      }
+
+      // 전체 파일 처리 파이프라인
+      async function processFile(file) {
+        clearError();
+
+        if (!file) return;
+
+        const lowerName = file.name.toLowerCase();
+        if (lowerName.endsWith('.hwp')) {
+          showError('구형 .hwp 파일은 지원하지 않습니다. 한컴오피스(한글)에서 [다른 이름으로 저장] → [HWPX 문서(*.hwpx)]로 저장한 뒤 다시 열어주세요.');
+          return;
+        }
+
+        if (file.size > MAX_FILE_SIZE) {
+          showError('파일 크기가 50MB를 초과합니다. 50MB 이하의 .hwpx 파일만 열 수 있습니다.');
+          return;
+        }
+
+        if (typeof JSZip === 'undefined') {
+          showError('문서 처리 라이브러리(JSZip)를 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침해주세요.');
+          return;
+        }
+
+        setLoading(true);
+
+        try {
+          const buffer = await file.arrayBuffer();
+          const headBytes = new Uint8Array(buffer, 0, Math.min(16, buffer.byteLength));
+
+          if (isOle2Signature(headBytes)) {
+            throw new Error('구형 .hwp(OLE2) 형식의 파일은 지원하지 않습니다. .hwpx 형식으로 변환해 주세요.');
+          }
+
+          if (!isZipSignature(headBytes)) {
+            throw new Error('올바른 HWPX(ZIP) 파일 구조가 아닙니다. .hwpx 파일인지 확인해 주세요.');
+          }
+
+          let zip;
+          try {
+            zip = await JSZip.loadAsync(buffer);
+          } catch (e) {
+            throw new Error('HWPX(ZIP) 압축을 열 수 없습니다. 손상되었거나 지원하지 않는 파일입니다.');
+          }
+
+          // ZIP 폭탄 방지 1: 파일 개수 및 헤더 해제 크기 사전 점검
+          const entries = Object.values(zip.files);
+          if (entries.length > MAX_ZIP_ENTRIES) {
+            throw new Error('ZIP 내부 파일 수가 5,000개를 초과하여 보안상 처리를 중단했습니다.');
+          }
+
+          let headerUncompressedTotal = 0;
+          for (const entry of entries) {
+            if (entry._data && typeof entry._data.uncompressedSize === 'number') {
+              const size = entry._data.uncompressedSize;
+              headerUncompressedTotal += size;
+              if (headerUncompressedTotal > MAX_TOTAL_UNCOMPRESSED) {
+                throw new Error('ZIP 총 해제 크기가 200MB를 초과하여 보안상 처리를 중단했습니다.');
+              }
+              if (entry.name.toLowerCase().endsWith('.xml') && size > MAX_SINGLE_XML_SIZE) {
+                throw new Error('개별 XML 크기가 30MB를 초과하여 보안상 처리를 중단했습니다.');
+              }
+            }
+          }
+
+          const tracker = { totalExtracted: 0 };
+
+          // 암호화 여부 확인
+          const isEncrypted = await detectEncryption(zip, tracker);
+          if (isEncrypted) {
+            throw new Error('암호화된 HWPX 문서는 지원하지 않습니다. 암호를 해제한 뒤 다시 시도해 주세요.');
+          }
+
+          // 섹션 XML 목록 찾기
+          const sectionEntries = await resolveSectionEntries(zip, tracker);
+          if (sectionEntries.length === 0) {
+            throw new Error('HWPX 본문 섹션(section*.xml)을 찾을 수 없습니다. 정상적인 HWPX 문서인지 확인해 주세요.');
+          }
+
+          const paragraphs = [];
+          const tables = [];
+
+          for (const entry of sectionEntries) {
+            const xmlText = await readXmlEntrySafely(entry, tracker);
+            const doc = parseXmlStrict(xmlText);
+            if (!doc) {
+              throw new Error('문서 XML을 해석할 수 없습니다. 암호화되었거나 손상된 파일일 수 있습니다.');
+            }
+            parseSectionDocument(doc, paragraphs, tables);
+          }
+
+          // 상태 업데이트 및 화면 렌더링
+          state.fileName = file.name;
+          state.baseName = sanitizeBaseName(file.name);
+          state.fileSize = file.size;
+          state.paragraphs = paragraphs;
+          state.tables = tables;
+
+          renderResults();
+        } catch (err) {
+          showError(err && err.message ? err.message : '파일을 처리하는 중 오류가 발생했습니다.');
+        } finally {
+          setLoading(false);
+          els.fileInput.value = '';
+        }
+      }
+
+      // 결과 렌더링
+      function renderResults() {
+        els.uploadCard.style.display = 'none';
+        els.workspace.classList.add('is-visible');
+
+        els.docFileName.textContent = state.fileName;
+        els.statSize.textContent = formatBytes(state.fileSize);
+        els.statParagraphs.textContent = state.paragraphs.length.toLocaleString('ko-KR') + '개';
+        els.statTables.textContent = state.tables.length.toLocaleString('ko-KR') + '개';
+
+        els.tabCountText.textContent = state.paragraphs.length;
+        els.tabCountTables.textContent = state.tables.length;
+
+        // 중첩 표 경고 배너
+        const nestedIndices = [];
+        state.tables.forEach((tbl, idx) => {
+          if (tbl.hasNestedTable) nestedIndices.push(idx + 1);
+        });
+
+        if (nestedIndices.length > 0) {
+          els.nestedWarnMessage.textContent =
+            '표 안에 또 다른 표가 들어있는 중첩 표가 감지되었습니다 (표 ' +
+            nestedIndices.join(', ') +
+            '). 중첩 표 내용은 해당 셀 안에 텍스트로 합쳐져 표시되며, 원본과 배치가 다를 수 있습니다.';
+          els.nestedWarnBox.classList.add('is-visible');
+        } else {
+          els.nestedWarnBox.classList.remove('is-visible');
+        }
+
+        renderParagraphs();
+        renderTables();
+
+        // 본문이 없고 표만 있으면 표 탭을 기본 선택
+        if (state.paragraphs.length === 0 && state.tables.length > 0) {
+          switchTab('tables');
+        } else {
+          switchTab('text');
+        }
+      }
+
+      function renderParagraphs() {
+        els.paraContainer.innerHTML = '';
+
+        if (state.paragraphs.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.innerHTML = '<span class="empty-emoji" aria-hidden="true">📭</span>추출된 본문 문단이 없습니다.<br>표 탭에 내용이 있는지 확인해 보세요.';
+          els.paraContainer.appendChild(empty);
+          els.copyAllTextBtn.disabled = true;
+          els.saveTxtBtn.disabled = true;
+          return;
+        }
+
+        els.copyAllTextBtn.disabled = false;
+        els.saveTxtBtn.disabled = false;
+
+        const frag = document.createDocumentFragment();
+        state.paragraphs.forEach((text, index) => {
+          const item = document.createElement('div');
+          item.className = 'para-item';
+
+          const num = document.createElement('span');
+          num.className = 'para-num';
+          num.textContent = String(index + 1);
+
+          const p = document.createElement('p');
+          p.className = 'para-text';
+          p.textContent = text;
+
+          item.appendChild(num);
+          item.appendChild(p);
+          frag.appendChild(item);
+        });
+
+        els.paraContainer.appendChild(frag);
+      }
+
+      function renderTables() {
+        els.tableContainer.innerHTML = '';
+
+        if (state.tables.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.innerHTML = '<span class="empty-emoji" aria-hidden="true">📊</span>이 문서에는 추출할 표가 없습니다.';
+          els.tableContainer.appendChild(empty);
+          return;
+        }
+
+        const frag = document.createDocumentFragment();
+
+        state.tables.forEach((tbl, index) => {
+          const card = document.createElement('article');
+          card.className = 'table-card';
+
+          // 카드 헤더
+          const head = document.createElement('div');
+          head.className = 'table-card-head';
+
+          const meta = document.createElement('div');
+          meta.className = 'table-meta';
+
+          const title = document.createElement('span');
+          title.className = 'table-title';
+          title.textContent = '표 ' + (index + 1);
+
+          const dim = document.createElement('span');
+          dim.className = 'table-dim';
+          dim.textContent = tbl.rowCount + '행 × ' + tbl.colCount + '열';
+
+          meta.appendChild(title);
+          meta.appendChild(dim);
+
+          if (tbl.hasNestedTable) {
+            const badge = document.createElement('span');
+            badge.className = 'nested-badge';
+            badge.textContent = '⚠️ 중첩 표 포함';
+            meta.appendChild(badge);
+          }
+
+          const btns = document.createElement('div');
+          btns.className = 'toolbar-btns';
+
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'btn btn-secondary btn-sm';
+          copyBtn.textContent = '📋 표 복사';
+          copyBtn.addEventListener('click', () => copyTableAsTsv(tbl, index + 1));
+
+          const csvBtn = document.createElement('button');
+          csvBtn.type = 'button';
+          csvBtn.className = 'btn btn-primary btn-sm';
+          csvBtn.textContent = '💾 CSV 저장';
+          csvBtn.addEventListener('click', () => downloadTableAsCsv(tbl, index + 1));
+
+          btns.appendChild(copyBtn);
+          btns.appendChild(csvBtn);
+
+          head.appendChild(meta);
+          head.appendChild(btns);
+          card.appendChild(head);
+
+          if (tbl.hasNestedTable) {
+            const note = document.createElement('div');
+            note.className = 'table-nested-note';
+            note.textContent = '주의: 이 표의 일부 셀 안에 중첩된 표가 포함되어 있어 텍스트로 병합 표시됩니다.';
+            card.appendChild(note);
+          }
+
+          // 미리보기 테이블 (가로 스크롤 컨테이너)
+          const scrollWrap = document.createElement('div');
+          scrollWrap.className = 'table-scroll-wrap';
+
+          const tableEl = document.createElement('table');
+          tableEl.className = 'preview-table';
+
+          const tbody = document.createElement('tbody');
+          tbl.previewRows.forEach((row) => {
+            const tr = document.createElement('tr');
+            row.forEach((cell) => {
+              const td = document.createElement('td');
+              if (cell.colSpan > 1) td.colSpan = cell.colSpan;
+              if (cell.rowSpan > 1) td.rowSpan = cell.rowSpan;
+              td.textContent = cell.text;
+              tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
+          });
+
+          tableEl.appendChild(tbody);
+          scrollWrap.appendChild(tableEl);
+          card.appendChild(scrollWrap);
+
+          frag.appendChild(card);
+        });
+
+        els.tableContainer.appendChild(frag);
+      }
+
+      // 탭 전환
+      function switchTab(tabName) {
+        const isText = tabName === 'text';
+        els.tabBtnText.classList.toggle('is-active', isText);
+        els.tabBtnText.setAttribute('aria-selected', String(isText));
+        els.panelText.classList.toggle('is-active', isText);
+
+        els.tabBtnTables.classList.toggle('is-active', !isText);
+        els.tabBtnTables.setAttribute('aria-selected', String(!isText));
+        els.panelTables.classList.toggle('is-active', !isText);
+      }
+
+      // 클립보드 복사 유틸
+      async function copyToClipboard(text, successMsg) {
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+          }
+          showToast(successMsg);
+        } catch (e) {
+          showError('클립보드 복사에 실패했습니다. 브라우저 권한을 확인해 주세요.');
+        }
+      }
+
+      // 다운로드 유틸
+      function triggerDownload(content, filename, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      // TSV 변환 (탭 구분 텍스트, 셀 내 줄바꿈/탭/따옴표 이스케이프)
+      function formatTsvCell(val) {
+        const str = String(val == null ? '' : val).replace(/\r\n/g, '\n');
+        if (str.includes('\t') || str.includes('\n') || str.includes('"')) {
+          return '"' + str.replace(/"/g, '""') + '"';
+        }
+        return str;
+      }
+
+      function copyTableAsTsv(tbl, tableNumber) {
+        const tsv = tbl.matrix
+          .map((row) => row.map(formatTsvCell).join('\t'))
+          .join('\n');
+        copyToClipboard(tsv, '표 ' + tableNumber + '이(가) 탭 구분 텍스트로 복사되었습니다.');
+      }
+
+      // CSV 변환 (UTF-8 BOM, 쉼표·따옴표·줄바꿈 이스케이프)
+      function formatCsvCell(val) {
+        const str = String(val == null ? '' : val).replace(/\r\n/g, '\n');
+        if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
+          return '"' + str.replace(/"/g, '""') + '"';
+        }
+        return str;
+      }
+
+      function downloadTableAsCsv(tbl, tableNumber) {
+        const csvBody = tbl.matrix
+          .map((row) => row.map(formatCsvCell).join(','))
+          .join('\r\n');
+        const bomCsv = '\uFEFF' + csvBody;
+        triggerDownload(
+          bomCsv,
+          state.baseName + '_표' + tableNumber + '.csv',
+          'text/csv;charset=utf-8;'
+        );
+        showToast('표 ' + tableNumber + ' CSV 파일이 저장되었습니다.');
+      }
+
+      // 초기화
+      function resetApp() {
+        clearError();
+        state.fileName = '';
+        state.baseName = 'document';
+        state.fileSize = 0;
+        state.paragraphs = [];
+        state.tables = [];
+        els.paraContainer.innerHTML = '';
+        els.tableContainer.innerHTML = '';
+        els.nestedWarnBox.classList.remove('is-visible');
+        els.workspace.classList.remove('is-visible');
+        els.uploadCard.style.display = 'block';
+        els.fileInput.value = '';
+      }
+
+      // 이벤트 바인딩
+      els.selectFileBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        els.fileInput.click();
+      });
+
+      els.dropzone.addEventListener('click', () => {
+        els.fileInput.click();
+      });
+
+      els.dropzone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          els.fileInput.click();
+        }
+      });
+
+      els.fileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) processFile(file);
+      });
+
+      ['dragenter', 'dragover'].forEach((evtName) => {
+        els.dropzone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          els.dropzone.classList.add('is-dragover');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach((evtName) => {
+        els.dropzone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          els.dropzone.classList.remove('is-dragover');
+        });
+      });
+
+      els.dropzone.addEventListener('drop', (e) => {
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (files && files.length > 0) {
+          processFile(files[0]);
+        }
+      });
+
+      // 페이지 전체 드롭 시 브라우저 기본 파일 열기 방지
+      window.addEventListener('dragover', (e) => e.preventDefault());
+      window.addEventListener('drop', (e) => {
+        e.preventDefault();
+        if (els.workspace.classList.contains('is-visible')) {
+          const files = e.dataTransfer && e.dataTransfer.files;
+          if (files && files.length > 0) {
+            processFile(files[0]);
+          }
+        }
+      });
+
+      els.reselectBtn.addEventListener('click', () => {
+        els.fileInput.click();
+      });
+
+      els.resetBtn.addEventListener('click', resetApp);
+
+      els.tabBtnText.addEventListener('click', () => switchTab('text'));
+      els.tabBtnTables.addEventListener('click', () => switchTab('tables'));
+
+      els.copyAllTextBtn.addEventListener('click', () => {
+        if (state.paragraphs.length === 0) return;
+        const fullText = state.paragraphs.join('\n\n');
+        copyToClipboard(fullText, '본문 전체가 클립보드에 복사되었습니다.');
+      });
+
+      els.saveTxtBtn.addEventListener('click', () => {
+        if (state.paragraphs.length === 0) return;
+        const fullText = state.paragraphs.join('\n\n');
+        triggerDownload(fullText, state.baseName + '_본문.txt', 'text/plain;charset=utf-8;');
+        showToast('본문 TXT 파일이 저장되었습니다.');
+      });
+    })();
+  </script>
+</body>
+</html>

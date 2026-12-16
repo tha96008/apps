@@ -1,0 +1,1856 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>깨지는 자막, SRT로 바꾸기 · K앱박스</title>
+  <meta name="description" content="오래된 한국어 SMI 자막의 깨진 인코딩을 복구하고, 맥의 동영상 플레이어에서 호환성이 좋은 UTF-8 SRT로 변환하며 싱크까지 간편하게 조절하는 무료 웹 도구입니다." />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Google Analytics 4 -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', 'G-SKQZEFH4ZR');
+  </script>
+
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --surface-soft: #f9fafc;
+      --border: #e5e8f0;
+      --border-strong: #d0d7e5;
+      --text: #191f28;
+      --text-sub: #4e5968;
+      --text-muted: #7b8494;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --warn-text: #92400e;
+      --error-bg: #fef2f2;
+      --error-border: #fecaca;
+      --error-text: #991b1b;
+      --success-bg: #ecfdf5;
+      --success-text: #065f46;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 6px 24px rgba(15, 23, 42, 0.05);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      overflow-x: hidden;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+
+    /* Header */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      flex-shrink: 0;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.25);
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-kicker {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: 0.02em;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      line-height: 1.3;
+      word-break: keep-all;
+    }
+
+    .brand-subtitle {
+      margin: 4px 0 0;
+      font-size: 0.9rem;
+      color: var(--text-sub);
+      word-break: keep-all;
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+      width: 100%;
+    }
+
+    .card-title {
+      margin: 0 0 14px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Upload Dropzone */
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--surface-soft);
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background-color 0.2s, transform 0.15s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .dropzone:hover,
+    .dropzone.drag-over {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .dropzone-icon {
+      font-size: 52px;
+      line-height: 1;
+    }
+
+    .dropzone-heading {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text);
+      word-break: keep-all;
+    }
+
+    .dropzone-desc {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text-sub);
+      word-break: keep-all;
+    }
+
+    .dropzone-meta {
+      display: inline-flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: #eef2f8;
+      color: var(--text-sub);
+    }
+
+    .badge-primary {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .badge-free {
+      background: var(--success-bg);
+      color: var(--success-text);
+    }
+
+    .file-input-hidden {
+      display: none;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.1s;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-primary:disabled {
+      background: #93c5fd;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-soft);
+      border-color: #9ca3af;
+    }
+
+    .btn-ghost {
+      background: var(--surface-soft);
+      color: var(--text-sub);
+      border-color: var(--border);
+    }
+
+    .btn-ghost:hover {
+      background: #eef2f8;
+      color: var(--text);
+    }
+
+    /* Alerts */
+    .alert {
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-size: 0.88rem;
+      margin-bottom: 14px;
+      word-break: keep-all;
+    }
+
+    .alert-error {
+      background: var(--error-bg);
+      border: 1px solid var(--error-border);
+      color: var(--error-text);
+    }
+
+    .alert-warn {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .alert ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+
+    /* Workspace */
+    .hidden {
+      display: none !important;
+    }
+
+    /* File Info Grid */
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .info-item {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      min-width: 0;
+    }
+
+    .info-label {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .info-value {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text);
+      overflow-wrap: anywhere;
+    }
+
+    /* Controls Grid */
+    .controls-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .field-label {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .field-help {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin: 0;
+      word-break: keep-all;
+    }
+
+    .select-input,
+    .number-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.94rem;
+    }
+
+    .select-input:focus,
+    .number-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    /* Sync Controls */
+    .sync-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .sync-display {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .sync-slider-wrap {
+      margin-bottom: 12px;
+    }
+
+    .sync-slider {
+      width: 100%;
+      height: 8px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .sync-slider-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .sync-input-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .sync-num-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1 1 160px;
+      min-width: 0;
+    }
+
+    .sync-num-group .number-input {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sync-quick-btns {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .sync-quick-btns .btn {
+      padding: 8px 6px;
+      font-size: 0.86rem;
+    }
+
+    .radio-group {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .radio-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface-soft);
+      cursor: pointer;
+      min-height: 44px;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    .radio-card:has(input:checked) {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .radio-card input {
+      margin-top: 3px;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .radio-card-title {
+      font-size: 0.88rem;
+      font-weight: 600;
+      display: block;
+    }
+
+    .radio-card-desc {
+      font-size: 0.76rem;
+      color: var(--text-sub);
+      display: block;
+      margin-top: 2px;
+      word-break: keep-all;
+    }
+
+    /* Action Bar */
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .action-bar .btn-primary {
+      flex: 2 1 220px;
+      font-size: 1rem;
+      min-height: 50px;
+    }
+
+    .action-bar .btn-secondary {
+      flex: 1 1 140px;
+      min-height: 50px;
+    }
+
+    /* Preview List */
+    .preview-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .preview-count {
+      font-size: 0.84rem;
+      color: var(--text-sub);
+    }
+
+    .preview-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 520px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .cue-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      background: var(--surface-soft);
+    }
+
+    .cue-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .cue-index {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #e5e8f0;
+      color: var(--text);
+      font-size: 0.76rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cue-time {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82rem;
+      color: var(--primary);
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    .cue-text {
+      margin: 0;
+      font-size: 0.94rem;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .load-more-wrap {
+      margin-top: 14px;
+      text-align: center;
+    }
+
+    .load-more-wrap .btn {
+      width: 100%;
+    }
+
+    /* Notice Box */
+    .notice-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      font-size: 0.84rem;
+      color: var(--text-sub);
+      margin-bottom: 18px;
+      word-break: keep-all;
+    }
+
+    .notice-box strong {
+      color: var(--text);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    /* Promo Cards */
+    .promo-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .promo-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      text-decoration: none;
+      color: var(--text);
+      box-shadow: var(--shadow);
+      transition: transform 0.15s, border-color 0.15s;
+      min-width: 0;
+    }
+
+    .promo-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+    }
+
+    .promo-icon {
+      font-size: 36px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .promo-body {
+      min-width: 0;
+    }
+
+    .promo-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .promo-desc {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--text-sub);
+      word-break: keep-all;
+    }
+
+    /* Footer */
+    .app-footer {
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      padding: 8px 0;
+    }
+
+    /* Responsive */
+    @media (max-width: 720px) {
+      .container {
+        padding: 16px 14px 36px;
+      }
+
+      .card {
+        padding: 16px;
+        border-radius: 16px;
+      }
+
+      .brand-title {
+        font-size: 1.18rem;
+      }
+
+      .info-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .controls-row,
+      .radio-group,
+      .promo-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .sync-quick-btns {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 상단 로고 + 앱 이름 -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">🎬</div>
+        <div class="brand-text">
+          <div class="brand-kicker">K앱박스 무료 웹앱</div>
+          <h1 class="brand-title">깨지는 자막, SRT로 바꾸기</h1>
+          <p class="brand-subtitle">오래된 한국어 SMI 자막을 맥의 동영상 플레이어에서 호환성이 좋은 UTF-8 SRT로 변환하고 싱크까지 조절하세요.</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- 글로벌 에러 영역 -->
+    <div id="globalError" class="alert alert-error hidden" role="alert"></div>
+
+    <!-- 업로드 영역 -->
+    <section id="uploadCard" class="card">
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="자막 파일 선택 또는 드래그 앤 드롭">
+        <div class="dropzone-icon" aria-hidden="true">📄</div>
+        <p class="dropzone-heading">SMI 또는 SRT 자막 파일을 여기에 끌어다 놓거나 눌러서 선택하세요</p>
+        <p class="dropzone-desc">SMI 자막의 깨진 한글을 복구해 UTF-8 SRT로 변환하며, SRT 파일의 싱크 조절·정리도 지원합니다.</p>
+        <div class="dropzone-meta">
+          <span class="badge badge-primary">.smi / .sami / .srt</span>
+          <span class="badge">최대 10MB</span>
+          <span class="badge">최대 100,000개 자막</span>
+          <span class="badge">100% 브라우저 처리</span>
+        </div>
+        <input id="fileInput" class="file-input-hidden" type="file" accept=".smi,.sami,.srt,text/plain" />
+      </div>
+    </section>
+
+    <!-- 작업 영역 (업로드 후 표시) -->
+    <main id="workspace" class="hidden">
+      <!-- 문서 정보 & 인코딩/언어 선택 -->
+      <section class="card">
+        <h2 class="card-title">📋 자막 파일 정보 및 인코딩</h2>
+        <div class="info-grid">
+          <div class="info-item">
+            <div class="info-label">파일명</div>
+            <div id="infoFileName" class="info-value">-</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">파일 크기</div>
+            <div id="infoFileSize" class="info-value">-</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">감지된 인코딩</div>
+            <div id="infoDetectedEncoding" class="info-value">-</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">변환 자막 수</div>
+            <div id="infoCueCount" class="info-value">-</div>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <div class="field">
+            <label for="encodingSelect" class="field-label">인코딩 수동 선택</label>
+            <select id="encodingSelect" class="select-input">
+              <option value="utf-8">UTF-8</option>
+              <option value="euc-kr">EUC-KR (한국어 완성형)</option>
+            </select>
+            <p class="field-help">※ 자동 감지 결과는 추정값입니다. 아래 미리보기에서 한글이 깨지면 인코딩을 직접 바꿔보세요.</p>
+          </div>
+
+          <div id="langField" class="field hidden">
+            <label for="langSelect" class="field-label">SMI 언어 클래스 선택</label>
+            <select id="langSelect" class="select-input"></select>
+            <p class="field-help">파일에서 발견된 &lt;P Class="..."&gt; 언어 목록입니다. 기본값은 KRCC입니다.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 자막 싱크 조절 -->
+      <section class="card">
+        <div class="sync-header">
+          <h2 class="card-title" style="margin: 0;">⏱️ 자막 싱크 조절</h2>
+          <span id="syncDisplay" class="sync-display">0.0초 (변경 없음)</span>
+        </div>
+
+        <div class="sync-slider-wrap">
+          <input id="syncSlider" class="sync-slider" type="range" min="-600" max="600" step="0.1" value="0" aria-label="자막 싱크 조절 슬라이더 (초)" />
+          <div class="sync-slider-scale">
+            <span>-600초 (앞당김)</span>
+            <span>0초</span>
+            <span>+600초 (늦춤)</span>
+          </div>
+        </div>
+
+        <div class="sync-input-row">
+          <div class="sync-num-group">
+            <label for="syncNumber" class="field-label" style="white-space: nowrap;">직접 입력(초)</label>
+            <input id="syncNumber" class="number-input" type="number" min="-600" max="600" step="0.1" value="0" />
+          </div>
+          <button type="button" id="syncResetBtn" class="btn btn-ghost">싱크 초기화</button>
+        </div>
+
+        <div class="sync-quick-btns">
+          <button type="button" class="btn btn-secondary" data-delta="-10">-10초</button>
+          <button type="button" class="btn btn-secondary" data-delta="-1">-1초</button>
+          <button type="button" class="btn btn-secondary" data-delta="0.5">+0.5초</button>
+          <button type="button" class="btn btn-secondary" data-delta="1">+1초</button>
+          <button type="button" class="btn btn-secondary" data-delta="10">+10초</button>
+        </div>
+
+        <div class="radio-group" role="radiogroup" aria-label="싱크 이동 방식">
+          <label class="radio-card">
+            <input type="radio" name="syncMode" value="all" checked />
+            <span>
+              <span class="radio-card-title">모든 자막 시간 이동 (기본)</span>
+              <span class="radio-card-desc">시작 시각과 종료 시각을 함께 이동합니다.</span>
+            </span>
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="syncMode" value="startOnly" />
+            <span>
+              <span class="radio-card-title">시작 시각만 이동 (종료 시각 유지)</span>
+              <span class="radio-card-desc">시작 시각만 조절하고 원래 종료 시각은 유지합니다.</span>
+            </span>
+          </label>
+        </div>
+
+        <p class="field-help">양수(+)를 입력하면 자막이 늦게 나오고, 음수(-)를 입력하면 앞당겨집니다. 시작 시각은 00:00:00,000 미만으로 내려가지 않으며, 종료 시각이 시작보다 앞서지 않게 자동 보정됩니다.</p>
+      </section>
+
+      <!-- 경고 및 제외 자막 안내 -->
+      <div id="warningBox" class="alert alert-warn hidden" role="status"></div>
+
+      <!-- 다운로드 & 초기화 버튼 -->
+      <div class="action-bar">
+        <button type="button" id="downloadBtn" class="btn btn-primary">⬇️ SRT 다운로드 (UTF-8)</button>
+        <button type="button" id="resetAllBtn" class="btn btn-secondary">🔄 원본 초기화</button>
+      </div>
+
+      <!-- 미리보기 목록 -->
+      <section class="card">
+        <div class="preview-header">
+          <h2 class="card-title" style="margin: 0;">👀 변환 미리보기</h2>
+          <span id="previewCount" class="preview-count">0 / 0개 표시 중</span>
+        </div>
+        <div id="previewList" class="preview-list"></div>
+        <div id="loadMoreWrap" class="load-more-wrap hidden">
+          <button type="button" id="loadMoreBtn" class="btn btn-secondary">더보기 (+200개)</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- 하단 주의 문구 -->
+    <section class="notice-box" aria-label="이용 안내">
+      <strong>안내</strong>
+      이 도구는 SMI 자막을 SRT 형식으로 변환합니다. 자막의 인코딩은 자동으로 감지하지만 일부 파일은 수동 선택이 필요할 수 있습니다. 복잡한 자막 효과와 위치 정보는 유지되지 않을 수 있습니다. 원본 자막 파일은 서버로 전송되지 않으며 브라우저에서 처리됩니다.
+    </section>
+
+    <!-- 후원 배너 & 돋보기 안내 카드 -->
+    <section class="promo-grid" aria-label="K앱박스 안내">
+      <a class="promo-card" href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener noreferrer">
+        <div class="promo-icon" aria-hidden="true">☕</div>
+        <div class="promo-body">
+          <div class="promo-title">커피 한 잔으로 응원하기</div>
+          <p class="promo-desc">K앱박스의 무료 웹앱이 도움이 되셨다면 따뜻한 커피 한 잔으로 응원해 주세요.</p>
+        </div>
+      </a>
+
+      <a class="promo-card" href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener noreferrer">
+        <div class="promo-icon" aria-hidden="true">🔍</div>
+        <div class="promo-body">
+          <div class="promo-title">
+            <span>돋보기</span>
+            <span class="badge badge-free">무료</span>
+          </div>
+          <p class="promo-desc">작은 화면과 글씨를 편안하게 확대해 주는 K앱박스 유틸리티를 무료로 만나보세요.</p>
+        </div>
+      </a>
+    </section>
+
+    <footer class="app-footer">© K앱박스</footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+      const MAX_CUES = 100000;
+      const PREVIEW_STEP = 200;
+      const DEFAULT_LAST_CUE_DURATION_MS = 3000;
+
+      const state = {
+        fileName: '',
+        fileSize: 0,
+        fileExt: '',
+        rawBytes: null,
+        hasUtf8Bom: false,
+        detectedEncoding: 'utf-8',
+        detectedLabel: '',
+        selectedEncoding: 'utf-8',
+        decodedText: '',
+        smiParsed: null, // { classes: Map<string, string>, syncs: Array, usedFallback: boolean, invalidCount: number }
+        selectedLang: '',
+        baseCues: [], // [{ startMs, endMs, text }]
+        warnings: [],
+        offsetMs: 0,
+        syncMode: 'all', // 'all' | 'startOnly'
+        visibleCount: PREVIEW_STEP
+      };
+
+      // DOM elements
+      const el = {
+        globalError: document.getElementById('globalError'),
+        uploadCard: document.getElementById('uploadCard'),
+        dropzone: document.getElementById('dropzone'),
+        fileInput: document.getElementById('fileInput'),
+        workspace: document.getElementById('workspace'),
+        infoFileName: document.getElementById('infoFileName'),
+        infoFileSize: document.getElementById('infoFileSize'),
+        infoDetectedEncoding: document.getElementById('infoDetectedEncoding'),
+        infoCueCount: document.getElementById('infoCueCount'),
+        encodingSelect: document.getElementById('encodingSelect'),
+        langField: document.getElementById('langField'),
+        langSelect: document.getElementById('langSelect'),
+        syncDisplay: document.getElementById('syncDisplay'),
+        syncSlider: document.getElementById('syncSlider'),
+        syncNumber: document.getElementById('syncNumber'),
+        syncResetBtn: document.getElementById('syncResetBtn'),
+        warningBox: document.getElementById('warningBox'),
+        downloadBtn: document.getElementById('downloadBtn'),
+        resetAllBtn: document.getElementById('resetAllBtn'),
+        previewCount: document.getElementById('previewCount'),
+        previewList: document.getElementById('previewList'),
+        loadMoreWrap: document.getElementById('loadMoreWrap'),
+        loadMoreBtn: document.getElementById('loadMoreBtn')
+      };
+
+      // HTML 엔티티 안전 디코더
+      const entityDecoder = document.createElement('textarea');
+      function decodeHtmlEntities(str) {
+        entityDecoder.innerHTML = str;
+        return entityDecoder.value;
+      }
+
+      function showError(message) {
+        el.globalError.textContent = message;
+        el.globalError.classList.remove('hidden');
+      }
+
+      function clearError() {
+        el.globalError.textContent = '';
+        el.globalError.classList.add('hidden');
+      }
+
+      function formatBytes(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+      }
+
+      function formatSrtTime(ms) {
+        const safe = Math.max(0, Math.round(ms));
+        const hours = Math.floor(safe / 3600000);
+        const minutes = Math.floor((safe % 3600000) / 60000);
+        const seconds = Math.floor((safe % 60000) / 1000);
+        const millis = safe % 1000;
+        return (
+          String(hours).padStart(2, '0') + ':' +
+          String(minutes).padStart(2, '0') + ':' +
+          String(seconds).padStart(2, '0') + ',' +
+          String(millis).padStart(3, '0')
+        );
+      }
+
+      // 인코딩 자동 감지: UTF-8 BOM -> UTF-8 fatal -> EUC-KR 폴백
+      function detectAndDecode(bytes) {
+        let hasBom = false;
+        let payload = bytes;
+
+        if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+          hasBom = true;
+          payload = bytes.subarray(3);
+          const text = new TextDecoder('utf-8').decode(payload);
+          return {
+            hasBom: true,
+            encoding: 'utf-8',
+            label: 'UTF-8 (BOM 감지됨·제거)',
+            text
+          };
+        }
+
+        try {
+          const text = new TextDecoder('utf-8', { fatal: true }).decode(payload);
+          return {
+            hasBom: false,
+            encoding: 'utf-8',
+            label: 'UTF-8 (자동 추정)',
+            text
+          };
+        } catch (err) {
+          const text = new TextDecoder('euc-kr').decode(payload);
+          return {
+            hasBom: false,
+            encoding: 'euc-kr',
+            label: 'EUC-KR (자동 추정)',
+            text
+          };
+        }
+      }
+
+      function decodeWithEncoding(bytes, encoding) {
+        let payload = bytes;
+        if (encoding === 'utf-8' && bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+          payload = bytes.subarray(3);
+        }
+        return new TextDecoder(encoding).decode(payload);
+      }
+
+      // 자막 텍스트 정리 (줄바꿈 유지, &nbsp; 및 공백 정규화)
+      function cleanSubtitleText(rawText) {
+        if (!rawText) return '';
+        const normalized = rawText
+          .replace(/\r\n/g, '\n')
+          .replace(/\r/g, '\n')
+          .replace(/\u00A0/g, ' ');
+
+        const lines = normalized.split('\n').map(function (line) {
+          return line.replace(/[ \t]+/g, ' ').trim();
+        });
+
+        // 앞뒤 빈 줄 제거
+        while (lines.length > 0 && lines[0] === '') lines.shift();
+        while (lines.length > 0 && lines[lines.length - 1] === '') lines.pop();
+
+        return lines.join('\n');
+      }
+
+      // SMI <STYLE>에서 언어 클래스 이름 추출 (예: .KRCC { Name: 한국어; })
+      function extractStyleClassNames(text) {
+        const map = new Map();
+        const styleRegex = /\.([A-Za-z0-9_-]+)\s*\{([^}]*)\}/gi;
+        let match;
+        while ((match = styleRegex.exec(text)) !== null) {
+          const cls = match[1].toUpperCase();
+          const body = match[2];
+          const nameMatch = body.match(/Name\s*:\s*([^;}\n]+)/i);
+          if (nameMatch) {
+            map.set(cls, nameMatch[1].trim());
+          } else if (!map.has(cls)) {
+            map.set(cls, '');
+          }
+        }
+        return map;
+      }
+
+      // 시간 문자열 검증 (정수 ms)
+      function parseSyncStartMs(val) {
+        if (val === null || val === undefined) return null;
+        const trimmed = String(val).trim();
+        if (!/^\d+(\.\d+)?$/.test(trimmed)) return null;
+        const num = Number(trimmed);
+        if (!Number.isFinite(num) || num < 0) return null;
+        return Math.round(num);
+      }
+
+      // SMI 파싱 - 1순위: DOMParser(HTML), 2순위: 정규식 폴백
+      function parseSmi(text) {
+        const styleNames = extractStyleClassNames(text);
+        let result = parseSmiWithDom(text, styleNames);
+        if (!result || result.syncs.length === 0) {
+          const fallback = parseSmiWithRegex(text, styleNames);
+          if (fallback.syncs.length > 0 || !result) {
+            return fallback;
+          }
+        }
+        return result;
+      }
+
+      function parseSmiWithDom(text, styleNames) {
+        try {
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(text, 'text/html');
+          if (!doc || !doc.body) return null;
+
+          const syncElements = doc.body.getElementsByTagName('sync');
+          if (!syncElements || syncElements.length === 0) {
+            return null;
+          }
+
+          const foundClasses = new Map();
+          const syncs = [];
+          let invalidCount = 0;
+          let currentSync = null;
+          let currentClass = '__DEFAULT__';
+
+          function appendTextToCurrent(str) {
+            if (!currentSync || !currentSync.valid) return;
+            const prev = currentSync.byClass.get(currentClass) || '';
+            currentSync.byClass.set(currentClass, prev + str);
+          }
+
+          // 문서 순서대로 순회하여 닫히지 않은 <SYNC> 중첩 구조도 정확히 분리
+          function walk(node) {
+            if (!node) return;
+            if (node.nodeType === Node.TEXT_NODE) {
+              appendTextToCurrent(node.nodeValue || '');
+              return;
+            }
+            if (node.nodeType !== Node.ELEMENT_NODE) return;
+
+            const tag = node.tagName.toUpperCase();
+            if (tag === 'STYLE' || tag === 'SCRIPT' || tag === 'HEAD' || tag === 'TITLE' || tag === 'COMMENT') {
+              return;
+            }
+
+            if (tag === 'SYNC') {
+              const startAttr = node.getAttribute('start');
+              const startMs = parseSyncStartMs(startAttr);
+              if (startMs === null) {
+                invalidCount++;
+                currentSync = { valid: false };
+              } else {
+                currentSync = {
+                  valid: true,
+                  startMs: startMs,
+                  byClass: new Map(),
+                  hasExplicitClass: false
+                };
+                syncs.push(currentSync);
+              }
+              currentClass = '__DEFAULT__';
+            } else if (tag === 'P') {
+              const clsAttr = node.getAttribute('class');
+              if (clsAttr && clsAttr.trim()) {
+                const normalizedCls = clsAttr.trim().toUpperCase();
+                currentClass = normalizedCls;
+                if (currentSync && currentSync.valid) {
+                  currentSync.hasExplicitClass = true;
+                  if (!currentSync.byClass.has(normalizedCls)) {
+                    currentSync.byClass.set(normalizedCls, '');
+                  }
+                }
+                if (!foundClasses.has(normalizedCls)) {
+                  foundClasses.set(normalizedCls, styleNames.get(normalizedCls) || '');
+                }
+              }
+            } else if (tag === 'BR') {
+              appendTextToCurrent('\n');
+              return;
+            }
+
+            let child = node.firstChild;
+            while (child) {
+              walk(child);
+              child = child.nextSibling;
+            }
+          }
+
+          walk(doc.body);
+
+          return {
+            classes: foundClasses,
+            syncs: syncs,
+            usedFallback: false,
+            invalidCount: invalidCount
+          };
+        } catch (err) {
+          return null;
+        }
+      }
+
+      // 정규식 폴백 파서 (구조가 크게 깨진 SMI 파일용)
+      function parseSmiWithRegex(text, styleNames) {
+        const cleanedDoc = text
+          .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
+          .replace(/<head\b[^>]*>[\s\S]*?<\/head>/gi, '')
+          .replace(/<!--[\s\S]*?-->/g, '');
+
+        const syncTagRegex = /<sync\b([^>]*)>/gi;
+        const matches = [];
+        let m;
+        while ((m = syncTagRegex.exec(cleanedDoc)) !== null) {
+          matches.push({
+            index: m.index,
+            endIndex: m.index + m[0].length,
+            attrs: m[1] || ''
+          });
+        }
+
+        const foundClasses = new Map();
+        const syncs = [];
+        let invalidCount = 0;
+
+        for (let i = 0; i < matches.length; i++) {
+          const cur = matches[i];
+          const nextIndex = i + 1 < matches.length ? matches[i + 1].index : cleanedDoc.length;
+          const segment = cleanedDoc.slice(cur.endIndex, nextIndex);
+
+          const startMatch = cur.attrs.match(/\bstart\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+          const rawStart = startMatch ? (startMatch[1] ?? startMatch[2] ?? startMatch[3]) : null;
+          const startMs = parseSyncStartMs(rawStart);
+
+          if (startMs === null) {
+            invalidCount++;
+            continue;
+          }
+
+          const syncObj = {
+            valid: true,
+            startMs: startMs,
+            byClass: new Map(),
+            hasExplicitClass: false
+          };
+
+          // 세그먼트 내부 <P Class=...> 분리
+          const pRegex = /<p\b([^>]*)>/gi;
+          const pMatches = [];
+          let pm;
+          while ((pm = pRegex.exec(segment)) !== null) {
+            pMatches.push({
+              index: pm.index,
+              endIndex: pm.index + pm[0].length,
+              attrs: pm[1] || ''
+            });
+          }
+
+          const extractPlain = function (htmlPart) {
+            const withBr = htmlPart.replace(/<br\s*\/?>/gi, '\n');
+            const noTags = withBr.replace(/<[^>]+>/g, '');
+            return decodeHtmlEntities(noTags);
+          };
+
+          if (pMatches.length === 0) {
+            syncObj.byClass.set('__DEFAULT__', extractPlain(segment));
+          } else {
+            for (let j = 0; j < pMatches.length; j++) {
+              const pc = pMatches[j];
+              const pEnd = j + 1 < pMatches.length ? pMatches[j + 1].index : segment.length;
+              const chunk = segment.slice(pc.endIndex, pEnd);
+              const clsMatch = pc.attrs.match(/\bclass\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+              const rawCls = clsMatch ? (clsMatch[1] ?? clsMatch[2] ?? clsMatch[3]) : '';
+              const clsKey = rawCls.trim() ? rawCls.trim().toUpperCase() : '__DEFAULT__';
+
+              if (clsKey !== '__DEFAULT__') {
+                syncObj.hasExplicitClass = true;
+                if (!foundClasses.has(clsKey)) {
+                  foundClasses.set(clsKey, styleNames.get(clsKey) || '');
+                }
+              }
+
+              const prev = syncObj.byClass.get(clsKey) || '';
+              syncObj.byClass.set(clsKey, prev + extractPlain(chunk));
+            }
+          }
+
+          syncs.push(syncObj);
+        }
+
+        return {
+          classes: foundClasses,
+          syncs: syncs,
+          usedFallback: true,
+          invalidCount: invalidCount
+        };
+      }
+
+      // 선택된 언어 클래스를 기준으로 SMI SYNC 목록 -> SRT 자막 배열 생성
+      function buildCuesFromSmi(smiData, selectedLang) {
+        const timeline = [];
+        const hasLangFilter = Boolean(selectedLang);
+
+        for (let i = 0; i < smiData.syncs.length; i++) {
+          const s = smiData.syncs[i];
+          if (!hasLangFilter) {
+            // 모든 텍스트 병합
+            let combined = '';
+            s.byClass.forEach(function (val) {
+              if (combined && val) combined += '\n';
+              combined += val;
+            });
+            timeline.push({ startMs: s.startMs, text: cleanSubtitleText(combined) });
+          } else {
+            if (s.byClass.has(selectedLang)) {
+              timeline.push({
+                startMs: s.startMs,
+                text: cleanSubtitleText(s.byClass.get(selectedLang))
+              });
+            } else if (!s.hasExplicitClass && s.byClass.has('__DEFAULT__')) {
+              // 클래스가 생략된 SYNC (주로 공용 종료 &nbsp;)
+              const defText = cleanSubtitleText(s.byClass.get('__DEFAULT__'));
+              timeline.push({ startMs: s.startMs, text: defText });
+            }
+          }
+        }
+
+        // 같은 시간의 SYNC는 원본 순서 유지하면서 타임라인 구성
+        const cues = [];
+        let truncated = false;
+
+        for (let i = 0; i < timeline.length; i++) {
+          const cur = timeline[i];
+          // 빈 SYNC(&nbsp;만 있음 등)는 이전 자막의 종료 지점으로만 사용되고 자막으로 생성하지 않음
+          if (!cur.text) continue;
+
+          if (cues.length >= MAX_CUES) {
+            truncated = true;
+            break;
+          }
+
+          let endMs;
+          if (i + 1 < timeline.length) {
+            endMs = timeline[i + 1].startMs;
+            if (endMs < cur.startMs) {
+              endMs = cur.startMs;
+            }
+          } else {
+            endMs = cur.startMs + DEFAULT_LAST_CUE_DURATION_MS;
+          }
+
+          cues.push({
+            startMs: cur.startMs,
+            endMs: endMs,
+            text: cur.text
+          });
+        }
+
+        return { cues, truncated };
+      }
+
+      // SRT 시간 파싱 (HH:MM:SS,mmm 또는 HH:MM:SS.mmm)
+      function parseSrtTimestamp(ts) {
+        const match = ts.trim().match(/^(\d{1,3}):(\d{2}):(\d{2})[,.](\d{1,3})$/);
+        if (!match) return null;
+        const h = parseInt(match[1], 10);
+        const m = parseInt(match[2], 10);
+        const s = parseInt(match[3], 10);
+        const ms = parseInt(match[4].padEnd(3, '0'), 10);
+        if (m > 59 || s > 59) return null;
+        return h * 3600000 + m * 60000 + s * 1000 + ms;
+      }
+
+      // 표준 SRT 파싱 (SRT -> SRT 보조 기능)
+      function parseSrt(text) {
+        const normalized = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+        if (!normalized) {
+          return { cues: [], invalidCount: 0, truncated: false };
+        }
+
+        const blocks = normalized.split(/\n{2,}/);
+        const cues = [];
+        let invalidCount = 0;
+        let truncated = false;
+
+        for (let i = 0; i < blocks.length; i++) {
+          const lines = blocks[i].split('\n').map(function (l) { return l.trimEnd(); });
+          if (lines.length === 0) continue;
+
+          let timeLineIdx = -1;
+          for (let j = 0; j < Math.min(lines.length, 2); j++) {
+            if (lines[j].includes('-->')) {
+              timeLineIdx = j;
+              break;
+            }
+          }
+
+          if (timeLineIdx === -1) {
+            invalidCount++;
+            continue;
+          }
+
+          const parts = lines[timeLineIdx].split('-->');
+          if (parts.length !== 2) {
+            invalidCount++;
+            continue;
+          }
+
+          const startMs = parseSrtTimestamp(parts[0]);
+          const endMs = parseSrtTimestamp(parts[1].trim().split(/\s+/)[0]);
+          if (startMs === null || endMs === null) {
+            invalidCount++;
+            continue;
+          }
+
+          const bodyText = cleanSubtitleText(lines.slice(timeLineIdx + 1).join('\n'));
+          if (!bodyText) continue;
+
+          if (cues.length >= MAX_CUES) {
+            truncated = true;
+            break;
+          }
+
+          cues.push({
+            startMs: startMs,
+            endMs: endMs < startMs ? startMs : endMs,
+            text: bodyText
+          });
+        }
+
+        return { cues, invalidCount, truncated };
+      }
+
+      // 싱크 오프셋 적용 계산 (ms 정수 연산, 0ms 미만 방지, 종료 >= 시작 보정)
+      function computeShiftedTime(cue) {
+        const offset = Math.round(state.offsetMs);
+        const newStart = Math.max(0, cue.startMs + offset);
+        let newEnd = state.syncMode === 'startOnly'
+          ? cue.endMs
+          : Math.max(0, cue.endMs + offset);
+
+        if (newEnd < newStart) {
+          newEnd = newStart;
+        }
+        return { startMs: newStart, endMs: newEnd };
+      }
+
+      // 전체 파싱 파이프라인 실행
+      function processCurrentText() {
+        state.warnings = [];
+        state.baseCues = [];
+        state.smiParsed = null;
+        state.visibleCount = PREVIEW_STEP;
+
+        if (state.fileExt === 'srt') {
+          el.langField.classList.add('hidden');
+          const srtRes = parseSrt(state.decodedText);
+          state.baseCues = srtRes.cues;
+          if (srtRes.invalidCount > 0) {
+            state.warnings.push('시간 형식이 잘못된 블록 ' + srtRes.invalidCount.toLocaleString() + '개가 제외되었습니다.');
+          }
+          if (srtRes.truncated) {
+            state.warnings.push('자막 최대 허용 개수(100,000개)를 초과하여 이후 자막은 제외되었습니다.');
+          }
+          if (state.baseCues.length === 0) {
+            state.warnings.push('변환할 수 있는 SRT 자막을 찾지 못했습니다. 파일 형식과 인코딩을 확인해 주세요.');
+          }
+        } else {
+          const smiRes = parseSmi(state.decodedText);
+          state.smiParsed = smiRes;
+
+          if (smiRes.usedFallback) {
+            state.warnings.push('일부 HTML 구조가 손상되어 정규식 복구 모드로 파싱했습니다.');
+          }
+          if (smiRes.invalidCount > 0) {
+            state.warnings.push('시간값(Start)이 잘못된 SYNC 항목 ' + smiRes.invalidCount.toLocaleString() + '개가 제외되었습니다.');
+          }
+
+          populateLanguageSelect(smiRes.classes);
+          applySelectedSmiLanguage();
+        }
+
+        renderAll();
+      }
+
+      function populateLanguageSelect(classesMap) {
+        el.langSelect.innerHTML = '';
+        const keys = Array.from(classesMap.keys());
+
+        if (keys.length === 0) {
+          el.langField.classList.add('hidden');
+          state.selectedLang = '';
+          return;
+        }
+
+        el.langField.classList.remove('hidden');
+
+        // 기본 언어: KRCC 우선, 없으면 첫 번째 발견된 클래스
+        if (!keys.includes(state.selectedLang)) {
+          state.selectedLang = keys.includes('KRCC') ? 'KRCC' : keys[0];
+        }
+
+        keys.forEach(function (cls) {
+          const opt = document.createElement('option');
+          opt.value = cls;
+          const labelName = classesMap.get(cls);
+          opt.textContent = labelName ? cls + ' (' + labelName + ')' : cls;
+          if (cls === state.selectedLang) opt.selected = true;
+          el.langSelect.appendChild(opt);
+        });
+      }
+
+      function applySelectedSmiLanguage() {
+        if (!state.smiParsed) return;
+        const built = buildCuesFromSmi(state.smiParsed, state.selectedLang);
+        state.baseCues = built.cues;
+
+        // 언어 변경 시 경고 재구성
+        const warnings = [];
+        if (state.smiParsed.usedFallback) {
+          warnings.push('일부 HTML 구조가 손상되어 정규식 복구 모드로 파싱했습니다.');
+        }
+        if (state.smiParsed.invalidCount > 0) {
+          warnings.push('시간값(Start)이 잘못된 SYNC 항목 ' + state.smiParsed.invalidCount.toLocaleString() + '개가 제외되었습니다.');
+        }
+        if (built.truncated) {
+          warnings.push('자막 최대 허용 개수(100,000개)를 초과하여 이후 자막은 제외되었습니다.');
+        }
+        if (state.baseCues.length === 0) {
+          warnings.push('선택한 언어에서 변환할 자막을 찾지 못했습니다. 인코딩이나 언어 클래스를 변경해 보세요.');
+        }
+        state.warnings = warnings;
+        state.visibleCount = PREVIEW_STEP;
+      }
+
+      function renderAll() {
+        el.infoFileName.textContent = state.fileName;
+        el.infoFileSize.textContent = formatBytes(state.fileSize);
+        el.infoDetectedEncoding.textContent = state.detectedLabel;
+        el.infoCueCount.textContent = state.baseCues.length.toLocaleString() + '개';
+        el.encodingSelect.value = state.selectedEncoding;
+
+        el.downloadBtn.disabled = state.baseCues.length === 0;
+
+        // 경고 표시
+        if (state.warnings.length > 0) {
+          const ul = document.createElement('ul');
+          state.warnings.forEach(function (msg) {
+            const li = document.createElement('li');
+            li.textContent = msg;
+            ul.appendChild(li);
+          });
+          el.warningBox.innerHTML = '<strong>확인해 주세요</strong>';
+          el.warningBox.appendChild(ul);
+          el.warningBox.classList.remove('hidden');
+        } else {
+          el.warningBox.classList.add('hidden');
+          el.warningBox.innerHTML = '';
+        }
+
+        renderSyncDisplay();
+        renderPreview();
+      }
+
+      function renderSyncDisplay() {
+        const sec = state.offsetMs / 1000;
+        const formatted = (sec > 0 ? '+' : '') + sec.toFixed(1) + '초';
+        if (state.offsetMs === 0) {
+          el.syncDisplay.textContent = '0.0초 (변경 없음)';
+        } else if (state.offsetMs > 0) {
+          el.syncDisplay.textContent = formatted + ' (늦게 표시)';
+        } else {
+          el.syncDisplay.textContent = formatted + ' (앞당겨 표시)';
+        }
+      }
+
+      function renderPreview() {
+        const total = state.baseCues.length;
+        const limit = Math.min(total, state.visibleCount);
+        el.previewCount.textContent = limit.toLocaleString() + ' / ' + total.toLocaleString() + '개 표시 중';
+
+        el.previewList.innerHTML = '';
+
+        if (total === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'cue-item';
+          empty.textContent = '표시할 자막이 없습니다.';
+          el.previewList.appendChild(empty);
+          el.loadMoreWrap.classList.add('hidden');
+          return;
+        }
+
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < limit; i++) {
+          const cue = state.baseCues[i];
+          const shifted = computeShiftedTime(cue);
+
+          const item = document.createElement('div');
+          item.className = 'cue-item';
+
+          const meta = document.createElement('div');
+          meta.className = 'cue-meta';
+
+          const idxBadge = document.createElement('span');
+          idxBadge.className = 'cue-index';
+          idxBadge.textContent = String(i + 1);
+
+          const timeSpan = document.createElement('span');
+          timeSpan.className = 'cue-time';
+          timeSpan.textContent = formatSrtTime(shifted.startMs) + ' --> ' + formatSrtTime(shifted.endMs);
+
+          meta.appendChild(idxBadge);
+          meta.appendChild(timeSpan);
+
+          const textP = document.createElement('p');
+          textP.className = 'cue-text';
+          textP.textContent = cue.text;
+
+          item.appendChild(meta);
+          item.appendChild(textP);
+          frag.appendChild(item);
+        }
+
+        el.previewList.appendChild(frag);
+
+        if (limit < total) {
+          const remain = total - limit;
+          const nextStep = Math.min(PREVIEW_STEP, remain);
+          el.loadMoreBtn.textContent = '더보기 (+' + nextStep.toLocaleString() + '개, 남은 자막 ' + remain.toLocaleString() + '개)';
+          el.loadMoreWrap.classList.remove('hidden');
+        } else {
+          el.loadMoreWrap.classList.add('hidden');
+        }
+      }
+
+      // 파일 로딩 처리
+      function handleFile(file) {
+        clearError();
+        if (!file) return;
+
+        const name = file.name || 'subtitle.smi';
+        const extMatch = name.toLowerCase().match(/\.([a-z0-9]+)$/);
+        const ext = extMatch ? extMatch[1] : '';
+
+        if (!['smi', 'sami', 'srt'].includes(ext)) {
+          showError('지원하지 않는 파일 형식입니다. .smi, .sami 또는 .srt 파일을 선택해 주세요.');
+          return;
+        }
+
+        if (file.size === 0) {
+          showError('빈 파일입니다. 내용이 있는 자막 파일을 선택해 주세요.');
+          return;
+        }
+
+        if (file.size > MAX_FILE_SIZE) {
+          showError('파일 크기가 10MB를 초과합니다. 10MB 이하의 자막 파일만 변환할 수 있습니다.');
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          const bytes = new Uint8Array(e.target.result);
+          const detected = detectAndDecode(bytes);
+
+          state.fileName = name;
+          state.fileSize = file.size;
+          state.fileExt = ext;
+          state.rawBytes = bytes;
+          state.hasUtf8Bom = detected.hasBom;
+          state.detectedEncoding = detected.encoding;
+          state.detectedLabel = detected.label;
+          state.selectedEncoding = detected.encoding;
+          state.decodedText = detected.text;
+          state.selectedLang = '';
+          state.offsetMs = 0;
+          state.syncMode = 'all';
+
+          el.syncSlider.value = '0';
+          el.syncNumber.value = '0';
+          document.querySelector('input[name="syncMode"][value="all"]').checked = true;
+
+          el.uploadCard.classList.add('hidden');
+          el.workspace.classList.remove('hidden');
+
+          processCurrentText();
+        };
+        reader.onerror = function () {
+          showError('파일을 읽는 중 오류가 발생했습니다. 다시 시도해 주세요.');
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      // 싱크 값 업데이트 (초 -> ms 정수)
+      function setOffsetSeconds(seconds) {
+        const clamped = Math.max(-600, Math.min(600, seconds));
+        state.offsetMs = Math.round(clamped * 1000);
+        const normalizedSec = (state.offsetMs / 1000).toFixed(1).replace(/\.0$/, '');
+        el.syncSlider.value = String(state.offsetMs / 1000);
+        el.syncNumber.value = normalizedSec;
+        renderSyncDisplay();
+        renderPreview();
+      }
+
+      // SRT 파일 생성 및 다운로드 (UTF-8 BOM 없음)
+      function downloadSrt() {
+        if (state.baseCues.length === 0) return;
+
+        const blocks = new Array(state.baseCues.length);
+        for (let i = 0; i < state.baseCues.length; i++) {
+          const cue = state.baseCues[i];
+          const shifted = computeShiftedTime(cue);
+          blocks[i] =
+            (i + 1) + '\r\n' +
+            formatSrtTime(shifted.startMs) + ' --> ' + formatSrtTime(shifted.endMs) + '\r\n' +
+            cue.text.replace(/\n/g, '\r\n');
+        }
+
+        const srtContent = blocks.join('\r\n\r\n') + '\r\n';
+        const blob = new Blob([srtContent], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+
+        const baseName = state.fileName.replace(/\.(smi|sami|srt)$/i, '');
+        const downloadName = baseName + '.srt';
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = downloadName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () {
+          URL.revokeObjectURL(url);
+        }, 1000);
+
+        // 익명 GA4 이벤트 (파일명·자막 내용 절대 미전송)
+        if (typeof gtag === 'function') {
+          gtag('event', 'srt_download', {
+            source_format: state.fileExt === 'srt' ? 'srt' : 'smi',
+            encoding: state.selectedEncoding,
+            sync_adjusted: state.offsetMs !== 0 ? 'yes' : 'no'
+          });
+        }
+      }
+
+      // 전체 초기화
+      function resetAll() {
+        clearError();
+        state.fileName = '';
+        state.fileSize = 0;
+        state.fileExt = '';
+        state.rawBytes = null;
+        state.decodedText = '';
+        state.smiParsed = null;
+        state.selectedLang = '';
+        state.baseCues = [];
+        state.warnings = [];
+        state.offsetMs = 0;
+        state.syncMode = 'all';
+        state.visibleCount = PREVIEW_STEP;
+
+        el.fileInput.value = '';
+        el.previewList.innerHTML = '';
+        el.workspace.classList.add('hidden');
+        el.uploadCard.classList.remove('hidden');
+      }
+
+      // 이벤트 바인딩
+      el.dropzone.addEventListener('click', function () {
+        el.fileInput.click();
+      });
+
+      el.dropzone.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          el.fileInput.click();
+        }
+      });
+
+      el.fileInput.addEventListener('change', function (e) {
+        if (e.target.files && e.target.files[0]) {
+          handleFile(e.target.files[0]);
+        }
+      });
+
+      ['dragenter', 'dragover'].forEach(function (evtName) {
+        el.dropzone.addEventListener(evtName, function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          el.dropzone.classList.add('drag-over');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(function (evtName) {
+        el.dropzone.addEventListener(evtName, function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          el.dropzone.classList.remove('drag-over');
+        });
+      });
+
+      el.dropzone.addEventListener('drop', function (e) {
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (files && files[0]) {
+          handleFile(files[0]);
+        }
+      });
+
+      // 인코딩 수동 변경
+      el.encodingSelect.addEventListener('change', function (e) {
+        if (!state.rawBytes) return;
+        state.selectedEncoding = e.target.value;
+        state.decodedText = decodeWithEncoding(state.rawBytes, state.selectedEncoding);
+        processCurrentText();
+      });
+
+      // 언어 클래스 수동 변경
+      el.langSelect.addEventListener('change', function (e) {
+        state.selectedLang = e.target.value;
+        applySelectedSmiLanguage();
+        renderAll();
+      });
+
+      // 싱크 슬라이더 & 숫자 입력
+      el.syncSlider.addEventListener('input', function (e) {
+        const val = parseFloat(e.target.value);
+        if (!Number.isNaN(val)) {
+          setOffsetSeconds(val);
+        }
+      });
+
+      el.syncNumber.addEventListener('input', function (e) {
+        const raw = e.target.value;
+        if (raw === '' || raw === '-' || raw === '+') return;
+        const val = parseFloat(raw);
+        if (!Number.isNaN(val)) {
+          const clamped = Math.max(-600, Math.min(600, val));
+          state.offsetMs = Math.round(clamped * 1000);
+          el.syncSlider.value = String(state.offsetMs / 1000);
+          renderSyncDisplay();
+          renderPreview();
+        }
+      });
+
+      el.syncNumber.addEventListener('blur', function () {
+        setOffsetSeconds(state.offsetMs / 1000);
+      });
+
+      el.syncResetBtn.addEventListener('click', function () {
+        setOffsetSeconds(0);
+      });
+
+      document.querySelectorAll('[data-delta]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const deltaSec = parseFloat(btn.getAttribute('data-delta'));
+          setOffsetSeconds((state.offsetMs / 1000) + deltaSec);
+        });
+      });
+
+      document.querySelectorAll('input[name="syncMode"]').forEach(function (radio) {
+        radio.addEventListener('change', function (e) {
+          state.syncMode = e.target.value;
+          renderPreview();
+        });
+      });
+
+      el.loadMoreBtn.addEventListener('click', function () {
+        state.visibleCount += PREVIEW_STEP;
+        renderPreview();
+      });
+
+      el.downloadBtn.addEventListener('click', downloadSrt);
+      el.resetAllBtn.addEventListener('click', resetAll);
+    })();
+  </script>
+</body>
+</html>
