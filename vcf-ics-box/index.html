@@ -445,6 +445,8 @@
 
         if (enc.indexOf('QUOTED-PRINTABLE') !== -1 || enc === 'Q' || enc === 'QP') {
           stats.qp++;
+          if (!stats.charSets) stats.charSets = {};
+          stats.charSets[cs] = (stats.charSets[cs] || 0) + 1;
           var bytes = qpToBytes(prop.value);
           var text = tryDecode(bytes, cs, false);
           if (text === null) text = tryDecode(bytes, 'euc-kr', false) || '';
@@ -822,6 +824,10 @@
             if (f.result.contacts) bits.push('연락처 ' + f.result.contacts);
             if (f.result.events) bits.push('일정 ' + f.result.events);
             if (f.result.stats.qp) bits.push('QP 복구 ' + f.result.stats.qp);
+            var vcs = Object.keys(f.result.stats.charSets || {});
+            if (vcs.length && (vcs.length > 1 || vcs[0] !== f.result.charset)) {
+              bits.push('값 ' + vcs.map(charsetLabel).join('/'));
+            }
           }
           span.innerHTML = '<span aria-hidden="true">' + (f.error || (f.result && f.result.error) ? '⚠️' : '📄') + '</span>' +
             '<span class="cf-name">' + escapeHtml(f.name) + '</span><span>' + escapeHtml(bits.join(' · ')) + '</span>';

@@ -527,6 +527,9 @@
         return String(v).replace(/^cid:/i, '').trim().replace(/^</, '').replace(/>$/, '').toLowerCase();
       }
 
+      var PLACEHOLDER_IMG = 'data:image/svg+xml;base64,' +
+        btoa('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24"><rect width="32" height="24" fill="#e2e8f0"/></svg>');
+
       /* ---------------- document building ---------------- */
 
       function makeMaps(leaves, rootPart) {
@@ -594,6 +597,10 @@
         var ctx = ownerPart._ctx;
         return css.replace(/url\(\s*("([^"]*)"|'([^']*)'|([^)]*?))\s*\)/gi, function (whole, quoted, dq, sq, bare) {
           var value = dq !== undefined ? dq : (sq !== undefined ? sq : bare);
+          if (/^(https?:)?\/\//i.test(String(value).trim()) && ctx.stats) {
+            ctx.stats.external++;
+            return 'url("' + PLACEHOLDER_IMG + '")';
+          }
           var part = findPart(value, ctx);
           if (part && part !== ownerPart) return 'url("' + partDataUrl(part) + '")';
           return whole;
@@ -617,6 +624,7 @@
 
         var decoded = decodeText(binaryToBytes(transferDecodedBinary(rootPart)), rootPart.ct.params.charset, true);
         var html = decoded.text.replace(/^\uFEFF/, '');
+        maps.stats = stats;
 
         // 위험 요소 제거
         html = html.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, function () { stats.scripts++; return ''; });
@@ -627,6 +635,31 @@
         html = html.replace(/\b(href|src)\s*=\s*("javascript:[^"]*"|'javascript:[^']*')/gi, '$1="#"');
         html = html.replace(/<meta[^>]+http-equiv\s*=\s*["']?refresh[^>]*>/gi, '');
         html = html.replace(/<base\b[^>]*>/gi, '');
+
+        // 외부 인터넷 주소 이미지 → 자리표시자 (불필요한 요청·오류 방지)
+        html = html.replace(/<img\b[^>]*>/gi, function (tag) {
+          return tag.replace(/\bsrc\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))/i, function (whole, all, dq, sq, bare) {
+            var value = dq !== undefined ? dq : (sq !== undefined ? sq : bare);
+            if (/^(https?:)?\/\//i.test(String(value).trim())) {
+              stats.external++;
+              return 'src="' + PLACEHOLDER_IMG + '"';
+            }
+            return whole;
+          });
+        });
+
+        // 외부 스타일시트는 제거
+        html = html.replace(/<link\b[^>]*>/gi, function (tag) {
+          if (!/rel\s*=\s*["']?[^"'>]*stylesheet/i.test(tag)) return tag;
+          var m = /href\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(tag);
+          if (!m) return tag;
+          var value = m[2] !== undefined ? m[2] : (m[3] !== undefined ? m[3] : m[4]);
+          if (/^(https?:)?\/\//i.test(String(value).trim())) {
+            stats.external++;
+            return '';
+          }
+          return tag;
+        });
 
         // CSS url() 인라인
         html = rewriteCssUrls(html.replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, function (block) {
