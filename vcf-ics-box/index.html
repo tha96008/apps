@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>연락처·일정 한글 복구 (VCF·ICS → 엑셀 CSV) · K앱박스</title>
+  <meta name="description" content="윈도우·구형 휴대폰에서 내보낸 .vcf 연락처와 .ics 일정의 깨진 한글을 복구해 표로 보여 주고, 엑셀에서 바로 열리는 UTF-8 CSV로 저장하는 K앱박스 무료 웹앱입니다.">
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){window.dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-SKQZEFH4ZR');
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg:#f5f7fb; --surface:#fff; --surface-soft:#f8fafc;
+      --border:#e2e8f0; --border-strong:#cbd5e1;
+      --text:#0f172a; --text-sub:#475569; --text-muted:#64748b;
+      --primary:#2563eb; --primary-hover:#1d4ed8; --primary-soft:#eff6ff; --primary-border:#bfdbfe;
+      --warn-bg:#fffbeb; --warn-border:#fde68a; --warn-text:#92400e;
+      --err-bg:#fef2f2; --err-border:#fecaca; --err-text:#991b1b;
+      --ok-bg:#f0fdf4; --ok-border:#bbf7d0; --ok-text:#166534;
+      --radius:16px; --radius-sm:12px; --shadow:0 4px 20px rgba(15,23,42,.05);
+    }
+    @media (prefers-color-scheme: dark){
+      :root{
+        --bg:#0f1419; --surface:#171d24; --surface-soft:#1c232b;
+        --border:#2a323b; --border-strong:#3a444f;
+        --text:#e9eef4; --text-sub:#aab6c2; --text-muted:#93a0ad;
+        --primary:#6ea0ff; --primary-hover:#8ab4ff; --primary-soft:#1b2a44; --primary-border:#2f4670;
+        --warn-bg:#2b2416; --warn-border:#5a4826; --warn-text:#f2cf90;
+        --err-bg:#2c1a1a; --err-border:#6b2f2f; --err-text:#ffb3b3;
+        --ok-bg:#14251a; --ok-border:#2c5136; --ok-text:#9be0b0;
+        --shadow:0 4px 20px rgba(0,0,0,.35);
+      }
+    }
+    *,*::before,*::after{box-sizing:border-box}
+    html,body{margin:0;padding:0;width:100%;overflow-x:clip;background:var(--bg);color:var(--text);
+      font-family:'Noto Sans KR',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+      line-height:1.6;-webkit-font-smoothing:antialiased}
+    a{color:inherit;text-decoration:none}
+    button,select{font-family:inherit;cursor:pointer}
+    .app-wrap{width:100%;max-width:1080px;margin:0 auto;padding:20px 16px 48px}
+
+    .app-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+      margin-bottom:20px;padding:16px 20px;background:var(--surface);border:1px solid var(--border);
+      border-radius:var(--radius);box-shadow:var(--shadow)}
+    .brand{display:flex;align-items:center;gap:14px;min-width:0}
+    .brand-icon{width:48px;height:48px;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+      background:var(--primary-soft);border:1px solid var(--primary-border);border-radius:14px;font-size:26px;line-height:1}
+    .brand-text{min-width:0}
+    .brand-badge{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;
+      color:var(--primary);background:var(--primary-soft);border:1px solid var(--primary-border);
+      border-radius:999px;padding:2px 9px;margin-bottom:2px}
+    .brand-title{font-size:19px;font-weight:700;margin:0;line-height:1.3;letter-spacing:-.01em}
+    .brand-sub{font-size:12.5px;color:var(--text-muted);margin:2px 0 0}
+    .encoding-pick{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-muted)}
+    .encoding-pick select{padding:8px 10px;border:1px solid var(--border);border-radius:10px;
+      background:var(--surface);color:var(--text);font-size:13px}
+
+    .hero{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+      padding:22px 20px;box-shadow:var(--shadow);margin-bottom:16px}
+    .hero h2{font-size:22px;margin:0 0 8px;letter-spacing:-.01em;line-height:1.35}
+    .hero p{margin:0;color:var(--text-sub);font-size:14.5px}
+    .hero .hint{margin-top:12px;font-size:13px;color:var(--text-muted)}
+
+    .dropzone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+      width:100%;padding:32px 18px;background:var(--surface);border:2px dashed var(--border-strong);
+      border-radius:var(--radius);text-align:center;transition:border-color .15s ease,background .15s ease;
+      box-shadow:var(--shadow)}
+    .dropzone:hover,.dropzone:focus-visible{border-color:var(--primary);background:var(--primary-soft);outline:none}
+    .dropzone.is-drag{border-color:var(--primary);background:var(--primary-soft)}
+    .dz-icon{font-size:34px;line-height:1}
+    .dz-title{font-size:16px;font-weight:600}
+    .dz-sub{font-size:13px;color:var(--text-muted)}
+    .dz-formats{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:6px}
+    .fmt{font-size:11.5px;font-weight:600;color:var(--text-sub);background:var(--surface-soft);
+      border:1px solid var(--border);border-radius:999px;padding:2px 9px}
+
+    .file-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+    .chipfile{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:7px 12px;
+      background:var(--surface);border:1px solid var(--border);border-radius:12px;font-size:12.5px;color:var(--text-sub)}
+    .chipfile .cf-name{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--text)}
+    .chipfile.is-error{border-color:var(--err-border);background:var(--err-bg);color:var(--err-text)}
+
+    .status-msg{margin-top:14px;padding:13px 16px;border-radius:var(--radius-sm);font-size:13.5px;border:1px solid}
+    .status-msg.is-error{background:var(--err-bg);border-color:var(--err-border);color:var(--err-text)}
+    .status-msg.is-warn{background:var(--warn-bg);border-color:var(--warn-border);color:var(--warn-text)}
+    .status-msg.is-ok{background:var(--ok-bg);border-color:var(--ok-border);color:var(--ok-text)}
+
+    .result{margin-top:16px}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+    .tab{padding:9px 15px;border-radius:999px;border:1px solid var(--border);background:var(--surface);
+      font-size:13.5px;font-weight:600;color:var(--text-sub)}
+    .tab[aria-selected="true"]{background:var(--primary);border-color:var(--primary);color:#fff}
+    @media (prefers-color-scheme: dark){.tab[aria-selected="true"]{color:#0b1220}}
+    .tab:disabled{opacity:.45;cursor:default}
+
+    .toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+    .btn{display:inline-flex;align-items:center;gap:7px;padding:10px 15px;border-radius:12px;
+      font-size:13.5px;font-weight:600;border:1px solid var(--border);background:var(--surface);
+      color:var(--text);transition:background .15s ease,border-color .15s ease,transform .1s ease}
+    .btn:hover{border-color:var(--border-strong);background:var(--surface-soft)}
+    .btn:active{transform:translateY(1px)}
+    .btn-primary{background:var(--primary);border-color:var(--primary);color:#fff}
+    .btn-primary:hover{background:var(--primary-hover);border-color:var(--primary-hover)}
+    @media (prefers-color-scheme: dark){.btn-primary{color:#0b1220}}
+    .btn:disabled{opacity:.45;cursor:default}
+
+    .table-shell{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+      box-shadow:var(--shadow);overflow:hidden}
+    .table-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;
+      border-bottom:1px solid var(--border);background:var(--surface-soft);font-size:12.5px;color:var(--text-sub)}
+    .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    table{border-collapse:collapse;width:100%;min-width:760px;font-size:13px}
+    thead th{position:sticky;top:0;background:var(--surface-soft);text-align:left;font-weight:700;
+      color:var(--text-sub);padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap;font-size:12px}
+    tbody td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top;
+      overflow-wrap:anywhere;max-width:280px}
+    tbody td.nw{white-space:nowrap;overflow-wrap:normal}
+    .scroll-hint{display:none;padding:8px 14px 12px;font-size:11.5px;color:var(--text-muted);text-align:center}
+    tbody tr:last-child td{border-bottom:0}
+    tbody tr:hover td{background:var(--surface-soft)}
+    td.num,th.num{color:var(--text-muted);width:44px;white-space:nowrap}
+    .empty-row{padding:28px 16px;text-align:center;color:var(--text-muted);font-size:13.5px}
+
+    .notice-box{margin-top:18px;padding:16px 18px;background:var(--warn-bg);border:1px solid var(--warn-border);
+      border-radius:var(--radius-sm);color:var(--warn-text);font-size:13.5px}
+    .notice-label{font-weight:700;font-size:13px;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+    .notice-box p{margin:0}
+
+    .promo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+    .promo-card{display:flex;align-items:flex-start;gap:12px;padding:16px;background:var(--surface);
+      border:1px solid var(--border);border-radius:var(--radius);transition:border-color .15s ease,transform .15s ease;
+      box-shadow:var(--shadow)}
+    .promo-card:hover{border-color:var(--border-strong);transform:translateY(-2px)}
+    .promo-emoji{font-size:24px;line-height:1}
+    .promo-body{min-width:0}
+    .promo-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    .promo-title{font-size:14px;font-weight:700}
+    .price-badge{font-size:10.5px;font-weight:700;color:#14532d;background:#dcfce7;border-radius:999px;padding:1px 7px}
+    .promo-desc{margin:3px 0 0;font-size:12.5px;color:var(--text-muted);line-height:1.5}
+
+    .app-footer{margin-top:28px;padding-top:16px;border-top:1px solid var(--border);
+      text-align:center;font-size:12.5px;color:var(--text-muted)}
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+    @media (max-width:640px){
+      .app-wrap{padding:14px 12px 40px}
+      .brand-icon{width:42px;height:42px;font-size:22px}
+      .brand-title{font-size:17px}
+      .hero{padding:18px 16px}
+      .hero h2{font-size:19px}
+      .promo-grid{grid-template-columns:1fr}
+      .dropzone{padding:26px 14px}
+      table{min-width:640px;font-size:12.5px}
+      .scroll-hint{display:block}
+      .chipfile .cf-name{max-width:130px}
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrap">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">📇</div>
+        <div class="brand-text">
+          <span class="brand-badge">K앱박스</span>
+          <h1 class="brand-title">연락처·일정 한글 복구</h1>
+          <p class="brand-sub">.vcf · .vcs · .ics → 엑셀용 CSV</p>
+        </div>
+      </div>
+      <label class="encoding-pick">
+        글자 인코딩
+        <select id="charsetPick" aria-label="글자 인코딩 선택">
+          <option value="auto">자동 감지</option>
+          <option value="utf-8">UTF-8</option>
+          <option value="euc-kr">EUC-KR (CP949)</option>
+        </select>
+      </label>
+    </header>
+
+    <main>
+      <section class="hero">
+        <h2>내보낸 연락처·일정, 한글만 깨져 보이나요?</h2>
+        <p>윈도우 연락처, 구형 휴대폰, 아웃룩에서 내보낸 <strong>.vcf</strong>·<strong>.ics</strong> 파일은 <code>=?EUC-KR?B...</code> 같은 인코딩 표기 때문에 맥과 스마트폰에서 이름이 알아볼 수 없게 깨집니다. 여기에 올리면 한글을 되살려 표로 보여 주고, 엑셀에서 그대로 열리는 CSV로 저장합니다.</p>
+        <p class="hint">파일은 서버로 전송되지 않고 지금 쓰는 브라우저 안에서만 처리됩니다.</p>
+      </section>
+
+      <button type="button" class="dropzone" id="dropzone">
+        <span class="dz-icon" aria-hidden="true">📁</span>
+        <span class="dz-title">파일을 끌어다 놓거나 눌러서 선택</span>
+        <span class="dz-sub">연락처(.vcf, .vcs)와 일정(.ics, .icalendar) · 여러 개 한 번에 가능</span>
+        <span class="dz-formats">
+          <span class="fmt">.vcf</span><span class="fmt">.vcs</span><span class="fmt">.ics</span><span class="fmt">.ical</span>
+        </span>
+      </button>
+      <input type="file" id="fileInput" class="sr-only" accept=".vcf,.vcs,.ics,.ical,.icalendar,text/vcard,text/calendar,text/x-vcard" multiple>
+
+      <div class="file-chips" id="fileChips" hidden></div>
+      <div class="status-msg" id="statusMsg" hidden></div>
+
+      <section class="result" id="result" hidden>
+        <div class="tabs" role="tablist" aria-label="보기 선택">
+          <button type="button" class="tab" id="tabContacts" role="tab" aria-selected="true">연락처 <span id="countContacts">0</span></button>
+          <button type="button" class="tab" id="tabEvents" role="tab" aria-selected="false">일정 <span id="countEvents">0</span></button>
+        </div>
+        <div class="toolbar">
+          <button type="button" class="btn btn-primary" id="btnCsv">⬇ 엑셀용 CSV로 저장</button>
+          <button type="button" class="btn" id="btnCopy">📋 표 복사 (엑셀 붙여넣기)</button>
+          <button type="button" class="btn" id="btnReset">모두 지우기</button>
+        </div>
+        <div class="table-shell">
+          <div class="table-head">
+            <span id="tableTitle">연락처</span>
+            <span id="tableNote">UTF-8(BOM) · 쉼표 구분</span>
+          </div>
+          <div class="table-scroll">
+            <table id="dataTable">
+              <thead id="tableHead"></thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+          <div class="scroll-hint" id="scrollHint">← 표를 옆으로 밀면 나머지 항목이 보입니다</div>
+        </div>
+      </section>
+
+      <section class="notice-box">
+        <div class="notice-label"><span aria-hidden="true">ℹ️</span> 안내 사항</div>
+        <p>한글이 깨져 보이면 위의 <strong>글자 인코딩</strong>을 EUC-KR(CP949) 또는 UTF-8로 직접 바꿔 보세요. 사진(PHOTO) 항목은 표에서 제외됩니다. 일정의 시간은 파일에 적힌 그대로 표시하며, 끝에 Z가 붙은 세계표준시(UTC) 값은 이 브라우저의 현지 시간으로 바꿔 보여 줍니다. 아웃룩의 .msg 메일 파일과 휴대폰 백업 파일(.db, .ab)은 이 도구로 열 수 없습니다.</p>
+      </section>
+
+      <section class="promo-grid" aria-label="후원 및 K앱박스 앱 안내">
+        <a href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener noreferrer" class="promo-card promo-coffee">
+          <span class="promo-emoji" aria-hidden="true">☕</span>
+          <div class="promo-body">
+            <div class="promo-top"><span class="promo-title">커피 한 잔으로 응원하기</span></div>
+            <p class="promo-desc">K앱박스의 무료 웹앱 개발과 운영에 큰 힘이 됩니다.</p>
+          </div>
+        </a>
+        <a href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener noreferrer" class="promo-card">
+          <span class="promo-emoji" aria-hidden="true">🔍</span>
+          <div class="promo-body">
+            <div class="promo-top"><span class="promo-title">돋보기</span><span class="price-badge">무료</span></div>
+            <p class="promo-desc">맥에서 파일이 안 찾아질 때, 무료 Mac 파일 검색 앱 돋보기.</p>
+          </div>
+        </a>
+      </section>
+    </main>
+
+    <footer class="app-footer">© K앱박스</footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var MAX_BYTES = 30 * 1024 * 1024;
+      var WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+
+      var el = {
+        dropzone: document.getElementById('dropzone'),
+        fileInput: document.getElementById('fileInput'),
+        chips: document.getElementById('fileChips'),
+        status: document.getElementById('statusMsg'),
+        result: document.getElementById('result'),
+        tabContacts: document.getElementById('tabContacts'),
+        tabEvents: document.getElementById('tabEvents'),
+        countContacts: document.getElementById('countContacts'),
+        countEvents: document.getElementById('countEvents'),
+        btnCsv: document.getElementById('btnCsv'),
+        btnCopy: document.getElementById('btnCopy'),
+        btnReset: document.getElementById('btnReset'),
+        tableTitle: document.getElementById('tableTitle'),
+        tableNote: document.getElementById('tableNote'),
+        thead: document.getElementById('tableHead'),
+        tbody: document.getElementById('tableBody'),
+        charsetPick: document.getElementById('charsetPick')
+      };
+
+      var CONTACT_COLS = ['번호', '이름', '조직', '직함', '휴대전화', '전화', '이메일', '주소', '생일', '메모'];
+      var EVENT_COLS = ['번호', '제목', '시작', '종료', '장소', '설명', '반복'];
+      var CONTACT_NOWRAP = { 4: 1, 5: 1, 6: 1, 8: 1 };
+      var EVENT_NOWRAP = { 2: 1, 3: 1 };
+
+      var files = [];       // {name, size, bytes, result}
+      var state = { contacts: [], events: [], tab: 'contacts', warnings: [] };
+
+      /* ---------------- byte helpers ---------------- */
+
+      function bytesToBinary(buf) {
+        var out = '', chunk = 0x8000;
+        for (var i = 0; i < buf.length; i += chunk) {
+          out += String.fromCharCode.apply(null, buf.subarray(i, i + chunk));
+        }
+        return out;
+      }
+
+      function formatBytes(n) {
+        if (n < 1024) return n + ' B';
+        if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+        return (n / 1024 / 1024).toFixed(2) + ' MB';
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function normalizeCharset(cs) {
+        if (!cs) return '';
+        var c = String(cs).trim().toLowerCase().replace(/^["']|["']$/g, '');
+        if (c === 'ks_c_5601-1987' || c === 'euc_kr' || c === 'cp949' || c === 'windows-949' || c === 'uhc') return 'euc-kr';
+        if (c === 'utf8') return 'utf-8';
+        if (c === 'ascii' || c === 'us-ascii') return 'utf-8';
+        return c;
+      }
+
+      function charsetLabel(cs) {
+        if (!cs) return '지정 없음';
+        var map = { 'euc-kr': 'EUC-KR(CP949)', 'utf-8': 'UTF-8', 'utf-16le': 'UTF-16LE', 'utf-16be': 'UTF-16BE' };
+        return map[cs] || cs.toUpperCase();
+      }
+
+      function tryDecode(bytes, label, fatal) {
+        try {
+          return new TextDecoder(label, { fatal: !!fatal }).decode(bytes);
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function decodeFileBytes(bytes, override) {
+        if (bytes.length === 0) return { text: '', charset: 'none' };
+
+        if (override && override !== 'auto') {
+          var forced = tryDecode(bytes, override, false);
+          return { text: forced == null ? '' : forced, charset: override, forced: true };
+        }
+        if (bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+          return { text: tryDecode(bytes.subarray(3), 'utf-8', false) || '', charset: 'utf-8', bom: true };
+        }
+        if (bytes[0] === 0xFF && bytes[1] === 0xFE) {
+          return { text: tryDecode(bytes.subarray(2), 'utf-16le', false) || '', charset: 'utf-16le', bom: true };
+        }
+        if (bytes[0] === 0xFE && bytes[1] === 0xFF) {
+          return { text: tryDecode(bytes.subarray(2), 'utf-16be', false) || '', charset: 'utf-16be', bom: true };
+        }
+        var utf8 = tryDecode(bytes, 'utf-8', true);
+        if (utf8 !== null) return { text: utf8, charset: 'utf-8' };
+
+        var euckr = tryDecode(bytes, 'euc-kr', true);
+        if (euckr !== null) return { text: euckr, charset: 'euc-kr' };
+
+        return { text: tryDecode(bytes, 'euc-kr', false) || '', charset: 'euc-kr' };
+      }
+
+      /* ---------------- property parsing ---------------- */
+
+      function splitParams(head) {
+        var out = [], cur = '', inQuote = false;
+        for (var i = 0; i < head.length; i++) {
+          var ch = head.charAt(i);
+          if (ch === '"') { inQuote = !inQuote; cur += ch; continue; }
+          if (ch === ';' && !inQuote) { out.push(cur); cur = ''; continue; }
+          cur += ch;
+        }
+        out.push(cur);
+        return out;
+      }
+
+      function parseProperty(line) {
+        var idx = line.indexOf(':');
+        if (idx < 0) return null;
+        var head = line.slice(0, idx);
+        var value = line.slice(idx + 1);
+        var segs = splitParams(head);
+        var name = (segs.shift() || '').trim().toUpperCase();
+        var dot = name.lastIndexOf('.');
+        if (dot > 0) name = name.slice(dot + 1);
+
+        var prop = { name: name, value: value, types: [], charset: '', encoding: '' };
+        for (var i = 0; i < segs.length; i++) {
+          var seg = segs[i].trim();
+          if (!seg) continue;
+          var eq = seg.indexOf('=');
+          if (eq < 0) { prop.types.push(seg.toUpperCase()); continue; }
+          var k = seg.slice(0, eq).trim().toUpperCase();
+          var v = seg.slice(eq + 1).trim().replace(/^"|"$/g, '');
+          if (k === 'TYPE') {
+            v.split(',').forEach(function (t) { var tt = t.trim().toUpperCase(); if (tt) prop.types.push(tt); });
+          } else if (k === 'CHARSET') {
+            prop.charset = v;
+          } else if (k === 'ENCODING') {
+            prop.encoding = v.toUpperCase();
+          }
+        }
+        return prop;
+      }
+
+      function qpToBytes(str) {
+        var bytes = [];
+        for (var i = 0; i < str.length; i++) {
+          var ch = str.charAt(i);
+          if (ch === '=') {
+            var hex = str.substr(i + 1, 2);
+            if (/^[0-9A-Fa-f]{2}$/.test(hex)) { bytes.push(parseInt(hex, 16)); i += 2; continue; }
+            if (hex.charAt(0) === '\n') { i += 1; continue; }
+            continue;
+          }
+          bytes.push(str.charCodeAt(i) & 0xff);
+        }
+        return new Uint8Array(bytes);
+      }
+
+      function base64ToBytes(str) {
+        var clean = str.replace(/[^A-Za-z0-9+/=]/g, '');
+        try {
+          var bin = atob(clean);
+          var arr = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+          return arr;
+        } catch (e) { return new Uint8Array(0); }
+      }
+
+      function unescapeVcard(v) {
+        return String(v)
+          .replace(/\\[nN]/g, '\n')
+          .replace(/\\,/g, ',')
+          .replace(/\\;/g, ';')
+          .replace(/\\\\/g, '\\');
+      }
+
+      function decodePropertyValue(prop, fileCharset, stats) {
+        var enc = (prop.encoding || '').toUpperCase();
+        var cs = prop.charset ? normalizeCharset(prop.charset) : (fileCharset === 'utf-8' ? 'utf-8' : 'euc-kr');
+
+        if (enc.indexOf('QUOTED-PRINTABLE') !== -1 || enc === 'Q' || enc === 'QP') {
+          stats.qp++;
+          var bytes = qpToBytes(prop.value);
+          var text = tryDecode(bytes, cs, false);
+          if (text === null) text = tryDecode(bytes, 'euc-kr', false) || '';
+          return unescapeVcard(text);
+        }
+        if (enc.indexOf('BASE64') !== -1 || enc === 'B') {
+          stats.base64++;
+          var bin = base64ToBytes(prop.value);
+          var t = tryDecode(bin, cs, false);
+          return t === null ? '' : unescapeVcard(t);
+        }
+        return unescapeVcard(prop.value);
+      }
+
+      function unescapeIcs(v) {
+        return String(v)
+          .replace(/\\[nN]/g, '\n')
+          .replace(/\\,/g, ',')
+          .replace(/\\;/g, ';')
+          .replace(/\\\\/g, '\\');
+      }
+
+      function cleanText(v) {
+        return String(v == null ? '' : v)
+          .replace(/\r\n/g, '\n')
+          .replace(/\n+/g, ' / ')
+          .replace(/[ \t]+/g, ' ')
+          .trim();
+      }
+
+      /* ---------------- date handling ---------------- */
+
+      function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+      function parseIcsDate(value, prop) {
+        var raw = String(value || '').trim();
+        var m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/.exec(raw);
+        if (!m) return { text: raw, sort: null };
+        var y = +m[1], mo = +m[2], d = +m[3];
+        var isDateOnly = !m[4] || (prop && prop.types.indexOf('DATE') !== -1) || (prop && prop.value && prop.value.length === 8);
+        if (!m[4]) {
+          var wd = new Date(Date.UTC(y, mo - 1, d));
+          return { text: y + '-' + pad2(mo) + '-' + pad2(d) + ' (' + WEEKDAYS[wd.getUTCDay()] + ')', sort: Date.UTC(y, mo - 1, d) / 1000 };
+        }
+        var hh = +m[4], mm = +m[5], ss = m[6] ? +m[6] : 0;
+        var isUtc = !!m[7];
+        if (isUtc) {
+          var dt = new Date(Date.UTC(y, mo - 1, d, hh, mm, ss));
+          var text = dt.getFullYear() + '-' + pad2(dt.getMonth() + 1) + '-' + pad2(dt.getDate()) +
+            ' (' + WEEKDAYS[dt.getDay()] + ') ' + pad2(dt.getHours()) + ':' + pad2(dt.getMinutes()) + ' 현지시간';
+          return { text: text, sort: dt.getTime() / 1000 };
+        }
+        var wd2 = new Date(y, mo - 1, d);
+        return {
+          text: y + '-' + pad2(mo) + '-' + pad2(d) + ' (' + WEEKDAYS[wd2.getDay()] + ') ' + pad2(hh) + ':' + pad2(mm),
+          sort: new Date(y, mo - 1, d, hh, mm, ss).getTime() / 1000
+        };
+      }
+
+      function describeRrule(value) {
+        if (!value) return '';
+        var map = {}, parts = String(value).toUpperCase().split(';');
+        parts.forEach(function (p) {
+          var eq = p.indexOf('=');
+          if (eq > 0) map[p.slice(0, eq)] = p.slice(eq + 1);
+        });
+        var freq = { DAILY: '매일', WEEKLY: '매주', MONTHLY: '매월', YEARLY: '매년', HOURLY: '매시간', MINUTELY: '매분' };
+        var out = [];
+        if (map.FREQ && freq[map.FREQ]) out.push(freq[map.FREQ]);
+        else if (map.FREQ) out.push(map.FREQ);
+        if (map.INTERVAL && map.INTERVAL !== '1') out.push(map.INTERVAL + '회 간격');
+        if (map.BYDAY) {
+          var days = { SU: '일', MO: '월', TU: '화', WE: '수', TH: '목', FR: '금', SA: '토' };
+          var names = map.BYDAY.split(',').map(function (d) {
+            var k = d.replace(/^[+-]?\d+/, '');
+            return days[k] ? days[k] + '요일' : d;
+          });
+          out.push(names.join('·'));
+        }
+        if (map.BYMONTHDAY) out.push(map.BYMONTHDAY + '일');
+        if (map.COUNT) out.push(map.COUNT + '회');
+        if (map.UNTIL) {
+          var u = /^(\d{4})(\d{2})(\d{2})/.exec(map.UNTIL);
+          if (u) out.push('~' + u[1] + '-' + u[2] + '-' + u[3] + '까지');
+        }
+        if (!out.length) return cleanText(value);
+        return out.join(' · ');
+      }
+
+      /* ---------------- record parsing ---------------- */
+
+      function unfoldLines(text) {
+        var lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+        var out = [];
+        for (var i = 0; i < lines.length; i++) {
+          var line = lines[i];
+          if ((line.charAt(0) === ' ' || line.charAt(0) === '\t') && out.length) {
+            out[out.length - 1] += line.slice(1);
+          } else {
+            out.push(line.replace(/\t/g, ' '));
+          }
+        }
+        return out;
+      }
+
+      function parseRecords(text, fileCharset) {
+        var lines = unfoldLines(text);
+        var contacts = [], events = [];
+        var stats = { qp: 0, base64: 0, broken: 0, photos: 0 };
+
+        var i = 0;
+        while (i < lines.length) {
+          var line = lines[i].trim();
+          if (/^BEGIN:VCARD/i.test(line)) {
+            var vcard = [], closed = false;
+            i++;
+            while (i < lines.length) {
+              var l = lines[i];
+              if (/^END:VCARD/i.test(l.trim())) { closed = true; i++; break; }
+              vcard.push(l);
+              i++;
+            }
+            if (!closed) stats.broken++;
+            var contact = buildContact(vcard, fileCharset, stats);
+            if (contact) contacts.push(contact);
+            continue;
+          }
+          if (/^BEGIN:VEVENT/i.test(line)) {
+            var vevent = [], vclosed = false;
+            i++;
+            while (i < lines.length) {
+              var l2 = lines[i];
+              if (/^END:VEVENT/i.test(l2.trim())) { vclosed = true; i++; break; }
+              vevent.push(l2);
+              i++;
+            }
+            if (!vclosed) stats.broken++;
+            var ev = buildEvent(vevent, fileCharset, stats);
+            if (ev) events.push(ev);
+            continue;
+          }
+          i++;
+        }
+
+        return { contacts: contacts, events: events, stats: stats };
+      }
+
+      function getValues(props, names) {
+        var out = [];
+        props.forEach(function (p) {
+          if (names.indexOf(p.name) !== -1 && p.value) out.push(p);
+        });
+        return out;
+      }
+
+      function buildContact(lines, fileCharset, stats) {
+        var props = [];
+        lines.forEach(function (l) {
+          if (!l.trim()) return;
+          var p = parseProperty(l);
+          if (p) props.push(p);
+        });
+        if (!props.length) return null;
+
+        var get = function (names) { return getValues(props, names); };
+        var first = function (names) {
+          var list = get(names);
+          return list.length ? decodePropertyValue(list[0], fileCharset, stats) : '';
+        };
+
+        var fn = cleanText(first(['FN']));
+        var n = first(['N']);
+        var name = fn;
+        if (!name && n) {
+          var nParts = n.split(';');
+          var family = cleanText(nParts[0] || '');
+          var given = cleanText(nParts[1] || '');
+          var middle = cleanText(nParts[2] || '');
+          name = (family + (given ? given : '') + (middle ? ' ' + middle : '')).trim();
+        }
+        if (!name) name = cleanText(first(['NICKNAME'])) || '(이름 없음)';
+
+        var org = get(['ORG']).map(function (p) { return cleanText(decodePropertyValue(p, fileCharset, stats).replace(/;/g, ' / ')); })[0] || '';
+        var title = cleanText(first(['TITLE', 'ROLE']));
+
+        var telList = get(['TEL']).map(function (p) {
+          return { value: cleanText(decodePropertyValue(p, fileCharset, stats)), types: p.types };
+        }).filter(function (t) { return t.value; });
+
+        var mobiles = [], phones = [];
+        telList.forEach(function (t) {
+          var isCell = t.types.some(function (ty) { return /CELL|MOBILE|휴대|PCS/.test(ty); });
+          if (isCell) mobiles.push(t.value); else phones.push(t.value);
+        });
+
+        var emailList = get(['EMAIL']).map(function (p) { return cleanText(decodePropertyValue(p, fileCharset, stats)); }).filter(Boolean);
+        var adrList = get(['ADR']).map(function (p) {
+          var v = decodePropertyValue(p, fileCharset, stats);
+          return v.split(';').map(cleanText).filter(Boolean).join(' ');
+        }).filter(Boolean);
+        var noteList = get(['NOTE']).map(function (p) { return cleanText(decodePropertyValue(p, fileCharset, stats)); }).filter(Boolean);
+
+        get(['PHOTO']).forEach(function () { stats.photos++; });
+
+        return {
+          name: name,
+          org: org,
+          title: title,
+          mobile: mobiles.join(' / '),
+          phone: phones.join(' / '),
+          email: emailList.join(' / '),
+          addr: adrList.join(' / '),
+          bday: cleanText(first(['BDAY', 'ANNIVERSARY'])),
+          note: noteList.join(' / ')
+        };
+      }
+
+      function buildEvent(lines, fileCharset, stats) {
+        var props = [];
+        lines.forEach(function (l) {
+          if (!l.trim()) return;
+          var p = parseProperty(l);
+          if (p) props.push(p);
+        });
+        if (!props.length) return null;
+
+        var pick = function (name) {
+          for (var i = 0; i < props.length; i++) if (props[i].name === name && props[i].value) return props[i];
+          return null;
+        };
+
+        var summaryProp = pick('SUMMARY');
+        var summary = summaryProp ? cleanText(unescapeIcs(decodePropertyValue(summaryProp, fileCharset, stats))) : '(제목 없음)';
+
+        var startProp = pick('DTSTART') || pick('DTSTAMP');
+        var endProp = pick('DTEND');
+        var start = startProp ? parseIcsDate(startProp.value, startProp) : { text: '', sort: null };
+        var end = endProp ? parseIcsDate(endProp.value, endProp) : { text: '', sort: null };
+
+        var durationProp = pick('DURATION');
+        if (!end.text && durationProp) end = { text: '길이 ' + durationProp.value, sort: null };
+
+        var locProp = pick('LOCATION');
+        var location = locProp ? cleanText(unescapeIcs(decodePropertyValue(locProp, fileCharset, stats))) : '';
+
+        var descProp = pick('DESCRIPTION');
+        var description = descProp ? cleanText(unescapeIcs(decodePropertyValue(descProp, fileCharset, stats))) : '';
+
+        var rruleProp = pick('RRULE');
+        var rrule = rruleProp ? describeRrule(rruleProp.value) : '';
+
+        var statusProp = pick('STATUS');
+        if (statusProp && /CANCELLED/i.test(statusProp.value)) {
+          summary = summary + ' (취소됨)';
+        }
+
+        return {
+          summary: summary,
+          start: start.text,
+          end: end.text,
+          location: location,
+          description: description,
+          rrule: rrule,
+          sort: start.sort == null ? Number.MAX_SAFE_INTEGER : start.sort
+        };
+      }
+
+      /* ---------------- file intake ---------------- */
+
+      function showStatus(kind, html) {
+        el.status.hidden = false;
+        el.status.className = 'status-msg ' + kind;
+        el.status.innerHTML = html;
+      }
+
+      function clearStatus() {
+        el.status.hidden = true;
+        el.status.innerHTML = '';
+      }
+
+      function readFile(file) {
+        return new Promise(function (resolve) {
+          if (file.size > MAX_BYTES) {
+            resolve({ name: file.name, size: file.size, error: '파일이 ' + formatBytes(MAX_BYTES) + '를 넘습니다.' });
+            return;
+          }
+          if (!file.size) { resolve({ name: file.name, size: 0, error: '빈 파일입니다.' }); return; }
+          var reader = new FileReader();
+          reader.onerror = function () { resolve({ name: file.name, size: file.size, error: '파일을 읽지 못했습니다.' }); };
+          reader.onload = function () {
+            resolve({ name: file.name, size: file.size, bytes: new Uint8Array(reader.result) });
+          };
+          reader.readAsArrayBuffer(file);
+        });
+      }
+
+      function analyzeAll() {
+        var override = el.charsetPick.value;
+        state.contacts = [];
+        state.events = [];
+        state.warnings = [];
+        var withData = 0;
+
+        files.forEach(function (f) {
+          if (!f.bytes) return;
+          var decoded = decodeFileBytes(f.bytes, override);
+          var text = decoded.text || '';
+          if (!/BEGIN:(VCARD|VCALENDAR|VEVENT)/i.test(text)) {
+            f.result = { error: '연락처(.vcf)나 일정(.ics) 파일 형식이 아닙니다.' };
+            return;
+          }
+          var parsed = parseRecords(text, decoded.charset);
+          f.result = {
+            charset: decoded.charset,
+            contacts: parsed.contacts.length,
+            events: parsed.events.length,
+            stats: parsed.stats
+          };
+          withData++;
+          state.contacts = state.contacts.concat(parsed.contacts);
+          state.events = state.events.concat(parsed.events);
+
+          if (parsed.stats.broken) {
+            state.warnings.push(f.name + ': 끝맺음(END:VCARD/END:VEVENT) 표시가 없는 항목 ' + parsed.stats.broken + '개는 읽은 데까지만 표시했습니다.');
+          }
+          if (parsed.stats.photos) {
+            state.warnings.push(f.name + ': 사진(PHOTO) ' + parsed.stats.photos + '개는 표에서 제외했습니다.');
+          }
+          if (parsed.contacts.length + parsed.events.length === 0) {
+            state.warnings.push(f.name + ': 안에 들어 있는 항목이 없습니다.');
+          }
+        });
+
+        state.events.sort(function (a, b) { return a.sort - b.sort; });
+
+        if (!withData) {
+          el.result.hidden = true;
+          var errs = files.filter(function (f) { return f.result && f.result.error; });
+          if (errs.length) {
+            showStatus('is-error', errs.map(function (e) { return '<strong>' + escapeHtml(e.name) + '</strong><br>' + escapeHtml(e.result.error); }).join('<br><br>'));
+          }
+          renderChips();
+          return;
+        }
+
+        el.result.hidden = false;
+        renderChips();
+        renderCounts();
+
+        if (state.contacts.length && !state.events.length) state.tab = 'contacts';
+        else if (state.events.length && !state.contacts.length) state.tab = 'events';
+        else if (!state.contacts.length && !state.events.length) state.tab = 'contacts';
+
+        renderTable();
+
+        if (state.warnings.length) {
+          showStatus('is-warn', state.warnings.map(function (w) { return '· ' + escapeHtml(w); }).join('<br>'));
+        } else {
+          clearStatus();
+        }
+      }
+
+      function renderChips() {
+        if (!files.length) { el.chips.hidden = true; el.chips.innerHTML = ''; return; }
+        el.chips.hidden = false;
+        el.chips.innerHTML = '';
+        files.forEach(function (f) {
+          var span = document.createElement('span');
+          span.className = 'chipfile' + (f.error || (f.result && f.result.error) ? ' is-error' : '');
+          var bits = [];
+          if (f.error) bits.push(f.error);
+          else if (f.result && f.result.error) bits.push(f.result.error);
+          else if (f.result) {
+            bits.push(charsetLabel(f.result.charset));
+            if (f.result.contacts) bits.push('연락처 ' + f.result.contacts);
+            if (f.result.events) bits.push('일정 ' + f.result.events);
+            if (f.result.stats.qp) bits.push('QP 복구 ' + f.result.stats.qp);
+          }
+          span.innerHTML = '<span aria-hidden="true">' + (f.error || (f.result && f.result.error) ? '⚠️' : '📄') + '</span>' +
+            '<span class="cf-name">' + escapeHtml(f.name) + '</span><span>' + escapeHtml(bits.join(' · ')) + '</span>';
+          el.chips.appendChild(span);
+        });
+      }
+
+      function renderCounts() {
+        el.countContacts.textContent = state.contacts.length;
+        el.countEvents.textContent = state.events.length;
+        el.tabContacts.disabled = state.contacts.length === 0;
+        el.tabEvents.disabled = state.events.length === 0;
+        el.tabContacts.setAttribute('aria-selected', state.tab === 'contacts' ? 'true' : 'false');
+        el.tabEvents.setAttribute('aria-selected', state.tab === 'events' ? 'true' : 'false');
+      }
+
+      function currentRows() {
+        if (state.tab === 'contacts') {
+          return {
+            cols: CONTACT_COLS,
+            rows: state.contacts.map(function (c, i) {
+              return [String(i + 1), c.name, c.org, c.title, c.mobile, c.phone, c.email, c.addr, c.bday, c.note];
+            })
+          };
+        }
+        return {
+          cols: EVENT_COLS,
+          rows: state.events.map(function (e, i) {
+            return [String(i + 1), e.summary, e.start, e.end, e.location, e.description, e.rrule];
+          })
+        };
+      }
+
+      function renderTable() {
+        var data = currentRows();
+        el.tableTitle.textContent = state.tab === 'contacts'
+          ? '연락처 ' + state.contacts.length + '건'
+          : '일정 ' + state.events.length + '건 (시작 빠른 순)';
+
+        el.thead.innerHTML = '<tr>' + data.cols.map(function (c, i) {
+          return '<th' + (i === 0 ? ' class="num"' : '') + '>' + escapeHtml(c) + '</th>';
+        }).join('') + '</tr>';
+
+        if (!data.rows.length) {
+          el.tbody.innerHTML = '<tr><td colspan="' + data.cols.length + '" class="empty-row">표시할 항목이 없습니다.</td></tr>';
+          el.btnCsv.disabled = true;
+          el.btnCopy.disabled = true;
+          return;
+        }
+
+        el.btnCsv.disabled = false;
+        el.btnCopy.disabled = false;
+        var nowrap = state.tab === 'contacts' ? CONTACT_NOWRAP : EVENT_NOWRAP;
+        el.tbody.innerHTML = data.rows.map(function (row) {
+          return '<tr>' + row.map(function (cell, i) {
+            var cls = i === 0 ? ' class="num"' : (nowrap[i] ? ' class="nw"' : '');
+            return '<td' + cls + '>' + escapeHtml(cell) + '</td>';
+          }).join('') + '</tr>';
+        }).join('');
+
+        renderCounts();
+      }
+
+      /* ---------------- export ---------------- */
+
+      function downloadCsv() {
+        var data = currentRows();
+        if (!data.rows.length) return;
+        var csv = [data.cols].concat(data.rows).map(function (row) {
+          return row.map(function (cell) {
+            return '"' + String(cell == null ? '' : cell).replace(/"/g, '""') + '"';
+          }).join(',');
+        }).join('\r\n') + '\r\n';
+
+        var blob = new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = (state.tab === 'contacts' ? '연락처' : '일정') + '_kappbox.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      }
+
+      function copyTable() {
+        var data = currentRows();
+        if (!data.rows.length) return;
+        var tsv = [data.cols].concat(data.rows).map(function (row) {
+          return row.map(function (cell) {
+            return String(cell == null ? '' : cell).replace(/\t/g, ' ').replace(/\n/g, ' ');
+          }).join('\t');
+        }).join('\n');
+
+        var done = function () {
+          var prev = el.btnCopy.textContent;
+          el.btnCopy.textContent = '✓ 복사했습니다';
+          setTimeout(function () { el.btnCopy.textContent = prev; }, 1600);
+        };
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(tsv).then(done, function () { fallbackCopy(tsv, done); });
+        } else {
+          fallbackCopy(tsv, done);
+        }
+      }
+
+      function fallbackCopy(text, done) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) { }
+        document.body.removeChild(ta);
+      }
+
+      /* ---------------- events ---------------- */
+
+      function addFiles(fileList) {
+        var list = Array.prototype.slice.call(fileList || []);
+        if (!list.length) return;
+        showStatus('is-ok', list.length + '개 파일을 읽는 중…');
+        Promise.all(list.map(readFile)).then(function (results) {
+          files = files.concat(results);
+          analyzeAll();
+        });
+      }
+
+      el.dropzone.addEventListener('click', function () { el.fileInput.click(); });
+      el.dropzone.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.fileInput.click(); }
+      });
+      el.fileInput.addEventListener('change', function (e) {
+        addFiles(e.target.files);
+        e.target.value = '';
+      });
+
+      ['dragenter', 'dragover'].forEach(function (evt) {
+        el.dropzone.addEventListener(evt, function (e) {
+          e.preventDefault(); e.stopPropagation();
+          el.dropzone.classList.add('is-drag');
+        });
+      });
+      ['dragleave', 'drop'].forEach(function (evt) {
+        el.dropzone.addEventListener(evt, function (e) {
+          e.preventDefault(); e.stopPropagation();
+          if (evt === 'dragleave' && e.relatedTarget && el.dropzone.contains(e.relatedTarget)) return;
+          el.dropzone.classList.remove('is-drag');
+        });
+      });
+      el.dropzone.addEventListener('drop', function (e) {
+        if (e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files);
+      });
+      document.addEventListener('dragover', function (e) { e.preventDefault(); });
+      document.addEventListener('drop', function (e) { e.preventDefault(); });
+
+      el.tabContacts.addEventListener('click', function () {
+        state.tab = 'contacts';
+        renderCounts();
+        renderTable();
+      });
+      el.tabEvents.addEventListener('click', function () {
+        state.tab = 'events';
+        renderCounts();
+        renderTable();
+      });
+      el.btnCsv.addEventListener('click', downloadCsv);
+      el.btnCopy.addEventListener('click', copyTable);
+      el.btnReset.addEventListener('click', function () {
+        files = [];
+        state = { contacts: [], events: [], tab: 'contacts', warnings: [] };
+        el.chips.hidden = true;
+        el.chips.innerHTML = '';
+        el.result.hidden = true;
+        clearStatus();
+      });
+      el.charsetPick.addEventListener('change', function () {
+        if (files.length) analyzeAll();
+      });
+    })();
+  </script>
+</body>
+</html>
