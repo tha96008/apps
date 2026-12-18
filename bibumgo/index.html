@@ -702,12 +702,16 @@ function isEasy(pw){
   }
   return false;
 }
-function generate(){
+function makePw(len){
   var pw;
   do {
     pw = "";
-    for (var i = 0; i < gen.len; i++) pw += pickDigit();
+    for (var i = 0; i < len; i++) pw += pickDigit();
   } while (isEasy(pw));
+  return pw;
+}
+function generate(){
+  var pw = makePw(gen.len);
   currentPw = pw;
   var box = $("digits");
   box.style.setProperty("--digit-size", ({4:"42px",6:"36px",8:"30px",12:"20px"})[gen.len] || "30px");
@@ -881,12 +885,24 @@ function renderRecords(){
     actBtn("복사", function(){ copyText(rec.password, "'" + rec.purpose + "' 번호가 복사됐어요"); });
     actBtn("공유", function(){ shareRecord(rec); });
     actBtn("교체하기", function(){
-      selectPurpose(PURPOSES.indexOf(rec.purpose) >= 0 ? rec.purpose : "직접 입력");
-      if (selectedPurpose === "직접 입력") $("purposeCustom").value = rec.purpose;
-      if ([4,6,8,12].indexOf(rec.password.length) >= 0) gen.len = rec.password.length;
-      syncGenUI(); generate();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      toast("새 번호를 만들었어요. '이 번호 기록하기'를 누르면 교체돼요");
+      var oldPw = rec.password, oldUpdatedAt = rec.updatedAt;
+      var pw;
+      do { pw = makePw(oldPw.length); } while (pw === oldPw);
+      rec.history = rec.history || [];
+      rec.history.unshift({ password: oldPw, changedAt: oldUpdatedAt });
+      rec.password = pw;
+      rec.updatedAt = Date.now();
+      shownIds[rec.id] = true;
+      renderRecords();
+      encryptVault().then(function(){
+        toast("'" + rec.purpose + "' 새 번호로 바로 교체됐어요");
+      }).catch(function(){
+        rec.password = oldPw;
+        rec.updatedAt = oldUpdatedAt;
+        rec.history.shift();
+        renderRecords();
+        toast("교체에 실패했어요. 다시 눌러 주세요");
+      });
     });
     actBtn("삭제", function(){
       askConfirm("'" + rec.purpose + "' 기록을 삭제할까요?").then(function(ok){
