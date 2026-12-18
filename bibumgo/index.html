@@ -199,7 +199,7 @@
 
       <p class="label">어디 도어락인가요?</p>
       <div class="chips" id="purposeChips"></div>
-      <input class="field mt" id="purposeCustom" type="text" placeholder="직접 입력 (예: 부모님 집, 2층 사무실)" maxlength="40" hidden>
+      <input class="field mt" id="purposeCustom" type="text" placeholder="직접 입력" maxlength="40" hidden>
       <button class="primary mt" id="saveBtn" style="width:100%;min-height:54px">이 번호 기록하기</button>
       <p class="hint" id="saveHint">같은 장소가 이미 있으면, 옛 번호는 기록에 남기고 새 번호로 바꿔요.</p>
     </section>
@@ -759,8 +759,8 @@ function shareRecord(rec){
   }
 }
 /* ---------- 장소 선택 ---------- */
-var PURPOSES = ["우리집","부모님 집","사무실","교회","가게","직접 입력"];
-var selectedPurpose = "우리집";
+var PURPOSES = ["집","가게","사무실"];
+var selectedPurpose = "집";
 function renderPurposes(){
   var box = $("purposeChips"); box.innerHTML = "";
   PURPOSES.forEach(function(p){
