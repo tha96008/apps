@@ -1,0 +1,1061 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0d141b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="랜덤 비밀번호를 만들고, 용도와 바꾼 날짜까지 이 기기 안에만 암호화해 기록하는 오프라인 비밀번호 금고">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='14' y='42' width='72' height='48' rx='10' fill='%2312a594'/%3E%3Cpath d='M30 42V30a20 20 0 0 1 40 0v12' fill='none' stroke='%2312a594' stroke-width='10'/%3E%3Ccircle cx='50' cy='62' r='8' fill='white'/%3E%3Crect x='46' y='62' width='8' height='14' rx='4' fill='white'/%3E%3C/svg%3E">
+<title>비번금고 — 비밀번호 생성기</title>
+<style>
+  :root{
+    --bg:#edf1f4; --surface:#ffffff; --surface2:#f4f7f9; --ink:#13202b; --muted:#5b6c7a;
+    --line:#d8e1e8; --accent:#0e7c6b; --accent-ink:#ffffff; --accent-soft:#e0f2ee;
+    --warn:#9a5b00; --warn-soft:#fdf0d8; --danger:#b3261e; --danger-soft:#fbe9e7;
+    --chip:#e7edf1; --shadow:0 10px 30px rgba(19,32,43,.10); --radius:18px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0c131a; --surface:#15212c; --surface2:#1a2937; --ink:#e9f1f6; --muted:#94a7b6;
+      --line:#26394a; --accent:#1db79e; --accent-ink:#05231d; --accent-soft:#123a34;
+      --warn:#f2c14e; --warn-soft:#3a2f12; --danger:#ff8a80; --danger-soft:#3d1d1a;
+      --chip:#20313f; --shadow:0 10px 30px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",sans-serif;
+    line-height:1.5; padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer;min-height:44px}
+  .wrap{max-width:1060px;margin:0 auto;padding:18px 16px 48px}
+
+  header.top{display:flex;align-items:center;gap:12px;padding:6px 2px 16px}
+  .logo{width:42px;height:42px;flex:none;border-radius:12px;background:var(--accent);display:grid;place-items:center}
+  .logo svg{width:24px;height:24px}
+  header.top h1{font-size:21px;margin:0;letter-spacing:-.02em}
+  header.top p{margin:0;font-size:13px;color:var(--muted)}
+  .top .spacer{flex:1}
+  .ghost-btn{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:0 16px;font-weight:600}
+  .ghost-btn:active{transform:scale(.98)}
+
+  .grid{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
+  @media (min-width:880px){.grid{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+  .card h2{margin:0 0 4px;font-size:17px;letter-spacing:-.01em}
+  .card .sub{margin:0 0 16px;font-size:13px;color:var(--muted)}
+
+  .pw-box{background:var(--surface2);border:1.5px dashed var(--line);border-radius:14px;padding:18px 14px;text-align:center}
+  .pw-text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:clamp(24px,6.4vw,34px);
+    font-weight:700;letter-spacing:.06em;word-break:break-all;min-height:1.3em}
+  .strength{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:13px;color:var(--muted)}
+  .strength .bar{flex:1;height:8px;border-radius:99px;background:var(--chip);overflow:hidden}
+  .strength .fill{height:100%;width:0;border-radius:99px;background:var(--accent);transition:width .25s ease}
+  .strength b{color:var(--ink)}
+
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .row>*{flex:1}
+  .primary{background:var(--accent);color:var(--accent-ink);border:0;border-radius:13px;padding:0 18px;font-weight:700;font-size:16px}
+  .primary:active{transform:scale(.98)}
+  .secondary{background:var(--accent-soft);color:var(--ink);border:0;border-radius:13px;padding:0 18px;font-weight:700}
+  .secondary:active{transform:scale(.98)}
+  .mt{margin-top:12px}
+
+  .label{font-size:13px;font-weight:700;color:var(--muted);margin:20px 0 8px}
+  .seg{display:flex;background:var(--chip);border-radius:12px;padding:4px;gap:4px}
+  .seg button{flex:1;border:0;background:transparent;border-radius:9px;font-weight:700;min-height:40px;padding:0 4px}
+  .seg button[aria-pressed="true"]{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.14)}
+  input[type=range]{width:100%;accent-color:var(--accent);min-height:36px;margin:2px 0 0}
+  .toggles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface2);
+    border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 14px;font-weight:600;text-align:left}
+  .toggle .sw{width:48px;height:28px;flex:none;border-radius:99px;background:var(--chip);position:relative;transition:background .15s}
+  .toggle .sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;
+    background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:left .15s}
+  .toggle[aria-pressed="true"] .sw{background:var(--accent)}
+  .toggle[aria-pressed="true"] .sw::after{left:23px}
+  .toggle>span:first-child{word-break:keep-all}
+  .toggle small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1px solid var(--line);background:var(--surface2);border-radius:99px;padding:0 16px;font-weight:600;min-height:40px}
+  .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .field{width:100%;background:var(--surface2);border:1px solid var(--line);border-radius:12px;
+    padding:12px 14px;min-height:48px;font-size:16px}
+  .field:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .hint{font-size:12.5px;color:var(--muted);margin:8px 2px 0}
+
+  .search{position:relative}
+  .records{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+  .record{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--surface2)}
+  .record .head{display:flex;align-items:center;gap:8px}
+  .record .purpose{font-weight:800;font-size:16px}
+  .badge{font-size:11.5px;font-weight:700;border-radius:99px;padding:3px 9px;background:var(--accent-soft)}
+  .badge.stale{background:var(--warn-soft);color:var(--warn)}
+  .record .date{margin-left:auto;font-size:12.5px;color:var(--muted);text-align:right;flex:none}
+  .record .pw{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:19px;font-weight:700;
+    letter-spacing:.05em;word-break:break-all;margin:8px 0 2px}
+  .record .memo{font-size:13px;color:var(--muted);margin:2px 0 0}
+  .record .actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .record .actions button{flex:1 1 auto;border:1px solid var(--line);background:var(--surface);
+    border-radius:10px;padding:0 12px;font-weight:600;font-size:13.5px;min-height:40px;white-space:nowrap}
+  .record .actions button.danger{color:var(--danger)}
+  .history{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px;font-size:13px;color:var(--muted)}
+  .history div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+  .history code{font-family:ui-monospace,Menlo,monospace;color:var(--ink);word-break:break-all}
+  .empty{text-align:center;color:var(--muted);padding:34px 12px;font-size:14.5px}
+  .empty .big{font-size:34px;display:block;margin-bottom:8px}
+
+  details.settings{margin-top:16px}
+  details.settings summary{cursor:pointer;font-weight:700;padding:10px 2px;min-height:44px}
+  .settings .row{margin-top:8px}
+  .settings button{border:1px solid var(--line);background:var(--surface2);border-radius:12px;padding:0 14px;font-weight:600}
+  .settings button.danger{color:var(--danger)}
+
+  /* 잠금 화면 */
+  .lock{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:20px;
+    padding-bottom:max(20px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));overflow:auto}
+  .lock[hidden]{display:none}
+  .lock-card{width:100%;max-width:400px;background:var(--surface);border:1px solid var(--line);
+    border-radius:22px;box-shadow:var(--shadow);padding:28px 24px;text-align:center}
+  .lock-card .logo{width:60px;height:60px;border-radius:18px;margin:0 auto 14px}
+  .lock-card .logo svg{width:34px;height:34px}
+  .lock-card h2{margin:0 0 6px;font-size:21px}
+  .lock-card p{margin:0 0 18px;color:var(--muted);font-size:14px}
+  .lock-card .field{text-align:center;font-size:22px;letter-spacing:.35em;font-weight:700;margin-bottom:10px}
+  .lock-card .primary,.lock-card .secondary{width:100%;min-height:52px;margin-top:8px}
+  .lock-card .err{color:var(--danger);font-size:13.5px;min-height:20px;margin:6px 0 0;font-weight:600}
+  .lock-card .points{text-align:left;font-size:13.5px;color:var(--muted);margin:0 0 18px;padding-left:18px}
+  .lock-card .points li{margin:4px 0}
+  .link-btn{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:13px;min-height:40px;margin-top:8px}
+
+  .modal{position:fixed;inset:0;z-index:70;background:rgba(10,18,25,.55);display:grid;place-items:center;padding:20px}
+  .modal[hidden]{display:none}
+  .modal-card{width:100%;max-width:380px;background:var(--surface);border-radius:20px;box-shadow:var(--shadow);padding:24px}
+  .modal-card p{margin:0 0 18px;font-size:15.5px;white-space:pre-line}
+  .modal-card .row button{min-height:50px;border-radius:12px;font-weight:700;border:1px solid var(--line);background:var(--surface2)}
+  .modal-card .row button.yes{background:var(--accent);color:var(--accent-ink);border:0}
+  .toast{position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,16px);background:var(--ink);color:var(--bg);font-weight:700;font-size:14.5px;
+    padding:13px 20px;border-radius:99px;box-shadow:var(--shadow);opacity:0;pointer-events:none;
+    transition:opacity .2s,transform .2s;z-index:60;max-width:calc(100vw - 32px);text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  footer{margin-top:22px;text-align:center;font-size:12.5px;color:var(--muted);line-height:1.7}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="lock" id="lockScreen">
+  <div class="lock-card">
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 100 100"><rect x="14" y="42" width="72" height="48" rx="10" fill="#fff"/><path d="M30 42V30a20 20 0 0 1 40 0v12" fill="none" stroke="#fff" stroke-width="10"/><circle cx="50" cy="62" r="8" fill="#0e7c6b"/><rect x="46" y="62" width="8" height="14" rx="4" fill="#0e7c6b"/></svg></div>
+    <h2 id="lockTitle">비번금고</h2>
+    <p id="lockDesc">불러오는 중…</p>
+    <ul class="points" id="setupPoints" hidden>
+      <li>비밀번호는 <b>이 기기 안에만</b> 암호화되어 저장돼요. 서버로 전송되지 않아요.</li>
+      <li>인터넷이 없어도 만들 수 있어요.</li>
+      <li>PIN을 잊으면 기록을 되찾을 수 없으니 꼭 기억해 주세요.</li>
+    </ul>
+    <input class="field" id="pinInput" type="password" inputmode="numeric" autocomplete="off"
+      placeholder="PIN 숫자" aria-label="PIN 입력" maxlength="12">
+    <input class="field" id="pinConfirm" type="password" inputmode="numeric" autocomplete="off"
+      placeholder="PIN 한 번 더" aria-label="PIN 확인 입력" maxlength="12" hidden>
+    <p class="err" id="lockErr" role="alert"></p>
+    <button class="primary" id="lockMainBtn">열기</button>
+    <button class="secondary" id="bioBtn" hidden>얼굴 · 지문으로 열기</button>
+    <button class="link-btn" id="resetBtn" hidden>PIN을 잊었어요 — 금고 초기화</button>
+  </div>
+</div>
+
+<div class="wrap" id="app" hidden>
+  <header class="top">
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 100 100"><rect x="14" y="42" width="72" height="48" rx="10" fill="#fff"/><path d="M30 42V30a20 20 0 0 1 40 0v12" fill="none" stroke="#fff" stroke-width="10"/><circle cx="50" cy="62" r="8" fill="#0e7c6b"/><rect x="46" y="62" width="8" height="14" rx="4" fill="#0e7c6b"/></svg></div>
+    <div>
+      <h1>비번금고</h1>
+      <p>만들고, 기록하고, 이 기기 안에만 보관해요</p>
+    </div>
+    <div class="spacer"></div>
+    <button class="ghost-btn" id="lockNowBtn">잠그기</button>
+  </header>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="genTitle">
+      <h2 id="genTitle">새 비밀번호 만들기</h2>
+      <p class="sub">버튼 한 번이면 외우기 힘든 비번이 바로 나와요.</p>
+
+      <div class="pw-box">
+        <div class="pw-text" id="pwText" aria-live="polite">········</div>
+        <div class="strength">
+          <span>강도</span>
+          <div class="bar"><div class="fill" id="strengthFill"></div></div>
+          <b id="strengthLabel">-</b>
+        </div>
+      </div>
+
+      <div class="row mt">
+        <button class="primary" id="regenBtn">↻ 다시 만들기</button>
+        <button class="secondary" id="copyBtn">복사하기</button>
+      </div>
+
+      <p class="label">빠른 선택</p>
+      <div class="row" id="presetRow">
+        <button class="secondary" data-preset="door">도어락 4자리</button>
+        <button class="secondary" data-preset="normal">일반 8자리</button>
+        <button class="secondary" data-preset="strong">강력 16자리</button>
+      </div>
+
+      <p class="label">길이 · <span id="lenLabel">8</span>자리</p>
+      <div class="seg" id="lenSeg" role="group" aria-label="길이 선택">
+        <button data-len="4" aria-pressed="false">4</button>
+        <button data-len="6" aria-pressed="false">6</button>
+        <button data-len="8" aria-pressed="true">8</button>
+        <button data-len="12" aria-pressed="false">12</button>
+        <button data-len="16" aria-pressed="false">16</button>
+        <button data-len="20" aria-pressed="false">20</button>
+      </div>
+      <input type="range" id="lenRange" min="4" max="32" step="1" value="8" aria-label="길이 조절">
+
+      <p class="label">넣을 문자</p>
+      <div class="toggles" id="charToggles">
+        <button class="toggle" data-set="digits" aria-pressed="true"><span>숫자<small>0–9</small></span><span class="sw"></span></button>
+        <button class="toggle" data-set="lower" aria-pressed="true"><span>영문 소문자<small>a–z</small></span><span class="sw"></span></button>
+        <button class="toggle" data-set="upper" aria-pressed="true"><span>영문 대문자<small>A–Z</small></span><span class="sw"></span></button>
+        <button class="toggle" data-set="symbols" aria-pressed="false"><span>특수문자<small>! @ # $ % 등</small></span><span class="sw"></span></button>
+      </div>
+      <div class="toggles mt" style="grid-template-columns:1fr">
+        <button class="toggle" id="noAmbig" aria-pressed="true"><span>헷갈리는 문자 빼기<small>0·O, 1·l·I 처럼 비슷하게 생긴 문자 제외</small></span><span class="sw"></span></button>
+      </div>
+
+      <p class="label">어디에 쓸 비번인가요?</p>
+      <div class="chips" id="purposeChips"></div>
+      <input class="field mt" id="purposeCustom" type="text" placeholder="직접 입력 (예: 부모님 집, 사무실 와이파이)" maxlength="40" hidden>
+      <input class="field mt" id="memoInput" type="text" placeholder="메모 (선택 · 예: 현관 도어락, 2층 공유기)" maxlength="80">
+      <button class="primary mt" id="saveBtn" style="width:100%;min-height:54px">금고에 기록하기</button>
+      <p class="hint" id="saveHint">같은 용도가 이미 있으면, 옛 비번은 기록에 남기고 새 비번으로 바꿔요.</p>
+    </section>
+
+    <section class="card" aria-labelledby="vaultTitle">
+      <h2 id="vaultTitle">내 비번 기록 <span id="recordCount" style="color:var(--muted);font-size:14px"></span></h2>
+      <p class="sub">바꾼 날짜까지 함께 남아요. 90일이 지나면 바꿀 때라고 알려드려요.</p>
+      <div class="search">
+        <input class="field" id="searchInput" type="search" placeholder="용도 검색 (예: 집, 네이버)" aria-label="기록 검색">
+      </div>
+      <div class="records" id="records"></div>
+
+      <details class="settings">
+        <summary>설정 · 백업</summary>
+        <div class="row">
+          <button id="bioToggleBtn">얼굴 · 지문 잠금 켜기</button>
+          <button id="changePinBtn">PIN 바꾸기</button>
+        </div>
+        <div class="row">
+          <button id="exportBtn">백업 파일 내보내기</button>
+          <button id="importBtn">백업 불러오기</button>
+        </div>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+        <p class="hint">백업 파일은 암호화된 상태로 저장돼요. 다른 기기에서 불러올 때도 같은 PIN이 필요해요.
+          얼굴·지문은 이 기기에서만 열리는 편의 잠금이고, 실제 열쇠는 PIN이에요.</p>
+        <div class="row">
+          <button class="danger" id="wipeBtn">금고 전체 삭제</button>
+        </div>
+      </details>
+    </section>
+  </div>
+
+  <footer>
+    비밀번호는 서버로 전송되지 않고 이 기기 안에만 암호화되어 저장됩니다.<br>
+    기기를 바꾸기 전에는 백업 파일을 내보내 두세요.
+  </footer>
+</div>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <p id="modalText"></p>
+    <div class="row">
+      <button id="modalNo">취소</button>
+      <button class="yes" id="modalYes">확인</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+
+/* ---------- 저장소 (localStorage가 막힌 환경에서는 메모리로 대체) ---------- */
+var memStore = {};
+var store = {
+  get: function(k){
+    try { return window.localStorage.getItem(k); }
+    catch(e){ return Object.prototype.hasOwnProperty.call(memStore,k) ? memStore[k] : null; }
+  },
+  set: function(k,v){
+    try { window.localStorage.setItem(k,v); }
+    catch(e){ memStore[k] = v; }
+  },
+  remove: function(k){
+    try { window.localStorage.removeItem(k); } catch(e){}
+    delete memStore[k];
+  }
+};
+var VAULT_KEY = "bibumgo.vault.v1";
+var META_KEY  = "bibumgo.meta.v1";
+
+/* ---------- 인코딩 도우미 ---------- */
+function bufToB64(buf){
+  var bytes = new Uint8Array(buf), s = "";
+  for (var i=0;i<bytes.length;i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s);
+}
+function b64ToBuf(b64){
+  var s = atob(b64), bytes = new Uint8Array(s.length);
+  for (var i=0;i<s.length;i++) bytes[i] = s.charCodeAt(i);
+  return bytes.buffer;
+}
+function randBytes(n){ var a = new Uint8Array(n); crypto.getRandomValues(a); return a; }
+
+/* ---------- 금고 암호화 (PIN → PBKDF2 → AES-GCM) ---------- */
+var vaultKey = null;      // CryptoKey, 메모리에만
+var vaultSalt = null;     // Uint8Array
+var records = [];         // 복호화된 기록
+var meta = loadMeta();
+
+function loadMeta(){
+  try { return JSON.parse(store.get(META_KEY) || "{}"); } catch(e){ return {}; }
+}
+function saveMeta(){ store.set(META_KEY, JSON.stringify(meta)); }
+function hasVault(){ return !!store.get(VAULT_KEY); }
+
+function deriveKey(pin, salt){
+  return crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveKey"])
+    .then(function(base){
+      return crypto.subtle.deriveKey(
+        { name:"PBKDF2", salt:salt, iterations:210000, hash:"SHA-256" },
+        base, { name:"AES-GCM", length:256 }, true, ["encrypt","decrypt"]);
+    });
+}
+function encryptVault(){
+  var iv = randBytes(12);
+  var plain = new TextEncoder().encode(JSON.stringify({ records: records }));
+  return crypto.subtle.encrypt({ name:"AES-GCM", iv:iv }, vaultKey, plain).then(function(ct){
+    store.set(VAULT_KEY, JSON.stringify({
+      v:1, salt:bufToB64(vaultSalt), iv:bufToB64(iv), ct:bufToB64(ct)
+    }));
+  });
+}
+function decryptVault(key){
+  var raw = JSON.parse(store.get(VAULT_KEY));
+  return crypto.subtle.decrypt(
+    { name:"AES-GCM", iv:new Uint8Array(b64ToBuf(raw.iv)) }, key, b64ToBuf(raw.ct)
+  ).then(function(pt){
+    var data = JSON.parse(new TextDecoder().decode(pt));
+    records = Array.isArray(data.records) ? data.records : [];
+    vaultSalt = new Uint8Array(b64ToBuf(raw.salt));
+  });
+}
+
+/* ---------- 토스트 ---------- */
+var toastTimer = null;
+function toast(msg){
+  var t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2400);
+}
+
+/* ---------- 앱 안 확인창 (미리보기에서도 동작) ---------- */
+var modalResolve = null;
+function askConfirm(msg){
+  return new Promise(function(resolve){
+    modalResolve = resolve;
+    $("modalText").textContent = msg;
+    $("modal").hidden = false;
+    $("modalYes").focus();
+  });
+}
+function closeModal(val){
+  $("modal").hidden = true;
+  if (modalResolve){ var r = modalResolve; modalResolve = null; r(val); }
+}
+$("modalYes").addEventListener("click", function(){ closeModal(true); });
+$("modalNo").addEventListener("click", function(){ closeModal(false); });
+$("modal").addEventListener("click", function(e){ if (e.target === this) closeModal(false); });
+
+/* ---------- 잠금 화면 ---------- */
+var mode = "unlock"; // setup | unlock | changePin
+function showLock(){
+  $("app").hidden = true;
+  $("lockScreen").hidden = false;
+  $("pinInput").value = ""; $("pinConfirm").value = ""; $("lockErr").textContent = "";
+  if (!hasVault()){
+    mode = "setup";
+    $("lockTitle").textContent = "비번금고 시작하기";
+    $("lockDesc").textContent = "금고를 열 PIN 숫자를 정해 주세요. (4자리 이상)";
+    $("setupPoints").hidden = false;
+    $("pinConfirm").hidden = false;
+    $("lockMainBtn").textContent = "금고 만들기";
+    $("bioBtn").hidden = true;
+    $("resetBtn").hidden = true;
+  } else {
+    mode = "unlock";
+    $("lockTitle").textContent = "비번금고";
+    $("lockDesc").textContent = "PIN을 입력해 금고를 여세요.";
+    $("setupPoints").hidden = true;
+    $("pinConfirm").hidden = true;
+    $("lockMainBtn").textContent = "열기";
+    $("bioBtn").hidden = !(meta.credId && meta.wrappedKey);
+    $("resetBtn").hidden = false;
+  }
+  setTimeout(function(){ $("pinInput").focus(); }, 60);
+}
+function lockErr(msg){ $("lockErr").textContent = msg; }
+
+function unlockDone(){
+  $("lockScreen").hidden = true;
+  $("app").hidden = false;
+  renderRecords();
+  generate();
+  updateBioButton();
+  resetIdleTimer();
+}
+
+function handleLockMain(){
+  var pin = $("pinInput").value.trim();
+  if (!/^\d{4,12}$/.test(pin)){ lockErr("PIN은 숫자 4자리 이상으로 입력해 주세요."); return; }
+  $("lockMainBtn").disabled = true;
+  var done = function(){ $("lockMainBtn").disabled = false; };
+
+  if (mode === "setup"){
+    if (pin !== $("pinConfirm").value.trim()){ lockErr("두 번 입력한 PIN이 서로 달라요."); done(); return; }
+    vaultSalt = randBytes(16); records = [];
+    deriveKey(pin, vaultSalt).then(function(key){
+      vaultKey = key;
+      return encryptVault();
+    }).then(function(){
+      done(); unlockDone();
+      toast("금고가 만들어졌어요");
+      maybeOfferBiometric();
+    }).catch(function(){ done(); lockErr("금고를 만들지 못했어요. 다시 시도해 주세요."); });
+    return;
+  }
+  if (mode === "changePin"){
+    if (pin !== $("pinConfirm").value.trim()){ lockErr("두 번 입력한 PIN이 서로 달라요."); done(); return; }
+    vaultSalt = randBytes(16);
+    deriveKey(pin, vaultSalt).then(function(key){
+      vaultKey = key;
+      return encryptVault();
+    }).then(function(){
+      // PIN이 바뀌면 기존 생체인증 연결은 무효 — 다시 켜야 함
+      clearBiometric();
+      done(); unlockDone();
+      toast("PIN이 바뀌었어요. 얼굴·지문은 설정에서 다시 켜 주세요");
+    }).catch(function(){ done(); lockErr("PIN을 바꾸지 못했어요."); });
+    return;
+  }
+  // unlock
+  var raw;
+  try { raw = JSON.parse(store.get(VAULT_KEY)); } catch(e){ lockErr("금고 데이터를 읽을 수 없어요."); done(); return; }
+  deriveKey(pin, new Uint8Array(b64ToBuf(raw.salt))).then(function(key){
+    return decryptVault(key).then(function(){ vaultKey = key; });
+  }).then(function(){
+    done(); unlockDone();
+  }).catch(function(){
+    done(); lockErr("PIN이 맞지 않아요. 다시 입력해 주세요.");
+    $("pinInput").value = ""; $("pinInput").focus();
+  });
+}
+
+$("lockMainBtn").addEventListener("click", handleLockMain);
+["pinInput","pinConfirm"].forEach(function(id){
+  $(id).addEventListener("keydown", function(e){ if (e.key === "Enter") handleLockMain(); });
+});
+$("lockNowBtn").addEventListener("click", function(){
+  vaultKey = null; records = [];
+  showLock();
+});
+$("resetBtn").addEventListener("click", function(){
+  askConfirm("PIN을 잊으면 기록을 되찾을 방법이 없어요.\n금고를 초기화하면 모든 기록이 삭제됩니다. 계속할까요?").then(function(ok){
+    if (!ok) return;
+    store.remove(VAULT_KEY); store.remove(META_KEY); meta = {};
+    vaultKey = null; records = [];
+    showLock();
+    toast("금고가 초기화됐어요");
+  });
+});
+
+/* ---------- 자동 잠금 (3분 동안 안 쓰면) ---------- */
+var idleTimer = null;
+function resetIdleTimer(){
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(function(){
+    if (!$("app").hidden){ vaultKey = null; records = []; showLock(); toast("안전을 위해 자동으로 잠갔어요"); }
+  }, 3 * 60 * 1000);
+}
+["pointerdown","keydown"].forEach(function(ev){
+  document.addEventListener(ev, function(){ if (!$("app").hidden) resetIdleTimer(); }, { passive:true });
+});
+
+/* ---------- 얼굴 · 지문 (WebAuthn 플랫폼 인증기) ----------
+   금고 열쇠는 생체인증에서 나오는 PRF 비밀값으로 감싸 보관한다.
+   PRF를 지원하지 않는 기기에서는 추출 불가능한 기기 키를 IndexedDB에 둔다.
+   어느 쪽도 localStorage에 쓸 수 있는 열쇠 재료가 남지 않는다. */
+function bioSupported(){
+  return !!(window.PublicKeyCredential && navigator.credentials &&
+    PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable);
+}
+function inIframe(){ try { return window.self !== window.top; } catch(e){ return true; } }
+
+function updateBioButton(){
+  var btn = $("bioToggleBtn");
+  btn.textContent = (meta.credId && meta.wrappedKey)
+    ? "얼굴 · 지문 잠금 끄기" : "얼굴 · 지문 잠금 켜기";
+}
+function clearBiometric(){
+  delete meta.credId; delete meta.wrappedKey; delete meta.wrapIv;
+  delete meta.prfSalt; delete meta.bioMode;
+  saveMeta();
+  idbDel("wrapKey").catch(function(){});
+  if ($("bioToggleBtn")) updateBioButton();
+}
+
+/* IndexedDB: 추출 불가능한 CryptoKey 보관용 */
+function idbOpen(){
+  return new Promise(function(resolve, reject){
+    var req = indexedDB.open("bibumgo", 1);
+    req.onupgradeneeded = function(){ req.result.createObjectStore("keys"); };
+    req.onsuccess = function(){ resolve(req.result); };
+    req.onerror = function(){ reject(req.error); };
+  });
+}
+function idbTx(mode, fn){
+  return idbOpen().then(function(db){
+    return new Promise(function(resolve, reject){
+      var tx = db.transaction("keys", mode);
+      var req = fn(tx.objectStore("keys"));
+      req.onsuccess = function(){ resolve(req.result); };
+      req.onerror = function(){ reject(req.error); };
+      tx.oncomplete = function(){ db.close(); };
+    });
+  });
+}
+function idbPut(k, v){ return idbTx("readwrite", function(s){ return s.put(v, k); }); }
+function idbGet(k){ return idbTx("readonly", function(s){ return s.get(k); }); }
+function idbDel(k){ return idbTx("readwrite", function(s){ return s.delete(k); }); }
+
+function derivePrfKey(prfOutput){
+  return crypto.subtle.importKey("raw", prfOutput, "HKDF", false, ["deriveKey"])
+    .then(function(base){
+      return crypto.subtle.deriveKey(
+        { name:"HKDF", hash:"SHA-256", salt:new Uint8Array(0),
+          info:new TextEncoder().encode("bibumgo-vault-wrap") },
+        base, { name:"AES-GCM", length:256 }, false, ["encrypt","decrypt"]);
+    });
+}
+function wrapVaultKey(wrapKey, extra){
+  return crypto.subtle.exportKey("raw", vaultKey).then(function(rawKey){
+    var iv = randBytes(12);
+    return crypto.subtle.encrypt({ name:"AES-GCM", iv:iv }, wrapKey, rawKey)
+      .then(function(wrapped){
+        meta.wrapIv = bufToB64(iv);
+        meta.wrappedKey = bufToB64(wrapped);
+        Object.keys(extra).forEach(function(k){ meta[k] = extra[k]; });
+        saveMeta(); updateBioButton();
+        toast("얼굴·지문 잠금이 켜졌어요");
+        return true;
+      });
+  });
+}
+function unwrapVaultKey(wrapKey){
+  return crypto.subtle.decrypt(
+    { name:"AES-GCM", iv:new Uint8Array(b64ToBuf(meta.wrapIv)) },
+    wrapKey, b64ToBuf(meta.wrappedKey)
+  ).then(function(rawKey){
+    return crypto.subtle.importKey("raw", rawKey, "AES-GCM", true, ["encrypt","decrypt"]);
+  }).then(function(key){
+    return decryptVault(key).then(function(){ vaultKey = key; });
+  });
+}
+
+function enrollBiometric(){
+  if (!bioSupported()){
+    toast("이 브라우저에서는 얼굴·지문 잠금을 쓸 수 없어요");
+    return Promise.resolve(false);
+  }
+  return PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(function(ok){
+    if (!ok){ toast("이 기기에는 얼굴·지문 인증이 없어요"); return false; }
+    var prfSalt = randBytes(32);
+    return navigator.credentials.create({ publicKey: {
+      challenge: randBytes(32),
+      rp: { name: "비번금고" },
+      user: { id: randBytes(16), name: "bibumgo", displayName: "비번금고" },
+      pubKeyCredParams: [ { type:"public-key", alg:-7 }, { type:"public-key", alg:-257 } ],
+      authenticatorSelection: { authenticatorAttachment:"platform", userVerification:"required", residentKey:"preferred" },
+      attestation: "none",
+      timeout: 60000,
+      extensions: { prf: { eval: { first: prfSalt } } }
+    }}).then(function(cred){
+      var credId = bufToB64(cred.rawId);
+      var ext = cred.getClientExtensionResults ? cred.getClientExtensionResults() : {};
+      var prfOut = ext.prf && ext.prf.results && ext.prf.results.first;
+      if (prfOut){
+        return derivePrfKey(prfOut).then(function(k){
+          return wrapVaultKey(k, { credId:credId, bioMode:"prf", prfSalt:bufToB64(prfSalt) });
+        });
+      }
+      if (ext.prf && ext.prf.enabled){
+        // 등록 때는 비밀값이 안 나오는 기기: 한 번 더 인증해 받아온다
+        return navigator.credentials.get({ publicKey: {
+          challenge: randBytes(32),
+          allowCredentials: [ { type:"public-key", id: cred.rawId } ],
+          userVerification: "required",
+          timeout: 60000,
+          extensions: { prf: { eval: { first: prfSalt } } }
+        }}).then(function(assertion){
+          var e2 = assertion.getClientExtensionResults();
+          var out2 = e2.prf && e2.prf.results && e2.prf.results.first;
+          if (!out2) throw new Error("prf-unavailable");
+          return derivePrfKey(out2).then(function(k){
+            return wrapVaultKey(k, { credId:credId, bioMode:"prf", prfSalt:bufToB64(prfSalt) });
+          });
+        });
+      }
+      // PRF 미지원 기기: 추출 불가능한 기기 키를 IndexedDB에 보관
+      return crypto.subtle.generateKey({ name:"AES-GCM", length:256 }, false, ["encrypt","decrypt"])
+        .then(function(idbWrapKey){
+          return idbPut("wrapKey", idbWrapKey).then(function(){
+            return wrapVaultKey(idbWrapKey, { credId:credId, bioMode:"idb" });
+          });
+        });
+    });
+  }).catch(function(err){
+    if (inIframe()){
+      toast("이 화면 안에서는 생체인증을 쓸 수 없어요. 깃허브 주소로 직접 열면 돼요");
+    } else if (err && err.name === "NotAllowedError"){
+      toast("생체인증이 취소됐어요");
+    } else {
+      toast("얼굴·지문 잠금을 켜지 못했어요");
+    }
+    return false;
+  });
+}
+
+function unlockWithBiometric(){
+  if (!meta.credId || !meta.wrappedKey) return;
+  $("bioBtn").disabled = true;
+  var opts = {
+    challenge: randBytes(32),
+    allowCredentials: [ { type:"public-key", id: b64ToBuf(meta.credId) } ],
+    userVerification: "required",
+    timeout: 60000
+  };
+  if (meta.bioMode === "prf" && meta.prfSalt){
+    opts.extensions = { prf: { eval: { first: new Uint8Array(b64ToBuf(meta.prfSalt)) } } };
+  }
+  navigator.credentials.get({ publicKey: opts }).then(function(assertion){
+    if (meta.bioMode === "prf"){
+      var ext = assertion.getClientExtensionResults();
+      var out = ext.prf && ext.prf.results && ext.prf.results.first;
+      if (!out) throw new Error("prf-unavailable");
+      return derivePrfKey(out).then(unwrapVaultKey);
+    }
+    return idbGet("wrapKey").then(function(idbWrapKey){
+      if (!idbWrapKey) throw new Error("device-key-missing");
+      return unwrapVaultKey(idbWrapKey);
+    });
+  }).then(function(){
+    $("bioBtn").disabled = false;
+    unlockDone();
+  }).catch(function(err){
+    $("bioBtn").disabled = false;
+    if (inIframe()) lockErr("이 화면 안에서는 생체인증을 쓸 수 없어요. 깃허브 주소로 직접 열거나 PIN을 입력해 주세요.");
+    else if (err && err.name === "NotAllowedError") lockErr("생체인증이 취소됐어요. PIN으로도 열 수 있어요.");
+    else lockErr("생체인증에 실패했어요. PIN으로 열어 주세요.");
+  });
+}
+$("bioBtn").addEventListener("click", unlockWithBiometric);
+
+function maybeOfferBiometric(){
+  if (!bioSupported() || meta.credId) return;
+  PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(function(ok){
+    if (!ok) return;
+    askConfirm("다음부터 얼굴이나 지문으로 금고를 열까요?").then(function(yes){ if (yes) enrollBiometric(); });
+  }).catch(function(){});
+}
+
+$("bioToggleBtn").addEventListener("click", function(){
+  if (meta.credId && meta.wrappedKey){
+    clearBiometric();
+    toast("얼굴·지문 잠금이 꺼졌어요");
+  } else {
+    enrollBiometric();
+  }
+});
+$("changePinBtn").addEventListener("click", function(){
+  mode = "changePin";
+  $("app").hidden = true;
+  $("lockScreen").hidden = false;
+  $("lockTitle").textContent = "새 PIN 정하기";
+  $("lockDesc").textContent = "새 PIN 숫자를 두 번 입력해 주세요. (4자리 이상)";
+  $("setupPoints").hidden = true;
+  $("pinConfirm").hidden = false;
+  $("pinInput").value = ""; $("pinConfirm").value = ""; $("lockErr").textContent = "";
+  $("lockMainBtn").textContent = "PIN 바꾸기";
+  $("bioBtn").hidden = true;
+  $("resetBtn").hidden = true;
+  setTimeout(function(){ $("pinInput").focus(); }, 60);
+});
+
+/* ---------- 비밀번호 생성 ---------- */
+var SETS = {
+  digits:  "0123456789",
+  lower:   "abcdefghijklmnopqrstuvwxyz",
+  upper:   "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+  symbols: "!@#$%^&*()-_=+[]{}<>?"
+};
+var AMBIG = "0O1lI";
+var gen = { len: 8, digits: true, lower: true, upper: true, symbols: false, noAmbig: true };
+var currentPw = "";
+
+function activeSets(){
+  var out = [];
+  ["digits","lower","upper","symbols"].forEach(function(k){
+    if (!gen[k]) return;
+    var s = SETS[k];
+    if (gen.noAmbig) s = s.split("").filter(function(c){ return AMBIG.indexOf(c) < 0; }).join("");
+    if (s) out.push(s);
+  });
+  return out;
+}
+function pickChar(set){
+  // 편향 없는 무작위 선택
+  var limit = Math.floor(256 / set.length) * set.length;
+  var a = new Uint8Array(1);
+  do { crypto.getRandomValues(a); } while (a[0] >= limit);
+  return set[a[0] % set.length];
+}
+function generate(){
+  var sets = activeSets();
+  if (!sets.length){ toast("넣을 문자를 하나 이상 켜 주세요"); return; }
+  var pool = sets.join("");
+  var chars = [];
+  // 켜진 종류가 골고루 들어가도록 보장
+  if (gen.len >= sets.length) sets.forEach(function(s){ chars.push(pickChar(s)); });
+  while (chars.length < gen.len) chars.push(pickChar(pool));
+  // 섞기 (Fisher–Yates, 암호학적 난수)
+  for (var i = chars.length - 1; i > 0; i--){
+    var a = new Uint32Array(1); crypto.getRandomValues(a);
+    var j = a[0] % (i + 1);
+    var t = chars[i]; chars[i] = chars[j]; chars[j] = t;
+  }
+  currentPw = chars.join("");
+  $("pwText").textContent = currentPw;
+  var bits = Math.round(gen.len * Math.log2(pool.length));
+  var label, pct;
+  if (bits < 35){ label = "약함"; pct = 22; }
+  else if (bits < 55){ label = "보통"; pct = 48; }
+  else if (bits < 80){ label = "강함"; pct = 76; }
+  else { label = "매우 강함"; pct = 100; }
+  $("strengthLabel").textContent = label + " · " + bits + "비트";
+  $("strengthFill").style.width = pct + "%";
+}
+
+function syncGenUI(){
+  $("lenLabel").textContent = gen.len;
+  $("lenRange").value = gen.len;
+  var seg = $("lenSeg").querySelectorAll("button");
+  seg.forEach(function(b){ b.setAttribute("aria-pressed", String(Number(b.dataset.len) === gen.len)); });
+  $("charToggles").querySelectorAll(".toggle").forEach(function(b){
+    b.setAttribute("aria-pressed", String(!!gen[b.dataset.set]));
+  });
+  $("noAmbig").setAttribute("aria-pressed", String(gen.noAmbig));
+}
+$("regenBtn").addEventListener("click", generate);
+$("lenSeg").addEventListener("click", function(e){
+  var b = e.target.closest("button[data-len]"); if (!b) return;
+  gen.len = Number(b.dataset.len); syncGenUI(); generate();
+});
+$("lenRange").addEventListener("input", function(){
+  gen.len = Number(this.value); syncGenUI(); generate();
+});
+$("charToggles").addEventListener("click", function(e){
+  var b = e.target.closest(".toggle"); if (!b) return;
+  var k = b.dataset.set;
+  var onCount = ["digits","lower","upper","symbols"].filter(function(x){ return gen[x]; }).length;
+  if (gen[k] && onCount === 1){ toast("하나 이상은 켜져 있어야 해요"); return; }
+  gen[k] = !gen[k]; syncGenUI(); generate();
+});
+$("noAmbig").addEventListener("click", function(){
+  gen.noAmbig = !gen.noAmbig; syncGenUI(); generate();
+});
+$("presetRow").addEventListener("click", function(e){
+  var b = e.target.closest("button[data-preset]"); if (!b) return;
+  if (b.dataset.preset === "door"){
+    gen = { len:4, digits:true, lower:false, upper:false, symbols:false, noAmbig:true };
+    selectPurpose("집 도어락");
+  } else if (b.dataset.preset === "normal"){
+    gen = { len:8, digits:true, lower:true, upper:true, symbols:false, noAmbig:true };
+  } else {
+    gen = { len:16, digits:true, lower:true, upper:true, symbols:true, noAmbig:true };
+  }
+  syncGenUI(); generate();
+});
+
+/* ---------- 복사 · 공유 ---------- */
+function copyText(text, msg){
+  function fallback(){
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); toast(msg || "복사됐어요"); }
+    catch(e){ toast("복사에 실패했어요. 길게 눌러 복사해 주세요"); }
+    document.body.removeChild(ta);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){ toast(msg || "복사됐어요"); }, fallback);
+  } else fallback();
+}
+$("copyBtn").addEventListener("click", function(){
+  if (currentPw) copyText(currentPw, "비밀번호가 복사됐어요");
+});
+
+function shareRecord(rec){
+  var text = "[" + rec.purpose + "] 비밀번호: " + rec.password +
+    "\n바꾼 날짜: " + fmtDate(rec.updatedAt);
+  if (navigator.share){
+    navigator.share({ title: "비밀번호 공유", text: text }).catch(function(){});
+  } else {
+    copyText(text, "공유 문구가 복사됐어요. 카톡·문자에 붙여넣으세요");
+  }
+}
+function smsRecord(rec){
+  var text = "[" + rec.purpose + "] 비밀번호: " + rec.password +
+    " (바꾼 날짜: " + fmtDate(rec.updatedAt) + ")";
+  var a = document.createElement("a");
+  a.href = "sms:?&body=" + encodeURIComponent(text);
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ---------- 용도 선택 ---------- */
+var PURPOSES = ["집 도어락","와이파이","네이버","카카오","구글","은행","교회","회사","쇼핑","직접 입력"];
+var selectedPurpose = "집 도어락";
+function renderPurposes(){
+  var box = $("purposeChips"); box.innerHTML = "";
+  PURPOSES.forEach(function(p){
+    var b = document.createElement("button");
+    b.className = "chip"; b.type = "button"; b.textContent = p;
+    b.setAttribute("aria-pressed", String(p === selectedPurpose));
+    b.addEventListener("click", function(){ selectPurpose(p); });
+    box.appendChild(b);
+  });
+  $("purposeCustom").hidden = selectedPurpose !== "직접 입력";
+}
+function selectPurpose(p){
+  selectedPurpose = p; renderPurposes();
+  if (p === "직접 입력") $("purposeCustom").focus();
+}
+function chosenPurpose(){
+  if (selectedPurpose === "직접 입력") return $("purposeCustom").value.trim();
+  return selectedPurpose;
+}
+
+/* ---------- 기록 저장 ---------- */
+$("saveBtn").addEventListener("click", function(){
+  if (!currentPw){ toast("먼저 비밀번호를 만들어 주세요"); return; }
+  var purpose = chosenPurpose();
+  if (!purpose){ toast("용도를 입력해 주세요"); $("purposeCustom").focus(); return; }
+  var memo = $("memoInput").value.trim();
+  var now = Date.now();
+  var existing = null;
+  records.forEach(function(r){ if (r.purpose === purpose) existing = r; });
+  if (existing && existing.password === currentPw){ toast("이미 같은 비밀번호가 기록돼 있어요"); return; }
+  var proceed = existing
+    ? askConfirm("'" + purpose + "' 기록이 이미 있어요.\n옛 비번은 기록에 남기고 새 비번으로 바꿀까요?")
+    : Promise.resolve(true);
+  proceed.then(function(ok){
+    if (!ok) return;
+    if (existing){
+    existing.history = existing.history || [];
+    existing.history.unshift({ password: existing.password, changedAt: existing.updatedAt });
+    existing.password = currentPw;
+    existing.updatedAt = now;
+    if (memo) existing.memo = memo;
+  } else {
+    records.unshift({
+      id: String(now) + Math.random().toString(36).slice(2, 7),
+      purpose: purpose, password: currentPw, memo: memo,
+      createdAt: now, updatedAt: now, history: []
+    });
+  }
+    encryptVault().then(function(){
+      renderRecords();
+      $("memoInput").value = "";
+      toast("'" + purpose + "' 비번이 기록됐어요");
+    }).catch(function(){ toast("기록에 실패했어요"); });
+  });
+});
+
+/* ---------- 기록 목록 ---------- */
+function fmtDate(ts){
+  var d = new Date(ts);
+  return d.getFullYear() + "." + String(d.getMonth()+1).padStart(2,"0") + "." + String(d.getDate()).padStart(2,"0");
+}
+function daysAgo(ts){
+  var diff = Math.floor((Date.now() - ts) / 86400000);
+  if (diff <= 0) return "오늘 바꿈";
+  if (diff === 1) return "어제 바꿈";
+  return diff + "일 전 바꿈";
+}
+var shownIds = {};
+$("searchInput").addEventListener("input", renderRecords);
+
+function renderRecords(){
+  var q = $("searchInput").value.trim();
+  var list = records.filter(function(r){
+    return !q || r.purpose.indexOf(q) >= 0 || (r.memo || "").indexOf(q) >= 0;
+  });
+  $("recordCount").textContent = records.length ? "· " + records.length + "개" : "";
+  var box = $("records"); box.innerHTML = "";
+  if (!list.length){
+    var empty = document.createElement("div");
+    empty.className = "empty";
+    empty.innerHTML = records.length
+      ? "<span class='big'>🔍</span>검색 결과가 없어요."
+      : "<span class='big'>🗄️</span>아직 기록이 없어요.<br>위에서 비번을 만들어 기록해 보세요.";
+    box.appendChild(empty);
+    return;
+  }
+  list.forEach(function(rec){
+    var el = document.createElement("div"); el.className = "record";
+    var stale = (Date.now() - rec.updatedAt) > 90 * 86400000;
+    var shown = !!shownIds[rec.id];
+
+    var head = document.createElement("div"); head.className = "head";
+    var purpose = document.createElement("span"); purpose.className = "purpose"; purpose.textContent = rec.purpose;
+    head.appendChild(purpose);
+    if (stale){
+      var badge = document.createElement("span"); badge.className = "badge stale";
+      badge.textContent = "바꿀 때 됐어요"; head.appendChild(badge);
+    }
+    var date = document.createElement("span"); date.className = "date";
+    date.textContent = fmtDate(rec.updatedAt) + " · " + daysAgo(rec.updatedAt);
+    head.appendChild(date);
+    el.appendChild(head);
+
+    var pw = document.createElement("div"); pw.className = "pw";
+    pw.textContent = shown ? rec.password : "•".repeat(Math.min(rec.password.length, 16));
+    el.appendChild(pw);
+
+    if (rec.memo){
+      var memo = document.createElement("p"); memo.className = "memo"; memo.textContent = rec.memo;
+      el.appendChild(memo);
+    }
+
+    var actions = document.createElement("div"); actions.className = "actions";
+    function actBtn(label, fn, cls){
+      var b = document.createElement("button");
+      b.type = "button"; b.textContent = label;
+      if (cls) b.className = cls;
+      b.addEventListener("click", fn);
+      actions.appendChild(b);
+      return b;
+    }
+    actBtn(shown ? "숨기기" : "보기", function(){
+      shownIds[rec.id] = !shown; renderRecords();
+    });
+    actBtn("복사", function(){ copyText(rec.password, "'" + rec.purpose + "' 비번이 복사됐어요"); });
+    actBtn("공유", function(){ shareRecord(rec); });
+    actBtn("문자", function(){ smsRecord(rec); });
+    actBtn("새 비번으로 교체", function(){
+      selectPurpose(PURPOSES.indexOf(rec.purpose) >= 0 ? rec.purpose : "직접 입력");
+      if (selectedPurpose === "직접 입력") $("purposeCustom").value = rec.purpose;
+      generate();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      toast("새 비번을 만들었어요. '금고에 기록하기'를 누르면 교체돼요");
+    });
+    actBtn("삭제", function(){
+      askConfirm("'" + rec.purpose + "' 기록을 삭제할까요?").then(function(ok){
+        if (!ok) return;
+        records = records.filter(function(r){ return r.id !== rec.id; });
+        encryptVault().then(renderRecords);
+        toast("삭제됐어요");
+      });
+    }, "danger");
+    el.appendChild(actions);
+
+    if (rec.history && rec.history.length){
+      var hist = document.createElement("div"); hist.className = "history";
+      var title = document.createElement("div");
+      title.innerHTML = "<span>이전 비번 " + rec.history.length + "개</span>";
+      hist.appendChild(title);
+      rec.history.forEach(function(h){
+        var row = document.createElement("div");
+        var code = document.createElement("code"); code.textContent = h.password;
+        var when = document.createElement("span"); when.textContent = fmtDate(h.changedAt) + "까지";
+        row.appendChild(code); row.appendChild(when);
+        hist.appendChild(row);
+      });
+      el.appendChild(hist);
+    }
+    box.appendChild(el);
+  });
+}
+
+/* ---------- 백업 내보내기 · 불러오기 ---------- */
+$("exportBtn").addEventListener("click", function(){
+  var raw = store.get(VAULT_KEY);
+  if (!raw){ toast("내보낼 기록이 없어요"); return; }
+  var blob = new Blob([JSON.stringify({ app:"bibumgo", exportedAt:new Date().toISOString(), vault:JSON.parse(raw) }, null, 2)],
+    { type:"application/json" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "비번금고-백업-" + fmtDate(Date.now()).replace(/\./g,"") + ".json";
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 400);
+  toast("백업 파일이 저장됐어요 (암호화된 상태예요)");
+});
+$("importBtn").addEventListener("click", function(){ $("importFile").click(); });
+$("importFile").addEventListener("change", function(){
+  var file = this.files && this.files[0];
+  this.value = "";
+  if (!file) return;
+  file.text().then(function(text){
+    var data = JSON.parse(text);
+    if (!data || data.app !== "bibumgo" || !data.vault || !data.vault.ct) throw new Error("bad file");
+    return askConfirm("백업 파일로 금고를 교체할까요?\n지금 기록은 사라지고, 백업 당시 PIN으로 열어야 해요.").then(function(ok){
+      if (!ok) return;
+      store.set(VAULT_KEY, JSON.stringify(data.vault));
+      clearBiometric();
+      vaultKey = null; records = [];
+      showLock();
+      toast("백업을 불러왔어요. 백업 당시 PIN으로 여세요");
+    });
+  }).catch(function(){ toast("비번금고 백업 파일이 아니에요"); });
+});
+$("wipeBtn").addEventListener("click", function(){
+  askConfirm("금고의 모든 기록을 삭제할까요? 되돌릴 수 없어요.").then(function(ok){
+    if (!ok) return null;
+    return askConfirm("정말 삭제할까요? 백업 파일이 없으면 기록이 모두 사라져요.");
+  }).then(function(ok){
+    if (!ok) return;
+    store.remove(VAULT_KEY); store.remove(META_KEY); meta = {};
+    vaultKey = null; records = [];
+    showLock();
+    toast("금고가 삭제됐어요");
+  });
+});
+
+/* ---------- 시작 ---------- */
+renderPurposes();
+syncGenUI();
+showLock();
+})();
+</script>
+</body>
+</html>
