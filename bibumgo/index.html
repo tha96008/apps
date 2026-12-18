@@ -7,9 +7,9 @@
 <meta name="theme-color" content="#0d141b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="description" content="랜덤 비밀번호를 만들고, 용도와 바꾼 날짜까지 이 기기 안에만 암호화해 기록하는 오프라인 비밀번호 금고">
+<meta name="description" content="도어록 숫자 비밀번호를 만들고, 장소와 바꾼 날짜까지 이 기기 안에만 암호화해 기록하는 오프라인 비번금고">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='14' y='42' width='72' height='48' rx='10' fill='%2312a594'/%3E%3Cpath d='M30 42V30a20 20 0 0 1 40 0v12' fill='none' stroke='%2312a594' stroke-width='10'/%3E%3Ccircle cx='50' cy='62' r='8' fill='white'/%3E%3Crect x='46' y='62' width='8' height='14' rx='4' fill='white'/%3E%3C/svg%3E">
-<title>비번금고 — 비밀번호 생성기</title>
+<title>비번금고 — 도어록 숫자 비번</title>
 <style>
   :root{
     --bg:#edf1f4; --surface:#ffffff; --surface2:#f4f7f9; --ink:#13202b; --muted:#5b6c7a;
@@ -51,13 +51,15 @@
   .card h2{margin:0 0 4px;font-size:17px;letter-spacing:-.01em}
   .card .sub{margin:0 0 16px;font-size:13px;color:var(--muted)}
 
-  .pw-box{background:var(--surface2);border:1.5px dashed var(--line);border-radius:14px;padding:18px 14px;text-align:center}
-  .pw-text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:clamp(24px,6.4vw,34px);
-    font-weight:700;letter-spacing:.06em;word-break:break-all;min-height:1.3em}
-  .strength{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:13px;color:var(--muted)}
-  .strength .bar{flex:1;height:8px;border-radius:99px;background:var(--chip);overflow:hidden}
-  .strength .fill{height:100%;width:0;border-radius:99px;background:var(--accent);transition:width .25s ease}
-  .strength b{color:var(--ink)}
+  .pw-box{background:#101a23;border:1px solid #22384a;border-radius:16px;padding:22px 14px}
+  .digits{display:flex;gap:8px;justify-content:center}
+  .digit{flex:1;max-width:64px;aspect-ratio:4/5;display:grid;place-items:center;border-radius:12px;
+    background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#fff;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:var(--digit-size,42px);font-weight:700;line-height:1;
+    animation:digit-in .16s ease both}
+  @keyframes digit-in{from{opacity:.25;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .easy-note{text-align:center;font-size:12.5px;color:var(--muted);margin:10px 2px 0}
 
   .row{display:flex;gap:8px;flex-wrap:wrap}
   .row>*{flex:1}
@@ -72,17 +74,6 @@
   .seg button{flex:1;border:0;background:transparent;border-radius:9px;font-weight:700;min-height:40px;padding:0 4px}
   .seg button[aria-pressed="true"]{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.14)}
   input[type=range]{width:100%;accent-color:var(--accent);min-height:36px;margin:2px 0 0}
-  .toggles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface2);
-    border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 14px;font-weight:600;text-align:left}
-  .toggle .sw{width:48px;height:28px;flex:none;border-radius:99px;background:var(--chip);position:relative;transition:background .15s}
-  .toggle .sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;
-    background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:left .15s}
-  .toggle[aria-pressed="true"] .sw{background:var(--accent)}
-  .toggle[aria-pressed="true"] .sw::after{left:23px}
-  .toggle>span:first-child{word-break:keep-all}
-  .toggle small{display:block;font-weight:400;color:var(--muted);font-size:12px}
-
   .chips{display:flex;flex-wrap:wrap;gap:8px}
   .chip{border:1px solid var(--line);background:var(--surface2);border-radius:99px;padding:0 16px;font-weight:600;min-height:40px}
   .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -178,7 +169,7 @@
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 100 100"><rect x="14" y="42" width="72" height="48" rx="10" fill="#fff"/><path d="M30 42V30a20 20 0 0 1 40 0v12" fill="none" stroke="#fff" stroke-width="10"/><circle cx="50" cy="62" r="8" fill="#0e7c6b"/><rect x="46" y="62" width="8" height="14" rx="4" fill="#0e7c6b"/></svg></div>
     <div>
       <h1>비번금고</h1>
-      <p>만들고, 기록하고, 이 기기 안에만 보관해요</p>
+      <p>도어록 숫자 비번을 만들고 기록해요</p>
     </div>
     <div class="spacer"></div>
     <button class="ghost-btn" id="lockNowBtn">잠그기</button>
@@ -186,66 +177,36 @@
 
   <div class="grid">
     <section class="card" aria-labelledby="genTitle">
-      <h2 id="genTitle">새 비밀번호 만들기</h2>
-      <p class="sub">버튼 한 번이면 외우기 힘든 비번이 바로 나와요.</p>
+      <h2 id="genTitle">도어록 비번 만들기</h2>
+      <p class="sub">버튼을 누르면 새 숫자 비번이 바로 나와요.</p>
 
       <div class="pw-box">
-        <div class="pw-text" id="pwText" aria-live="polite">········</div>
-        <div class="strength">
-          <span>강도</span>
-          <div class="bar"><div class="fill" id="strengthFill"></div></div>
-          <b id="strengthLabel">-</b>
-        </div>
+        <div class="digits" id="digits" role="img" aria-live="polite" aria-label="만들어진 번호"></div>
+      </div>
+      <p class="easy-note">1111 · 1234 · 1212 같은 쉬운 번호는 빼고 만들어요</p>
+
+      <div class="seg mt" id="lenSeg" role="group" aria-label="자리수 선택">
+        <button data-len="4" aria-pressed="true">4자리</button>
+        <button data-len="6" aria-pressed="false">6자리</button>
+        <button data-len="8" aria-pressed="false">8자리</button>
+        <button data-len="12" aria-pressed="false">12자리</button>
       </div>
 
       <div class="row mt">
-        <button class="primary" id="regenBtn">↻ 다시 만들기</button>
-        <button class="secondary" id="copyBtn">복사하기</button>
+        <button class="primary" id="regenBtn" style="min-height:56px;font-size:17px">새 번호 만들기</button>
+        <button class="secondary" id="copyBtn" style="min-height:56px">복사</button>
       </div>
 
-      <p class="label">빠른 선택</p>
-      <div class="row" id="presetRow">
-        <button class="secondary" data-preset="door">도어락 4자리</button>
-        <button class="secondary" data-preset="normal">일반 8자리</button>
-        <button class="secondary" data-preset="strong">강력 16자리</button>
-      </div>
-
-      <p class="label">길이 · <span id="lenLabel">8</span>자리</p>
-      <div class="seg" id="lenSeg" role="group" aria-label="길이 선택">
-        <button data-len="4" aria-pressed="false">4</button>
-        <button data-len="6" aria-pressed="false">6</button>
-        <button data-len="8" aria-pressed="true">8</button>
-        <button data-len="12" aria-pressed="false">12</button>
-        <button data-len="16" aria-pressed="false">16</button>
-        <button data-len="20" aria-pressed="false">20</button>
-      </div>
-      <input type="range" id="lenRange" min="4" max="32" step="1" value="8" aria-label="길이 조절">
-
-      <p class="label">넣을 문자</p>
-      <div class="toggles" id="charToggles">
-        <button class="toggle" data-set="digits" aria-pressed="true"><span>숫자<small>0–9</small></span><span class="sw"></span></button>
-        <button class="toggle" data-set="lower" aria-pressed="true"><span>영문 소문자<small>a–z</small></span><span class="sw"></span></button>
-        <button class="toggle" data-set="upper" aria-pressed="true"><span>영문 대문자<small>A–Z</small></span><span class="sw"></span></button>
-        <button class="toggle" data-set="symbols" aria-pressed="false"><span>특수문자<small>! @ # $ % 등</small></span><span class="sw"></span></button>
-      </div>
-      <div class="toggles mt" style="grid-template-columns:1fr">
-        <button class="toggle" id="noAmbig" aria-pressed="true"><span>헷갈리는 문자 빼기<small>0·O, 1·l·I 처럼 비슷하게 생긴 문자 제외</small></span><span class="sw"></span></button>
-      </div>
-
-      <p class="label">어디에 쓸 비번인가요?</p>
+      <p class="label">어디 도어락인가요?</p>
       <div class="chips" id="purposeChips"></div>
-      <input class="field mt" id="purposeCustom" type="text" placeholder="직접 입력 (예: 부모님 집, 사무실 와이파이)" maxlength="40" hidden>
-      <input class="field mt" id="memoInput" type="text" placeholder="메모 (선택 · 예: 현관 도어락, 2층 공유기)" maxlength="80">
-      <button class="primary mt" id="saveBtn" style="width:100%;min-height:54px">금고에 기록하기</button>
-      <p class="hint" id="saveHint">같은 용도가 이미 있으면, 옛 비번은 기록에 남기고 새 비번으로 바꿔요.</p>
+      <input class="field mt" id="purposeCustom" type="text" placeholder="직접 입력 (예: 부모님 집, 2층 사무실)" maxlength="40" hidden>
+      <button class="primary mt" id="saveBtn" style="width:100%;min-height:54px">이 번호 기록하기</button>
+      <p class="hint" id="saveHint">같은 장소가 이미 있으면, 옛 번호는 기록에 남기고 새 번호로 바꿔요.</p>
     </section>
 
     <section class="card" aria-labelledby="vaultTitle">
       <h2 id="vaultTitle">내 비번 기록 <span id="recordCount" style="color:var(--muted);font-size:14px"></span></h2>
       <p class="sub">바꾼 날짜까지 함께 남아요. 90일이 지나면 바꿀 때라고 알려드려요.</p>
-      <div class="search">
-        <input class="field" id="searchInput" type="search" placeholder="용도 검색 (예: 집, 네이버)" aria-label="기록 검색">
-      </div>
       <div class="records" id="records"></div>
 
       <details class="settings">
@@ -332,6 +293,13 @@ function loadMeta(){
   try { return JSON.parse(store.get(META_KEY) || "{}"); } catch(e){ return {}; }
 }
 function saveMeta(){ store.set(META_KEY, JSON.stringify(meta)); }
+/* 예전 방식(deviceKey를 localStorage에 두던 등록)은 안전하지 않아 무효화한다.
+   얼굴·지문은 설정에서 다시 켜면 새 방식으로 등록된다. */
+if (meta.deviceKey){
+  delete meta.deviceKey; delete meta.credId; delete meta.wrappedKey;
+  delete meta.wrapIv; delete meta.prfSalt; delete meta.bioMode;
+  saveMeta();
+}
 function hasVault(){ return !!store.get(VAULT_KEY); }
 
 function deriveKey(pin, salt){
@@ -519,7 +487,7 @@ function updateBioButton(){
 }
 function clearBiometric(){
   delete meta.credId; delete meta.wrappedKey; delete meta.wrapIv;
-  delete meta.prfSalt; delete meta.bioMode;
+  delete meta.prfSalt; delete meta.bioMode; delete meta.deviceKey;
   saveMeta();
   idbDel("wrapKey").catch(function(){});
   if ($("bioToggleBtn")) updateBioButton();
@@ -712,99 +680,55 @@ $("changePinBtn").addEventListener("click", function(){
   setTimeout(function(){ $("pinInput").focus(); }, 60);
 });
 
-/* ---------- 비밀번호 생성 ---------- */
-var SETS = {
-  digits:  "0123456789",
-  lower:   "abcdefghijklmnopqrstuvwxyz",
-  upper:   "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
-  symbols: "!@#$%^&*()-_=+[]{}<>?"
-};
-var AMBIG = "0O1lI";
-var gen = { len: 8, digits: true, lower: true, upper: true, symbols: false, noAmbig: true };
+/* ---------- 도어록 숫자 생성 ---------- */
+var gen = { len: 4 };
 var currentPw = "";
 
-function activeSets(){
-  var out = [];
-  ["digits","lower","upper","symbols"].forEach(function(k){
-    if (!gen[k]) return;
-    var s = SETS[k];
-    if (gen.noAmbig) s = s.split("").filter(function(c){ return AMBIG.indexOf(c) < 0; }).join("");
-    if (s) out.push(s);
-  });
-  return out;
-}
-function pickChar(set){
-  // 편향 없는 무작위 선택
-  var limit = Math.floor(256 / set.length) * set.length;
-  var a = new Uint8Array(1);
+function pickDigit(){
+  var a = new Uint8Array(1), limit = 250; // 250 = 25*10, 편향 제거
   do { crypto.getRandomValues(a); } while (a[0] >= limit);
-  return set[a[0] % set.length];
+  return String(a[0] % 10);
+}
+function isEasy(pw){
+  var i, asc = true, desc = true;
+  for (i = 1; i < pw.length; i++){
+    if (Number(pw[i]) !== Number(pw[i-1]) + 1) asc = false;
+    if (Number(pw[i]) !== Number(pw[i-1]) - 1) desc = false;
+  }
+  if (asc || desc) return true;                       // 1234, 4321 …
+  if (/^(\d)\1+$/.test(pw)) return true;              // 1111 …
+  for (var unit = 1; unit <= pw.length / 2; unit++){  // 1212, 123123 …
+    if (pw.length % unit === 0 && pw.slice(0, unit).repeat(pw.length / unit) === pw) return true;
+  }
+  return false;
 }
 function generate(){
-  var sets = activeSets();
-  if (!sets.length){ toast("넣을 문자를 하나 이상 켜 주세요"); return; }
-  var pool = sets.join("");
-  var chars = [];
-  // 켜진 종류가 골고루 들어가도록 보장
-  if (gen.len >= sets.length) sets.forEach(function(s){ chars.push(pickChar(s)); });
-  while (chars.length < gen.len) chars.push(pickChar(pool));
-  // 섞기 (Fisher–Yates, 암호학적 난수)
-  for (var i = chars.length - 1; i > 0; i--){
-    var a = new Uint32Array(1); crypto.getRandomValues(a);
-    var j = a[0] % (i + 1);
-    var t = chars[i]; chars[i] = chars[j]; chars[j] = t;
-  }
-  currentPw = chars.join("");
-  $("pwText").textContent = currentPw;
-  var bits = Math.round(gen.len * Math.log2(pool.length));
-  var label, pct;
-  if (bits < 35){ label = "약함"; pct = 22; }
-  else if (bits < 55){ label = "보통"; pct = 48; }
-  else if (bits < 80){ label = "강함"; pct = 76; }
-  else { label = "매우 강함"; pct = 100; }
-  $("strengthLabel").textContent = label + " · " + bits + "비트";
-  $("strengthFill").style.width = pct + "%";
-}
-
-function syncGenUI(){
-  $("lenLabel").textContent = gen.len;
-  $("lenRange").value = gen.len;
-  var seg = $("lenSeg").querySelectorAll("button");
-  seg.forEach(function(b){ b.setAttribute("aria-pressed", String(Number(b.dataset.len) === gen.len)); });
-  $("charToggles").querySelectorAll(".toggle").forEach(function(b){
-    b.setAttribute("aria-pressed", String(!!gen[b.dataset.set]));
+  var pw;
+  do {
+    pw = "";
+    for (var i = 0; i < gen.len; i++) pw += pickDigit();
+  } while (isEasy(pw));
+  currentPw = pw;
+  var box = $("digits");
+  box.style.setProperty("--digit-size", ({4:"42px",6:"36px",8:"30px",12:"20px"})[gen.len] || "30px");
+  box.innerHTML = "";
+  box.setAttribute("aria-label", "만들어진 번호 " + pw.split("").join(" "));
+  pw.split("").forEach(function(d, idx){
+    var el = document.createElement("span");
+    el.className = "digit"; el.textContent = d;
+    el.style.animationDelay = (idx * 20) + "ms";
+    box.appendChild(el);
   });
-  $("noAmbig").setAttribute("aria-pressed", String(gen.noAmbig));
+}
+function syncGenUI(){
+  $("lenSeg").querySelectorAll("button").forEach(function(b){
+    b.setAttribute("aria-pressed", String(Number(b.dataset.len) === gen.len));
+  });
 }
 $("regenBtn").addEventListener("click", generate);
 $("lenSeg").addEventListener("click", function(e){
   var b = e.target.closest("button[data-len]"); if (!b) return;
   gen.len = Number(b.dataset.len); syncGenUI(); generate();
-});
-$("lenRange").addEventListener("input", function(){
-  gen.len = Number(this.value); syncGenUI(); generate();
-});
-$("charToggles").addEventListener("click", function(e){
-  var b = e.target.closest(".toggle"); if (!b) return;
-  var k = b.dataset.set;
-  var onCount = ["digits","lower","upper","symbols"].filter(function(x){ return gen[x]; }).length;
-  if (gen[k] && onCount === 1){ toast("하나 이상은 켜져 있어야 해요"); return; }
-  gen[k] = !gen[k]; syncGenUI(); generate();
-});
-$("noAmbig").addEventListener("click", function(){
-  gen.noAmbig = !gen.noAmbig; syncGenUI(); generate();
-});
-$("presetRow").addEventListener("click", function(e){
-  var b = e.target.closest("button[data-preset]"); if (!b) return;
-  if (b.dataset.preset === "door"){
-    gen = { len:4, digits:true, lower:false, upper:false, symbols:false, noAmbig:true };
-    selectPurpose("집 도어락");
-  } else if (b.dataset.preset === "normal"){
-    gen = { len:8, digits:true, lower:true, upper:true, symbols:false, noAmbig:true };
-  } else {
-    gen = { len:16, digits:true, lower:true, upper:true, symbols:true, noAmbig:true };
-  }
-  syncGenUI(); generate();
 });
 
 /* ---------- 복사 · 공유 ---------- */
@@ -822,11 +746,11 @@ function copyText(text, msg){
   } else fallback();
 }
 $("copyBtn").addEventListener("click", function(){
-  if (currentPw) copyText(currentPw, "비밀번호가 복사됐어요");
+  if (currentPw) copyText(currentPw, "번호가 복사됐어요");
 });
 
 function shareRecord(rec){
-  var text = "[" + rec.purpose + "] 비밀번호: " + rec.password +
+  var text = "[" + rec.purpose + "] 도어록 비번: " + rec.password +
     "\n바꾼 날짜: " + fmtDate(rec.updatedAt);
   if (navigator.share){
     navigator.share({ title: "비밀번호 공유", text: text }).catch(function(){});
@@ -834,17 +758,9 @@ function shareRecord(rec){
     copyText(text, "공유 문구가 복사됐어요. 카톡·문자에 붙여넣으세요");
   }
 }
-function smsRecord(rec){
-  var text = "[" + rec.purpose + "] 비밀번호: " + rec.password +
-    " (바꾼 날짜: " + fmtDate(rec.updatedAt) + ")";
-  var a = document.createElement("a");
-  a.href = "sms:?&body=" + encodeURIComponent(text);
-  document.body.appendChild(a); a.click(); a.remove();
-}
-
-/* ---------- 용도 선택 ---------- */
-var PURPOSES = ["집 도어락","와이파이","네이버","카카오","구글","은행","교회","회사","쇼핑","직접 입력"];
-var selectedPurpose = "집 도어락";
+/* ---------- 장소 선택 ---------- */
+var PURPOSES = ["우리집","부모님 집","사무실","교회","가게","직접 입력"];
+var selectedPurpose = "우리집";
 function renderPurposes(){
   var box = $("purposeChips"); box.innerHTML = "";
   PURPOSES.forEach(function(p){
@@ -867,16 +783,16 @@ function chosenPurpose(){
 
 /* ---------- 기록 저장 ---------- */
 $("saveBtn").addEventListener("click", function(){
-  if (!currentPw){ toast("먼저 비밀번호를 만들어 주세요"); return; }
+  if (!currentPw){ toast("먼저 번호를 만들어 주세요"); return; }
   var purpose = chosenPurpose();
-  if (!purpose){ toast("용도를 입력해 주세요"); $("purposeCustom").focus(); return; }
-  var memo = $("memoInput").value.trim();
+  if (!purpose){ toast("장소를 입력해 주세요"); $("purposeCustom").focus(); return; }
+  var memo = "";
   var now = Date.now();
   var existing = null;
   records.forEach(function(r){ if (r.purpose === purpose) existing = r; });
-  if (existing && existing.password === currentPw){ toast("이미 같은 비밀번호가 기록돼 있어요"); return; }
+  if (existing && existing.password === currentPw){ toast("이미 같은 번호가 기록돼 있어요"); return; }
   var proceed = existing
-    ? askConfirm("'" + purpose + "' 기록이 이미 있어요.\n옛 비번은 기록에 남기고 새 비번으로 바꿀까요?")
+    ? askConfirm("'" + purpose + "' 기록이 이미 있어요.\n옛 번호는 기록에 남기고 새 번호로 바꿀까요?")
     : Promise.resolve(true);
   proceed.then(function(ok){
     if (!ok) return;
@@ -895,8 +811,7 @@ $("saveBtn").addEventListener("click", function(){
   }
     encryptVault().then(function(){
       renderRecords();
-      $("memoInput").value = "";
-      toast("'" + purpose + "' 비번이 기록됐어요");
+      toast("'" + purpose + "' 번호가 기록됐어요");
     }).catch(function(){ toast("기록에 실패했어요"); });
   });
 });
@@ -913,21 +828,15 @@ function daysAgo(ts){
   return diff + "일 전 바꿈";
 }
 var shownIds = {};
-$("searchInput").addEventListener("input", renderRecords);
 
 function renderRecords(){
-  var q = $("searchInput").value.trim();
-  var list = records.filter(function(r){
-    return !q || r.purpose.indexOf(q) >= 0 || (r.memo || "").indexOf(q) >= 0;
-  });
+  var list = records;
   $("recordCount").textContent = records.length ? "· " + records.length + "개" : "";
   var box = $("records"); box.innerHTML = "";
   if (!list.length){
     var empty = document.createElement("div");
     empty.className = "empty";
-    empty.innerHTML = records.length
-      ? "<span class='big'>🔍</span>검색 결과가 없어요."
-      : "<span class='big'>🗄️</span>아직 기록이 없어요.<br>위에서 비번을 만들어 기록해 보세요.";
+    empty.textContent = "아직 기록이 없어요. 위에서 번호를 만들어 기록해 보세요.";
     box.appendChild(empty);
     return;
   }
@@ -949,7 +858,7 @@ function renderRecords(){
     el.appendChild(head);
 
     var pw = document.createElement("div"); pw.className = "pw";
-    pw.textContent = shown ? rec.password : "•".repeat(Math.min(rec.password.length, 16));
+    pw.textContent = shown ? rec.password.split("").join(" ") : "• ".repeat(Math.min(rec.password.length, 12)).trim();
     el.appendChild(pw);
 
     if (rec.memo){
@@ -969,15 +878,15 @@ function renderRecords(){
     actBtn(shown ? "숨기기" : "보기", function(){
       shownIds[rec.id] = !shown; renderRecords();
     });
-    actBtn("복사", function(){ copyText(rec.password, "'" + rec.purpose + "' 비번이 복사됐어요"); });
+    actBtn("복사", function(){ copyText(rec.password, "'" + rec.purpose + "' 번호가 복사됐어요"); });
     actBtn("공유", function(){ shareRecord(rec); });
-    actBtn("문자", function(){ smsRecord(rec); });
-    actBtn("새 비번으로 교체", function(){
+    actBtn("교체하기", function(){
       selectPurpose(PURPOSES.indexOf(rec.purpose) >= 0 ? rec.purpose : "직접 입력");
       if (selectedPurpose === "직접 입력") $("purposeCustom").value = rec.purpose;
-      generate();
+      if ([4,6,8,12].indexOf(rec.password.length) >= 0) gen.len = rec.password.length;
+      syncGenUI(); generate();
       window.scrollTo({ top: 0, behavior: "smooth" });
-      toast("새 비번을 만들었어요. '금고에 기록하기'를 누르면 교체돼요");
+      toast("새 번호를 만들었어요. '이 번호 기록하기'를 누르면 교체돼요");
     });
     actBtn("삭제", function(){
       askConfirm("'" + rec.purpose + "' 기록을 삭제할까요?").then(function(ok){
@@ -992,7 +901,7 @@ function renderRecords(){
     if (rec.history && rec.history.length){
       var hist = document.createElement("div"); hist.className = "history";
       var title = document.createElement("div");
-      title.innerHTML = "<span>이전 비번 " + rec.history.length + "개</span>";
+      title.innerHTML = "<span>이전 번호 " + rec.history.length + "개</span>";
       hist.appendChild(title);
       rec.history.forEach(function(h){
         var row = document.createElement("div");
