@@ -1,0 +1,2299 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="윈도우 워드패드·한컴오피스 등에서 저장한 RTF 문서의 깨진 한글을 브라우저에서 바로 복구하고 미리보기, TXT, HTML로 저장하는 무료 도구입니다.">
+  <title>RTF 뷰어 — 윈도우 RTF 한글 복구기</title>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-SKQZEFH4ZR');
+  </script>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-muted: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --primary-border: #bfdbfe;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --warn-border: #fde68a;
+      --success: #15803d;
+      --success-soft: #f0fdf4;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", "Noto Sans KR", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    button, select, input {
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Header */
+    .site-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 0;
+    }
+
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      min-width: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.375rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      word-break: keep-all;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      word-break: keep-all;
+    }
+
+    .local-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      color: var(--primary);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* Main */
+    main {
+      flex: 1;
+      padding: 24px 0 40px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    /* Dropzone */
+    .upload-section {
+      margin-bottom: 20px;
+    }
+
+    .dropzone {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 36px 20px;
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .dropzone:hover,
+    .dropzone.is-dragover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .dropzone.is-compact {
+      flex-direction: row;
+      justify-content: space-between;
+      text-align: left;
+      padding: 16px 20px;
+      gap: 16px;
+    }
+
+    .dropzone-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      flex-shrink: 0;
+    }
+
+    .dropzone.is-compact .dropzone-icon {
+      width: 36px;
+      height: 36px;
+      margin-bottom: 0;
+    }
+
+    .dropzone-text {
+      min-width: 0;
+    }
+
+    .dropzone-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text);
+      word-break: keep-all;
+    }
+
+    .dropzone.is-compact .dropzone-title {
+      font-size: 0.95rem;
+    }
+
+    .dropzone-sub {
+      margin: 4px 0 0;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      word-break: keep-all;
+    }
+
+    .dropzone-actions {
+      margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .dropzone.is-compact .dropzone-actions {
+      margin-top: 0;
+      flex-shrink: 0;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .notice-bar {
+      margin-top: 12px;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      word-break: keep-all;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-muted);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 0.8125rem;
+    }
+
+    /* Alerts */
+    .alert {
+      display: none;
+      margin-bottom: 20px;
+      padding: 16px 18px;
+      border-radius: var(--radius);
+      border: 1px solid transparent;
+      font-size: 0.9rem;
+    }
+
+    .alert.is-visible {
+      display: block;
+    }
+
+    .alert-error {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: #991b1b;
+    }
+
+    .alert-warn {
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+      color: #92400e;
+    }
+
+    .alert-title {
+      margin: 0 0 6px;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .alert-body {
+      margin: 0;
+      word-break: keep-all;
+    }
+
+    .alert-list {
+      margin: 8px 0 0;
+      padding-left: 18px;
+    }
+
+    .alert-list li {
+      margin-bottom: 4px;
+    }
+
+    /* Workspace */
+    .workspace {
+      display: none;
+    }
+
+    .workspace.is-visible {
+      display: block;
+    }
+
+    /* Info Chips */
+    .chips-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 100%;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+      min-width: 0;
+    }
+
+    .chip-label {
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .chip-value {
+      font-weight: 600;
+      color: var(--text);
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .chip-warn {
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+      color: var(--warn);
+      font-weight: 600;
+    }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .segmented {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+    }
+
+    .segmented button {
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .segmented button[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .encoding-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+    }
+
+    .encoding-control label {
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .encoding-select {
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.8125rem;
+      max-width: 100%;
+    }
+
+    /* Viewer Area */
+    .viewer-panel {
+      background: var(--surface);
+      border-radius: 0 0 var(--radius) var(--radius);
+    }
+
+    .preview-frame {
+      display: block;
+      width: 100%;
+      height: 62vh;
+      min-height: 420px;
+      border: 0;
+      border-radius: 0 0 var(--radius) var(--radius);
+      background: #ffffff;
+    }
+
+    .raw-text-wrap {
+      display: none;
+      padding: 20px;
+      max-height: 62vh;
+      min-height: 420px;
+      overflow-y: auto;
+    }
+
+    .raw-text-wrap.is-active {
+      display: block;
+    }
+
+    .preview-frame.is-hidden {
+      display: none;
+    }
+
+    .raw-text-pre {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.875rem;
+      line-height: 1.7;
+      color: var(--text);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    /* Promo / Monetization Section */
+    .promo-section {
+      margin-top: 32px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .promo-card {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .promo-tag {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: var(--primary-soft);
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+
+    .promo-tag-free {
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .promo-card h2 {
+      margin: 0 0 6px;
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--text);
+      word-break: keep-all;
+    }
+
+    .promo-card p {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      word-break: keep-all;
+    }
+
+    .promo-link {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      background: var(--surface);
+      text-decoration: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .promo-link:hover {
+      background: var(--surface-muted);
+      text-decoration: none;
+    }
+
+    .promo-link-accent {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .promo-link-accent:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 18px 0;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .container {
+        padding: 0 14px;
+      }
+
+      .site-header {
+        padding: 16px 0;
+      }
+
+      .brand h1 {
+        font-size: 1.2rem;
+      }
+
+      .dropzone.is-compact {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .toolbar {
+        padding: 12px 14px;
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .toolbar-group {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .segmented {
+        width: 100%;
+      }
+
+      .segmented button {
+        flex: 1;
+      }
+
+      .encoding-control {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .encoding-select {
+        flex: 1;
+      }
+
+      .toolbar-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        width: 100%;
+      }
+
+      .toolbar-actions .btn {
+        width: 100%;
+      }
+
+      .promo-section {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <h1>RTF 뷰어 — 윈도우 RTF 한글 복구기</h1>
+        <p>윈도우 워드패드·한컴오피스 RTF 문서의 깨진 한글을 맥·웹에서 바로 복구합니다.</p>
+      </div>
+      <span class="local-badge" aria-label="브라우저 로컬 처리">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+        100% 브라우저 로컬 처리
+      </span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="upload-section" aria-label="RTF 파일 업로드">
+      <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="RTF 파일을 선택하거나 여기에 끌어다 놓으세요">
+        <div class="dropzone-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="12" y1="18" x2="12" y2="12"></line>
+            <polyline points="9 15 12 12 15 15"></polyline>
+          </svg>
+        </div>
+        <div class="dropzone-text">
+          <p id="dropzoneTitle" class="dropzone-title">RTF 파일을 끌어다 놓거나 클릭해서 선택하세요</p>
+          <p id="dropzoneSub" class="dropzone-sub">최대 20MB · CP949(EUC-KR), UTF-8, CP1252 자동 인식</p>
+        </div>
+        <div class="dropzone-actions">
+          <span class="btn btn-primary btn-sm" aria-hidden="true">파일 선택</span>
+        </div>
+        <input id="fileInput" class="visually-hidden" type="file" accept=".rtf,application/rtf,text/rtf">
+      </div>
+      <p class="notice-bar">
+        지원 형식: RTF. 복잡한 표·도형·수식은 원본과 다르게 표시될 수 있습니다. 파일은 서버로 전송되지 않으며 브라우저 안에서만 처리됩니다.
+      </p>
+    </section>
+
+    <div id="errorAlert" class="alert alert-error" role="alert" aria-live="assertive">
+      <p id="errorTitle" class="alert-title"></p>
+      <p id="errorBody" class="alert-body"></p>
+      <ul id="errorTips" class="alert-list"></ul>
+    </div>
+
+    <div id="warnAlert" class="alert alert-warn" role="status" aria-live="polite">
+      <p id="warnTitle" class="alert-title"></p>
+      <p id="warnBody" class="alert-body"></p>
+    </div>
+
+    <section id="workspace" class="workspace" aria-label="문서 미리보기 및 내보내기">
+      <div id="chipsBar" class="chips-bar" aria-label="문서 정보"></div>
+
+      <div class="card">
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <div class="segmented" role="tablist" aria-label="보기 방식 전환">
+              <button id="tabPreview" type="button" role="tab" aria-selected="true" aria-controls="previewFrame">서식 미리보기</button>
+              <button id="tabText" type="button" role="tab" aria-selected="false" aria-controls="rawTextWrap">원문 텍스트(TXT)</button>
+            </div>
+
+            <div class="encoding-control">
+              <label for="encodingSelect">인코딩</label>
+              <select id="encodingSelect" class="encoding-select">
+                <option value="auto">자동 (\ansicpg 기준)</option>
+                <option value="cp949">CP949 (EUC-KR)</option>
+                <option value="utf-8">UTF-8</option>
+                <option value="cp1252">CP1252 (서유럽)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="toolbar-group toolbar-actions">
+            <button id="btnDownloadTxt" type="button" class="btn btn-sm">TXT 저장</button>
+            <button id="btnDownloadHtml" type="button" class="btn btn-primary btn-sm">HTML 저장</button>
+          </div>
+        </div>
+
+        <div class="viewer-panel">
+          <iframe id="previewFrame" class="preview-frame" sandbox="" title="RTF 서식 미리보기"></iframe>
+          <div id="rawTextWrap" class="raw-text-wrap" role="tabpanel" aria-labelledby="tabText">
+            <pre id="rawTextPre" class="raw-text-pre"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="promo-section" aria-label="후원 및 추천 도구">
+      <article class="card promo-card">
+        <div>
+          <span class="promo-tag">후원하기</span>
+          <h2>이 도구가 도움이 되셨나요?</h2>
+          <p>광고 없이 누구나 편하게 쓸 수 있도록 유지하고 있습니다. 커피 한 잔으로 개발을 응원해 주실 수 있습니다.</p>
+        </div>
+        <a class="promo-link" href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener noreferrer">
+          Buy Me a Coffee로 응원하기
+        </a>
+      </article>
+
+      <article class="card promo-card">
+        <div>
+          <span class="promo-tag promo-tag-free">무료 Mac 앱</span>
+          <h2>Mac 파일 검색 앱 「돋보기」</h2>
+          <p>맥에서 한글 파일명과 폴더를 빠르고 가볍게 찾을 수 있는 무료 파일 검색 유틸리티입니다. (가격: 무료)</p>
+        </div>
+        <a class="promo-link promo-link-accent" href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener noreferrer">
+          돋보기 무료 다운로드
+        </a>
+      </article>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">© K앱박스</div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20MB
+
+      // DOM elements
+      const dropzone = document.getElementById('dropzone');
+      const dropzoneTitle = document.getElementById('dropzoneTitle');
+      const dropzoneSub = document.getElementById('dropzoneSub');
+      const fileInput = document.getElementById('fileInput');
+      const errorAlert = document.getElementById('errorAlert');
+      const errorTitle = document.getElementById('errorTitle');
+      const errorBody = document.getElementById('errorBody');
+      const errorTips = document.getElementById('errorTips');
+      const warnAlert = document.getElementById('warnAlert');
+      const warnTitle = document.getElementById('warnTitle');
+      const warnBody = document.getElementById('warnBody');
+      const workspace = document.getElementById('workspace');
+      const chipsBar = document.getElementById('chipsBar');
+      const tabPreview = document.getElementById('tabPreview');
+      const tabText = document.getElementById('tabText');
+      const previewFrame = document.getElementById('previewFrame');
+      const rawTextWrap = document.getElementById('rawTextWrap');
+      const rawTextPre = document.getElementById('rawTextPre');
+      const encodingSelect = document.getElementById('encodingSelect');
+      const btnDownloadTxt = document.getElementById('btnDownloadTxt');
+      const btnDownloadHtml = document.getElementById('btnDownloadHtml');
+
+      // App state
+      let currentFileMeta = null; // { name, size, bytes }
+      let currentResult = null;
+      let currentView = 'preview';
+
+      // Codepage & Charset mappings
+      const CHARSET_TO_CP = {
+        0: 1252,   // ANSI
+        1: 0,      // Default
+        77: 10000, // Mac
+        128: 932,  // Shift-JIS
+        129: 949,  // Hangul (CP949/EUC-KR)
+        130: 949,  // Johab fallback to CP949
+        134: 936,  // GB2312 / GBK
+        136: 950,  // Chinese Big5
+        161: 1253, // Greek
+        162: 1254, // Turkish
+        163: 1258, // Vietnamese
+        177: 1255, // Hebrew
+        178: 1256, // Arabic
+        186: 1257, // Baltic
+        204: 1251, // Russian / Cyrillic
+        222: 874,  // Thai
+        238: 1250  // Eastern European
+      };
+
+      const CP_TO_DECODER = {
+        949: 'euc-kr',
+        51949: 'euc-kr',
+        65001: 'utf-8',
+        1252: 'windows-1252',
+        1250: 'windows-1250',
+        1251: 'windows-1251',
+        1253: 'windows-1253',
+        1254: 'windows-1254',
+        1255: 'windows-1255',
+        1256: 'windows-1256',
+        1257: 'windows-1257',
+        1258: 'windows-1258',
+        932: 'shift-jis',
+        936: 'gbk',
+        950: 'big5',
+        874: 'windows-874',
+        10000: 'macintosh'
+      };
+
+      const decoderCache = new Map();
+
+      function getDecoder(label) {
+        const key = label || 'euc-kr';
+        if (decoderCache.has(key)) return decoderCache.get(key);
+        let dec;
+        try {
+          dec = new TextDecoder(key, { fatal: false });
+        } catch (_) {
+          dec = new TextDecoder('euc-kr', { fatal: false });
+        }
+        decoderCache.set(key, dec);
+        return dec;
+      }
+
+      function cpToDecoderLabel(cp) {
+        if (CP_TO_DECODER[cp]) return CP_TO_DECODER[cp];
+        return 'euc-kr';
+      }
+
+      function cpToDisplayName(cp) {
+        if (!cp) return '미지정 (CP949 기본)';
+        const names = {
+          949: 'CP949 (EUC-KR)',
+          65001: 'UTF-8',
+          1252: 'CP1252',
+          936: 'CP936 (GBK)',
+          932: 'CP932 (Shift-JIS)',
+          950: 'CP950 (Big5)',
+          1251: 'CP1251',
+          1250: 'CP1250'
+        };
+        return names[cp] || ('CP' + cp);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatBytes(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+      }
+
+      function hexToBase64(hexStr) {
+        const clean = hexStr.replace(/[^0-9a-fA-F]/g, '');
+        const len = Math.floor(clean.length / 2);
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+          bytes[i] = parseInt(clean.substr(i * 2, 2), 16);
+        }
+        return bytesToBase64(bytes);
+      }
+
+      function bytesToBase64(bytes) {
+        let binary = '';
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+        }
+        return btoa(binary);
+      }
+
+      // Non-body destinations to skip
+      const SKIP_DESTINATIONS = new Set([
+        'stylesheet', 'info', 'header', 'headerl', 'headerr', 'headerf',
+        'footer', 'footerl', 'footerr', 'footerf', 'listtable', 'listoverridetable',
+        'revtbl', 'rsidtbl', 'mmathPr', 'themedata', 'colorschememapping',
+        'latentstyles', 'datastore', 'xmlnstbl', 'fldinst', 'nonshppict',
+        'pnseclvl', 'bkmkstart', 'bkmkend', 'xe', 'tc', 'rxe', 'atnauthor',
+        'atndate', 'atnid', 'annotation', 'footnote', 'pgdsctbl', 'generator',
+        'operator', 'creatim', 'revtim', 'printim', 'buptim', 'filetbl',
+        'panose', 'falt', 'fontemb', 'fontfile', 'datafield', 'objdata',
+        'objclass', 'objname', 'shpinst', 'shprslt'
+      ]);
+
+      // Main pure-JS RTF Parser
+      function parseRTF(bytes, manualEncoding) {
+        const len = bytes.length;
+        if (len === 0) {
+          return {
+            error: {
+              title: '빈 파일입니다.',
+              body: '선택한 파일의 크기가 0바이트여서 읽을 수 있는 내용이 없습니다.',
+              tips: [
+                '원본 문서가 정상적으로 저장되었는지 확인해 주세요.',
+                '다른 .rtf 파일을 선택해 다시 시도해 주세요.'
+              ]
+            }
+          };
+        }
+
+        // Skip UTF-8 BOM or leading whitespace to check {\rtf header
+        let start = 0;
+        if (len >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+          start = 3;
+        }
+        while (start < len && (bytes[start] === 0x20 || bytes[start] === 0x09 || bytes[start] === 0x0D || bytes[start] === 0x0A)) {
+          start++;
+        }
+
+        // Check header "{\rtf"
+        let headerStr = '';
+        for (let k = start; k < Math.min(len, start + 12); k++) {
+          headerStr += String.fromCharCode(bytes[k]);
+        }
+        if (!headerStr.startsWith('{\\rtf')) {
+          return {
+            error: {
+              title: 'RTF 형식의 파일이 아닙니다.',
+              body: '파일 시작 부분에 RTF 헤더({\\rtf)가 없습니다. 확장자만 .rtf이거나 다른 형식(DOCX, HWP, PDF, 일반 텍스트 등)일 수 있습니다.',
+              tips: [
+                '워드패드·한컴오피스·MS Word에서 "서식 있는 텍스트(.rtf)"로 저장한 파일인지 확인해 주세요.',
+                'HWP나 DOCX 파일은 해당 프로그램에서 RTF로 내보낸 뒤 업로드해 주세요.'
+              ]
+            }
+          };
+        }
+
+        // Document metadata & tables
+        let docCodepage = 0; // from \ansicpgN
+        let defaultFontIndex = 0;
+        const fontTable = new Map(); // fIndex -> { name, charset, cpg }
+        const colorTable = []; // index -> 'rgb(r,g,b)' | null
+
+        // Corruption & stats tracking
+        let braceDepth = 0;
+        let maxBraceDepth = 0;
+        let unmatchedCloseBraces = 0;
+        let fffdCount = 0;
+        let skippedUnsupportedObjects = 0;
+        let skippedUnsupportedPicts = 0;
+        let tableCount = 0;
+
+        // Font table parser state
+        let curFontId = null;
+        let curFontObj = null;
+        let curFontNameBytes = [];
+
+        // Color table parser state
+        let ctRed = 0, ctGreen = 0, ctBlue = 0, ctHasColor = false;
+
+        // Pict parser state
+        let pictState = null;
+
+        // Output document blocks: { type: 'p', align, li, ri, fi, items: [...] } | { type: 'table', rows: [[ [p, ...] ]] } | { type: 'pagebreak' }
+        const blocks = [];
+        let currentPara = null;
+        let currentTable = null;
+        let currentRow = null;
+        let currentCellParas = null;
+
+        function createParagraph() {
+          return {
+            type: 'p',
+            align: paraStyle.align,
+            li: paraStyle.li,
+            ri: paraStyle.ri,
+            fi: paraStyle.fi,
+            inTable: paraStyle.inTable,
+            items: []
+          };
+        }
+
+        const paraStyle = {
+          align: 'left',
+          li: 0,
+          ri: 0,
+          fi: 0,
+          inTable: false
+        };
+
+        currentPara = createParagraph();
+
+        function resetParaStyle() {
+          paraStyle.align = 'left';
+          paraStyle.li = 0;
+          paraStyle.ri = 0;
+          paraStyle.fi = 0;
+          paraStyle.inTable = false;
+        }
+
+        // Formatting state stack
+        const stateStack = [];
+        let state = {
+          bold: false,
+          italic: false,
+          underline: false,
+          strike: false,
+          fs: 24, // half-points (12pt)
+          cf: 0,
+          highlight: 0,
+          font: -1,
+          uc: 1,
+          dest: 'body',
+          skip: false,
+          ignorablePending: false
+        };
+
+        let skipChars = 0;
+        let hexBytes = [];
+
+        function cloneState(s) {
+          return {
+            bold: s.bold,
+            italic: s.italic,
+            underline: s.underline,
+            strike: s.strike,
+            fs: s.fs,
+            cf: s.cf,
+            highlight: s.highlight,
+            font: s.font,
+            uc: s.uc,
+            dest: s.dest,
+            skip: s.skip,
+            ignorablePending: false
+          };
+        }
+
+        function getActiveDecoderLabel(fontIdOverride) {
+          if (manualEncoding === 'cp949') return 'euc-kr';
+          if (manualEncoding === 'utf-8') return 'utf-8';
+          if (manualEncoding === 'cp1252') return 'windows-1252';
+
+          // Auto mode: font cpg/charset -> docCodepage -> default euc-kr
+          const fid = fontIdOverride !== undefined ? fontIdOverride : state.font;
+          const fInfo = fontTable.get(fid);
+          if (fInfo) {
+            if (fInfo.cpg && CP_TO_DECODER[fInfo.cpg]) {
+              return CP_TO_DECODER[fInfo.cpg];
+            }
+            if (fInfo.charset !== null && fInfo.charset !== 0 && CHARSET_TO_CP[fInfo.charset]) {
+              return cpToDecoderLabel(CHARSET_TO_CP[fInfo.charset]);
+            }
+          }
+          if (docCodepage) {
+            return cpToDecoderLabel(docCodepage);
+          }
+          return 'euc-kr';
+        }
+
+        function countFFFD(str) {
+          let c = 0;
+          for (let k = 0; k < str.length; k++) {
+            if (str.charCodeAt(k) === 0xFFFD) c++;
+          }
+          return c;
+        }
+
+        function getCurrentRunStyle() {
+          const fid = state.font >= 0 ? state.font : defaultFontIndex;
+          const fInfo = fontTable.get(fid);
+          return {
+            bold: state.bold,
+            italic: state.italic,
+            underline: state.underline,
+            strike: state.strike,
+            fs: state.fs,
+            cf: state.cf,
+            highlight: state.highlight,
+            fontName: fInfo ? fInfo.name : ''
+          };
+        }
+
+        function sameStyle(a, b) {
+          return a.bold === b.bold &&
+            a.italic === b.italic &&
+            a.underline === b.underline &&
+            a.strike === b.strike &&
+            a.fs === b.fs &&
+            a.cf === b.cf &&
+            a.highlight === b.highlight &&
+            a.fontName === b.fontName;
+        }
+
+        function appendTextToBody(text) {
+          if (!text) return;
+          if (state.skip || state.dest !== 'body') return;
+
+          // Sync paragraph style if paragraph has no items yet
+          if (currentPara.items.length === 0) {
+            currentPara.align = paraStyle.align;
+            currentPara.li = paraStyle.li;
+            currentPara.ri = paraStyle.ri;
+            currentPara.fi = paraStyle.fi;
+            currentPara.inTable = paraStyle.inTable;
+          }
+
+          const style = getCurrentRunStyle();
+          const last = currentPara.items[currentPara.items.length - 1];
+          if (last && last.type === 'text' && sameStyle(last.style, style)) {
+            last.text += text;
+          } else {
+            currentPara.items.push({ type: 'text', text: text, style: style });
+          }
+        }
+
+        function appendInlineItem(item) {
+          if (currentPara.items.length === 0) {
+            currentPara.align = paraStyle.align;
+            currentPara.li = paraStyle.li;
+            currentPara.ri = paraStyle.ri;
+            currentPara.fi = paraStyle.fi;
+            currentPara.inTable = paraStyle.inTable;
+          }
+          currentPara.items.push(item);
+        }
+
+        function flushHexBytes() {
+          if (hexBytes.length === 0) return;
+          const arr = new Uint8Array(hexBytes);
+          hexBytes = [];
+
+          if (state.dest === 'fonttbl' && !state.skip) {
+            if (curFontObj) {
+              const dec = getDecoder(getActiveDecoderLabel(curFontId));
+              curFontObj.name += dec.decode(arr);
+            }
+            return;
+          }
+
+          if (state.skip || state.dest !== 'body') return;
+
+          const label = getActiveDecoderLabel();
+          const dec = getDecoder(label);
+          const decoded = dec.decode(arr);
+          fffdCount += countFFFD(decoded);
+          appendTextToBody(decoded);
+        }
+
+        function flushTableIfOpen() {
+          if (!currentTable) return;
+          if (currentCellParas && (currentCellParas.length > 0 || currentPara.items.length > 0)) {
+            if (currentPara.items.length > 0) {
+              currentCellParas.push(currentPara);
+              currentPara = createParagraph();
+            }
+            if (!currentRow) currentRow = [];
+            currentRow.push(currentCellParas);
+            currentCellParas = null;
+          }
+          if (currentRow && currentRow.length > 0) {
+            currentTable.rows.push(currentRow);
+            currentRow = null;
+          }
+          if (currentTable.rows.length > 0) {
+            blocks.push(currentTable);
+            tableCount++;
+          }
+          currentTable = null;
+        }
+
+        function commitParagraph() {
+          if (paraStyle.inTable || currentPara.inTable) {
+            if (!currentTable) currentTable = { type: 'table', rows: [] };
+            if (!currentRow) currentRow = [];
+            if (!currentCellParas) currentCellParas = [];
+            currentCellParas.push(currentPara);
+            currentPara = createParagraph();
+          } else {
+            flushTableIfOpen();
+            blocks.push(currentPara);
+            currentPara = createParagraph();
+          }
+        }
+
+        function commitCell() {
+          if (!currentTable) currentTable = { type: 'table', rows: [] };
+          if (!currentRow) currentRow = [];
+          if (!currentCellParas) currentCellParas = [];
+          currentCellParas.push(currentPara);
+          currentRow.push(currentCellParas);
+          currentCellParas = null;
+          currentPara = createParagraph();
+        }
+
+        function commitRow() {
+          if (!currentTable) currentTable = { type: 'table', rows: [] };
+          if (currentCellParas) {
+            if (currentPara.items.length > 0) {
+              currentCellParas.push(currentPara);
+              currentPara = createParagraph();
+            }
+            if (!currentRow) currentRow = [];
+            currentRow.push(currentCellParas);
+            currentCellParas = null;
+          }
+          if (currentRow && currentRow.length > 0) {
+            currentTable.rows.push(currentRow);
+          }
+          currentRow = null;
+        }
+
+        function finalizeFontEntry() {
+          if (curFontId !== null && curFontObj) {
+            curFontObj.name = curFontObj.name.replace(/;+$/, '').trim();
+            fontTable.set(curFontId, curFontObj);
+          }
+          curFontId = null;
+          curFontObj = null;
+          curFontNameBytes = [];
+        }
+
+        function finalizePict() {
+          if (!pictState) return;
+          if (pictState.mime && (pictState.hex.length > 0 || pictState.rawBytes)) {
+            try {
+              const b64 = pictState.rawBytes
+                ? bytesToBase64(pictState.rawBytes)
+                : hexToBase64(pictState.hex.join(''));
+              if (b64) {
+                const widthPt = pictState.wgoal > 0
+                  ? Math.round((pictState.wgoal / 20) * (pictState.scalex / 100))
+                  : 0;
+                appendInlineItem({
+                  type: 'img',
+                  src: 'data:' + pictState.mime + ';base64,' + b64,
+                  widthPt: widthPt
+                });
+              }
+            } catch (_) {
+              skippedUnsupportedPicts++;
+              appendInlineItem({ type: 'placeholder', text: '그림(지원 안 함)' });
+            }
+          } else {
+            skippedUnsupportedPicts++;
+            appendInlineItem({ type: 'placeholder', text: '그림(지원 안 함)' });
+          }
+          pictState = null;
+        }
+
+        function isHexDigit(b) {
+          return (b >= 0x30 && b <= 0x39) || (b >= 0x41 && b <= 0x46) || (b >= 0x61 && b <= 0x66);
+        }
+
+        function isAlpha(b) {
+          return (b >= 0x41 && b <= 0x5A) || (b >= 0x61 && b <= 0x7A);
+        }
+
+        function isDigit(b) {
+          return b >= 0x30 && b <= 0x39;
+        }
+
+        // Main byte scan loop
+        let i = start;
+        while (i < len) {
+          const b = bytes[i];
+
+          // Group open '{'
+          if (b === 0x7B) {
+            flushHexBytes();
+            stateStack.push(cloneState(state));
+            state.ignorablePending = false;
+            braceDepth++;
+            if (braceDepth > maxBraceDepth) maxBraceDepth = braceDepth;
+            i++;
+            continue;
+          }
+
+          // Group close '}'
+          if (b === 0x7D) {
+            flushHexBytes();
+            skipChars = 0;
+
+            if (state.dest === 'fonttbl' && braceDepth === 2 && curFontId !== null) {
+              finalizeFontEntry();
+            }
+
+            if (state.dest === 'pict' && pictState && braceDepth === pictState.depth) {
+              // Restore parent state first so appendInlineItem uses body context
+              const prev = stateStack.length > 0 ? stateStack.pop() : null;
+              braceDepth--;
+              if (prev) state = prev;
+              if (!state.skip && state.dest === 'body') {
+                finalizePict();
+              } else {
+                pictState = null;
+              }
+              i++;
+              continue;
+            }
+
+            if (braceDepth === 0) {
+              unmatchedCloseBraces++;
+              i++;
+              continue;
+            }
+            braceDepth--;
+            if (stateStack.length > 0) {
+              state = stateStack.pop();
+            }
+            i++;
+            continue;
+          }
+
+          // Ignore raw CR / LF in RTF source
+          if (b === 0x0D || b === 0x0A) {
+            i++;
+            continue;
+          }
+
+          // Backslash control sequence
+          if (b === 0x5C) {
+            i++;
+            if (i >= len) break;
+            const next = bytes[i];
+
+            // Hex escape \'xx
+            if (next === 0x27) {
+              if (i + 2 < len && isHexDigit(bytes[i + 1]) && isHexDigit(bytes[i + 2])) {
+                const hexVal = parseInt(
+                  String.fromCharCode(bytes[i + 1], bytes[i + 2]),
+                  16
+                );
+                i += 3;
+                if (skipChars > 0) {
+                  skipChars--;
+                } else {
+                  hexBytes.push(hexVal);
+                }
+              } else {
+                i++;
+              }
+              continue;
+            }
+
+            // Flush accumulated hex bytes before any other control symbol/word
+            flushHexBytes();
+
+            // Ignorable destination marker \*
+            if (next === 0x2A) {
+              state.ignorablePending = true;
+              i++;
+              continue;
+            }
+
+            // Escaped literal characters \\ \{ \}
+            if (next === 0x5C || next === 0x7B || next === 0x7D) {
+              i++;
+              if (skipChars > 0) {
+                skipChars--;
+              } else if (state.dest === 'body' && !state.skip) {
+                appendTextToBody(String.fromCharCode(next));
+              }
+              continue;
+            }
+
+            // Non-breaking space \~
+            if (next === 0x7E) {
+              i++;
+              if (skipChars > 0) {
+                skipChars--;
+              } else if (state.dest === 'body' && !state.skip) {
+                appendTextToBody('\u00A0');
+              }
+              continue;
+            }
+
+            // Non-breaking hyphen \_
+            if (next === 0x5F) {
+              i++;
+              if (skipChars > 0) {
+                skipChars--;
+              } else if (state.dest === 'body' && !state.skip) {
+                appendTextToBody('\u2011');
+              }
+              continue;
+            }
+
+            // Optional hyphen \-
+            if (next === 0x2D) {
+              i++;
+              if (skipChars > 0) {
+                skipChars--;
+              } else if (state.dest === 'body' && !state.skip) {
+                appendTextToBody('\u00AD');
+              }
+              continue;
+            }
+
+            // Escaped newline \<CR> or \<LF> means \par
+            if (next === 0x0D || next === 0x0A) {
+              i++;
+              if (next === 0x0D && i < len && bytes[i] === 0x0A) i++;
+              if (state.dest === 'body' && !state.skip) {
+                commitParagraph();
+              }
+              continue;
+            }
+
+            // Control word: [a-zA-Z]+(-?[0-9]+)?[ ]?
+            if (isAlpha(next)) {
+              let word = '';
+              while (i < len && isAlpha(bytes[i])) {
+                word += String.fromCharCode(bytes[i]);
+                i++;
+              }
+
+              let hasParam = false;
+              let param = 0;
+              let sign = 1;
+              if (i < len && (bytes[i] === 0x2D || isDigit(bytes[i]))) {
+                hasParam = true;
+                if (bytes[i] === 0x2D) {
+                  sign = -1;
+                  i++;
+                }
+                while (i < len && isDigit(bytes[i])) {
+                  param = param * 10 + (bytes[i] - 0x30);
+                  i++;
+                }
+                param *= sign;
+              }
+
+              // Consume single optional space delimiter after control word
+              if (i < len && bytes[i] === 0x20) {
+                i++;
+              }
+
+              // Handle \binN immediately (skips raw binary bytes)
+              if (word === 'bin') {
+                const binLen = hasParam && param > 0 ? param : 0;
+                if (state.dest === 'pict' && pictState && pictState.mime) {
+                  pictState.rawBytes = bytes.slice(i, Math.min(len, i + binLen));
+                }
+                i = Math.min(len, i + binLen);
+                continue;
+              }
+
+              // Handle \* ignorable destination
+              if (state.ignorablePending) {
+                state.ignorablePending = false;
+                if (word === 'shppict') {
+                  // Allow \shppict so embedded \pict can be displayed
+                  continue;
+                }
+                state.skip = true;
+                state.dest = 'skip';
+                continue;
+              }
+
+              // Destination switches
+              if (word === 'fonttbl') {
+                state.dest = 'fonttbl';
+                state.skip = false;
+                continue;
+              }
+              if (word === 'colortbl') {
+                state.dest = 'colortbl';
+                state.skip = false;
+                ctRed = ctGreen = ctBlue = 0;
+                ctHasColor = false;
+                continue;
+              }
+              if (word === 'pict') {
+                if (!state.skip && state.dest === 'body') {
+                  state.dest = 'pict';
+                  pictState = {
+                    depth: braceDepth,
+                    mime: null,
+                    hex: [],
+                    rawBytes: null,
+                    wgoal: 0,
+                    hgoal: 0,
+                    scalex: 100,
+                    scaley: 100
+                  };
+                } else {
+                  state.skip = true;
+                  state.dest = 'skip';
+                }
+                continue;
+              }
+              if (word === 'object' || word === 'shp') {
+                if (!state.skip && state.dest === 'body') {
+                  skippedUnsupportedObjects++;
+                }
+                state.skip = true;
+                state.dest = 'skip';
+                continue;
+              }
+              if (SKIP_DESTINATIONS.has(word)) {
+                state.skip = true;
+                state.dest = 'skip';
+                continue;
+              }
+
+              // Inside \pict
+              if (state.dest === 'pict' && pictState) {
+                if (word === 'pngblip') pictState.mime = 'image/png';
+                else if (word === 'jpegblip') pictState.mime = 'image/jpeg';
+                else if (word === 'picwgoal' && hasParam) pictState.wgoal = param;
+                else if (word === 'pichgoal' && hasParam) pictState.hgoal = param;
+                else if (word === 'picscalex' && hasParam) pictState.scalex = param;
+                else if (word === 'picscaley' && hasParam) pictState.scaley = param;
+                continue;
+              }
+
+              // Inside \fonttbl
+              if (state.dest === 'fonttbl' && !state.skip) {
+                if (word === 'f' && hasParam) {
+                  if (curFontId !== null) finalizeFontEntry();
+                  curFontId = param;
+                  curFontObj = { name: '', charset: null, cpg: 0 };
+                } else if (word === 'fcharset' && hasParam && curFontObj) {
+                  curFontObj.charset = param;
+                } else if (word === 'cpg' && hasParam && curFontObj) {
+                  curFontObj.cpg = param;
+                }
+                continue;
+              }
+
+              // Inside \colortbl
+              if (state.dest === 'colortbl' && !state.skip) {
+                if (word === 'red' && hasParam) { ctRed = param; ctHasColor = true; }
+                else if (word === 'green' && hasParam) { ctGreen = param; ctHasColor = true; }
+                else if (word === 'blue' && hasParam) { ctBlue = param; ctHasColor = true; }
+                continue;
+              }
+
+              // Skip everything in skipped destinations
+              if (state.skip || state.dest !== 'body') {
+                continue;
+              }
+
+              // Document header & encoding words
+              if (word === 'ansicpg' && hasParam) {
+                docCodepage = param;
+                continue;
+              }
+              if (word === 'deff' && hasParam) {
+                defaultFontIndex = param;
+                continue;
+              }
+              if (word === 'uc' && hasParam) {
+                state.uc = Math.max(0, param);
+                continue;
+              }
+
+              // Unicode \uN
+              if (word === 'u' && hasParam) {
+                const code = param < 0 ? param + 65536 : param;
+                appendTextToBody(String.fromCharCode(code));
+                skipChars = state.uc;
+                continue;
+              }
+
+              // Character formatting
+              if (word === 'plain') {
+                state.bold = false;
+                state.italic = false;
+                state.underline = false;
+                state.strike = false;
+                state.fs = 24;
+                state.cf = 0;
+                state.highlight = 0;
+                continue;
+              }
+              if (word === 'b') { state.bold = !hasParam || param !== 0; continue; }
+              if (word === 'i') { state.italic = !hasParam || param !== 0; continue; }
+              if (word === 'ul' || word === 'uld' || word === 'uldb' || word === 'ulw') {
+                state.underline = !hasParam || param !== 0;
+                continue;
+              }
+              if (word === 'ulnone') { state.underline = false; continue; }
+              if (word === 'strike' || word === 'striked') {
+                state.strike = !hasParam || param !== 0;
+                continue;
+              }
+              if (word === 'fs' && hasParam && param > 0) { state.fs = param; continue; }
+              if (word === 'cf' && hasParam) { state.cf = param; continue; }
+              if ((word === 'highlight' || word === 'cb' || word === 'chcbpat') && hasParam) {
+                state.highlight = param;
+                continue;
+              }
+              if (word === 'f' && hasParam) { state.font = param; continue; }
+
+              // Paragraph formatting
+              if (word === 'pard') {
+                resetParaStyle();
+                if (currentPara.items.length === 0) {
+                  currentPara.align = paraStyle.align;
+                  currentPara.li = paraStyle.li;
+                  currentPara.ri = paraStyle.ri;
+                  currentPara.fi = paraStyle.fi;
+                  currentPara.inTable = false;
+                }
+                continue;
+              }
+              if (word === 'ql') { paraStyle.align = 'left'; currentPara.align = 'left'; continue; }
+              if (word === 'qc') { paraStyle.align = 'center'; currentPara.align = 'center'; continue; }
+              if (word === 'qr') { paraStyle.align = 'right'; currentPara.align = 'right'; continue; }
+              if (word === 'qj') { paraStyle.align = 'justify'; currentPara.align = 'justify'; continue; }
+              if (word === 'li' && hasParam) { paraStyle.li = param; currentPara.li = param; continue; }
+              if (word === 'ri' && hasParam) { paraStyle.ri = param; currentPara.ri = param; continue; }
+              if (word === 'fi' && hasParam) { paraStyle.fi = param; currentPara.fi = param; continue; }
+
+              // Table controls
+              if (word === 'trowd') {
+                paraStyle.inTable = true;
+                if (!currentTable) currentTable = { type: 'table', rows: [] };
+                continue;
+              }
+              if (word === 'intbl') {
+                paraStyle.inTable = true;
+                currentPara.inTable = true;
+                continue;
+              }
+              if (word === 'cell') {
+                commitCell();
+                continue;
+              }
+              if (word === 'row') {
+                commitRow();
+                continue;
+              }
+
+              // Structural / whitespace controls
+              if (word === 'par') {
+                commitParagraph();
+                continue;
+              }
+              if (word === 'line') {
+                appendInlineItem({ type: 'br' });
+                continue;
+              }
+              if (word === 'tab') {
+                appendTextToBody('\t');
+                continue;
+              }
+              if (word === 'page' || word === 'sect') {
+                if (currentPara.items.length > 0) {
+                  commitParagraph();
+                } else {
+                  flushTableIfOpen();
+                }
+                blocks.push({ type: 'pagebreak' });
+                continue;
+              }
+
+              // Typographic character control words
+              if (word === 'lquote') { appendTextToBody('\u2018'); continue; }
+              if (word === 'rquote') { appendTextToBody('\u2019'); continue; }
+              if (word === 'ldblquote') { appendTextToBody('\u201C'); continue; }
+              if (word === 'rdblquote') { appendTextToBody('\u201D'); continue; }
+              if (word === 'endash') { appendTextToBody('\u2013'); continue; }
+              if (word === 'emdash') { appendTextToBody('\u2014'); continue; }
+              if (word === 'bullet') { appendTextToBody('\u2022'); continue; }
+              if (word === 'enspace') { appendTextToBody('\u2002'); continue; }
+              if (word === 'emspace') { appendTextToBody('\u2003'); continue; }
+
+              continue;
+            }
+
+            // Other single-char control symbol: skip
+            i++;
+            continue;
+          }
+
+          // Pict hex data collection
+          if (state.dest === 'pict' && pictState) {
+            if (isHexDigit(b)) {
+              pictState.hex.push(String.fromCharCode(b));
+            }
+            i++;
+            continue;
+          }
+
+          // Color table semicolon delimiter
+          if (state.dest === 'colortbl' && !state.skip) {
+            if (b === 0x3B) { // ';'
+              if (ctHasColor) {
+                colorTable.push('rgb(' + ctRed + ',' + ctGreen + ',' + ctBlue + ')');
+              } else {
+                colorTable.push(null);
+              }
+              ctRed = ctGreen = ctBlue = 0;
+              ctHasColor = false;
+            }
+            i++;
+            continue;
+          }
+
+          // Font table text collection
+          if (state.dest === 'fonttbl' && !state.skip) {
+            if (b === 0x3B) { // ';'
+              flushHexBytes();
+              finalizeFontEntry();
+            } else if (b >= 0x80) {
+              hexBytes.push(b);
+            } else {
+              flushHexBytes();
+              if (curFontObj) {
+                curFontObj.name += String.fromCharCode(b);
+              }
+            }
+            i++;
+            continue;
+          }
+
+          // Skipped destination text
+          if (state.skip || state.dest !== 'body') {
+            i++;
+            continue;
+          }
+
+          // Body text byte
+          if (skipChars > 0) {
+            skipChars--;
+            i++;
+            continue;
+          }
+
+          if (b >= 0x80) {
+            // Raw 8-bit byte in body (non-standard RTF fallback)
+            hexBytes.push(b);
+          } else {
+            flushHexBytes();
+            appendTextToBody(String.fromCharCode(b));
+          }
+          i++;
+        }
+
+        // Flush remaining buffers
+        flushHexBytes();
+        if (currentPara.items.length > 0) {
+          commitParagraph();
+        }
+        flushTableIfOpen();
+
+        const unclosedBraces = braceDepth;
+        const isCorrupted = unclosedBraces > 0 || unmatchedCloseBraces > 0;
+
+        // Render HTML body and plain text
+        const htmlBody = renderBlocksToHtml(blocks, colorTable);
+        const plainText = renderBlocksToText(blocks);
+
+        // Compute stats
+        let paraCount = 0;
+        let charCount = 0;
+        for (const blk of blocks) {
+          if (blk.type === 'p') {
+            paraCount++;
+            for (const it of blk.items) {
+              if (it.type === 'text') charCount += it.text.length;
+            }
+          } else if (blk.type === 'table') {
+            for (const row of blk.rows) {
+              for (const cell of row) {
+                for (const p of cell) {
+                  paraCount++;
+                  for (const it of p.items) {
+                    if (it.type === 'text') charCount += it.text.length;
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        // Collect unique font names
+        const fontNames = [];
+        for (const [, f] of fontTable.entries()) {
+          if (f.name && !fontNames.includes(f.name)) {
+            fontNames.push(f.name);
+          }
+        }
+
+        return {
+          htmlBody: htmlBody,
+          plainText: plainText,
+          docCodepage: docCodepage,
+          activeEncodingLabel: manualEncoding === 'auto'
+            ? cpToDisplayName(docCodepage)
+            : (manualEncoding === 'cp949' ? 'CP949 (수동)' : manualEncoding === 'utf-8' ? 'UTF-8 (수동)' : 'CP1252 (수동)'),
+          fontNames: fontNames,
+          paraCount: paraCount,
+          charCount: charCount,
+          tableCount: tableCount,
+          fffdCount: fffdCount,
+          isCorrupted: isCorrupted,
+          unclosedBraces: unclosedBraces,
+          unmatchedCloseBraces: unmatchedCloseBraces,
+          skippedUnsupportedObjects: skippedUnsupportedObjects,
+          skippedUnsupportedPicts: skippedUnsupportedPicts
+        };
+      }
+
+      function renderParagraphHtml(p, colorTable) {
+        const styles = [];
+        if (p.align && p.align !== 'left') styles.push('text-align:' + p.align);
+        if (p.li > 0) styles.push('margin-left:' + Math.min(240, Math.round(p.li / 20)) + 'pt');
+        if (p.ri > 0) styles.push('margin-right:' + Math.min(240, Math.round(p.ri / 20)) + 'pt');
+        if (p.fi !== 0) {
+          const fiPt = Math.max(-120, Math.min(120, Math.round(p.fi / 20)));
+          styles.push('text-indent:' + fiPt + 'pt');
+        }
+
+        const styleAttr = styles.length > 0 ? ' style="' + styles.join(';') + '"' : '';
+
+        if (p.items.length === 0) {
+          return '<p' + styleAttr + '>&nbsp;</p>';
+        }
+
+        let inner = '';
+        for (const item of p.items) {
+          if (item.type === 'br') {
+            inner += '<br>';
+            continue;
+          }
+          if (item.type === 'img') {
+            const wStyle = item.widthPt > 0 ? ' style="width:' + item.widthPt + 'pt;max-width:100%;height:auto;"' : '';
+            inner += '<img src="' + item.src + '" alt="문서 내 그림"' + wStyle + '>';
+            continue;
+          }
+          if (item.type === 'placeholder') {
+            inner += '<span class="rtf-placeholder">[' + escapeHtml(item.text) + ']</span>';
+            continue;
+          }
+          if (item.type === 'text') {
+            const st = item.style;
+            const spanStyles = [];
+            if (st.bold) spanStyles.push('font-weight:700');
+            if (st.italic) spanStyles.push('font-style:italic');
+            const deco = [];
+            if (st.underline) deco.push('underline');
+            if (st.strike) deco.push('line-through');
+            if (deco.length > 0) spanStyles.push('text-decoration:' + deco.join(' '));
+
+            if (st.fs && st.fs !== 24) {
+              const pt = Math.max(6, Math.min(72, st.fs / 2));
+              spanStyles.push('font-size:' + pt + 'pt');
+            }
+            if (st.cf > 0 && colorTable[st.cf]) {
+              spanStyles.push('color:' + colorTable[st.cf]);
+            }
+            if (st.highlight > 0 && colorTable[st.highlight]) {
+              spanStyles.push('background-color:' + colorTable[st.highlight]);
+            }
+            if (st.fontName) {
+              const safeFont = st.fontName.replace(/["'\\;<>]/g, '');
+              if (safeFont) {
+                spanStyles.push("font-family:'" + safeFont + "', sans-serif");
+              }
+            }
+
+            const escaped = escapeHtml(item.text).replace(/\t/g, '&emsp;&emsp;');
+            if (spanStyles.length > 0) {
+              inner += '<span style="' + spanStyles.join(';') + '">' + escaped + '</span>';
+            } else {
+              inner += escaped;
+            }
+          }
+        }
+
+        return '<p' + styleAttr + '>' + inner + '</p>';
+      }
+
+      function renderBlocksToHtml(blocks, colorTable) {
+        const parts = [];
+        for (const blk of blocks) {
+          if (blk.type === 'p') {
+            parts.push(renderParagraphHtml(blk, colorTable));
+          } else if (blk.type === 'pagebreak') {
+            parts.push('<hr class="rtf-pagebreak">');
+          } else if (blk.type === 'table') {
+            let tbl = '<div class="rtf-table-wrap"><table class="rtf-table"><tbody>';
+            for (const row of blk.rows) {
+              tbl += '<tr>';
+              for (const cell of row) {
+                tbl += '<td>';
+                for (const p of cell) {
+                  tbl += renderParagraphHtml(p, colorTable);
+                }
+                tbl += '</td>';
+              }
+              tbl += '</tr>';
+            }
+            tbl += '</tbody></table></div>';
+            parts.push(tbl);
+          }
+        }
+        return parts.join('\n');
+      }
+
+      function paragraphToPlainText(p) {
+        let out = '';
+        for (const item of p.items) {
+          if (item.type === 'text') out += item.text;
+          else if (item.type === 'br') out += '\n';
+          else if (item.type === 'img') out += '[그림]';
+          else if (item.type === 'placeholder') out += '[' + item.text + ']';
+        }
+        return out;
+      }
+
+      function renderBlocksToText(blocks) {
+        const lines = [];
+        for (const blk of blocks) {
+          if (blk.type === 'p') {
+            lines.push(paragraphToPlainText(blk));
+          } else if (blk.type === 'pagebreak') {
+            lines.push('\n---\n');
+          } else if (blk.type === 'table') {
+            for (const row of blk.rows) {
+              const cellTexts = row.map(function (cell) {
+                return cell.map(paragraphToPlainText).join(' ').replace(/\r?\n/g, ' ').trim();
+              });
+              lines.push(cellTexts.join('\t'));
+            }
+          }
+        }
+        return lines.join('\n');
+      }
+
+      function buildStandaloneHtmlDocument(title, bodyHtml) {
+        return '<!DOCTYPE html>\n' +
+          '<html lang="ko">\n' +
+          '<head>\n' +
+          '  <meta charset="UTF-8">\n' +
+          '  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
+          '  <title>' + escapeHtml(title) + '</title>\n' +
+          '  <style>\n' +
+          '    *, *::before, *::after { box-sizing: border-box; }\n' +
+          '    body {\n' +
+          '      margin: 0;\n' +
+          '      padding: 24px 28px;\n' +
+          '      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;\n' +
+          '      font-size: 12pt;\n' +
+          '      line-height: 1.65;\n' +
+          '      color: #111827;\n' +
+          '      background: #ffffff;\n' +
+          '      overflow-wrap: anywhere;\n' +
+          '      word-break: break-word;\n' +
+          '    }\n' +
+          '    p { margin: 0 0 0.55em; }\n' +
+          '    img { max-width: 100%; height: auto; vertical-align: middle; }\n' +
+          '    .rtf-placeholder {\n' +
+          '      display: inline-block;\n' +
+          '      padding: 2px 8px;\n' +
+          '      border-radius: 4px;\n' +
+          '      background: #f1f5f9;\n' +
+          '      border: 1px dashed #94a3b8;\n' +
+          '      color: #475569;\n' +
+          '      font-size: 0.85em;\n' +
+          '    }\n' +
+          '    .rtf-pagebreak {\n' +
+          '      border: 0;\n' +
+          '      border-top: 1px dashed #cbd5e1;\n' +
+          '      margin: 20px 0;\n' +
+          '    }\n' +
+          '    .rtf-table-wrap {\n' +
+          '      width: 100%;\n' +
+          '      overflow-x: auto;\n' +
+          '      margin: 12px 0;\n' +
+          '      -webkit-overflow-scrolling: touch;\n' +
+          '    }\n' +
+          '    .rtf-table {\n' +
+          '      border-collapse: collapse;\n' +
+          '      min-width: 100%;\n' +
+          '    }\n' +
+          '    .rtf-table td {\n' +
+          '      border: 1px solid #cbd5e1;\n' +
+          '      padding: 6px 10px;\n' +
+          '      vertical-align: top;\n' +
+          '    }\n' +
+          '    .rtf-table td p:last-child { margin-bottom: 0; }\n' +
+          '    @media (max-width: 600px) {\n' +
+          '      body { padding: 16px; }\n' +
+          '    }\n' +
+          '  </style>\n' +
+          '</head>\n' +
+          '<body>\n' +
+          bodyHtml + '\n' +
+          '</body>\n' +
+          '</html>';
+      }
+
+      // UI helpers
+      function hideAlerts() {
+        errorAlert.classList.remove('is-visible');
+        warnAlert.classList.remove('is-visible');
+      }
+
+      function showError(title, body, tips) {
+        hideAlerts();
+        workspace.classList.remove('is-visible');
+        errorTitle.textContent = title;
+        errorBody.textContent = body;
+        errorTips.innerHTML = '';
+        if (tips && tips.length > 0) {
+          for (const tip of tips) {
+            const li = document.createElement('li');
+            li.textContent = tip;
+            errorTips.appendChild(li);
+          }
+        }
+        errorAlert.classList.add('is-visible');
+      }
+
+      function showWarning(title, body) {
+        warnTitle.textContent = title;
+        warnBody.textContent = body;
+        warnAlert.classList.add('is-visible');
+      }
+
+      function createChip(label, value, extraClass) {
+        const span = document.createElement('span');
+        span.className = 'chip' + (extraClass ? ' ' + extraClass : '');
+        if (label) {
+          const l = document.createElement('span');
+          l.className = 'chip-label';
+          l.textContent = label;
+          span.appendChild(l);
+        }
+        const v = document.createElement('span');
+        v.className = 'chip-value';
+        v.textContent = value;
+        span.appendChild(v);
+        return span;
+      }
+
+      function renderResult(res) {
+        hideAlerts();
+
+        if (res.error) {
+          showError(res.error.title, res.error.body, res.error.tips);
+          return;
+        }
+
+        // If severely corrupted and nothing recovered, show error
+        if (res.isCorrupted && res.charCount === 0 && res.tableCount === 0) {
+          showError(
+            '손상된 RTF 파일입니다.',
+            '중괄호({}) 구조가 올바르게 닫히지 않아 문서 본문을 복구할 수 없습니다.',
+            [
+              '파일 전송 중 잘렸거나 저장이 중단되었을 수 있습니다. 원본 파일을 다시 받아 시도해 주세요.',
+              '윈도우 워드패드나 한컴오피스에서 다시 열어 RTF로 재저장한 뒤 업로드해 주세요.'
+            ]
+          );
+          return;
+        }
+
+        currentResult = res;
+        workspace.classList.add('is-visible');
+        dropzone.classList.add('is-compact');
+        dropzoneTitle.textContent = currentFileMeta.name;
+        dropzoneSub.textContent = '다른 RTF 파일을 끌어다 놓거나 클릭해 교체할 수 있습니다.';
+
+        // Build warning message if needed
+        const warnMessages = [];
+        if (res.isCorrupted) {
+          warnMessages.push(
+            'RTF 중괄호 구조가 일부 손상되었습니다(닫히지 않은 중괄호 ' + res.unclosedBraces + '개' +
+            (res.unmatchedCloseBraces > 0 ? ', 초과 닫힘 ' + res.unmatchedCloseBraces + '개' : '') +
+            '). 복구 가능한 본문만 표시하며, 일부 내용이 누락되었다면 원본 프로그램에서 다시 저장해 주세요.'
+          );
+        }
+        if (res.skippedUnsupportedObjects > 0 || res.skippedUnsupportedPicts > 0) {
+          const parts = [];
+          if (res.skippedUnsupportedObjects > 0) parts.push('도형/개체 ' + res.skippedUnsupportedObjects + '개');
+          if (res.skippedUnsupportedPicts > 0) parts.push('미지원 형식 그림 ' + res.skippedUnsupportedPicts + '개');
+          warnMessages.push('일부 비호환 요소(' + parts.join(', ') + ')는 건너뛰거나 자리표시자로 대체되었습니다.');
+        }
+        if (warnMessages.length > 0) {
+          showWarning('문서 복구 안내', warnMessages.join(' '));
+        }
+
+        // Render info chips
+        chipsBar.innerHTML = '';
+        chipsBar.appendChild(createChip('파일', currentFileMeta.name));
+        chipsBar.appendChild(createChip('크기', formatBytes(currentFileMeta.size)));
+        chipsBar.appendChild(createChip('코드페이지', res.activeEncodingLabel));
+
+        const fontSummary = res.fontNames.length === 0
+          ? '기본 글꼴'
+          : (res.fontNames.length === 1
+            ? res.fontNames[0]
+            : res.fontNames[0] + ' 외 ' + (res.fontNames.length - 1) + '종');
+        chipsBar.appendChild(createChip('글꼴', fontSummary));
+        chipsBar.appendChild(createChip('문단', res.paraCount.toLocaleString('ko-KR') + '개'));
+        chipsBar.appendChild(createChip('글자', res.charCount.toLocaleString('ko-KR') + '자'));
+        chipsBar.appendChild(createChip('표', res.tableCount.toLocaleString('ko-KR') + '개'));
+
+        if (res.fffdCount > 0) {
+          chipsBar.appendChild(
+            createChip('', '깨짐 의심 문자 ' + res.fffdCount + '개 감지 — 인코딩 변경 권장', 'chip-warn')
+          );
+        }
+
+        // Update preview iframe (sandboxed, no scripts)
+        const fullHtml = buildStandaloneHtmlDocument(currentFileMeta.name, res.htmlBody);
+        previewFrame.srcdoc = fullHtml;
+
+        // Update raw text view
+        rawTextPre.textContent = res.plainText || '(추출된 텍스트가 없습니다)';
+      }
+
+      function processCurrentFile() {
+        if (!currentFileMeta) return;
+        const result = parseRTF(currentFileMeta.bytes, encodingSelect.value);
+        renderResult(result);
+      }
+
+      function handleFile(file) {
+        if (!file) return;
+
+        if (file.size > MAX_FILE_SIZE) {
+          showError(
+            '파일 크기가 20MB를 초과합니다.',
+            '선택한 파일 크기(' + formatBytes(file.size) + ')가 제한(20MB)을 넘어 브라우저에서 처리하지 않았습니다.',
+            [
+              '문서 내 고해상도 이미지를 줄이거나 문서를 나누어 다시 저장한 뒤 시도해 주세요.'
+            ]
+          );
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          const buffer = ev.target.result;
+          currentFileMeta = {
+            name: file.name || 'document.rtf',
+            size: file.size,
+            bytes: new Uint8Array(buffer)
+          };
+          encodingSelect.value = 'auto';
+          processCurrentFile();
+        };
+        reader.onerror = function () {
+          showError(
+            '파일을 읽는 중 오류가 발생했습니다.',
+            '브라우저가 선택한 파일에 접근하지 못했습니다.',
+            [
+              '파일이 다른 프로그램에서 잠겨 있지 않은지 확인하고 다시 선택해 주세요.'
+            ]
+          );
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      function getBaseFileName(name) {
+        return name.replace(/\.rtf$/i, '') || 'document';
+      }
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () {
+          URL.revokeObjectURL(url);
+        }, 1000);
+      }
+
+      // View switcher
+      function switchView(view) {
+        currentView = view;
+        const isPreview = view === 'preview';
+        tabPreview.setAttribute('aria-selected', String(isPreview));
+        tabText.setAttribute('aria-selected', String(!isPreview));
+        previewFrame.classList.toggle('is-hidden', !isPreview);
+        rawTextWrap.classList.toggle('is-active', !isPreview);
+      }
+
+      // Events
+      dropzone.addEventListener('click', function () {
+        fileInput.click();
+      });
+
+      dropzone.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          fileInput.click();
+        }
+      });
+
+      fileInput.addEventListener('change', function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (file) handleFile(file);
+        fileInput.value = '';
+      });
+
+      dropzone.addEventListener('dragover', function (e) {
+        e.preventDefault();
+        dropzone.classList.add('is-dragover');
+      });
+
+      dropzone.addEventListener('dragleave', function () {
+        dropzone.classList.remove('is-dragover');
+      });
+
+      dropzone.addEventListener('drop', function (e) {
+        e.preventDefault();
+        dropzone.classList.remove('is-dragover');
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) handleFile(file);
+      });
+
+      encodingSelect.addEventListener('change', function () {
+        processCurrentFile();
+      });
+
+      tabPreview.addEventListener('click', function () {
+        switchView('preview');
+      });
+
+      tabText.addEventListener('click', function () {
+        switchView('text');
+      });
+
+      btnDownloadTxt.addEventListener('click', function () {
+        if (!currentResult || !currentFileMeta) return;
+        const bom = '\uFEFF';
+        const blob = new Blob([bom + currentResult.plainText], { type: 'text/plain;charset=utf-8' });
+        triggerDownload(blob, getBaseFileName(currentFileMeta.name) + '.txt');
+      });
+
+      btnDownloadHtml.addEventListener('click', function () {
+        if (!currentResult || !currentFileMeta) return;
+        const htmlDoc = buildStandaloneHtmlDocument(currentFileMeta.name, currentResult.htmlBody);
+        const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
+        triggerDownload(blob, getBaseFileName(currentFileMeta.name) + '.html');
+      });
+    })();
+  </script>
+</body>
+</html>

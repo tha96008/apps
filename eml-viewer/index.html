@@ -1,0 +1,2263 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="윈도우 아웃룩·네이버 메일 등에서 저장한 EML 이메일 파일을 브라우저에서 바로 열어 한글 제목과 본문을 복구하고 첨부파일과 인라인 이미지를 추출하는 무료 도구입니다.">
+  <title>EML 뷰어 — 이메일 파일 열기·첨부 추출기</title>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-SKQZEFH4ZR');
+  </script>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-muted: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --primary-border: #bfdbfe;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --warn-border: #fde68a;
+      --success: #15803d;
+      --success-soft: #f0fdf4;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", "Noto Sans KR", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    button, select, input {
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Header */
+    .site-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 0;
+    }
+
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      min-width: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      word-break: keep-all;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      word-break: keep-all;
+    }
+
+    .local-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      color: var(--primary);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* Main */
+    main {
+      flex: 1;
+      padding: 22px 0 40px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    /* Upload */
+    .upload-section {
+      margin-bottom: 18px;
+    }
+
+    .dropzone {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 34px 20px;
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .dropzone:hover,
+    .dropzone.is-dragover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .dropzone.is-compact {
+      flex-direction: row;
+      justify-content: space-between;
+      text-align: left;
+      padding: 14px 18px;
+      gap: 14px;
+    }
+
+    .dropzone-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      flex-shrink: 0;
+    }
+
+    .dropzone.is-compact .dropzone-icon {
+      width: 36px;
+      height: 36px;
+      margin-bottom: 0;
+    }
+
+    .dropzone-text {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .dropzone-title {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 600;
+      color: var(--text);
+      overflow-wrap: anywhere;
+      word-break: keep-all;
+    }
+
+    .dropzone.is-compact .dropzone-title {
+      font-size: 0.94rem;
+    }
+
+    .dropzone-sub {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      word-break: keep-all;
+    }
+
+    .dropzone-actions {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .dropzone.is-compact .dropzone-actions {
+      margin-top: 0;
+      flex-shrink: 0;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .notice-bar {
+      margin: 12px 0 0;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      word-break: keep-all;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-muted);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.8rem;
+    }
+
+    /* Alerts */
+    .alert {
+      display: none;
+      margin-bottom: 18px;
+      padding: 15px 18px;
+      border-radius: var(--radius);
+      border: 1px solid transparent;
+      font-size: 0.9rem;
+    }
+
+    .alert.is-visible {
+      display: block;
+    }
+
+    .alert-error {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: #991b1b;
+    }
+
+    .alert-warn {
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+      color: #92400e;
+    }
+
+    .alert-title {
+      margin: 0 0 6px;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .alert-body {
+      margin: 0;
+      word-break: keep-all;
+    }
+
+    .alert-list {
+      margin: 8px 0 0;
+      padding-left: 18px;
+    }
+
+    .alert-list li {
+      margin-bottom: 4px;
+    }
+
+    /* Workspace */
+    .workspace {
+      display: none;
+    }
+
+    .workspace.is-visible {
+      display: block;
+    }
+
+    /* Info Chips */
+    .chips-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 100%;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      min-width: 0;
+    }
+
+    .chip-label {
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .chip-value {
+      font-weight: 600;
+      color: var(--text);
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .chip-warn {
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+      color: var(--warn);
+      font-weight: 600;
+    }
+
+    /* Top Control Bar */
+    .top-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .segmented {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+    }
+
+    .segmented button {
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .segmented button[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .segmented button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .encoding-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+    }
+
+    .encoding-control label {
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .encoding-select {
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.8125rem;
+      max-width: 100%;
+    }
+
+    /* Mobile Section Switcher (hidden on desktop) */
+    .mobile-tabs {
+      display: none;
+      margin-bottom: 12px;
+    }
+
+    /* 3-Column Desktop Grid */
+    .mail-grid {
+      display: grid;
+      grid-template-columns: minmax(250px, 290px) minmax(0, 1fr) minmax(260px, 310px);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-header h2 {
+      margin: 0;
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .panel-body {
+      padding: 16px;
+    }
+
+    /* Left: Mail Meta */
+    .meta-list {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .meta-item {
+      border-bottom: 1px solid var(--surface-muted);
+      padding-bottom: 10px;
+    }
+
+    .meta-item:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .meta-item dt {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .meta-item dd {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--text);
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .meta-subject {
+      font-size: 0.98rem;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+
+    /* Center: Body Viewer */
+    .body-notice {
+      display: none;
+      padding: 9px 14px;
+      background: var(--primary-soft);
+      border-bottom: 1px solid var(--primary-border);
+      color: var(--primary);
+      font-size: 0.8rem;
+      word-break: keep-all;
+    }
+
+    .body-notice.is-visible {
+      display: block;
+    }
+
+    .preview-frame {
+      display: block;
+      width: 100%;
+      height: 64vh;
+      min-height: 460px;
+      border: 0;
+      border-radius: 0 0 var(--radius) var(--radius);
+      background: #ffffff;
+    }
+
+    .preview-frame.is-hidden {
+      display: none;
+    }
+
+    .text-body-wrap {
+      display: none;
+      padding: 18px;
+      max-height: 64vh;
+      min-height: 460px;
+      overflow-y: auto;
+    }
+
+    .text-body-wrap.is-active {
+      display: block;
+    }
+
+    .text-body-pre {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      line-height: 1.7;
+      color: var(--text);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    /* Right: Attachments */
+    .att-empty {
+      margin: 0;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 24px 8px;
+    }
+
+    .att-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .att-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 11px;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .att-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .att-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 6px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+
+    .att-file-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .att-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .att-name {
+      margin: 0;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      line-height: 1.35;
+    }
+
+    .att-meta {
+      margin: 3px 0 0;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      overflow-wrap: anywhere;
+    }
+
+    .att-badge {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+
+    .att-actions {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    /* Promo / Monetization */
+    .promo-section {
+      margin-top: 32px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .promo-card {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .promo-tag {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: var(--primary-soft);
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+
+    .promo-tag-free {
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .promo-card h2 {
+      margin: 0 0 6px;
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--text);
+      word-break: keep-all;
+    }
+
+    .promo-card p {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      word-break: keep-all;
+    }
+
+    .promo-link {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      background: var(--surface);
+      text-decoration: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .promo-link:hover {
+      background: var(--surface-muted);
+      text-decoration: none;
+    }
+
+    .promo-link-accent {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .promo-link-accent:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 18px 0;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* Tablet & Mobile */
+    @media (max-width: 1080px) {
+      .mail-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .mobile-tabs {
+        display: block;
+      }
+
+      .mobile-tabs .segmented {
+        width: 100%;
+      }
+
+      .mobile-tabs .segmented button {
+        flex: 1;
+      }
+
+      .panel-body-col.is-mobile-hidden,
+      .panel-att-col.is-mobile-hidden {
+        display: none;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .container {
+        padding: 0 14px;
+      }
+
+      .site-header {
+        padding: 15px 0;
+      }
+
+      .brand h1 {
+        font-size: 1.18rem;
+      }
+
+      .dropzone.is-compact {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .top-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 12px 14px;
+      }
+
+      .toolbar-group {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .top-toolbar .segmented {
+        width: 100%;
+      }
+
+      .top-toolbar .segmented button {
+        flex: 1;
+      }
+
+      .encoding-control {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .encoding-select {
+        flex: 1;
+      }
+
+      .promo-section {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <h1>EML 뷰어 — 이메일 파일 열기·첨부 추출기</h1>
+        <p>윈도우 아웃룩·네이버 메일 등에서 저장한 .eml 파일의 한글과 첨부파일을 브라우저에서 바로 확인합니다.</p>
+      </div>
+      <span class="local-badge" aria-label="브라우저 로컬 처리">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+        100% 브라우저 로컬 처리
+      </span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="upload-section" aria-label="EML 파일 업로드">
+      <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="EML 파일을 선택하거나 여기에 끌어다 놓으세요">
+        <div class="dropzone-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+            <polyline points="22,6 12,13 2,6"></polyline>
+          </svg>
+        </div>
+        <div class="dropzone-text">
+          <p id="dropzoneTitle" class="dropzone-title">EML 파일을 끌어다 놓거나 클릭해서 선택하세요</p>
+          <p id="dropzoneSub" class="dropzone-sub">최대 30MB · RFC 2047 / CP949(EUC-KR) / UTF-8 자동 복구</p>
+        </div>
+        <div class="dropzone-actions">
+          <span class="btn btn-primary btn-sm" aria-hidden="true">파일 선택</span>
+        </div>
+        <input id="fileInput" class="visually-hidden" type="file" accept=".eml,message/rfc822">
+      </div>
+      <p class="notice-bar">
+        윈도우에서 저장한 이메일 파일(.eml)을 맥에서 바로 열어보세요. 한글 제목과 본문을 복원하고 첨부파일도 따로 저장할 수 있습니다. .MSG 파일은 지원하지 않습니다. 파일은 서버로 전송되지 않으며 브라우저 안에서만 처리됩니다.
+      </p>
+    </section>
+
+    <div id="errorAlert" class="alert alert-error" role="alert" aria-live="assertive">
+      <p id="errorTitle" class="alert-title"></p>
+      <p id="errorBody" class="alert-body"></p>
+      <ul id="errorTips" class="alert-list"></ul>
+    </div>
+
+    <div id="warnAlert" class="alert alert-warn" role="status" aria-live="polite">
+      <p id="warnTitle" class="alert-title"></p>
+      <p id="warnBody" class="alert-body"></p>
+    </div>
+
+    <section id="workspace" class="workspace" aria-label="이메일 내용 및 첨부파일">
+      <div id="chipsBar" class="chips-bar" aria-label="메일 요약 정보"></div>
+
+      <div class="card top-toolbar">
+        <div class="toolbar-group">
+          <div class="segmented" role="tablist" aria-label="본문 보기 전환">
+            <button id="tabHtml" type="button" role="tab" aria-selected="true" aria-controls="previewFrame">HTML 보기</button>
+            <button id="tabText" type="button" role="tab" aria-selected="false" aria-controls="textBodyWrap">텍스트 보기</button>
+          </div>
+
+          <div class="encoding-control">
+            <label for="encodingSelect">인코딩</label>
+            <select id="encodingSelect" class="encoding-select">
+              <option value="auto">자동 (헤더 기준)</option>
+              <option value="cp949">CP949 (EUC-KR)</option>
+              <option value="utf-8">UTF-8</option>
+              <option value="cp1252">CP1252 (서유럽)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="toolbar-group">
+          <button id="btnDownloadAllZip" type="button" class="btn btn-primary btn-sm" disabled>첨부 전체 ZIP 저장</button>
+        </div>
+      </div>
+
+      <div class="mail-grid">
+        <!-- Left: Mail Info -->
+        <aside class="card" aria-label="메일 헤더 정보">
+          <div class="panel-header">
+            <h2>메일 정보</h2>
+          </div>
+          <div class="panel-body">
+            <dl id="metaList" class="meta-list"></dl>
+          </div>
+        </aside>
+
+        <!-- Mobile Tab Switcher (Body vs Attachments) -->
+        <div class="mobile-tabs" role="tablist" aria-label="모바일 본문·첨부 전환">
+          <div class="segmented">
+            <button id="mobileTabBody" type="button" role="tab" aria-selected="true">본문 미리보기</button>
+            <button id="mobileTabAtt" type="button" role="tab" aria-selected="false">첨부파일 (<span id="mobileAttCount">0</span>)</button>
+          </div>
+        </div>
+
+        <!-- Center: Body Preview -->
+        <section id="bodyPanel" class="card panel-body-col" aria-label="메일 본문">
+          <div class="panel-header">
+            <h2>본문 미리보기</h2>
+          </div>
+          <div id="externalBlockedNotice" class="body-notice">
+            보안 및 개인정보 보호를 위해 외부 원격 이미지·외부 CSS 로딩이 차단되었습니다.
+          </div>
+          <iframe id="previewFrame" class="preview-frame" sandbox="allow-popups allow-popups-to-escape-sandbox" title="이메일 HTML 본문 미리보기"></iframe>
+          <div id="textBodyWrap" class="text-body-wrap" role="tabpanel" aria-labelledby="tabText">
+            <pre id="textBodyPre" class="text-body-pre"></pre>
+          </div>
+        </section>
+
+        <!-- Right: Attachments -->
+        <aside id="attPanel" class="card panel-att-col is-mobile-hidden" aria-label="첨부파일 목록">
+          <div class="panel-header">
+            <h2>첨부파일 (<span id="attCount">0</span>)</h2>
+            <button id="btnDownloadAllZipSide" type="button" class="btn btn-sm" disabled>ZIP 저장</button>
+          </div>
+          <div class="panel-body">
+            <p id="attEmpty" class="att-empty">첨부파일이 없습니다.</p>
+            <ul id="attList" class="att-list"></ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="promo-section" aria-label="후원 및 추천 도구">
+      <article class="card promo-card">
+        <div>
+          <span class="promo-tag">후원하기</span>
+          <h2>이 도구가 도움이 되셨나요?</h2>
+          <p>광고 없이 누구나 편하게 쓸 수 있도록 유지하고 있습니다. 커피 한 잔으로 개발을 응원해 주실 수 있습니다.</p>
+        </div>
+        <a class="promo-link" href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener noreferrer">
+          Buy Me a Coffee로 응원하기
+        </a>
+      </article>
+
+      <article class="card promo-card">
+        <div>
+          <span class="promo-tag promo-tag-free">무료 Mac 앱</span>
+          <h2>Mac 파일 검색 앱 「돋보기」</h2>
+          <p>맥에서 한글 파일명과 폴더를 빠르고 가볍게 찾을 수 있는 무료 파일 검색 유틸리티입니다. (가격: 무료)</p>
+        </div>
+        <a class="promo-link promo-link-accent" href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener noreferrer">
+          돋보기 무료 다운로드
+        </a>
+      </article>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">© K앱박스</div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const MAX_FILE_SIZE = 30 * 1024 * 1024; // 30MB
+      const OLE_MAGIC = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1];
+
+      // DOM refs
+      const dropzone = document.getElementById('dropzone');
+      const dropzoneTitle = document.getElementById('dropzoneTitle');
+      const dropzoneSub = document.getElementById('dropzoneSub');
+      const fileInput = document.getElementById('fileInput');
+      const errorAlert = document.getElementById('errorAlert');
+      const errorTitle = document.getElementById('errorTitle');
+      const errorBody = document.getElementById('errorBody');
+      const errorTips = document.getElementById('errorTips');
+      const warnAlert = document.getElementById('warnAlert');
+      const warnTitle = document.getElementById('warnTitle');
+      const warnBody = document.getElementById('warnBody');
+      const workspace = document.getElementById('workspace');
+      const chipsBar = document.getElementById('chipsBar');
+      const metaList = document.getElementById('metaList');
+      const tabHtml = document.getElementById('tabHtml');
+      const tabText = document.getElementById('tabText');
+      const encodingSelect = document.getElementById('encodingSelect');
+      const previewFrame = document.getElementById('previewFrame');
+      const textBodyWrap = document.getElementById('textBodyWrap');
+      const textBodyPre = document.getElementById('textBodyPre');
+      const externalBlockedNotice = document.getElementById('externalBlockedNotice');
+      const attCount = document.getElementById('attCount');
+      const mobileAttCount = document.getElementById('mobileAttCount');
+      const attEmpty = document.getElementById('attEmpty');
+      const attList = document.getElementById('attList');
+      const btnDownloadAllZip = document.getElementById('btnDownloadAllZip');
+      const btnDownloadAllZipSide = document.getElementById('btnDownloadAllZipSide');
+      const mobileTabBody = document.getElementById('mobileTabBody');
+      const mobileTabAtt = document.getElementById('mobileTabAtt');
+      const bodyPanel = document.getElementById('bodyPanel');
+      const attPanel = document.getElementById('attPanel');
+
+      // State
+      let currentFileMeta = null; // { name, size, bytes }
+      let currentParsed = null;
+      let activeThumbUrls = [];
+
+      // Charset normalization
+      function normalizeCharset(raw) {
+        if (!raw) return '';
+        const c = String(raw).trim().toLowerCase().replace(/^["']|["']$/g, '').replace(/_/g, '-');
+        if (c === 'ks-c-5601-1987' || c === 'ksc5601' || c === 'ks-c-5601' || c === 'cp949' || c === 'ms949' || c === 'x-windows-949' || c === 'euc-kr' || c === 'uhc') {
+          return 'euc-kr';
+        }
+        if (c === 'utf8' || c === 'utf-8') return 'utf-8';
+        if (c === 'cp1252' || c === 'windows-1252' || c === 'iso-8859-1' || c === 'latin1' || c === 'us-ascii' || c === 'ascii') {
+          return 'windows-1252';
+        }
+        if (c === 'gb2312' || c === 'gbk' || c === 'cp936') return 'gbk';
+        if (c === 'shift-jis' || c === 'sjis' || c === 'cp932') return 'shift-jis';
+        if (c === 'big5' || c === 'cp950') return 'big5';
+        return c;
+      }
+
+      const decoderCache = new Map();
+      function decodeBytes(bytes, charset, manualEncoding) {
+        let label = '';
+        if (manualEncoding === 'cp949') label = 'euc-kr';
+        else if (manualEncoding === 'utf-8') label = 'utf-8';
+        else if (manualEncoding === 'cp1252') label = 'windows-1252';
+        else label = normalizeCharset(charset);
+
+        if (!label) {
+          // Auto detect UTF-8 vs EUC-KR
+          try {
+            const strictUtf8 = new TextDecoder('utf-8', { fatal: true });
+            return strictUtf8.decode(bytes);
+          } catch (_) {
+            label = 'euc-kr';
+          }
+        }
+
+        let dec = decoderCache.get(label);
+        if (!dec) {
+          try {
+            dec = new TextDecoder(label, { fatal: false });
+          } catch (_) {
+            dec = new TextDecoder('euc-kr', { fatal: false });
+          }
+          decoderCache.set(label, dec);
+        }
+        return dec.decode(bytes);
+      }
+
+      function countFFFD(str) {
+        let c = 0;
+        for (let i = 0; i < str.length; i++) {
+          if (str.charCodeAt(i) === 0xFFFD) c++;
+        }
+        return c;
+      }
+
+      function formatBytes(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+      }
+
+      function bytesToAscii(bytes, start, end) {
+        let out = '';
+        const s = start || 0;
+        const e = end !== undefined ? end : bytes.length;
+        for (let i = s; i < e; i++) {
+          out += String.fromCharCode(bytes[i]);
+        }
+        return out;
+      }
+
+      function asciiToBytes(str) {
+        const out = new Uint8Array(str.length);
+        for (let i = 0; i < str.length; i++) {
+          out[i] = str.charCodeAt(i) & 0xFF;
+        }
+        return out;
+      }
+
+      function bytesToBase64(bytes) {
+        let binary = '';
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+        }
+        return btoa(binary);
+      }
+
+      function decodeBase64ToBytes(str) {
+        const clean = str.replace(/[^A-Za-z0-9+/=]/g, '');
+        if (!clean) return new Uint8Array(0);
+        try {
+          const bin = atob(clean);
+          const out = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) {
+            out[i] = bin.charCodeAt(i);
+          }
+          return out;
+        } catch (_) {
+          // Tolerant padding fix
+          const padded = clean + '==='.slice((clean.length + 3) % 4);
+          try {
+            const bin = atob(padded);
+            const out = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) {
+              out[i] = bin.charCodeAt(i);
+            }
+            return out;
+          } catch (__) {
+            return asciiToBytes(str);
+          }
+        }
+      }
+
+      function decodeQuotedPrintableToBytes(rawBytes, isHeaderQ) {
+        const out = [];
+        const len = rawBytes.length;
+        let i = 0;
+        while (i < len) {
+          const b = rawBytes[i];
+          if (isHeaderQ && b === 0x5F) { // '_' -> space in RFC 2047 Q-encoding
+            out.push(0x20);
+            i++;
+            continue;
+          }
+          if (b === 0x3D) { // '='
+            // Soft line break =\r\n or =\n
+            if (!isHeaderQ && i + 1 < len && rawBytes[i + 1] === 0x0A) {
+              i += 2;
+              continue;
+            }
+            if (!isHeaderQ && i + 2 < len && rawBytes[i + 1] === 0x0D && rawBytes[i + 2] === 0x0A) {
+              i += 3;
+              continue;
+            }
+            if (i + 2 < len) {
+              const h1 = String.fromCharCode(rawBytes[i + 1]);
+              const h2 = String.fromCharCode(rawBytes[i + 2]);
+              if (/^[0-9A-Fa-f]{2}$/.test(h1 + h2)) {
+                out.push(parseInt(h1 + h2, 16));
+                i += 3;
+                continue;
+              }
+            }
+          }
+          out.push(b);
+          i++;
+        }
+        return new Uint8Array(out);
+      }
+
+      // Decode RFC 2047 encoded words + raw 8-bit fallback
+      function decodeHeaderValue(rawBytes, manualEncoding) {
+        // First check if rawBytes contains RFC 2047 pattern
+        const latin = bytesToAscii(rawBytes);
+        if (!latin.includes('=?')) {
+          return decodeBytes(rawBytes, '', manualEncoding).trim();
+        }
+
+        // Collapse whitespace between adjacent encoded-words per RFC 2047
+        const collapsed = latin.replace(/(\?=)[ \t]+(=\?)/g, '$1$2');
+        const regex = /=\?([^?]+)\?([bBqQ])\?([^?]*)\?=/g;
+
+        let result = '';
+        let lastIndex = 0;
+        let match;
+        while ((match = regex.exec(collapsed)) !== null) {
+          if (match.index > lastIndex) {
+            const plainChunk = collapsed.slice(lastIndex, match.index);
+            result += decodeBytes(asciiToBytes(plainChunk), '', manualEncoding);
+          }
+          const charset = match[1];
+          const enc = match[2].toUpperCase();
+          const payload = match[3];
+          let decodedBytes;
+          if (enc === 'B') {
+            decodedBytes = decodeBase64ToBytes(payload);
+          } else {
+            decodedBytes = decodeQuotedPrintableToBytes(asciiToBytes(payload), true);
+          }
+          // For explicit RFC 2047 charset, respect manualEncoding if user forced one, else use encoded-word charset
+          result += decodeBytes(decodedBytes, charset, manualEncoding);
+          lastIndex = regex.lastIndex;
+        }
+        if (lastIndex < collapsed.length) {
+          const tail = collapsed.slice(lastIndex);
+          result += decodeBytes(asciiToBytes(tail), '', manualEncoding);
+        }
+        return result.trim();
+      }
+
+      // Split raw header section and body section at first blank line (\r\n\r\n or \n\n)
+      function splitHeaderAndBody(bytes) {
+        const len = bytes.length;
+        for (let i = 0; i < len; i++) {
+          if (bytes[i] === 0x0D && i + 3 < len && bytes[i + 1] === 0x0A && bytes[i + 2] === 0x0D && bytes[i + 3] === 0x0A) {
+            return { headerBytes: bytes.subarray(0, i), bodyBytes: bytes.subarray(i + 4) };
+          }
+          if (bytes[i] === 0x0A && i + 1 < len && bytes[i + 1] === 0x0A) {
+            return { headerBytes: bytes.subarray(0, i), bodyBytes: bytes.subarray(i + 2) };
+          }
+        }
+        return { headerBytes: bytes, bodyBytes: new Uint8Array(0) };
+      }
+
+      // Parse RFC 5322 headers with folding (multi-line) support, keeping raw byte arrays
+      function parseHeaders(headerBytes) {
+        const headers = new Map(); // lowerName -> [Uint8Array, ...]
+        const rawLines = [];
+        let start = 0;
+        const len = headerBytes.length;
+
+        for (let i = 0; i <= len; i++) {
+          if (i === len || headerBytes[i] === 0x0A) {
+            let end = i;
+            if (end > start && headerBytes[end - 1] === 0x0D) end--;
+            rawLines.push(headerBytes.subarray(start, end));
+            start = i + 1;
+          }
+        }
+
+        // Unfold lines starting with SP or HTAB
+        const unfolded = [];
+        for (const line of rawLines) {
+          if (line.length === 0) continue;
+          if ((line[0] === 0x20 || line[0] === 0x09) && unfolded.length > 0) {
+            // Trim leading whitespace of continuation and join with single space
+            let k = 0;
+            while (k < line.length && (line[k] === 0x20 || line[k] === 0x09)) k++;
+            const prev = unfolded[unfolded.length - 1];
+            const merged = new Uint8Array(prev.length + 1 + (line.length - k));
+            merged.set(prev, 0);
+            merged[prev.length] = 0x20;
+            merged.set(line.subarray(k), prev.length + 1);
+            unfolded[unfolded.length - 1] = merged;
+          } else {
+            unfolded.push(line);
+          }
+        }
+
+        let validHeaderCount = 0;
+        for (const line of unfolded) {
+          let colonIdx = -1;
+          for (let j = 0; j < line.length; j++) {
+            if (line[j] === 0x3A) { // ':'
+              colonIdx = j;
+              break;
+            }
+          }
+          if (colonIdx <= 0) continue;
+          const name = bytesToAscii(line, 0, colonIdx).trim().toLowerCase();
+          if (!/^[a-z0-9-]+$/.test(name)) continue;
+          validHeaderCount++;
+
+          let vStart = colonIdx + 1;
+          while (vStart < line.length && (line[vStart] === 0x20 || line[vStart] === 0x09)) vStart++;
+          const valBytes = line.subarray(vStart);
+          if (!headers.has(name)) headers.set(name, []);
+          headers.get(name).push(valBytes);
+        }
+
+        return { headers: headers, validHeaderCount: validHeaderCount };
+      }
+
+      // Parse Content-Type or Content-Disposition parameters (supporting RFC 2231 & RFC 2047)
+      function parseHeaderParams(rawBytes, manualEncoding) {
+        if (!rawBytes || rawBytes.length === 0) {
+          return { main: '', params: {} };
+        }
+        const rawStr = bytesToAscii(rawBytes);
+        const parts = [];
+        let cur = '';
+        let inQuotes = false;
+        let escaped = false;
+        for (let i = 0; i < rawStr.length; i++) {
+          const ch = rawStr[i];
+          if (escaped) {
+            cur += ch;
+            escaped = false;
+          } else if (ch === '\\' && inQuotes) {
+            escaped = true;
+          } else if (ch === '"') {
+            inQuotes = !inQuotes;
+            cur += ch;
+          } else if (ch === ';' && !inQuotes) {
+            parts.push(cur);
+            cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+        if (cur) parts.push(cur);
+
+        const main = (parts[0] || '').trim().toLowerCase();
+        const params = {};
+        const continuations = {}; // baseName -> [{ idx, encoded, value }]
+
+        for (let i = 1; i < parts.length; i++) {
+          const seg = parts[i].trim();
+          const eq = seg.indexOf('=');
+          if (eq <= 0) continue;
+          const key = seg.slice(0, eq).trim().toLowerCase();
+          let val = seg.slice(eq + 1).trim();
+          if (val.startsWith('"') && val.endsWith('"') && val.length >= 2) {
+            val = val.slice(1, -1);
+          }
+
+          // RFC 2231 continuation: filename*0*=... or filename*1=...
+          const contMatch = key.match(/^([^*]+)\*(\d+)(\*?)$/);
+          if (contMatch) {
+            const base = contMatch[1];
+            const idx = parseInt(contMatch[2], 10);
+            const isEnc = contMatch[3] === '*';
+            if (!continuations[base]) continuations[base] = [];
+            continuations[base].push({ idx: idx, encoded: isEnc, value: val });
+          } else {
+            params[key] = val;
+          }
+        }
+
+        // Assemble RFC 2231 continuations
+        for (const base of Object.keys(continuations)) {
+          const list = continuations[base].sort(function (a, b) { return a.idx - b.idx; });
+          const joined = list.map(function (x) { return x.value; }).join('');
+          const hasEnc = list.some(function (x) { return x.encoded; });
+          if (hasEnc) {
+            params[base + '*'] = joined;
+          } else {
+            params[base] = joined;
+          }
+        }
+
+        // Decode RFC 2231 parameter value (charset'lang'percent-encoded)
+        function decodeRfc2231Value(val) {
+          const m = val.match(/^([^']*)'[^']*'(.*)$/);
+          const charset = m ? m[1] : 'utf-8';
+          const encoded = m ? m[2] : val;
+          const bytes = [];
+          for (let i = 0; i < encoded.length; i++) {
+            if (encoded[i] === '%' && i + 2 < encoded.length && /^[0-9A-Fa-f]{2}$/.test(encoded.slice(i + 1, i + 3))) {
+              bytes.push(parseInt(encoded.slice(i + 1, i + 3), 16));
+              i += 2;
+            } else {
+              bytes.push(encoded.charCodeAt(i) & 0xFF);
+            }
+          }
+          return decodeBytes(new Uint8Array(bytes), charset, manualEncoding);
+        }
+
+        // Resolve filename / name if present
+        if (params['filename*']) {
+          params.resolvedFilename = decodeRfc2231Value(params['filename*']);
+        } else if (params.filename) {
+          params.resolvedFilename = decodeHeaderValue(asciiToBytes(params.filename), manualEncoding);
+        } else if (params['name*']) {
+          params.resolvedFilename = decodeRfc2231Value(params['name*']);
+        } else if (params.name) {
+          params.resolvedFilename = decodeHeaderValue(asciiToBytes(params.name), manualEncoding);
+        }
+
+        return { main: main, params: params };
+      }
+
+      // Split multipart body by boundary (tolerant of missing closing --boundary--)
+      function splitMultipart(bodyBytes, boundary) {
+        const delimBytes = asciiToBytes('--' + boundary);
+        const dLen = delimBytes.length;
+        const bLen = bodyBytes.length;
+        const positions = [];
+
+        for (let i = 0; i <= bLen - dLen; i++) {
+          // Boundary must be at start of body or preceded by \n
+          if (i > 0 && bodyBytes[i - 1] !== 0x0A) continue;
+          let match = true;
+          for (let j = 0; j < dLen; j++) {
+            if (bodyBytes[i + j] !== delimBytes[j]) {
+              match = false;
+              break;
+            }
+          }
+          if (!match) continue;
+          const after = i + dLen;
+          const isClosing = after + 1 < bLen && bodyBytes[after] === 0x2D && bodyBytes[after + 1] === 0x2D;
+          positions.push({ index: i, after: after, isClosing: isClosing });
+          i = after;
+        }
+
+        const parts = [];
+        let missingClosing = true;
+
+        for (let p = 0; p < positions.length; p++) {
+          const cur = positions[p];
+          if (cur.isClosing) {
+            missingClosing = false;
+            break;
+          }
+          // Skip to end of boundary line
+          let partStart = cur.after;
+          while (partStart < bLen && bodyBytes[partStart] !== 0x0A) partStart++;
+          if (partStart < bLen && bodyBytes[partStart] === 0x0A) partStart++;
+
+          let partEnd = (p + 1 < positions.length) ? positions[p + 1].index : bLen;
+          // Trim trailing CRLF or LF before next boundary
+          if (partEnd > partStart && bodyBytes[partEnd - 1] === 0x0A) partEnd--;
+          if (partEnd > partStart && bodyBytes[partEnd - 1] === 0x0D) partEnd--;
+
+          if (partEnd > partStart) {
+            parts.push(bodyBytes.subarray(partStart, partEnd));
+          }
+        }
+
+        return { parts: parts, missingClosing: missingClosing };
+      }
+
+      function mimeToExt(mime) {
+        const map = {
+          'image/png': '.png',
+          'image/jpeg': '.jpg',
+          'image/gif': '.gif',
+          'image/webp': '.webp',
+          'image/bmp': '.bmp',
+          'image/svg+xml': '.svg',
+          'application/pdf': '.pdf',
+          'text/plain': '.txt',
+          'text/html': '.html',
+          'text/csv': '.csv',
+          'application/zip': '.zip',
+          'application/msword': '.doc',
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
+          'application/vnd.ms-excel': '.xls',
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx',
+          'application/vnd.ms-powerpoint': '.ppt',
+          'application/vnd.openxmlformats-officedocument.presentationml.presentation': '.pptx',
+          'application/x-hwp': '.hwp',
+          'application/haansofthwp': '.hwp',
+          'message/rfc822': '.eml'
+        };
+        return map[mime] || '.bin';
+      }
+
+      // Parse EML document recursively
+      function parseEML(bytes, fileName, manualEncoding) {
+        if (bytes.length === 0) {
+          return {
+            error: {
+              title: '빈 파일입니다.',
+              body: '선택한 파일의 크기가 0바이트여서 이메일 내용을 읽을 수 없습니다.',
+              tips: ['원본 이메일을 다시 저장한 뒤 시도해 주세요.']
+            }
+          };
+        }
+
+        // Detect Outlook .msg (OLE Compound Document)
+        let isOle = bytes.length >= 8;
+        if (isOle) {
+          for (let i = 0; i < 8; i++) {
+            if (bytes[i] !== OLE_MAGIC[i]) {
+              isOle = false;
+              break;
+            }
+          }
+        }
+        if (isOle || /\.msg$/i.test(fileName)) {
+          return {
+            error: {
+              title: '지원하지 않는 .msg 파일입니다.',
+              body: "Outlook .msg(OLE) 형식은 지원하지 않습니다. Outlook에서 '다른 이름으로 저장'에서 .eml을 선택해 저장한 뒤 올려주세요.",
+              tips: [
+                '웹메일(네이버·Gmail·다음 등)에서는 "원본 보기" 또는 "EML 저장" 기능을 사용해 .eml 파일로 내려받을 수 있습니다.'
+              ]
+            }
+          };
+        }
+
+        const { headerBytes, bodyBytes } = splitHeaderAndBody(bytes);
+        const parsedRootHeaders = parseHeaders(headerBytes);
+        const hMap = parsedRootHeaders.headers;
+
+        // Check if it looks like an EML (RFC 5322)
+        const hasMailHeader = hMap.has('from') || hMap.has('to') || hMap.has('subject') || hMap.has('date') || hMap.has('mime-version') || hMap.has('received') || hMap.has('content-type');
+        if (parsedRootHeaders.validHeaderCount === 0 || !hasMailHeader) {
+          return {
+            error: {
+              title: 'EML 형식의 이메일 파일이 아닙니다.',
+              body: '유효한 이메일 헤더(From, Subject, Date, Content-Type 등)를 찾을 수 없습니다.',
+              tips: [
+                '확장자만 .eml이거나 일반 텍스트/문서 파일일 수 있습니다.',
+                '메일 프로그램에서 "원본 저장(.eml)"으로 내보낸 파일인지 확인해 주세요.'
+              ]
+            }
+          };
+        }
+
+        function getHeaderText(name) {
+          const arr = hMap.get(name);
+          if (!arr || arr.length === 0) return '';
+          return decodeHeaderValue(arr[0], manualEncoding);
+        }
+
+        const meta = {
+          subject: getHeaderText('subject') || '(제목 없음)',
+          from: getHeaderText('from') || '(발신자 없음)',
+          to: getHeaderText('to') || '',
+          cc: getHeaderText('cc') || '',
+          date: getHeaderText('date') || '',
+          replyTo: getHeaderText('reply-to') || ''
+        };
+
+        let fffdCount = 0;
+        fffdCount += countFFFD(meta.subject) + countFFFD(meta.from) + countFFFD(meta.to) + countFFFD(meta.cc);
+
+        const warnings = [];
+        const htmlParts = [];
+        const textParts = [];
+        const inlineMap = new Map(); // cid -> { mime, bytes, filename }
+        const attachments = [];
+        const mimeTypesSeen = [];
+        let unnamedCount = 0;
+
+        function walkPart(partHeaders, partBody, depth) {
+          if (depth > 12) {
+            warnings.push('중첩 깊이가 너무 깊은 MIME 파트를 건너뛰었습니다.');
+            return;
+          }
+
+          const ctRaw = partHeaders.get('content-type') ? partHeaders.get('content-type')[0] : null;
+          const ct = parseHeaderParams(ctRaw, manualEncoding);
+          const mimeType = ct.main || 'text/plain';
+          const charset = ct.params.charset || '';
+
+          const cdRaw = partHeaders.get('content-disposition') ? partHeaders.get('content-disposition')[0] : null;
+          const cd = parseHeaderParams(cdRaw, manualEncoding);
+          const disp = cd.main || '';
+
+          const cteRaw = partHeaders.get('content-transfer-encoding') ? partHeaders.get('content-transfer-encoding')[0] : null;
+          const cte = cteRaw ? bytesToAscii(cteRaw).trim().toLowerCase() : '7bit';
+
+          const cidRaw = partHeaders.get('content-id') ? partHeaders.get('content-id')[0] : null;
+          const cid = cidRaw ? bytesToAscii(cidRaw).trim().replace(/^<|>$/g, '') : '';
+
+          if (mimeType.startsWith('multipart/')) {
+            mimeTypesSeen.push(mimeType);
+            const boundary = ct.params.boundary;
+            if (!boundary) {
+              warnings.push('일부 멀티파트 영역에 boundary가 누락되어 원문으로 복구했습니다.');
+              return;
+            }
+            const split = splitMultipart(partBody, boundary);
+            if (split.missingClosing && split.parts.length > 0) {
+              warnings.push('종료 boundary가 누락된 파트가 있어 가능한 범위까지 복구했습니다.');
+            }
+            if (split.parts.length === 0) {
+              warnings.push('멀티파트 내부 파트를 분리하지 못했습니다.');
+              return;
+            }
+            for (const subRaw of split.parts) {
+              const subSplit = splitHeaderAndBody(subRaw);
+              const subH = parseHeaders(subSplit.headerBytes).headers;
+              walkPart(subH, subSplit.bodyBytes, depth + 1);
+            }
+            return;
+          }
+
+          // Decode transfer encoding to exact raw bytes
+          let decodedBytes = partBody;
+          if (cte === 'base64') {
+            decodedBytes = decodeBase64ToBytes(bytesToAscii(partBody));
+          } else if (cte === 'quoted-printable') {
+            decodedBytes = decodeQuotedPrintableToBytes(partBody, false);
+          }
+
+          const filename = cd.params.resolvedFilename || ct.params.resolvedFilename || '';
+          const isExplicitAttachment = disp === 'attachment' || Boolean(filename);
+          const isInlineImage = mimeType.startsWith('image/') && (Boolean(cid) || disp === 'inline');
+
+          if (isInlineImage && cid) {
+            inlineMap.set(cid.toLowerCase(), {
+              mime: mimeType,
+              bytes: decodedBytes,
+              filename: filename
+            });
+          }
+
+          // Decide body vs attachment
+          if (!isExplicitAttachment && !cid && mimeType === 'text/html') {
+            const htmlText = decodeBytes(decodedBytes, charset, manualEncoding);
+            fffdCount += countFFFD(htmlText);
+            htmlParts.push(htmlText);
+            return;
+          }
+
+          if (!isExplicitAttachment && !cid && mimeType === 'text/plain') {
+            const plainText = decodeBytes(decodedBytes, charset, manualEncoding);
+            fffdCount += countFFFD(plainText);
+            textParts.push(plainText);
+            return;
+          }
+
+          // Otherwise treat as attachment (including inline images so user can also download them)
+          if (decodedBytes.length > 0 || filename) {
+            let finalName = filename;
+            if (!finalName) {
+              unnamedCount++;
+              finalName = (isInlineImage ? 'inline-image-' : 'attachment-') + unnamedCount + mimeToExt(mimeType);
+            }
+            attachments.push({
+              name: finalName,
+              mime: mimeType,
+              size: decodedBytes.length,
+              bytes: decodedBytes,
+              isInline: isInlineImage,
+              cid: cid
+            });
+          }
+        }
+
+        walkPart(hMap, bodyBytes, 0);
+
+        const mimeSummary = mimeTypesSeen.length > 0
+          ? mimeTypesSeen[0] + (mimeTypesSeen.length > 1 ? ' (중첩 ' + mimeTypesSeen.length + ')' : '')
+          : (hMap.has('content-type') ? parseHeaderParams(hMap.get('content-type')[0], manualEncoding).main || 'text/plain' : 'text/plain');
+
+        return {
+          meta: meta,
+          htmlBody: htmlParts.join('\n<hr>\n'),
+          textBody: textParts.join('\n\n'),
+          inlineMap: inlineMap,
+          attachments: attachments,
+          mimeSummary: mimeSummary,
+          fffdCount: fffdCount,
+          warnings: Array.from(new Set(warnings))
+        };
+      }
+
+      // Sanitize HTML body, replace cid: images, block external images/CSS, force target="_blank"
+      function sanitizeEmailHtml(rawHtml, inlineMap) {
+        let blockedExternalCount = 0;
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(rawHtml, 'text/html');
+
+        // Remove dangerous or remote-loading elements
+        const removeSelectors = 'script, noscript, iframe, object, embed, applet, base, meta, link, form';
+        doc.querySelectorAll(removeSelectors).forEach(function (el) {
+          if (el.tagName === 'LINK') blockedExternalCount++;
+          el.remove();
+        });
+
+        // Strip @import and external url(http...) inside <style>
+        doc.querySelectorAll('style').forEach(function (styleEl) {
+          let css = styleEl.textContent || '';
+          if (/@import/i.test(css) || /url\s*\(\s*['"]?\s*https?:/i.test(css)) {
+            blockedExternalCount++;
+          }
+          css = css.replace(/@import[^;]+;?/gi, '');
+          css = css.replace(/url\s*\(\s*['"]?\s*(?:https?:|\/\/)[^)]*\)/gi, 'none');
+          styleEl.textContent = css;
+        });
+
+        // Walk all elements
+        const all = doc.body ? doc.body.querySelectorAll('*') : [];
+        all.forEach(function (el) {
+          // Strip on* attributes and dangerous URLs
+          const attrs = Array.from(el.attributes);
+          for (const attr of attrs) {
+            const name = attr.name.toLowerCase();
+            const val = attr.value.trim();
+
+            if (name.startsWith('on')) {
+              el.removeAttribute(attr.name);
+              continue;
+            }
+
+            if (name === 'style') {
+              if (/url\s*\(\s*['"]?\s*(?:https?:|\/\/)/i.test(val)) {
+                blockedExternalCount++;
+                el.setAttribute('style', val.replace(/url\s*\(\s*['"]?\s*(?:https?:|\/\/)[^)]*\)/gi, 'none'));
+              }
+              continue;
+            }
+
+            if (name === 'background' && /^(https?:|\/\/)/i.test(val)) {
+              blockedExternalCount++;
+              el.removeAttribute(attr.name);
+              continue;
+            }
+
+            if ((name === 'href' || name === 'src' || name === 'action') && /^(javascript:|vbscript:|data:text\/html)/i.test(val)) {
+              el.removeAttribute(attr.name);
+              continue;
+            }
+          }
+
+          // Handle <a> links
+          if (el.tagName === 'A') {
+            const href = el.getAttribute('href') || '';
+            if (href && !href.startsWith('#')) {
+              el.setAttribute('target', '_blank');
+              el.setAttribute('rel', 'noopener noreferrer');
+            }
+          }
+
+          // Handle <img> tags
+          if (el.tagName === 'IMG') {
+            const src = (el.getAttribute('src') || '').trim();
+            if (/^cid:/i.test(src)) {
+              const key = src.slice(4).trim().replace(/^<|>$/g, '').toLowerCase();
+              const found = inlineMap.get(key);
+              if (found) {
+                el.setAttribute('src', 'data:' + found.mime + ';base64,' + bytesToBase64(found.bytes));
+              } else {
+                el.removeAttribute('src');
+                el.setAttribute('alt', (el.getAttribute('alt') || '인라인 이미지') + ' (찾을 수 없음)');
+              }
+            } else if (/^(https?:|\/\/)/i.test(src)) {
+              blockedExternalCount++;
+              el.removeAttribute('src');
+              el.setAttribute('alt', '[외부 이미지 차단됨]');
+              el.setAttribute('style', 'display:inline-block;padding:4px 8px;border:1px dashed #94a3b8;background:#f8fafc;color:#64748b;font-size:12px;border-radius:4px;');
+            }
+          }
+        });
+
+        const safeStyles = [];
+        doc.head.querySelectorAll('style').forEach(function (s) {
+          safeStyles.push('<style>' + s.textContent + '</style>');
+        });
+
+        const srcdoc = '<!DOCTYPE html>\n' +
+          '<html lang="ko">\n' +
+          '<head>\n' +
+          '  <meta charset="UTF-8">\n' +
+          '  <meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\';">\n' +
+          '  <style>\n' +
+          '    *, *::before, *::after { box-sizing: border-box; }\n' +
+          '    body { margin: 0; padding: 18px 20px; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-size: 14px; line-height: 1.65; color: #0f172a; background: #ffffff; overflow-wrap: anywhere; word-break: break-word; }\n' +
+          '    img { max-width: 100%; height: auto; }\n' +
+          '    table { max-width: 100%; }\n' +
+          '    a { color: #2563eb; }\n' +
+          '  </style>\n' +
+          safeStyles.join('\n') + '\n' +
+          '</head>\n' +
+          '<body>\n' +
+          (doc.body ? doc.body.innerHTML : '') + '\n' +
+          '</body>\n' +
+          '</html>';
+
+        return { srcdoc: srcdoc, blockedExternalCount: blockedExternalCount };
+      }
+
+      // Pure JS ZIP STORE (method 0, CRC32 + UTF-8 filename flag 0x0800)
+      const crcTable = (function () {
+        const t = new Uint32Array(256);
+        for (let n = 0; n < 256; n++) {
+          let c = n;
+          for (let k = 0; k < 8; k++) {
+            c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+          }
+          t[n] = c >>> 0;
+        }
+        return t;
+      })();
+
+      function crc32(bytes) {
+        let crc = 0xFFFFFFFF;
+        for (let i = 0; i < bytes.length; i++) {
+          crc = crcTable[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+        }
+        return (crc ^ 0xFFFFFFFF) >>> 0;
+      }
+
+      function buildZipStore(files) {
+        const utf8 = new TextEncoder();
+        const usedNames = new Map();
+        const localParts = [];
+        const centralParts = [];
+        let offset = 0;
+
+        for (const f of files) {
+          // Deduplicate filenames inside ZIP
+          let safeName = f.name.replace(/[\\/:*?"<>|]/g, '_');
+          if (usedNames.has(safeName)) {
+            const count = usedNames.get(safeName) + 1;
+            usedNames.set(safeName, count);
+            const dot = safeName.lastIndexOf('.');
+            safeName = dot > 0
+              ? safeName.slice(0, dot) + ' (' + count + ')' + safeName.slice(dot)
+              : safeName + ' (' + count + ')';
+          } else {
+            usedNames.set(safeName, 1);
+          }
+
+          const nameBytes = utf8.encode(safeName);
+          const data = f.bytes;
+          const crc = crc32(data);
+          const size = data.length;
+
+          // Local file header (30 bytes + name)
+          const lfh = new Uint8Array(30 + nameBytes.length);
+          const lv = new DataView(lfh.buffer);
+          lv.setUint32(0, 0x04034B50, true); // signature
+          lv.setUint16(4, 20, true);         // version needed
+          lv.setUint16(6, 0x0800, true);     // UTF-8 filename flag
+          lv.setUint16(8, 0, true);          // method 0 (STORE)
+          lv.setUint16(10, 0, true);         // mod time
+          lv.setUint16(12, 0, true);         // mod date
+          lv.setUint32(14, crc, true);
+          lv.setUint32(18, size, true);
+          lv.setUint32(22, size, true);
+          lv.setUint16(26, nameBytes.length, true);
+          lv.setUint16(28, 0, true);
+          lfh.set(nameBytes, 30);
+
+          localParts.push(lfh, data);
+
+          // Central directory header (46 bytes + name)
+          const cdh = new Uint8Array(46 + nameBytes.length);
+          const cv = new DataView(cdh.buffer);
+          cv.setUint32(0, 0x02014B50, true);
+          cv.setUint16(4, 20, true);
+          cv.setUint16(6, 20, true);
+          cv.setUint16(8, 0x0800, true);     // UTF-8 filename flag
+          cv.setUint16(10, 0, true);         // STORE
+          cv.setUint16(12, 0, true);
+          cv.setUint16(14, 0, true);
+          cv.setUint32(16, crc, true);
+          cv.setUint32(20, size, true);
+          cv.setUint32(24, size, true);
+          cv.setUint16(28, nameBytes.length, true);
+          cv.setUint16(30, 0, true);
+          cv.setUint16(32, 0, true);
+          cv.setUint16(34, 0, true);
+          cv.setUint16(36, 0, true);
+          cv.setUint32(38, 0, true);
+          cv.setUint32(42, offset, true);
+          cdh.set(nameBytes, 46);
+
+          centralParts.push(cdh);
+          offset += lfh.length + data.length;
+        }
+
+        let cdSize = 0;
+        for (const p of centralParts) cdSize += p.length;
+
+        const eocd = new Uint8Array(22);
+        const ev = new DataView(eocd.buffer);
+        ev.setUint32(0, 0x06054B50, true);
+        ev.setUint16(4, 0, true);
+        ev.setUint16(6, 0, true);
+        ev.setUint16(8, files.length, true);
+        ev.setUint16(10, files.length, true);
+        ev.setUint32(12, cdSize, true);
+        ev.setUint32(16, offset, true);
+        ev.setUint16(20, 0, true);
+
+        return new Blob([...localParts, ...centralParts, eocd], { type: 'application/zip' });
+      }
+
+      // UI helpers
+      function cleanupThumbs() {
+        for (const url of activeThumbUrls) {
+          URL.revokeObjectURL(url);
+        }
+        activeThumbUrls = [];
+      }
+
+      function hideAlerts() {
+        errorAlert.classList.remove('is-visible');
+        warnAlert.classList.remove('is-visible');
+      }
+
+      function showError(title, body, tips) {
+        hideAlerts();
+        workspace.classList.remove('is-visible');
+        errorTitle.textContent = title;
+        errorBody.textContent = body;
+        errorTips.innerHTML = '';
+        if (tips && tips.length > 0) {
+          for (const t of tips) {
+            const li = document.createElement('li');
+            li.textContent = t;
+            errorTips.appendChild(li);
+          }
+        }
+        errorAlert.classList.add('is-visible');
+      }
+
+      function showWarning(title, body) {
+        warnTitle.textContent = title;
+        warnBody.textContent = body;
+        warnAlert.classList.add('is-visible');
+      }
+
+      function createChip(label, value, extraClass) {
+        const span = document.createElement('span');
+        span.className = 'chip' + (extraClass ? ' ' + extraClass : '');
+        if (label) {
+          const l = document.createElement('span');
+          l.className = 'chip-label';
+          l.textContent = label;
+          span.appendChild(l);
+        }
+        const v = document.createElement('span');
+        v.className = 'chip-value';
+        v.textContent = value;
+        span.appendChild(v);
+        return span;
+      }
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () {
+          URL.revokeObjectURL(url);
+        }, 1000);
+      }
+
+      function switchBodyView(view) {
+        const isHtml = view === 'html';
+        tabHtml.setAttribute('aria-selected', String(isHtml));
+        tabText.setAttribute('aria-selected', String(!isHtml));
+        previewFrame.classList.toggle('is-hidden', !isHtml);
+        textBodyWrap.classList.toggle('is-active', !isHtml);
+      }
+
+      function switchMobilePanel(panel) {
+        const isBody = panel === 'body';
+        mobileTabBody.setAttribute('aria-selected', String(isBody));
+        mobileTabAtt.setAttribute('aria-selected', String(!isBody));
+        bodyPanel.classList.toggle('is-mobile-hidden', !isBody);
+        attPanel.classList.toggle('is-mobile-hidden', isBody);
+      }
+
+      function renderParsed(res) {
+        cleanupThumbs();
+        hideAlerts();
+
+        if (res.error) {
+          showError(res.error.title, res.error.body, res.error.tips);
+          return;
+        }
+
+        currentParsed = res;
+        workspace.classList.add('is-visible');
+        dropzone.classList.add('is-compact');
+        dropzoneTitle.textContent = currentFileMeta.name;
+        dropzoneSub.textContent = '다른 .eml 파일을 끌어다 놓거나 클릭해 교체할 수 있습니다.';
+
+        if (res.warnings.length > 0) {
+          showWarning('일부 파트 복구 안내', res.warnings.join(' '));
+        }
+
+        // Render info chips
+        chipsBar.innerHTML = '';
+        chipsBar.appendChild(createChip('제목', res.meta.subject));
+        chipsBar.appendChild(createChip('발신자', res.meta.from));
+        if (res.meta.date) chipsBar.appendChild(createChip('날짜', res.meta.date));
+        if (res.meta.to) chipsBar.appendChild(createChip('받는사람', res.meta.to));
+        if (res.meta.cc) chipsBar.appendChild(createChip('참조', res.meta.cc));
+        chipsBar.appendChild(createChip('MIME', res.mimeSummary));
+        chipsBar.appendChild(createChip('크기', formatBytes(currentFileMeta.size)));
+
+        if (res.fffdCount > 0) {
+          chipsBar.appendChild(
+            createChip('', '깨짐 의심 문자 ' + res.fffdCount + '개 감지 — 인코딩 변경 권장', 'chip-warn')
+          );
+        }
+
+        // Render left mail meta list
+        metaList.innerHTML = '';
+        const metaRows = [
+          { label: '제목', value: res.meta.subject, cls: 'meta-subject' },
+          { label: '보낸사람 (From)', value: res.meta.from },
+          { label: '받는사람 (To)', value: res.meta.to || '-' },
+          { label: '참조 (Cc)', value: res.meta.cc || '-' },
+          { label: '날짜 (Date)', value: res.meta.date || '-' },
+          { label: '회신 주소 (Reply-To)', value: res.meta.replyTo || '-' }
+        ];
+        for (const row of metaRows) {
+          if (row.value === '-' && (row.label.includes('Cc') || row.label.includes('Reply-To'))) continue;
+          const div = document.createElement('div');
+          div.className = 'meta-item';
+          const dt = document.createElement('dt');
+          dt.textContent = row.label;
+          const dd = document.createElement('dd');
+          if (row.cls) dd.className = row.cls;
+          dd.textContent = row.value;
+          div.appendChild(dt);
+          div.appendChild(dd);
+          metaList.appendChild(div);
+        }
+
+        // Render Body (HTML + Plain Text)
+        const hasHtml = Boolean(res.htmlBody && res.htmlBody.trim());
+        const hasText = Boolean(res.textBody && res.textBody.trim());
+
+        if (hasHtml) {
+          const sanitized = sanitizeEmailHtml(res.htmlBody, res.inlineMap);
+          previewFrame.srcdoc = sanitized.srcdoc;
+          externalBlockedNotice.classList.toggle('is-visible', sanitized.blockedExternalCount > 0);
+        } else {
+          previewFrame.srcdoc = '';
+          externalBlockedNotice.classList.remove('is-visible');
+        }
+
+        textBodyPre.textContent = hasText
+          ? res.textBody
+          : (hasHtml ? '(일반 텍스트 파트가 없어 HTML 보기를 이용해 주세요.)' : '(본문 내용이 없습니다.)');
+
+        tabHtml.disabled = !hasHtml;
+        if (hasHtml) {
+          switchBodyView('html');
+        } else {
+          switchBodyView('text');
+        }
+
+        // Render Attachments
+        const atts = res.attachments;
+        attCount.textContent = String(atts.length);
+        mobileAttCount.textContent = String(atts.length);
+        attList.innerHTML = '';
+
+        const hasAtts = atts.length > 0;
+        attEmpty.style.display = hasAtts ? 'none' : 'block';
+        btnDownloadAllZip.disabled = !hasAtts;
+        btnDownloadAllZipSide.disabled = !hasAtts;
+
+        for (const att of atts) {
+          const li = document.createElement('li');
+          li.className = 'att-item';
+
+          const top = document.createElement('div');
+          top.className = 'att-top';
+
+          if (att.mime.startsWith('image/') && att.bytes.length > 0) {
+            const img = document.createElement('img');
+            img.className = 'att-thumb';
+            const blobUrl = URL.createObjectURL(new Blob([att.bytes], { type: att.mime }));
+            activeThumbUrls.push(blobUrl);
+            img.src = blobUrl;
+            img.alt = att.name;
+            top.appendChild(img);
+          } else {
+            const icon = document.createElement('div');
+            icon.className = 'att-file-icon';
+            const extMatch = att.name.match(/\.([a-zA-Z0-9]{1,5})$/);
+            icon.textContent = extMatch ? extMatch[1] : 'FILE';
+            top.appendChild(icon);
+          }
+
+          const info = document.createElement('div');
+          info.className = 'att-info';
+          const nameEl = document.createElement('p');
+          nameEl.className = 'att-name';
+          nameEl.textContent = att.name;
+          if (att.isInline) {
+            const badge = document.createElement('span');
+            badge.className = 'att-badge';
+            badge.textContent = '인라인';
+            nameEl.appendChild(badge);
+          }
+          const metaEl = document.createElement('p');
+          metaEl.className = 'att-meta';
+          metaEl.textContent = formatBytes(att.size) + ' · ' + att.mime;
+          info.appendChild(nameEl);
+          info.appendChild(metaEl);
+
+          top.appendChild(info);
+          li.appendChild(top);
+
+          const actions = document.createElement('div');
+          actions.className = 'att-actions';
+          const dlBtn = document.createElement('button');
+          dlBtn.type = 'button';
+          dlBtn.className = 'btn btn-sm';
+          dlBtn.textContent = '다운로드';
+          dlBtn.addEventListener('click', function () {
+            const blob = new Blob([att.bytes], { type: att.mime || 'application/octet-stream' });
+            triggerDownload(blob, att.name);
+          });
+          actions.appendChild(dlBtn);
+          li.appendChild(actions);
+
+          attList.appendChild(li);
+        }
+
+        switchMobilePanel('body');
+      }
+
+      function processCurrentFile() {
+        if (!currentFileMeta) return;
+        const res = parseEML(currentFileMeta.bytes, currentFileMeta.name, encodingSelect.value);
+        renderParsed(res);
+      }
+
+      function handleFile(file) {
+        if (!file) return;
+
+        if (file.size > MAX_FILE_SIZE) {
+          showError(
+            '파일 크기가 30MB를 초과합니다.',
+            '선택한 파일 크기(' + formatBytes(file.size) + ')가 제한(30MB)을 넘어 브라우저에서 처리하지 않았습니다.',
+            ['대용량 첨부가 포함된 메일은 메일 클라이언트에서 직접 열어 확인해 주세요.']
+          );
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          currentFileMeta = {
+            name: file.name || 'message.eml',
+            size: file.size,
+            bytes: new Uint8Array(ev.target.result)
+          };
+          encodingSelect.value = 'auto';
+          processCurrentFile();
+        };
+        reader.onerror = function () {
+          showError(
+            '파일을 읽는 중 오류가 발생했습니다.',
+            '브라우저가 선택한 파일에 접근하지 못했습니다.',
+            ['파일이 다른 프로그램에서 잠겨 있지 않은지 확인하고 다시 선택해 주세요.']
+          );
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      function downloadAllZip() {
+        if (!currentParsed || currentParsed.attachments.length === 0) return;
+        const zipBlob = buildZipStore(currentParsed.attachments);
+        const base = (currentFileMeta.name || 'email').replace(/\.eml$/i, '');
+        triggerDownload(zipBlob, base + '-attachments.zip');
+      }
+
+      // Event bindings
+      dropzone.addEventListener('click', function () {
+        fileInput.click();
+      });
+
+      dropzone.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          fileInput.click();
+        }
+      });
+
+      fileInput.addEventListener('change', function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (file) handleFile(file);
+        fileInput.value = '';
+      });
+
+      dropzone.addEventListener('dragover', function (e) {
+        e.preventDefault();
+        dropzone.classList.add('is-dragover');
+      });
+
+      dropzone.addEventListener('dragleave', function () {
+        dropzone.classList.remove('is-dragover');
+      });
+
+      dropzone.addEventListener('drop', function (e) {
+        e.preventDefault();
+        dropzone.classList.remove('is-dragover');
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) handleFile(file);
+      });
+
+      encodingSelect.addEventListener('change', function () {
+        processCurrentFile();
+      });
+
+      tabHtml.addEventListener('click', function () {
+        if (!tabHtml.disabled) switchBodyView('html');
+      });
+
+      tabText.addEventListener('click', function () {
+        switchBodyView('text');
+      });
+
+      mobileTabBody.addEventListener('click', function () {
+        switchMobilePanel('body');
+      });
+
+      mobileTabAtt.addEventListener('click', function () {
+        switchMobilePanel('att');
+      });
+
+      btnDownloadAllZip.addEventListener('click', downloadAllZip);
+      btnDownloadAllZipSide.addEventListener('click', downloadAllZip);
+    })();
+  </script>
+</body>
+</html>
