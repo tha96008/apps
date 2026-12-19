@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>이름행성 — 내 이름으로 행성 하나</title>
+<meta name="description" content="이름을 넣으면 그 이름만의 행성이 생겨요. 같은 이름은 언제나 같은 행성.">
+<meta property="og:title" content="이름행성">
+<meta property="og:description" content="내 이름으로 행성 하나가 생긴다면? 이름 넣고 바로 확인하세요.">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+    background:#070b1d;color:#f2f4ff;min-height:100dvh;overflow-x:hidden;
+    background:radial-gradient(120% 90% at 50% 0%,#1b2450 0%,#0b1030 45%,#05071a 100%);
+  }
+  #stars{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+  main{position:relative;max-width:480px;margin:0 auto;padding:22px 20px 28px;
+    min-height:100dvh;display:flex;flex-direction:column;align-items:center}
+  h1{font-size:30px;margin:2px 0 4px;letter-spacing:-.02em;text-align:center}
+  .hook{margin:0 0 6px;color:#c6cdf5;font-size:16px;text-align:center}
+  .stage{position:relative;width:min(78vw,330px);aspect-ratio:1;margin:2px 0 0}
+  #planet{width:100%;height:100%;display:block}
+  .pop{animation:pop .55s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes pop{0%{transform:scale(.55)}60%{transform:scale(1.07)}100%{transform:scale(1)}}
+  #pname{font-size:24px;font-weight:800;text-align:center;min-height:32px;margin-top:-6px}
+  #pline{color:#c6cdf5;text-align:center;font-size:15px;min-height:22px;margin:2px 0 12px;padding:0 6px}
+  .chips{display:none;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;margin-bottom:14px}
+  .chips.on{display:grid}
+  .chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
+    border-radius:14px;padding:9px 4px;text-align:center}
+  .chip b{display:block;font-size:16px;line-height:1.25}
+  .chip span{font-size:11.5px;color:#aab3e6}
+  form{display:flex;gap:8px;width:100%}
+  input{flex:1;min-width:0;font-size:18px;padding:15px 16px;border-radius:16px;
+    border:1.5px solid rgba(255,255,255,.25);background:rgba(255,255,255,.09);color:#fff;outline:none}
+  input::placeholder{color:#8d96c9}
+  input:focus{border-color:#ffd75e}
+  button{font-family:inherit;cursor:pointer;border:0;border-radius:16px;font-weight:800}
+  #make{font-size:17px;padding:15px 20px;background:#ffd75e;color:#241a00;white-space:nowrap}
+  #make:active{transform:scale(.97)}
+  .actions{display:none;gap:8px;width:100%;margin-top:10px}
+  .actions.on{display:flex}
+  .actions button{flex:1;font-size:16px;padding:14px 6px}
+  #share{background:#5b7cff;color:#fff}
+  #save{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.22)}
+  #toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%) translateY(16px);
+    background:#fff;color:#141a38;font-weight:700;font-size:15px;padding:11px 18px;border-radius:999px;
+    opacity:0;pointer-events:none;transition:.25s;white-space:nowrap;z-index:5}
+  #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+  .foot{margin-top:auto;padding-top:16px;color:#7882b8;font-size:12.5px;text-align:center}
+</style>
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<main>
+  <h1>🪐 이름행성</h1>
+  <p class="hook">내 이름으로 행성 하나가 생긴다면?</p>
+
+  <div class="stage" id="stage"><canvas id="planet" width="660" height="660"></canvas></div>
+  <div id="pname">아직 이름 없는 행성</div>
+  <p id="pline">이름을 넣으면 그 이름만의 행성이 태어나요.</p>
+
+  <div class="chips" id="chips">
+    <div class="chip"><b id="cTemp">–</b><span>평균 기온</span></div>
+    <div class="chip"><b id="cDay">–</b><span>하루 길이</span></div>
+    <div class="chip"><b id="cMoon">–</b><span>달</span></div>
+    <div class="chip"><b id="cRare">–</b><span>희귀도</span></div>
+  </div>
+
+  <form id="form">
+    <input id="name" maxlength="12" placeholder="이름 입력 (예: 승현)" autocomplete="off" enterkeyhint="go">
+    <button id="make" type="submit">행성 만들기</button>
+  </form>
+
+  <div class="actions" id="actions">
+    <button id="share" type="button">공유하기</button>
+    <button id="save" type="button">카드 저장</button>
+  </div>
+
+  <p class="foot">같은 이름은 언제나 같은 행성이에요. 친구 이름도 넣어보세요.</p>
+</main>
+<div id="toast"></div>
+
+<script>
+"use strict";
+// ---------- 이름 → 행성 (결정적: 같은 이름 = 같은 행성) ----------
+function hashName(s){
+  let h = 2166136261 >>> 0;
+  for (let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h,16777619); }
+  return h >>> 0;
+}
+function rng(seed){
+  let a = seed >>> 0;
+  return function(){
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const PALETTES = [
+  {base:"#ff9a5c",light:"#ffd3a8",dark:"#c85a2e",band:"#ff7a3c",ring:"#ffd9a0",glow:"#ff9a5c"},
+  {base:"#5cc8ff",light:"#c8f1ff",dark:"#2e7fc8",band:"#3ca8ff",ring:"#bfe9ff",glow:"#5cc8ff"},
+  {base:"#b78cff",light:"#e6d4ff",dark:"#7a4fd0",band:"#9a63ff",ring:"#e0ccff",glow:"#b78cff"},
+  {base:"#5ce8a8",light:"#cdf7e2",dark:"#2ea873",band:"#3cd68f",ring:"#c2f5dc",glow:"#5ce8a8"},
+  {base:"#ff7ab8",light:"#ffd0e6",dark:"#c84f8a",band:"#ff5ca3",ring:"#ffc7e0",glow:"#ff7ab8"},
+  {base:"#ffd75e",light:"#fff0b8",dark:"#c89a1e",band:"#ffb83c",ring:"#ffe9a8",glow:"#ffd75e"},
+  {base:"#7a8cff",light:"#d0d8ff",dark:"#4a5cc8",band:"#5c74ff",ring:"#c9d2ff",glow:"#7a8cff"},
+  {base:"#ff6b6b",light:"#ffc4c4",dark:"#c23c3c",band:"#ff5252",ring:"#ffc9c9",glow:"#ff6b6b"}
+];
+const LINES = [
+  "밤하늘에서 제일 먼저 눈에 띄는 행성이에요.",
+  "조용하지만, 한 번 보면 잊히지 않는 행성이에요.",
+  "주변 행성들이 자꾸 말을 걸어오는 행성이에요.",
+  "자기 궤도를 묵묵히 도는, 믿음직한 행성이에요.",
+  "가끔 엉뚱한 방향으로 빛나는 게 매력이에요.",
+  "멀리서 보면 차분한데 가까이 가면 따뜻해요.",
+  "우주의 소문을 제일 먼저 듣는 행성이에요.",
+  "혼자 있어도 심심해 보이지 않는 행성이에요.",
+  "지나가는 혜성마다 인사하고 가는 행성이에요.",
+  "느리게 돌지만, 결국 제일 멀리 가는 행성이에요."
+];
+function makePlanet(name){
+  const r = rng(hashName(name));
+  const pal = PALETTES[Math.floor(r()*PALETTES.length)];
+  const bands = 3 + Math.floor(r()*4);              // 줄무늬 3~6
+  const bandSeed = Array.from({length:bands},()=>r());
+  const craters = Array.from({length:Math.floor(r()*7)},()=>({x:r()*2-1,y:r()*2-1,s:.05+r()*.11}));
+  const hasRing = r() < .42;
+  const moons = Math.floor(r()*4);                  // 달 0~3
+  const moonSeed = Array.from({length:moons},()=>({a:r()*Math.PI*2,d:1.45+r()*.5,s:.09+r()*.08}));
+  const temp = Math.round(-60 + r()*110) || 0;      // -60~50℃
+  const dayH = Math.round((6 + r()*42)*10)/10;      // 하루 6~48시간
+  const rare = Math.round((72 + r()*27.9)*10)/10;   // 희귀도 72~99.9%
+  const line = LINES[Math.floor(r()*LINES.length)];
+  const tilt = (r()-.5)*.5;
+  return {name,pal,bands,bandSeed,craters,hasRing,moons,moonSeed,temp,dayH,rare,line,tilt};
+}
+
+// ---------- 행성 그리기 ----------
+function drawPlanet(ctx,cx,cy,R,p,t){
+  ctx.save();
+  // 글로우
+  const g = ctx.createRadialGradient(cx,cy,R*.6,cx,cy,R*1.55);
+  g.addColorStop(0,p.pal.glow+"55"); g.addColorStop(1,p.pal.glow+"00");
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,R*1.55,0,7); ctx.fill();
+
+  ctx.translate(cx,cy); ctx.rotate(p.tilt);
+  // 고리 뒤쪽
+  if(p.hasRing){
+    ctx.strokeStyle=p.pal.ring; ctx.globalAlpha=.75;
+    ctx.lineWidth=R*.16;
+    ctx.beginPath(); ctx.ellipse(0,0,R*1.55,R*.42,0,Math.PI,Math.PI*2); ctx.stroke();
+    ctx.globalAlpha=1;
+  }
+  // 본체
+  const body = ctx.createRadialGradient(-R*.35,-R*.4,R*.15,0,0,R*1.15);
+  body.addColorStop(0,p.pal.light); body.addColorStop(.55,p.pal.base); body.addColorStop(1,p.pal.dark);
+  ctx.fillStyle=body; ctx.beginPath(); ctx.arc(0,0,R,0,7); ctx.fill();
+  // 줄무늬 (본체 안에만)
+  ctx.save(); ctx.beginPath(); ctx.arc(0,0,R,0,7); ctx.clip();
+  ctx.globalAlpha=.34; ctx.fillStyle=p.pal.band;
+  for(let i=0;i<p.bands;i++){
+    const y = -R + (2*R)*(i+.5)/p.bands + Math.sin(t*.0006+i*1.7)*R*.02;
+    const h = R*(.10+p.bandSeed[i]*.16);
+    ctx.beginPath(); ctx.ellipse(0,y,R*1.02,h,0,0,7); ctx.fill();
+  }
+  // 크레이터
+  ctx.globalAlpha=.28; ctx.fillStyle=p.pal.dark;
+  for(const c of p.craters){
+    if(c.x*c.x+c.y*c.y>0.72) continue;
+    ctx.beginPath(); ctx.arc(c.x*R,c.y*R,c.s*R,0,7); ctx.fill();
+  }
+  // 밤 그림자
+  ctx.globalAlpha=1;
+  const sh = ctx.createLinearGradient(-R,0,R,0);
+  sh.addColorStop(0,"rgba(0,0,20,0)"); sh.addColorStop(.72,"rgba(0,0,20,0)"); sh.addColorStop(1,"rgba(0,0,20,.45)");
+  ctx.fillStyle=sh; ctx.fillRect(-R,-R,2*R,2*R);
+  ctx.restore();
+  // 고리 앞쪽
+  if(p.hasRing){
+    ctx.strokeStyle=p.pal.ring; ctx.globalAlpha=.9;
+    ctx.lineWidth=R*.16;
+    ctx.beginPath(); ctx.ellipse(0,0,R*1.55,R*.42,0,0,Math.PI); ctx.stroke();
+    ctx.globalAlpha=1;
+  }
+  ctx.restore();
+  // 달 (천천히 공전)
+  for(const m of p.moonSeed){
+    const a = m.a + t*.00012;
+    const mx = cx + Math.cos(a)*R*m.d, my = cy + Math.sin(a)*R*m.d*.42;
+    const mg = ctx.createRadialGradient(mx-m.s*R*.4,my-m.s*R*.4,1,mx,my,m.s*R);
+    mg.addColorStop(0,"#ffffff"); mg.addColorStop(1,"#9aa3c9");
+    ctx.fillStyle=mg; ctx.beginPath(); ctx.arc(mx,my,m.s*R,0,7); ctx.fill();
+  }
+}
+
+// ---------- 화면 ----------
+const $ = id => document.getElementById(id);
+const cv = $("planet"), ctx = cv.getContext("2d");
+let current = makePlanet("이름없는");
+current.pal = {base:"#8d96c9",light:"#d6dbf5",dark:"#565f8f",band:"#7882b8",ring:"#c9d2ff",glow:"#8d96c9"};
+let born = false;
+
+function frame(t){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  const bob = Math.sin(t*.0011)*7;
+  drawPlanet(ctx,cv.width/2,cv.height/2+bob,168,current,t);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// 별 배경
+(function(){
+  const s=$("stars"),c=s.getContext("2d");let stars=[];
+  function size(){s.width=innerWidth;s.height=innerHeight;
+    stars=Array.from({length:150},()=>({x:Math.random()*s.width,y:Math.random()*s.height,
+      r:Math.random()*1.5+.3,p:Math.random()*7}));}
+  size();addEventListener("resize",size);
+  (function tw(t){c.clearRect(0,0,s.width,s.height);
+    for(const st of stars){c.globalAlpha=.35+.55*Math.abs(Math.sin(t*.001+st.p));
+      c.fillStyle="#fff";c.beginPath();c.arc(st.x,st.y,st.r,0,7);c.fill();}
+    requestAnimationFrame(tw);})(0);
+})();
+
+function toast(msg){const el=$("toast");el.textContent=msg;el.classList.add("on");
+  clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("on"),2200);}
+
+function create(name){
+  name = (name||"").trim().slice(0,12);
+  if(!name){ toast("이름을 먼저 넣어주세요"); $("name").focus(); return; }
+  current = makePlanet(name); born = true;
+  $("pname").textContent = name + " 행성";
+  $("pline").textContent = current.line;
+  $("cTemp").textContent = current.temp + "℃";
+  $("cDay").textContent = current.dayH + "시간";
+  $("cMoon").textContent = current.moons + "개";
+  $("cRare").textContent = current.rare + "%";
+  $("chips").classList.add("on");
+  $("actions").classList.add("on");
+  const st=$("stage"); st.classList.remove("pop"); void st.offsetWidth; st.classList.add("pop");
+  try{ history.replaceState(null,"","?n="+encodeURIComponent(name)); }catch(e){}
+}
+$("form").addEventListener("submit",e=>{e.preventDefault();create($("name").value);});
+
+function shareText(){
+  const url = location.origin + location.pathname + "?n=" + encodeURIComponent(current.name);
+  return "🪐 " + current.name + " 행성\n" + current.line +
+    "\n평균 " + current.temp + "℃ · 하루 " + current.dayH + "시간 · 달 " + current.moons +
+    "개 · 희귀도 " + current.rare + "%\n내 이름 행성도 만들기 👉 " + url;
+}
+$("share").addEventListener("click",async()=>{
+  if(!born) return;
+  const text = shareText();
+  if(navigator.share){ try{ await navigator.share({title:"이름행성",text}); return; }catch(e){ if(e.name==="AbortError") return; } }
+  try{ await navigator.clipboard.writeText(text); toast("복사됐어요. 붙여넣어 공유하세요"); }
+  catch(e){ toast("복사가 안 돼요. 카드 저장을 눌러보세요"); }
+});
+
+// 공유 카드 PNG (1080x1350)
+$("save").addEventListener("click",()=>{
+  if(!born) return;
+  const c=document.createElement("canvas"); c.width=1080; c.height=1350;
+  const x=c.getContext("2d");
+  const bg=x.createLinearGradient(0,0,0,1350);
+  bg.addColorStop(0,"#1b2450"); bg.addColorStop(.5,"#0b1030"); bg.addColorStop(1,"#05071a");
+  x.fillStyle=bg; x.fillRect(0,0,1080,1350);
+  const r=rng(hashName(current.name)^0x9e37);
+  for(let i=0;i<220;i++){x.globalAlpha=.3+r()*.7;x.fillStyle="#fff";
+    x.beginPath();x.arc(r()*1080,r()*1350,r()*2.2+.4,0,7);x.fill();}
+  x.globalAlpha=1;
+  drawPlanet(x,540,520,300,current,1200);
+  x.textAlign="center"; x.fillStyle="#fff";
+  x.font="800 84px -apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+  x.fillText(current.name+" 행성",540,985);
+  x.font="400 40px -apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+  x.fillStyle="#c6cdf5";
+  x.fillText(current.line,540,1055);
+  x.font="700 44px -apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+  x.fillStyle="#ffd75e";
+  x.fillText("평균 "+current.temp+"℃ · 하루 "+current.dayH+"시간 · 달 "+current.moons+"개 · 희귀도 "+current.rare+"%",540,1150);
+  x.font="400 34px -apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+  x.fillStyle="#8d96c9";
+  x.fillText("이름행성 · tha96008.github.io/apps/ireum-haengseong",540,1265);
+  c.toBlob(b=>{
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(b); a.download=current.name+"-행성.png"; a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    toast("카드가 저장됐어요");
+  },"image/png");
+});
+
+// 공유 링크로 들어오면 그 이름 행성 바로 보여주기
+const q = new URLSearchParams(location.search).get("n");
+if(q){ $("name").value=q; create(q); }
+</script>
+</body>
+</html>
