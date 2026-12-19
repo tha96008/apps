@@ -1,0 +1,2937 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>윈메일 첨부파일 복구함 — winmail.dat 무료 추출 도구</title>
+  <meta name="description" content="맥에서 열리지 않는 Outlook winmail.dat 파일을 분석해 내부 첨부파일을 추출하는 무료 도구. 서버 업로드 없이 브라우저에서만 처리합니다.">
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-SKQZEFH4ZR', { anonymize_ip: true });
+  </script>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-alt: #f0f2f5;
+      --border: #dcdfe6;
+      --border-strong: #c0c6d1;
+      --text: #181c22;
+      --text-muted: #5a6270;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --success: #15803d;
+      --success-bg: #ecfdf3;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --error: #b91c1c;
+      --error-bg: #fef2f2;
+      --focus: #2563eb;
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      --font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #111318;
+      --surface: #181b22;
+      --surface-alt: #212630;
+      --border: #2c3340;
+      --border-strong: #3e4759;
+      --text: #edf0f5;
+      --text-muted: #9aa3b2;
+      --accent: #60a5fa;
+      --accent-hover: #93c5fd;
+      --accent-soft: #17253d;
+      --success: #4ade80;
+      --success-bg: #10261b;
+      --warn: #fbbf24;
+      --warn-bg: #2b210e;
+      --error: #f87171;
+      --error-bg: #2c1416;
+      --focus: #93c5fd;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.5;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    [tabindex]:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .app-shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 16px 20px 28px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Header */
+    .app-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .brand-block {
+      min-width: 0;
+      flex: 1 1 320px;
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .app-header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .badge-local {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid currentColor;
+    }
+
+    .brand-desc {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-alt);
+    }
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    [data-theme="dark"] .btn-primary {
+      color: #0b1220;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 12px;
+    }
+
+    /* Security notice bar */
+    .notice-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 14px;
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 16px;
+      align-items: center;
+    }
+
+    .notice-bar strong {
+      color: var(--text);
+    }
+
+    /* 3-column desktop workspace (22% / 43% / 35%) */
+    .workspace {
+      display: grid;
+      grid-template-columns: 22% 43% 35%;
+      gap: 14px;
+      align-items: start;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 540px;
+      max-height: 760px;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .panel-body {
+      padding: 12px 14px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+      padding: 16px 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+      margin-bottom: 12px;
+    }
+
+    .dropzone:hover,
+    .dropzone.is-dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .dropzone-title {
+      font-weight: 700;
+      font-size: 13px;
+      margin: 0 0 4px;
+    }
+
+    .dropzone-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* File list */
+    .file-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .file-item-btn {
+      width: 100%;
+      text-align: left;
+      padding: 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .file-item-btn:hover {
+      background: var(--surface-alt);
+    }
+
+    .file-item-btn.is-active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .file-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .file-name {
+      font-weight: 600;
+      font-size: 13px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .file-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* Status pills */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .pill-ok { background: var(--success-bg); color: var(--success); }
+    .pill-warn { background: var(--warn-bg); color: var(--warn); }
+    .pill-err { background: var(--error-bg); color: var(--error); }
+
+    /* Center analysis */
+    .section-block {
+      margin-bottom: 16px;
+    }
+
+    .section-block:last-child {
+      margin-bottom: 0;
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin: 0 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .alert-box {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      margin-bottom: 10px;
+      border: 1px solid transparent;
+      word-break: break-word;
+    }
+
+    .alert-err {
+      background: var(--error-bg);
+      color: var(--error);
+      border-color: currentColor;
+    }
+
+    .alert-warn {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border-color: currentColor;
+    }
+
+    .alert-ok {
+      background: var(--success-bg);
+      color: var(--success);
+      border-color: currentColor;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      gap: 6px 10px;
+      font-size: 13px;
+      background: var(--surface-alt);
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+
+    .meta-key {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .meta-val {
+      min-width: 0;
+      word-break: break-word;
+    }
+
+    .attach-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .attach-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .attach-card.is-selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .attach-info {
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .attach-name {
+      font-weight: 600;
+      font-size: 13px;
+      word-break: break-all;
+    }
+
+    .attach-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .attach-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .diag-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .diag-list li {
+      margin-bottom: 3px;
+      word-break: break-word;
+    }
+
+    details.tech-details {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      background: var(--surface-alt);
+      font-size: 12px;
+    }
+
+    details.tech-details summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* Preview panel */
+    .preview-empty {
+      height: 100%;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: var(--text-muted);
+      padding: 20px;
+      gap: 6px;
+    }
+
+    .preview-img {
+      max-width: 100%;
+      max-height: 520px;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+
+    .preview-pre {
+      margin: 0;
+      padding: 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: var(--mono);
+      font-size: 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 540px;
+      overflow: auto;
+    }
+
+    .preview-iframe {
+      width: 100%;
+      height: 520px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: #ffffff;
+    }
+
+    .preview-file-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .preview-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.is-active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    [data-theme="dark"] .tab-btn.is-active {
+      color: #0b1220;
+    }
+
+    /* Test report modal/panel */
+    .test-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .test-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .test-row {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 12px;
+      background: var(--surface-alt);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    /* Bottom promo cards & footer */
+    .bottom-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .promo-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-decoration: none;
+      color: inherit;
+      box-shadow: var(--shadow);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .promo-card:hover {
+      border-color: var(--accent);
+      background: var(--surface-alt);
+    }
+
+    .promo-info {
+      min-width: 0;
+    }
+
+    .promo-title {
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .promo-desc {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .price-free {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--success-bg);
+      color: var(--success);
+    }
+
+    .app-footer {
+      text-align: center;
+      padding: 10px 0 4px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    /* Responsive: 1-column mobile (<= 960px, including 390px) */
+    @media (max-width: 960px) {
+      .app-shell {
+        padding: 12px 12px 24px;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .panel {
+        min-height: auto;
+        max-height: none;
+      }
+
+      .bottom-cards {
+        grid-template-columns: 1fr;
+      }
+
+      .attach-card {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .attach-actions {
+        justify-content: flex-end;
+      }
+
+      .meta-grid {
+        grid-template-columns: 78px 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand-block">
+        <div class="brand-title-row">
+          <h1>윈메일 첨부파일 복구함</h1>
+          <span class="badge-local">로컬 전용 · 서버 전송 0건</span>
+        </div>
+        <p class="brand-desc">맥에서 열리지 않는 Outlook winmail.dat 파일을 분석해 내부 첨부파일을 추출하는 무료 도구.</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn" id="btnLoadSample" aria-label="테스트용 샘플 winmail.dat 파일 불러오기">샘플 파일 체험</button>
+        <button type="button" class="btn" id="btnRunTests" aria-label="합성 TNEF 및 ZIP 무결성 자가 테스트 실행">자가 테스트</button>
+        <button type="button" class="btn" id="btnTheme" aria-label="라이트 모드와 다크 모드 전환">다크 모드</button>
+      </div>
+    </header>
+
+    <div class="notice-bar" role="note">
+      <span><strong>보안 안내:</strong> 모든 파일은 브라우저 메모리에서만 처리됩니다. 악성 파일 검사 기능은 제공하지 않으며, 암호화된 첨부파일은 복호화하지 않습니다.</span>
+      <span><strong>제외 항목:</strong> 압축 RTF, MAPI 다중 값, Outlook 사용자 지정 양식, 일정·회의 복원.</span>
+    </div>
+
+    <section id="testReportSection" class="test-panel" hidden aria-live="polite">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <strong id="testReportSummary">자가 테스트 결과</strong>
+        <button type="button" class="btn btn-sm" id="btnCloseTests" aria-label="자가 테스트 결과 닫기">닫기</button>
+      </div>
+      <div id="testReportGrid" class="test-grid"></div>
+    </section>
+
+    <main class="workspace" aria-label="윈메일 분석 작업 영역">
+      <!-- Left 22%: File list -->
+      <section class="panel" aria-label="등록된 파일 목록">
+        <div class="panel-header">
+          <h2 class="panel-title">파일 목록 (<span id="fileCount">0</span>)</h2>
+          <button type="button" class="btn btn-sm" id="btnClearAll" disabled aria-label="등록된 모든 파일 지우기">전체 삭제</button>
+        </div>
+        <div class="panel-body">
+          <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="winmail.dat 파일 선택 또는 드래그 앤 드롭">
+            <p class="dropzone-title">winmail.dat 파일 선택 또는 드롭</p>
+            <p class="dropzone-sub">여러 파일 연속 등록 가능 (50MB 초과 시 경고)</p>
+          </div>
+          <input type="file" id="fileInput" class="sr-only" multiple accept=".dat,*/*" aria-label="winmail.dat 파일 업로드 입력">
+          <ul id="fileList" class="file-list" aria-label="업로드된 winmail.dat 목록"></ul>
+        </div>
+      </section>
+
+      <!-- Center 43%: Analysis results -->
+      <section class="panel" aria-label="TNEF 분석 결과">
+        <div class="panel-header">
+          <h2 class="panel-title" id="centerTitle">분석 결과</h2>
+          <button type="button" class="btn btn-primary btn-sm" id="btnDownloadZip" disabled aria-label="현재 파일의 모든 첨부파일을 ZIP으로 일괄 저장">전체 ZIP 저장</button>
+        </div>
+        <div class="panel-body" id="analysisBody">
+          <div class="preview-empty">
+            <strong>분석할 winmail.dat 파일을 추가하세요.</strong>
+            <span>좌측에서 파일을 선택하거나 드래그 앤 드롭하면 TNEF 헤더, 메일 정보, 첨부파일이 표시됩니다.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right 35%: Preview -->
+      <section class="panel" aria-label="파일 및 본문 미리보기">
+        <div class="panel-header">
+          <h2 class="panel-title" id="previewTitle">미리보기</h2>
+          <button type="button" class="btn btn-sm" id="btnPreviewDownload" disabled aria-label="현재 미리보기 중인 첨부파일 다운로드">다운로드</button>
+        </div>
+        <div class="panel-body" id="previewBody">
+          <div class="preview-empty">
+            <strong>미리보기 대기 중</strong>
+            <span>첨부파일(JPG, PNG, TXT, PDF)이나 메일 본문을 선택하면 이곳에 표시됩니다.</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <section class="bottom-cards" aria-label="관련 도구 및 후원">
+      <a class="promo-card" href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener noreferrer" aria-label="무료 Mac 파일 검색 앱 돋보기 페이지 열기">
+        <div class="promo-info">
+          <div class="promo-title">
+            <span>Mac 파일 검색 앱 「돋보기」</span>
+            <span class="price-free">무료</span>
+          </div>
+          <div class="promo-desc">맥에서 필요한 파일과 문서를 빠르게 찾아주는 가벼운 로컬 검색 앱</div>
+        </div>
+        <span class="btn btn-sm" aria-hidden="true">바로가기</span>
+      </a>
+
+      <a class="promo-card" href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener noreferrer" aria-label="Buy Me a Coffee로 개발 후원하기">
+        <div class="promo-info">
+          <div class="promo-title">
+            <span>Buy Me a Coffee</span>
+          </div>
+          <div class="promo-desc">도움이 되셨다면 커피 한 잔으로 무료 도구 유지에 힘을 보태주세요.</div>
+        </div>
+        <span class="btn btn-sm" aria-hidden="true">후원하기</span>
+      </a>
+    </section>
+
+    <footer class="app-footer">
+      © K앱박스
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+       * 1. Official MS-OXTNEF & MS-OXPROPS Constants
+       * ===================================================================== */
+      const TNEF_SIGNATURE = 0x223E9F78; // Disk bytes: 78 9F 3E 22 (Little-Endian)
+      const TNEF_HEADER_SIZE = 6;        // 4-byte signature + 2-byte LegacyKey
+
+      const TNEF_LEVEL = Object.freeze({
+        MESSAGE: 0x01,
+        ATTACHMENT: 0x02
+      });
+
+      // TNEF Attribute IDs (4-byte LE: (atpType << 16) | attrId) per [MS-OXTNEF] 2.1.3
+      const TNEF_ATTR = Object.freeze({
+        attFrom:                    0x00008000, // lvlMessage, atpTriples
+        attSubject:                 0x00018004, // lvlMessage, atpString
+        attDateSent:                0x00038005, // lvlMessage, atpDate (DTR 14 bytes)
+        attDateReceived:            0x00038006, // lvlMessage, atpDate
+        attMessageStatus:           0x00068007, // lvlMessage, atpByte
+        attMessageClass:            0x00078008, // lvlMessage, atpWord (null-terminated ASCII)
+        attBody:                    0x0002800C, // lvlMessage, atpText
+        attPriority:                0x0004800D, // lvlMessage, atpShort
+        attAttachData:              0x0006800F, // lvlAttachment, atpByte
+        attAttachTitle:             0x00018010, // lvlAttachment, atpString
+        attAttachMetaFile:          0x00068011, // lvlAttachment, atpByte
+        attAttachCreateDate:        0x00038012, // lvlAttachment, atpDate
+        attAttachModifyDate:        0x00038013, // lvlAttachment, atpDate
+        attDateModified:            0x00038020, // lvlMessage/Attachment, atpDate
+        attAttachTransportFilename: 0x00069001, // lvlAttachment, atpByte
+        attAttachRendData:          0x00069002, // lvlAttachment, atpByte (14 bytes, attachment boundary)
+        attMAPIProps:               0x00069003, // lvlMessage, atpByte (MAPI property stream)
+        attRecipTable:              0x00069004, // lvlMessage, atpByte
+        attAttachment:              0x00069005, // lvlAttachment, atpByte (MAPI property stream)
+        attTnefVersion:             0x00089006, // lvlMessage, atpDword
+        attOemCodepage:             0x00069007  // lvlMessage, atpByte (8 bytes: primary + secondary CP)
+      });
+
+      const TNEF_ATTR_NAMES = Object.freeze(
+        Object.fromEntries(Object.entries(TNEF_ATTR).map(([k, v]) => [v, k]))
+      );
+
+      // MAPI Property Types per [MS-OXCDATA] & [MS-OXTNEF] 2.1.3.3.1
+      const PT = Object.freeze({
+        UNSPECIFIED: 0x0000,
+        NULL:        0x0001,
+        SHORT:       0x0002,
+        LONG:        0x0003,
+        FLOAT:       0x0004,
+        DOUBLE:      0x0005,
+        CURRENCY:    0x0006,
+        APPTIME:     0x0007,
+        ERROR:       0x000A,
+        BOOLEAN:     0x000B,
+        OBJECT:      0x000D,
+        I8:          0x0014,
+        STRING8:     0x001E,
+        UNICODE:     0x001F,
+        SYSTIME:     0x0040,
+        CLSID:       0x0048,
+        BINARY:      0x0102,
+        MV_FLAG:     0x1000
+      });
+
+      // Official MAPI Property IDs per [MS-OXPROPS]
+      // Note: attAttachLongFilename, attBodyHTML, attBodyRTF live inside attAttachment / attMAPIProps as MAPI properties.
+      const MAPI_PID = Object.freeze({
+        PidTagMessageClass:        0x001A,
+        PidTagSubject:             0x0037,
+        PidTagClientSubmitTime:    0x0039,
+        PidTagSenderName:          0x0C1A,
+        PidTagSenderEmailAddress:  0x0C1F,
+        PidTagBody:                0x1000,
+        PidTagRtfCompressed:       0x1009,
+        PidTagHtml:                0x1013,
+        PidTagDisplayName:         0x3001,
+        PidTagAttachDataBinary:    0x3701,
+        PidTagAttachExtension:     0x3703,
+        PidTagAttachFilename:      0x3704,
+        PidTagAttachLongFilename:  0x3707,
+        PidTagAttachMimeTag:       0x370E,
+        PidTagInternetCodepage:    0x3FDE
+      });
+
+      const CODEPAGE_MAP = Object.freeze({
+        65001: 'utf-8',
+        949:   'euc-kr',
+        51949: 'euc-kr',
+        932:   'shift_jis',
+        936:   'gbk',
+        950:   'big5',
+        1252:  'windows-1252',
+        1250:  'windows-1250',
+        1251:  'windows-1251',
+        1253:  'windows-1253',
+        1254:  'windows-1254',
+        1255:  'windows-1255',
+        1256:  'windows-1256',
+        1257:  'windows-1257',
+        1258:  'windows-1258',
+        874:   'windows-874',
+        437:   'windows-1252',
+        850:   'windows-1252',
+        20127: 'windows-1252',
+        28591: 'iso-8859-1',
+        1200:  'utf-16le'
+      });
+
+      const MAX_WARN_BYTES = 50 * 1024 * 1024; // 50MB
+      const ZIP32_LIMIT = 0xFFFFFFFF;          // 4,294,967,295 bytes
+
+      /* =====================================================================
+       * 2. Encoding, Sanitization & Utility Helpers
+       * ===================================================================== */
+      function formatBytes(bytes) {
+        if (!Number.isFinite(bytes) || bytes < 0) return '0 B';
+        if (bytes < 1024) return bytes + ' B';
+        const units = ['KB', 'MB', 'GB'];
+        let val = bytes / 1024;
+        let idx = 0;
+        while (val >= 1024 && idx < units.length - 1) {
+          val /= 1024;
+          idx++;
+        }
+        return val.toFixed(val >= 100 ? 0 : val >= 10 ? 1 : 2) + ' ' + units[idx];
+      }
+
+      function stripNullBytes8(bytes) {
+        let end = bytes.length;
+        for (let i = 0; i < bytes.length; i++) {
+          if (bytes[i] === 0) {
+            end = i;
+            break;
+          }
+        }
+        return bytes.subarray(0, end);
+      }
+
+      function stripNullBytes16LE(bytes) {
+        let end = bytes.length - (bytes.length % 2);
+        for (let i = 0; i + 1 < end; i += 2) {
+          if (bytes[i] === 0 && bytes[i + 1] === 0) {
+            end = i;
+            break;
+          }
+        }
+        return bytes.subarray(0, end);
+      }
+
+      function decodeWithCodepage(bytes, codepage, warnings, isNullTerminated) {
+        const slice = isNullTerminated ? stripNullBytes8(bytes) : bytes;
+        if (slice.length === 0) return '';
+        const label = CODEPAGE_MAP[codepage] || null;
+        if (label) {
+          try {
+            return new TextDecoder(label, { fatal: false }).decode(slice);
+          } catch (e) {
+            if (warnings) warnings.push('코드페이지 ' + codepage + '(' + label + ') 디코더를 지원하지 않아 대체 디코딩을 사용했습니다.');
+          }
+        } else if (codepage && warnings) {
+          warnings.push('미지원 코드페이지(' + codepage + ') 감지: 기본 디코더로 대체했습니다.');
+        }
+        // Fallback: try utf-8 if valid, otherwise windows-1252 (never corrupts binary original)
+        try {
+          return new TextDecoder('utf-8', { fatal: true }).decode(slice);
+        } catch (e) {
+          try {
+            return new TextDecoder('euc-kr', { fatal: false }).decode(slice);
+          } catch (e2) {
+            return new TextDecoder('windows-1252', { fatal: false }).decode(slice);
+          }
+        }
+      }
+
+      function decodeUtf16LE(bytes, isNullTerminated) {
+        const slice = isNullTerminated ? stripNullBytes16LE(bytes) : bytes.subarray(0, bytes.length - (bytes.length % 2));
+        if (slice.length === 0) return '';
+        try {
+          return new TextDecoder('utf-16le', { fatal: false }).decode(slice);
+        } catch (e) {
+          let out = '';
+          const view = new DataView(slice.buffer, slice.byteOffset, slice.byteLength);
+          for (let i = 0; i + 1 < slice.byteLength; i += 2) {
+            out += String.fromCharCode(view.getUint16(i, true));
+          }
+          return out;
+        }
+      }
+
+      function sanitizeFilename(rawName, fallbackIndex) {
+        const fallback = 'attachment_' + String(fallbackIndex).padStart(3, '0');
+        if (typeof rawName !== 'string' || !rawName.trim()) return fallback;
+        let name = rawName
+          // Remove control characters (0x00 - 0x1F, 0x7F)
+          .replace(/[\x00-\x1F\x7F]/g, '')
+          // Remove path traversal and slashes/backslashes
+          .replace(/\.\.[\\/]/g, '')
+          .replace(/[\\/]+/g, '_')
+          .replace(/\.\./g, '.')
+          .replace(/[:*?"<>|]/g, '_')
+          .trim();
+        // Avoid leading dots only or empty
+        name = name.replace(/^\.+/, '').trim();
+        if (!name || name === '.' || name === '..') return fallback;
+        if (name.length > 200) {
+          const dotIdx = name.lastIndexOf('.');
+          if (dotIdx > 0 && name.length - dotIdx <= 16) {
+            const ext = name.slice(dotIdx);
+            name = name.slice(0, 200 - ext.length) + ext;
+          } else {
+            name = name.slice(0, 200);
+          }
+        }
+        return name;
+      }
+
+      function getExtension(filename) {
+        const idx = filename.lastIndexOf('.');
+        if (idx <= 0 || idx === filename.length - 1) return '';
+        return filename.slice(idx + 1).toLowerCase();
+      }
+
+      function guessMimeType(filename, explicitMime) {
+        if (explicitMime && /^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/i.test(explicitMime.trim())) {
+          return explicitMime.trim().toLowerCase();
+        }
+        const ext = getExtension(filename);
+        const map = {
+          jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp',
+          pdf: 'application/pdf',
+          txt: 'text/plain', log: 'text/plain', csv: 'text/csv', md: 'text/markdown', json: 'application/json', xml: 'application/xml',
+          html: 'text/html', htm: 'text/html',
+          doc: 'application/msword',
+          docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          xls: 'application/vnd.ms-excel',
+          xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          ppt: 'application/vnd.ms-powerpoint',
+          pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          zip: 'application/zip', hwp: 'application/x-hwp', hwpx: 'application/hwp+zip'
+        };
+        return map[ext] || 'application/octet-stream';
+      }
+
+      function parseDTR(bytes) {
+        if (bytes.length < 14) return null;
+        const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        const year = dv.getUint16(0, true);
+        const month = dv.getUint16(2, true);
+        const day = dv.getUint16(4, true);
+        const hour = dv.getUint16(6, true);
+        const min = dv.getUint16(8, true);
+        const sec = dv.getUint16(10, true);
+        if (year < 1601 || year > 9999 || month < 1 || month > 12 || day < 1 || day > 31) return null;
+        const d = new Date(year, month - 1, day, hour, min, sec);
+        return Number.isNaN(d.getTime()) ? null : d;
+      }
+
+      function parseFileTime(low, high) {
+        // Windows FILETIME: 100-ns intervals since 1601-01-01T00:00:00Z
+        const ticks = (BigInt(high >>> 0) << 32n) | BigInt(low >>> 0);
+        const EPOCH_DIFF = 116444736000000000n;
+        if (ticks <= EPOCH_DIFF) return null;
+        const ms = Number((ticks - EPOCH_DIFF) / 10000n);
+        const d = new Date(ms);
+        return Number.isNaN(d.getTime()) ? null : d;
+      }
+
+      function formatDate(d) {
+        if (!d) return '';
+        const pad = (n) => String(n).padStart(2, '0');
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' +
+          pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+      }
+
+      function parseAtpTriples(bytes, codepage, warnings) {
+        // [MS-OXTNEF] 2.1.3.2.1 TRP structure:
+        // uint16 trpid, uint16 cbgrtrp, uint16 cch (display name len), uint16 cbRgb (address len)
+        if (bytes.length < 8) return decodeWithCodepage(bytes, codepage, warnings, true);
+        const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        const cch = dv.getUint16(4, true);
+        const cbRgb = dv.getUint16(6, true);
+        let pos = 8;
+        if (pos + cch + cbRgb <= bytes.length) {
+          const display = cch > 0 ? decodeWithCodepage(bytes.subarray(pos, pos + cch), codepage, warnings, true) : '';
+          pos += cch;
+          let addr = cbRgb > 0 ? decodeWithCodepage(bytes.subarray(pos, pos + cbRgb), codepage, warnings, true) : '';
+          addr = addr.replace(/^SMTP:/i, '').trim();
+          if (display && addr && display !== addr) return display + ' <' + addr + '>';
+          return display || addr;
+        }
+        return decodeWithCodepage(bytes, codepage, warnings, true);
+      }
+
+      function computeChecksum16(bytes) {
+        let sum = 0;
+        for (let i = 0; i < bytes.length; i++) {
+          sum = (sum + bytes[i]) & 0xFFFF;
+        }
+        return sum;
+      }
+
+      /* =====================================================================
+       * 3. MAPI Property Stream Parser ([MS-OXTNEF] 2.1.3.3.1)
+       * ===================================================================== */
+      function pad4(len) {
+        const rem = len & 3;
+        return rem === 0 ? 0 : 4 - rem;
+      }
+
+      function parseMapiStream(bytes, codepage, warnings, unsupportedLog) {
+        const props = new Map();
+        if (bytes.length < 4) {
+          warnings.push('MAPI 속성 스트림 길이가 4바이트 미만이어서 건너뛰었습니다.');
+          return props;
+        }
+        const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        let offset = 0;
+        const propCount = dv.getUint32(offset, true);
+        offset += 4;
+
+        if (propCount > 100000) {
+          warnings.push('MAPI 속성 개수가 비정상적으로 큽니다(' + propCount + '). 스트림 파싱을 중단합니다.');
+          return props;
+        }
+
+        for (let i = 0; i < propCount; i++) {
+          if (offset + 4 > bytes.length) {
+            warnings.push('MAPI 속성 #' + (i + 1) + ' 헤더가 파일 경계를 초과해 파싱을 중단했습니다.');
+            break;
+          }
+          const propType = dv.getUint16(offset, true);
+          const propId = dv.getUint16(offset + 2, true);
+          offset += 4;
+
+          // Named property (PropID >= 0x8000)
+          if (propId >= 0x8000) {
+            if (offset + 20 > bytes.length) {
+              warnings.push('MAPI 이름 지정 속성 헤더가 경계를 초과했습니다.');
+              break;
+            }
+            offset += 16; // GUID
+            const kind = dv.getUint32(offset, true);
+            offset += 4;
+            if (kind === 0) {
+              if (offset + 4 > bytes.length) { warnings.push('MAPI 이름 지정 속성 ID 경계 초과'); break; }
+              offset += 4;
+            } else if (kind === 1) {
+              if (offset + 4 > bytes.length) { warnings.push('MAPI 이름 지정 속성 문자열 길이 경계 초과'); break; }
+              const nameLen = dv.getUint32(offset, true);
+              offset += 4;
+              const padded = nameLen + pad4(nameLen);
+              if (offset + padded > bytes.length) { warnings.push('MAPI 이름 지정 속성 문자열 경계 초과'); break; }
+              offset += padded;
+            } else {
+              warnings.push('알 수 없는 MAPI 이름 지정 속성 종류(' + kind + ')로 스트림 파싱을 중단했습니다.');
+              break;
+            }
+          }
+
+          const isMulti = (propType & PT.MV_FLAG) !== 0;
+          const baseType = propType & 0x0FFF;
+
+          if (isMulti) {
+            // Skip multi-valued properties explicitly per spec
+            if (offset + 4 > bytes.length) { warnings.push('MAPI 다중 값 속성 개수 경계 초과'); break; }
+            const mvCount = dv.getUint32(offset, true);
+            offset += 4;
+            unsupportedLog.push('MAPI 다중 값 속성(ID 0x' + propId.toString(16).toUpperCase() + ', Type 0x' + propType.toString(16).toUpperCase() + ') 건너뜀');
+
+            if (baseType === PT.STRING8 || baseType === PT.UNICODE || baseType === PT.BINARY) {
+              let ok = true;
+              for (let m = 0; m < mvCount; m++) {
+                if (offset + 4 > bytes.length) { ok = false; break; }
+                const cb = dv.getUint32(offset, true);
+                offset += 4;
+                const padded = cb + pad4(cb);
+                if (offset + padded > bytes.length) { ok = false; break; }
+                offset += padded;
+              }
+              if (!ok) { warnings.push('MAPI 다중 값 가변 속성 경계 초과'); break; }
+            } else {
+              const itemSize =
+                (baseType === PT.SHORT) ? 4 :
+                (baseType === PT.LONG || baseType === PT.FLOAT || baseType === PT.ERROR) ? 4 :
+                (baseType === PT.DOUBLE || baseType === PT.CURRENCY || baseType === PT.APPTIME || baseType === PT.I8 || baseType === PT.SYSTIME) ? 8 :
+                (baseType === PT.CLSID) ? 16 : -1;
+              if (itemSize < 0) {
+                warnings.push('미지원 MAPI 다중 값 타입(0x' + propType.toString(16) + ')으로 스트림 파싱을 중단했습니다.');
+                break;
+              }
+              const totalSkip = mvCount * itemSize;
+              if (offset + totalSkip > bytes.length) { warnings.push('MAPI 다중 값 고정 속성 경계 초과'); break; }
+              offset += totalSkip;
+            }
+            continue;
+          }
+
+          // Scalar MAPI types
+          let value = null;
+          let abortStream = false;
+
+          switch (baseType) {
+            case PT.UNSPECIFIED:
+            case PT.NULL:
+              break;
+            case PT.SHORT:
+              if (offset + 4 > bytes.length) { abortStream = true; break; }
+              value = dv.getInt16(offset, true);
+              offset += 4;
+              break;
+            case PT.LONG:
+            case PT.ERROR:
+              if (offset + 4 > bytes.length) { abortStream = true; break; }
+              value = dv.getInt32(offset, true);
+              offset += 4;
+              break;
+            case PT.FLOAT:
+              if (offset + 4 > bytes.length) { abortStream = true; break; }
+              value = dv.getFloat32(offset, true);
+              offset += 4;
+              break;
+            case PT.BOOLEAN:
+              if (offset + 4 > bytes.length) { abortStream = true; break; }
+              value = dv.getUint16(offset, true) !== 0;
+              offset += 4;
+              break;
+            case PT.DOUBLE:
+            case PT.APPTIME:
+              if (offset + 8 > bytes.length) { abortStream = true; break; }
+              value = dv.getFloat64(offset, true);
+              offset += 8;
+              break;
+            case PT.CURRENCY:
+            case PT.I8:
+              if (offset + 8 > bytes.length) { abortStream = true; break; }
+              value = { low: dv.getUint32(offset, true), high: dv.getInt32(offset + 4, true) };
+              offset += 8;
+              break;
+            case PT.SYSTIME:
+              if (offset + 8 > bytes.length) { abortStream = true; break; }
+              value = parseFileTime(dv.getUint32(offset, true), dv.getUint32(offset + 4, true));
+              offset += 8;
+              break;
+            case PT.CLSID:
+              if (offset + 16 > bytes.length) { abortStream = true; break; }
+              value = bytes.subarray(offset, offset + 16);
+              offset += 16;
+              break;
+            case PT.STRING8:
+            case PT.UNICODE:
+            case PT.BINARY:
+            case PT.OBJECT: {
+              if (offset + 4 > bytes.length) { abortStream = true; break; }
+              const valCount = dv.getUint32(offset, true);
+              offset += 4;
+              let firstBytes = null;
+              for (let v = 0; v < valCount; v++) {
+                if (offset + 4 > bytes.length) { abortStream = true; break; }
+                const cb = dv.getUint32(offset, true);
+                offset += 4;
+                if (offset + cb > bytes.length) { abortStream = true; break; }
+                const slice = bytes.subarray(offset, offset + cb);
+                if (v === 0) firstBytes = slice;
+                const padded = cb + pad4(cb);
+                if (offset + padded > bytes.length) {
+                  // Allow missing trailing padding on very last byte if exact fit
+                  if (offset + cb === bytes.length) {
+                    offset += cb;
+                  } else {
+                    abortStream = true;
+                    break;
+                  }
+                } else {
+                  offset += padded;
+                }
+              }
+              if (abortStream) break;
+              if (firstBytes) {
+                if (baseType === PT.UNICODE) {
+                  value = decodeUtf16LE(firstBytes, true);
+                } else if (baseType === PT.STRING8) {
+                  value = decodeWithCodepage(firstBytes, codepage, warnings, true);
+                } else {
+                  // PT_BINARY / PT_OBJECT: preserve exact original binary bytes
+                  value = firstBytes;
+                }
+              }
+              break;
+            }
+            default:
+              unsupportedLog.push('알 수 없는 MAPI 타입(ID 0x' + propId.toString(16).toUpperCase() + ', Type 0x' + propType.toString(16).toUpperCase() + ')으로 스트림 중단');
+              abortStream = true;
+              break;
+          }
+
+          if (abortStream) {
+            warnings.push('MAPI 속성(ID 0x' + propId.toString(16).toUpperCase() + ') 읽기 중 경계 초과 또는 미지원 타입 발생');
+            break;
+          }
+
+          if (propId < 0x8000) {
+            props.set(propId, { id: propId, type: propType, value: value });
+          }
+        }
+
+        return props;
+      }
+
+      /* =====================================================================
+       * 4. TNEF Binary Parser ([MS-OXTNEF])
+       * ===================================================================== */
+      function createEmptyAttachment(index) {
+        return {
+          index: index,
+          rendData: null,
+          longFilename: '',
+          transportFilename: '',
+          titleFilename: '',
+          shortFilename: '',
+          displayName: '',
+          mimeTag: '',
+          data: null, // Uint8Array (exact original bytes)
+          createDate: null,
+          modifyDate: null,
+          warnings: [],
+          corrupted: false
+        };
+      }
+
+      function finalizeAttachment(raw, index) {
+        // Priority: Long filename > Transport filename > Title / Short filename > fallback
+        const chosenRaw =
+          (raw.longFilename && raw.longFilename.trim()) ||
+          (raw.transportFilename && raw.transportFilename.trim()) ||
+          (raw.titleFilename && raw.titleFilename.trim()) ||
+          (raw.shortFilename && raw.shortFilename.trim()) ||
+          (raw.displayName && raw.displayName.trim()) ||
+          '';
+
+        const filename = sanitizeFilename(chosenRaw, index);
+        const mimeType = guessMimeType(filename, raw.mimeTag);
+        const hasData = raw.data instanceof Uint8Array;
+        const size = hasData ? raw.data.byteLength : 0;
+
+        return {
+          index: index,
+          filename: filename,
+          originalFilename: chosenRaw,
+          mimeType: mimeType,
+          data: raw.data,
+          size: size,
+          createDate: raw.createDate,
+          modifyDate: raw.modifyDate,
+          warnings: raw.warnings.slice(),
+          corrupted: raw.corrupted || !hasData
+        };
+      }
+
+      function parseTNEF(arrayBuffer, sourceFilename) {
+        const bytes = new Uint8Array(arrayBuffer);
+        const result = {
+          sourceName: sourceFilename || 'winmail.dat',
+          sourceSize: bytes.byteLength,
+          status: 'ok', // 'ok' | 'warn' | 'error'
+          errorReason: '',
+          legacyKey: null,
+          tnefVersion: null,
+          codepage: 1252,
+          codepageDetected: false,
+          message: {
+            subject: '',
+            from: '',
+            dateSent: null,
+            messageClass: '',
+            bodyText: '',
+            bodyHtml: '',
+            hasCompressedRtf: false
+          },
+          attachments: [],
+          warnings: [],
+          unsupported: [],
+          attributeCount: 0
+        };
+
+        if (bytes.byteLength === 0) {
+          result.status = 'error';
+          result.errorReason = '빈 파일입니다 (0 바이트).';
+          return result;
+        }
+
+        if (bytes.byteLength > MAX_WARN_BYTES) {
+          result.warnings.push('파일 크기가 50MB를 초과합니다 (' + formatBytes(bytes.byteLength) + '). 브라우저 메모리 사용량이 높아질 수 있습니다.');
+        }
+
+        if (bytes.byteLength < TNEF_HEADER_SIZE) {
+          result.status = 'error';
+          result.errorReason = '파일 길이가 TNEF 헤더 최소 크기(6바이트)보다 짧습니다 (' + bytes.byteLength + '바이트).';
+          return result;
+        }
+
+        const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        const sig = dv.getUint32(0, true); // Little-endian 0x223E9F78 (78 9F 3E 22)
+        if (sig !== TNEF_SIGNATURE) {
+          const hexSig = Array.from(bytes.subarray(0, 4)).map(b => b.toString(16).padStart(2, '0').toUpperCase()).join(' ');
+          result.status = 'error';
+          result.errorReason = '올바른 TNEF(winmail.dat) 시그니처가 아닙니다. 일반 DAT 또는 다른 형식의 파일입니다 (헤더: ' + hexSig + ', 예상: 78 9F 3E 22).';
+          return result;
+        }
+
+        result.legacyKey = dv.getUint16(4, true);
+
+        // Pass 1: Scan attribute records safely to locate attOemCodepage first
+        const records = [];
+        let offset = TNEF_HEADER_SIZE;
+
+        while (offset < bytes.byteLength) {
+          // Minimum record size: Level(1) + AttrID(4) + Length(4) + Checksum(2) = 11 bytes
+          if (offset + 9 > bytes.byteLength) {
+            result.warnings.push('오프셋 ' + offset + '에서 속성 헤더가 잘려 있어 나머지 데이터를 건너뛰었습니다.');
+            break;
+          }
+          const level = dv.getUint8(offset);
+          const attrId = dv.getUint32(offset + 1, true);
+          const length = dv.getUint32(offset + 5, true);
+          const dataStart = offset + 9;
+
+          if (level !== TNEF_LEVEL.MESSAGE && level !== TNEF_LEVEL.ATTACHMENT) {
+            result.warnings.push('오프셋 ' + offset + '에서 알 수 없는 TNEF Level(0x' + level.toString(16) + ')이 발견되어 파싱을 중단했습니다.');
+            break;
+          }
+
+          // Check integer overflow & bounds (data + 2-byte checksum)
+          if (length > bytes.byteLength || dataStart + length + 2 > bytes.byteLength) {
+            result.warnings.push('속성(0x' + attrId.toString(16).padStart(8, '0') + ')의 길이(' + length + '바이트)가 남은 파일 크기를 초과하여 파일이 손상된 것으로 판단했습니다.');
+            if (records.length === 0) {
+              result.status = 'error';
+              result.errorReason = 'TNEF 속성 길이 필드가 파일 크기를 초과합니다 (손상된 파일).';
+              return result;
+            }
+            break;
+          }
+
+          const dataSlice = bytes.subarray(dataStart, dataStart + length);
+          const expectedChecksum = dv.getUint16(dataStart + length, true);
+          const actualChecksum = computeChecksum16(dataSlice);
+          const checksumOk = expectedChecksum === actualChecksum;
+
+          if (!checksumOk) {
+            const name = TNEF_ATTR_NAMES[attrId] || ('0x' + attrId.toString(16).padStart(8, '0'));
+            result.warnings.push('체크섬 불일치 (' + name + ', 예상: 0x' + expectedChecksum.toString(16).padStart(4, '0') + ', 계산: 0x' + actualChecksum.toString(16).padStart(4, '0') + ') — 복구를 계속 진행합니다.');
+          }
+
+          if (level === TNEF_LEVEL.MESSAGE && attrId === TNEF_ATTR.attOemCodepage && length >= 4) {
+            const cp = new DataView(dataSlice.buffer, dataSlice.byteOffset, dataSlice.byteLength).getUint32(0, true);
+            if (cp > 0) {
+              result.codepage = cp;
+              result.codepageDetected = true;
+            }
+          }
+
+          records.push({ level, attrId, data: dataSlice, checksumOk });
+          offset = dataStart + length + 2;
+        }
+
+        result.attributeCount = records.length;
+
+        // Pass 2: Interpret records with detected codepage
+        let currentAtt = null;
+        const rawAttachments = [];
+
+        function flushAttachment() {
+          if (currentAtt) {
+            rawAttachments.push(currentAtt);
+            currentAtt = null;
+          }
+        }
+
+        let mapiMessageProps = null;
+
+        for (let r = 0; r < records.length; r++) {
+          const rec = records[r];
+          const { level, attrId, data, checksumOk } = rec;
+
+          if (level === TNEF_LEVEL.MESSAGE) {
+            switch (attrId) {
+              case TNEF_ATTR.attTnefVersion:
+                if (data.length >= 4) {
+                  result.tnefVersion = new DataView(data.buffer, data.byteOffset, data.byteLength).getUint32(0, true);
+                }
+                break;
+              case TNEF_ATTR.attOemCodepage:
+                break;
+              case TNEF_ATTR.attSubject:
+                result.message.subject = decodeWithCodepage(data, result.codepage, result.warnings, true);
+                break;
+              case TNEF_ATTR.attFrom:
+                result.message.from = parseAtpTriples(data, result.codepage, result.warnings);
+                break;
+              case TNEF_ATTR.attDateSent:
+                result.message.dateSent = parseDTR(data);
+                break;
+              case TNEF_ATTR.attMessageClass:
+                result.message.messageClass = decodeWithCodepage(data, result.codepage, result.warnings, true);
+                break;
+              case TNEF_ATTR.attBody:
+                result.message.bodyText = decodeWithCodepage(data, result.codepage, result.warnings, true);
+                break;
+              case TNEF_ATTR.attMAPIProps:
+                mapiMessageProps = parseMapiStream(data, result.codepage, result.warnings, result.unsupported);
+                break;
+              case TNEF_ATTR.attRecipTable:
+              case TNEF_ATTR.attDateReceived:
+              case TNEF_ATTR.attDateModified:
+              case TNEF_ATTR.attMessageStatus:
+              case TNEF_ATTR.attPriority:
+                break;
+              default:
+                result.unsupported.push('미지원 메시지 속성 (0x' + attrId.toString(16).padStart(8, '0') + ') 건너뜀');
+                break;
+            }
+          } else if (level === TNEF_LEVEL.ATTACHMENT) {
+            if (attrId === TNEF_ATTR.attAttachRendData) {
+              // New attachment boundary signal
+              flushAttachment();
+              currentAtt = createEmptyAttachment(rawAttachments.length + 1);
+              currentAtt.rendData = data;
+              if (!checksumOk) {
+                currentAtt.warnings.push('attAttachRendData 체크섬 불일치');
+              }
+              continue;
+            }
+
+            // If attachment attribute appears before attAttachRendData, create an attachment container gracefully
+            if (!currentAtt) {
+              currentAtt = createEmptyAttachment(rawAttachments.length + 1);
+              currentAtt.warnings.push('attAttachRendData 경계 신호 없이 첨부 속성이 시작되었습니다.');
+            }
+
+            if (!checksumOk) {
+              currentAtt.warnings.push('첨부 속성(0x' + attrId.toString(16).padStart(8, '0') + ') 체크섬 불일치');
+            }
+
+            switch (attrId) {
+              case TNEF_ATTR.attAttachTitle:
+                currentAtt.titleFilename = decodeWithCodepage(data, result.codepage, result.warnings, true);
+                break;
+              case TNEF_ATTR.attAttachTransportFilename:
+                currentAtt.transportFilename = decodeWithCodepage(data, result.codepage, result.warnings, true);
+                break;
+              case TNEF_ATTR.attAttachData:
+                currentAtt.data = data; // Exact binary slice
+                break;
+              case TNEF_ATTR.attAttachCreateDate:
+                currentAtt.createDate = parseDTR(data);
+                break;
+              case TNEF_ATTR.attAttachModifyDate:
+              case TNEF_ATTR.attDateModified:
+                currentAtt.modifyDate = parseDTR(data);
+                break;
+              case TNEF_ATTR.attAttachment: {
+                const mapiAtt = parseMapiStream(data, result.codepage, currentAtt.warnings, result.unsupported);
+                if (mapiAtt.has(MAPI_PID.PidTagAttachLongFilename)) {
+                  const v = mapiAtt.get(MAPI_PID.PidTagAttachLongFilename).value;
+                  if (typeof v === 'string' && v.trim()) currentAtt.longFilename = v;
+                }
+                if (mapiAtt.has(MAPI_PID.PidTagAttachFilename)) {
+                  const v = mapiAtt.get(MAPI_PID.PidTagAttachFilename).value;
+                  if (typeof v === 'string' && v.trim()) currentAtt.shortFilename = v;
+                }
+                if (mapiAtt.has(MAPI_PID.PidTagDisplayName)) {
+                  const v = mapiAtt.get(MAPI_PID.PidTagDisplayName).value;
+                  if (typeof v === 'string' && v.trim()) currentAtt.displayName = v;
+                }
+                if (mapiAtt.has(MAPI_PID.PidTagAttachMimeTag)) {
+                  const v = mapiAtt.get(MAPI_PID.PidTagAttachMimeTag).value;
+                  if (typeof v === 'string' && v.trim()) currentAtt.mimeTag = v;
+                }
+                if (mapiAtt.has(MAPI_PID.PidTagAttachDataBinary)) {
+                  const v = mapiAtt.get(MAPI_PID.PidTagAttachDataBinary).value;
+                  if (v instanceof Uint8Array && (!currentAtt.data || currentAtt.data.byteLength === 0)) {
+                    currentAtt.data = v;
+                  }
+                }
+                break;
+              }
+              case TNEF_ATTR.attAttachMetaFile:
+                break;
+              default:
+                result.unsupported.push('미지원 첨부 속성 (0x' + attrId.toString(16).padStart(8, '0') + ') 건너뜀');
+                break;
+            }
+          }
+        }
+        flushAttachment();
+
+        // Merge MAPI message properties (prefer Unicode MAPI values over legacy OEM TNEF strings when available)
+        if (mapiMessageProps) {
+          let htmlCodepage = result.codepage;
+          if (mapiMessageProps.has(MAPI_PID.PidTagInternetCodepage)) {
+            const cp = mapiMessageProps.get(MAPI_PID.PidTagInternetCodepage).value;
+            if (typeof cp === 'number' && cp > 0) htmlCodepage = cp;
+          }
+          if (mapiMessageProps.has(MAPI_PID.PidTagSubject)) {
+            const s = mapiMessageProps.get(MAPI_PID.PidTagSubject).value;
+            if (typeof s === 'string' && s.trim()) result.message.subject = s;
+          }
+          if (mapiMessageProps.has(MAPI_PID.PidTagSenderName) || mapiMessageProps.has(MAPI_PID.PidTagSenderEmailAddress)) {
+            const sName = mapiMessageProps.has(MAPI_PID.PidTagSenderName) ? String(mapiMessageProps.get(MAPI_PID.PidTagSenderName).value || '').trim() : '';
+            const sAddr = mapiMessageProps.has(MAPI_PID.PidTagSenderEmailAddress) ? String(mapiMessageProps.get(MAPI_PID.PidTagSenderEmailAddress).value || '').trim() : '';
+            if (sName && sAddr && sName !== sAddr) {
+              result.message.from = sName + ' <' + sAddr + '>';
+            } else if (sName || sAddr) {
+              result.message.from = sName || sAddr;
+            }
+          }
+          if (mapiMessageProps.has(MAPI_PID.PidTagClientSubmitTime) && !result.message.dateSent) {
+            const dt = mapiMessageProps.get(MAPI_PID.PidTagClientSubmitTime).value;
+            if (dt instanceof Date) result.message.dateSent = dt;
+          }
+          if (mapiMessageProps.has(MAPI_PID.PidTagMessageClass) && !result.message.messageClass) {
+            const mc = mapiMessageProps.get(MAPI_PID.PidTagMessageClass).value;
+            if (typeof mc === 'string' && mc.trim()) result.message.messageClass = mc;
+          }
+          if (mapiMessageProps.has(MAPI_PID.PidTagBody)) {
+            const b = mapiMessageProps.get(MAPI_PID.PidTagBody).value;
+            if (typeof b === 'string' && b.trim()) result.message.bodyText = b;
+          }
+          if (mapiMessageProps.has(MAPI_PID.PidTagHtml)) {
+            const h = mapiMessageProps.get(MAPI_PID.PidTagHtml).value;
+            if (h instanceof Uint8Array) {
+              result.message.bodyHtml = decodeWithCodepage(h, htmlCodepage, result.warnings, false);
+            } else if (typeof h === 'string') {
+              result.message.bodyHtml = h;
+            }
+          }
+          if (mapiMessageProps.has(MAPI_PID.PidTagRtfCompressed)) {
+            result.message.hasCompressedRtf = true;
+            result.unsupported.push('압축 RTF 본문(PidTagRtfCompressed)이 포함되어 있으나 압축 RTF 복원은 지원하지 않습니다.');
+          }
+        }
+
+        // Check Outlook custom form / calendar classes
+        if (result.message.messageClass && /^IPM\.(Appointment|Schedule|Task|Contact|StickyNote)/i.test(result.message.messageClass)) {
+          result.unsupported.push('일정·회의·사용자 지정 양식(' + result.message.messageClass + ') 전용 필드는 복원하지 않으며 일반 첨부파일만 추출합니다.');
+        }
+
+        // Finalize attachments
+        result.attachments = rawAttachments.map((raw, idx) => finalizeAttachment(raw, idx + 1));
+
+        if (result.warnings.length > 0 || result.attachments.some(a => a.warnings.length > 0 || a.corrupted)) {
+          result.status = 'warn';
+        }
+
+        return result;
+      }
+
+      /* =====================================================================
+       * 5. Safe HTML Sanitizer (Never executes scripts or loads external resources)
+       * ===================================================================== */
+      function sanitizeHtmlForPreview(rawHtml) {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(rawHtml, 'text/html');
+        const blockedTags = ['script', 'style', 'iframe', 'object', 'embed', 'applet', 'link', 'meta', 'base', 'form', 'input', 'button', 'textarea', 'select', 'audio', 'video', 'source', 'img', 'svg'];
+        blockedTags.forEach((tag) => {
+          doc.querySelectorAll(tag).forEach((el) => el.remove());
+        });
+        doc.querySelectorAll('*').forEach((el) => {
+          Array.from(el.attributes).forEach((attr) => {
+            const name = attr.name.toLowerCase();
+            if (name.startsWith('on') || name === 'style' || name === 'src' || name === 'srcset' || name === 'action') {
+              el.removeAttribute(attr.name);
+            } else if (name === 'href') {
+              const val = attr.value.trim().toLowerCase();
+              if (val.startsWith('javascript:') || val.startsWith('data:') || val.startsWith('vbscript:')) {
+                el.removeAttribute(attr.name);
+              } else {
+                el.setAttribute('rel', 'noopener noreferrer');
+                el.setAttribute('target', '_blank');
+              }
+            }
+          });
+        });
+        const cleanBody = doc.body ? doc.body.innerHTML : '';
+        const textOnly = doc.body ? (doc.body.textContent || '').trim() : '';
+        const srcdoc =
+          '<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8">' +
+          '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\';">' +
+          '<style>body{margin:12px;font-family:-apple-system,BlinkMacSystemFont,sans-serif;font-size:13px;line-height:1.6;color:#181c22;word-break:break-word;}a{color:#2563eb;}</style>' +
+          '</head><body>' + cleanBody + '</body></html>';
+        return { srcdoc, textOnly };
+      }
+
+      /* =====================================================================
+       * 6. Pure-JS ZIP STORE Builder & CRC32 (Zero Dependencies)
+       * ===================================================================== */
+      const CRC32_TABLE = (function () {
+        const table = new Uint32Array(256);
+        for (let i = 0; i < 256; i++) {
+          let c = i;
+          for (let j = 0; j < 8; j++) {
+            c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+          }
+          table[i] = c >>> 0;
+        }
+        return table;
+      })();
+
+      function crc32(bytes) {
+        let crc = 0xFFFFFFFF;
+        for (let i = 0; i < bytes.length; i++) {
+          crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+        }
+        return (crc ^ 0xFFFFFFFF) >>> 0;
+      }
+
+      function toDosDateTime(dateObj) {
+        const d = dateObj instanceof Date ? dateObj : new Date();
+        const year = Math.max(1980, Math.min(2107, d.getFullYear()));
+        const dosTime = ((d.getHours() & 0x1F) << 11) | ((d.getMinutes() & 0x3F) << 5) | ((d.getSeconds() >> 1) & 0x1F);
+        const dosDate = (((year - 1980) & 0x7F) << 9) | (((d.getMonth() + 1) & 0x0F) << 5) | (d.getDate() & 0x1F);
+        return { dosTime, dosDate };
+      }
+
+      function deduplicateName(name, usedLowerSet) {
+        let candidate = name;
+        let counter = 1;
+        const dotIdx = name.lastIndexOf('.');
+        const hasExt = dotIdx > 0 && dotIdx < name.length - 1;
+        const stem = hasExt ? name.slice(0, dotIdx) : name;
+        const ext = hasExt ? name.slice(dotIdx) : '';
+
+        while (usedLowerSet.has(candidate.toLowerCase())) {
+          candidate = stem + ' (' + counter + ')' + ext;
+          counter++;
+        }
+        usedLowerSet.add(candidate.toLowerCase());
+        return candidate;
+      }
+
+      function buildZipStore(entries) {
+        // entries: [{ filename: string, data: Uint8Array, date?: Date }]
+        if (!entries || entries.length === 0) {
+          return { error: 'ZIP에 저장할 유효한 첨부파일이 없습니다.' };
+        }
+        if (entries.length > 0xFFFF) {
+          return { error: 'ZIP32 규격 최대 파일 개수(65,535개)를 초과했습니다.' };
+        }
+
+        const encoder = new TextEncoder();
+        const usedNames = new Set();
+        const parts = [];
+        const centralDirParts = [];
+        let offset = 0;
+        let centralDirSize = 0;
+
+        for (let i = 0; i < entries.length; i++) {
+          const item = entries[i];
+          if (!(item.data instanceof Uint8Array)) continue;
+
+          const uniqueName = deduplicateName(item.filename, usedNames);
+          const nameBytes = encoder.encode(uniqueName);
+          const dataBytes = item.data;
+          const fileSize = dataBytes.byteLength;
+
+          if (fileSize > ZIP32_LIMIT || offset > ZIP32_LIMIT || offset + 30 + nameBytes.length + fileSize > ZIP32_LIMIT) {
+            return { error: 'ZIP32 크기 제한(4GB)을 초과하여 일괄 압축을 생성할 수 없습니다. 개별 다운로드를 이용하세요.' };
+          }
+
+          const checksum = crc32(dataBytes);
+          const { dosTime, dosDate } = toDosDateTime(item.date);
+
+          // Local File Header (30 bytes + nameBytes)
+          const lfh = new Uint8Array(30 + nameBytes.length);
+          const ldv = new DataView(lfh.buffer);
+          ldv.setUint32(0, 0x04034B50, true); // Signature
+          ldv.setUint16(4, 20, true);         // Version needed (2.0)
+          ldv.setUint16(6, 0x0800, true);     // UTF-8 filename flag (Bit 11)
+          ldv.setUint16(8, 0, true);          // Compression method: 0 (STORE)
+          ldv.setUint16(10, dosTime, true);
+          ldv.setUint16(12, dosDate, true);
+          ldv.setUint32(14, checksum, true);
+          ldv.setUint32(18, fileSize, true);  // Compressed size
+          ldv.setUint32(22, fileSize, true);  // Uncompressed size
+          ldv.setUint16(26, nameBytes.length, true);
+          ldv.setUint16(28, 0, true);         // Extra field length
+          lfh.set(nameBytes, 30);
+
+          parts.push(lfh, dataBytes);
+
+          // Central Directory File Header (46 bytes + nameBytes)
+          const cdfh = new Uint8Array(46 + nameBytes.length);
+          const cdv = new DataView(cdfh.buffer);
+          cdv.setUint32(0, 0x02014B50, true); // Signature
+          cdv.setUint16(4, 20, true);         // Version made by
+          cdv.setUint16(6, 20, true);         // Version needed
+          cdv.setUint16(8, 0x0800, true);     // UTF-8 flag
+          cdv.setUint16(10, 0, true);         // STORE
+          cdv.setUint16(12, dosTime, true);
+          cdv.setUint16(14, dosDate, true);
+          cdv.setUint32(16, checksum, true);
+          cdv.setUint32(20, fileSize, true);
+          cdv.setUint32(24, fileSize, true);
+          cdv.setUint16(28, nameBytes.length, true);
+          cdv.setUint16(30, 0, true);         // Extra length
+          cdv.setUint16(32, 0, true);         // Comment length
+          cdv.setUint16(34, 0, true);         // Disk number start
+          cdv.setUint16(36, 0, true);         // Internal attrs
+          cdv.setUint32(38, 0, true);         // External attrs
+          cdv.setUint32(42, offset, true);    // Relative offset of local header
+          cdfh.set(nameBytes, 46);
+
+          centralDirParts.push(cdfh);
+          offset += lfh.byteLength + fileSize;
+          centralDirSize += cdfh.byteLength;
+        }
+
+        if (offset + centralDirSize + 22 > ZIP32_LIMIT) {
+          return { error: 'ZIP32 크기 제한(4GB)을 초과했습니다.' };
+        }
+
+        // End of Central Directory Record (22 bytes)
+        const eocd = new Uint8Array(22);
+        const edv = new DataView(eocd.buffer);
+        edv.setUint32(0, 0x06054B50, true);
+        edv.setUint16(4, 0, true);
+        edv.setUint16(6, 0, true);
+        edv.setUint16(8, centralDirParts.length, true);
+        edv.setUint16(10, centralDirParts.length, true);
+        edv.setUint32(12, centralDirSize, true);
+        edv.setUint32(16, offset, true);
+        edv.setUint16(20, 0, true);
+
+        const allParts = parts.concat(centralDirParts, [eocd]);
+        return {
+          blob: new Blob(allParts, { type: 'application/zip' }),
+          entryCount: centralDirParts.length,
+          parts: allParts
+        };
+      }
+
+      /* =====================================================================
+       * 7. Synthetic TNEF Generator & Built-in Verification Suite
+       * ===================================================================== */
+      function concatBytes(arrays) {
+        let total = 0;
+        for (let i = 0; i < arrays.length; i++) total += arrays[i].byteLength;
+        const out = new Uint8Array(total);
+        let pos = 0;
+        for (let i = 0; i < arrays.length; i++) {
+          out.set(arrays[i], pos);
+          pos += arrays[i].byteLength;
+        }
+        return out;
+      }
+
+      function encodeUtf16LEBytes(str, nullTerminate) {
+        const len = (str.length + (nullTerminate ? 1 : 0)) * 2;
+        const buf = new Uint8Array(len);
+        const dv = new DataView(buf.buffer);
+        for (let i = 0; i < str.length; i++) {
+          dv.setUint16(i * 2, str.charCodeAt(i), true);
+        }
+        return buf;
+      }
+
+      function encodeUtf8Bytes(str, nullTerminate) {
+        const raw = new TextEncoder().encode(str);
+        if (!nullTerminate) return raw;
+        const out = new Uint8Array(raw.length + 1);
+        out.set(raw, 0);
+        return out;
+      }
+
+      function makeTnefAttr(level, attrId, dataBytes, corruptChecksum) {
+        const rec = new Uint8Array(9 + dataBytes.byteLength + 2);
+        const dv = new DataView(rec.buffer);
+        dv.setUint8(0, level);
+        dv.setUint32(1, attrId, true);
+        dv.setUint32(5, dataBytes.byteLength, true);
+        rec.set(dataBytes, 9);
+        let cs = computeChecksum16(dataBytes);
+        if (corruptChecksum) cs = (cs ^ 0x00FF) & 0xFFFF;
+        dv.setUint16(9 + dataBytes.byteLength, cs, true);
+        return rec;
+      }
+
+      function makeMapiStream(propList) {
+        // propList: [{ id, type, value }]
+        const chunks = [];
+        const hdr = new Uint8Array(4);
+        new DataView(hdr.buffer).setUint32(0, propList.length, true);
+        chunks.push(hdr);
+
+        for (let i = 0; i < propList.length; i++) {
+          const p = propList[i];
+          const tag = new Uint8Array(4);
+          const tdv = new DataView(tag.buffer);
+          tdv.setUint16(0, p.type, true);
+          tdv.setUint16(2, p.id, true);
+          chunks.push(tag);
+
+          if (p.type === PT.UNICODE || p.type === PT.STRING8 || p.type === PT.BINARY) {
+            const valBytes =
+              p.type === PT.UNICODE ? encodeUtf16LEBytes(p.value, true) :
+              p.type === PT.STRING8 ? encodeUtf8Bytes(p.value, true) :
+              p.value;
+            const padLen = pad4(valBytes.byteLength);
+            const block = new Uint8Array(8 + valBytes.byteLength + padLen);
+            const bdv = new DataView(block.buffer);
+            bdv.setUint32(0, 1, true); // cValues = 1
+            bdv.setUint32(4, valBytes.byteLength, true);
+            block.set(valBytes, 8);
+            chunks.push(block);
+          } else if (p.type === PT.LONG) {
+            const b = new Uint8Array(4);
+            new DataView(b.buffer).setInt32(0, p.value, true);
+            chunks.push(b);
+          }
+        }
+        return concatBytes(chunks);
+      }
+
+      function makeSyntheticTnef(options) {
+        const opts = options || {};
+        const header = new Uint8Array(6);
+        const hdv = new DataView(header.buffer);
+        hdv.setUint32(0, opts.badSignature ? 0x11223344 : TNEF_SIGNATURE, true);
+        hdv.setUint16(4, 0x0001, true);
+
+        const chunks = [header];
+
+        // OEM Codepage (UTF-8 = 65001)
+        const cpBytes = new Uint8Array(8);
+        new DataView(cpBytes.buffer).setUint32(0, opts.codepage || 65001, true);
+        chunks.push(makeTnefAttr(TNEF_LEVEL.MESSAGE, TNEF_ATTR.attOemCodepage, cpBytes, false));
+
+        if (opts.subject) {
+          chunks.push(makeTnefAttr(TNEF_LEVEL.MESSAGE, TNEF_ATTR.attSubject, encodeUtf8Bytes(opts.subject, true), false));
+        }
+
+        if (opts.dateSent) {
+          const d = opts.dateSent;
+          const dtr = new Uint8Array(14);
+          const ddv = new DataView(dtr.buffer);
+          ddv.setUint16(0, d.getUTCFullYear(), true);
+          ddv.setUint16(2, d.getUTCMonth() + 1, true);
+          ddv.setUint16(4, d.getUTCDate(), true);
+          ddv.setUint16(6, d.getUTCHours(), true);
+          ddv.setUint16(8, d.getUTCMinutes(), true);
+          ddv.setUint16(10, d.getUTCSeconds(), true);
+          ddv.setUint16(12, d.getUTCDay(), true);
+          chunks.push(makeTnefAttr(TNEF_LEVEL.MESSAGE, TNEF_ATTR.attDateSent, dtr, false));
+        }
+
+        const msgMapi = [];
+        if (opts.senderName) msgMapi.push({ id: MAPI_PID.PidTagSenderName, type: PT.UNICODE, value: opts.senderName });
+        if (opts.senderEmail) msgMapi.push({ id: MAPI_PID.PidTagSenderEmailAddress, type: PT.UNICODE, value: opts.senderEmail });
+        if (opts.bodyText) msgMapi.push({ id: MAPI_PID.PidTagBody, type: PT.UNICODE, value: opts.bodyText });
+        if (opts.bodyHtml) msgMapi.push({ id: MAPI_PID.PidTagHtml, type: PT.BINARY, value: encodeUtf8Bytes(opts.bodyHtml, false) });
+        if (opts.includeRtf) msgMapi.push({ id: MAPI_PID.PidTagRtfCompressed, type: PT.BINARY, value: new Uint8Array([0x04, 0x00, 0x00, 0x00]) });
+        if (msgMapi.length > 0) {
+          chunks.push(makeTnefAttr(TNEF_LEVEL.MESSAGE, TNEF_ATTR.attMAPIProps, makeMapiStream(msgMapi), false));
+        }
+
+        const atts = opts.attachments || [];
+        for (let i = 0; i < atts.length; i++) {
+          const a = atts[i];
+          const rend = new Uint8Array(14);
+          new DataView(rend.buffer).setUint16(0, 1, true);
+          chunks.push(makeTnefAttr(TNEF_LEVEL.ATTACHMENT, TNEF_ATTR.attAttachRendData, rend, false));
+
+          // Test out-of-order data before name when a.dataFirst is true
+          if (a.dataFirst && a.data) {
+            chunks.push(makeTnefAttr(TNEF_LEVEL.ATTACHMENT, TNEF_ATTR.attAttachData, a.data, !!a.corruptChecksum));
+          }
+          if (a.title) {
+            chunks.push(makeTnefAttr(TNEF_LEVEL.ATTACHMENT, TNEF_ATTR.attAttachTitle, encodeUtf8Bytes(a.title, true), false));
+          }
+          if (a.transport) {
+            chunks.push(makeTnefAttr(TNEF_LEVEL.ATTACHMENT, TNEF_ATTR.attAttachTransportFilename, encodeUtf8Bytes(a.transport, true), false));
+          }
+          if (!a.dataFirst && a.data && !a.dataInMapi) {
+            chunks.push(makeTnefAttr(TNEF_LEVEL.ATTACHMENT, TNEF_ATTR.attAttachData, a.data, !!a.corruptChecksum));
+          }
+          const attMapi = [];
+          if (a.longName) attMapi.push({ id: MAPI_PID.PidTagAttachLongFilename, type: PT.UNICODE, value: a.longName });
+          if (a.mime) attMapi.push({ id: MAPI_PID.PidTagAttachMimeTag, type: PT.UNICODE, value: a.mime });
+          if (a.dataInMapi && a.data) attMapi.push({ id: MAPI_PID.PidTagAttachDataBinary, type: PT.BINARY, value: a.data });
+          if (attMapi.length > 0) {
+            chunks.push(makeTnefAttr(TNEF_LEVEL.ATTACHMENT, TNEF_ATTR.attAttachment, makeMapiStream(attMapi), false));
+          }
+        }
+
+        if (opts.appendTruncatedAttr) {
+          // Append an attribute claiming 9999 bytes length but only 4 bytes remain
+          const broken = new Uint8Array(13);
+          const bdv = new DataView(broken.buffer);
+          bdv.setUint8(0, TNEF_LEVEL.ATTACHMENT);
+          bdv.setUint32(1, TNEF_ATTR.attAttachData, true);
+          bdv.setUint32(5, 9999, true);
+          chunks.push(broken);
+        }
+
+        return concatBytes(chunks).buffer;
+      }
+
+      // Minimal valid 1x1 PNG binary for sample & tests
+      const SAMPLE_PNG_BYTES = new Uint8Array([
+        0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D,
+        0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+        0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53, 0xDE, 0x00, 0x00, 0x00,
+        0x0C, 0x49, 0x44, 0x41, 0x54, 0x08, 0xD7, 0x63, 0x68, 0xC8, 0xF8, 0x0F,
+        0x00, 0x01, 0xC6, 0x01, 0x41, 0xA8, 0xA4, 0x29, 0x2F, 0x00, 0x00, 0x00,
+        0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82
+      ]);
+
+      function bytesEqual(a, b) {
+        if (!a || !b || a.byteLength !== b.byteLength) return false;
+        for (let i = 0; i < a.byteLength; i++) {
+          if (a[i] !== b[i]) return false;
+        }
+        return true;
+      }
+
+      function verifyZipBinary(zipParts, expectedFiles) {
+        const full = concatBytes(zipParts);
+        const dv = new DataView(full.buffer);
+        // Verify EOCD at end
+        const eocdPos = full.byteLength - 22;
+        if (dv.getUint32(eocdPos, true) !== 0x06054B50) return false;
+        const totalEntries = dv.getUint16(eocdPos + 10, true);
+        if (totalEntries !== expectedFiles.length) return false;
+
+        let pos = 0;
+        const decoder = new TextDecoder('utf-8');
+        for (let i = 0; i < expectedFiles.length; i++) {
+          if (dv.getUint32(pos, true) !== 0x04034B50) return false;
+          const flags = dv.getUint16(pos + 6, true);
+          if ((flags & 0x0800) === 0) return false; // UTF-8 flag
+          const method = dv.getUint16(pos + 8, true);
+          if (method !== 0) return false; // STORE
+          const storedCrc = dv.getUint32(pos + 14, true);
+          const compSize = dv.getUint32(pos + 18, true);
+          const nameLen = dv.getUint16(pos + 26, true);
+          const extraLen = dv.getUint16(pos + 28, true);
+          const name = decoder.decode(full.subarray(pos + 30, pos + 30 + nameLen));
+          const dataStart = pos + 30 + nameLen + extraLen;
+          const data = full.subarray(dataStart, dataStart + compSize);
+          if (name !== expectedFiles[i].name) return false;
+          if (storedCrc !== crc32(data)) return false;
+          if (!bytesEqual(data, expectedFiles[i].data)) return false;
+          pos = dataStart + compSize;
+        }
+        return true;
+      }
+
+      function runSelfTests() {
+        const results = [];
+        const add = (name, pass, detail) => results.push({ name, pass, detail });
+
+        // 1. Normal 3 attachments + Korean + long filename + data-first order + MAPI binary
+        const b1 = encodeUtf8Bytes('안녕하세요. 한글 텍스트 첨부파일 본문입니다.', false);
+        const b2 = SAMPLE_PNG_BYTES;
+        const b3 = new Uint8Array([0x50, 0x4B, 0x03, 0x04, 0x14, 0x00, 0x01, 0x02, 0xFF, 0x00]);
+        const longName = '2026년_분기별_매출_보고서_최종본_검토완료_긴파일명테스트.docx';
+        const buf1 = makeSyntheticTnef({
+          subject: '테스트 메일 제목',
+          senderName: '홍길동',
+          senderEmail: 'test@example.com',
+          dateSent: new Date(Date.UTC(2026, 11, 20, 9, 30, 0)),
+          bodyText: '일반 텍스트 본문',
+          bodyHtml: '<p>HTML 본문</p><script>window.__xss=1;<\/script>',
+          attachments: [
+            { title: 'memo.txt', longName: '한글_메모.txt', data: b1, dataFirst: true },
+            { title: 'img.png', data: b2, mime: 'image/png' },
+            { title: 'SHORT~1.DOC', longName: longName, data: b3, dataInMapi: true }
+          ]
+        });
+        const r1 = parseTNEF(buf1, 'normal_3.dat');
+        add(
+          '정상 파일 (첨부 3개 · 한글 · 긴 파일명 · 순서 역전)',
+          r1.status === 'ok' &&
+          r1.attachments.length === 3 &&
+          r1.attachments[0].filename === '한글_메모.txt' &&
+          r1.attachments[2].filename === longName &&
+          bytesEqual(r1.attachments[0].data, b1) &&
+          bytesEqual(r1.attachments[1].data, b2) &&
+          bytesEqual(r1.attachments[2].data, b3),
+          '첨부 ' + r1.attachments.length + '개, 원본 바이트 100% 일치'
+        );
+
+        // 2. Missing filename & path traversal sanitization
+        const buf2 = makeSyntheticTnef({
+          attachments: [
+            { data: new Uint8Array([1, 2, 3]) },
+            { title: '../../evil\\name\x07.txt', data: new Uint8Array([4, 5, 6]) }
+          ]
+        });
+        const r2 = parseTNEF(buf2, 'missing_and_traversal.dat');
+        add(
+          '파일명 누락 대체 및 경로 탈출 문자 제거',
+          r2.attachments.length === 2 &&
+          r2.attachments[0].filename === 'attachment_001' &&
+          !r2.attachments[1].filename.includes('..') &&
+          !r2.attachments[1].filename.includes('\\') &&
+          !r2.attachments[1].filename.includes('/'),
+          r2.attachments.map(a => a.filename).join(', ')
+        );
+
+        // 3. Duplicate filenames + ZIP STORE & CRC32 verification
+        const dA = new Uint8Array([10, 20, 30, 40]);
+        const dB = new Uint8Array([50, 60, 70, 80, 90]);
+        const zipRes = buildZipStore([
+          { filename: '보고서.txt', data: dA },
+          { filename: '보고서.txt', data: dB }
+        ]);
+        const zipOk = !zipRes.error && verifyZipBinary(zipRes.parts, [
+          { name: '보고서.txt', data: dA },
+          { name: '보고서 (1).txt', data: dB }
+        ]);
+        add(
+          '중복 파일명 자동 번호 & ZIP STORE / CRC32 무결성',
+          zipOk,
+          zipOk ? 'UTF-8 플래그·CRC32·원본 바이트 일치' : (zipRes.error || '검증 실패')
+        );
+
+        // 4. Mail without attachments + Compressed RTF notice
+        const buf4 = makeSyntheticTnef({
+          subject: '첨부 없는 메일',
+          bodyText: '본문만 존재합니다.',
+          includeRtf: true,
+          attachments: []
+        });
+        const r4 = parseTNEF(buf4, 'no_attach.dat');
+        add(
+          '첨부파일 없는 메일 및 압축 RTF 미지원 안내',
+          r4.status === 'ok' && r4.attachments.length === 0 && r4.message.hasCompressedRtf && r4.message.bodyText === '본문만 존재합니다.',
+          '첨부 0개, 압축 RTF 감지'
+        );
+
+        // 5. Checksum error (warn but continue extracting)
+        const buf5 = makeSyntheticTnef({
+          attachments: [
+            { title: 'damaged_cs.bin', data: new Uint8Array([9, 8, 7]), corruptChecksum: true },
+            { title: 'healthy.bin', data: new Uint8Array([1, 3, 5, 7]) }
+          ]
+        });
+        const r5 = parseTNEF(buf5, 'checksum_err.dat');
+        add(
+          '체크섬 오류 경고 후 정상 첨부 계속 복구',
+          r5.status === 'warn' && r5.attachments.length === 2 && bytesEqual(r5.attachments[1].data, new Uint8Array([1, 3, 5, 7])),
+          '경고 ' + r5.warnings.length + '건, 첨부 2개 추출'
+        );
+
+        // 6. Length overflow / partial corruption
+        const buf6 = makeSyntheticTnef({
+          attachments: [{ title: 'ok_before_cut.txt', data: encodeUtf8Bytes('OK', false) }],
+          appendTruncatedAttr: true
+        });
+        const r6 = parseTNEF(buf6, 'length_overflow.dat');
+        add(
+          '길이 초과·부분 손상 시 이전 첨부파일 보존',
+          r6.status === 'warn' && r6.attachments.length === 1 && r6.attachments[0].filename === 'ok_before_cut.txt',
+          '손상 전 첨부 1개 복구, 경고 기록'
+        );
+
+        // 7. Bad signature & empty file
+        const r7a = parseTNEF(makeSyntheticTnef({ badSignature: true }), 'bad_sig.dat');
+        const r7b = parseTNEF(new ArrayBuffer(0), 'empty.dat');
+        add(
+          '잘못된 시그니처 및 빈 파일 즉시 오류 처리',
+          r7a.status === 'error' && r7b.status === 'error',
+          '일반 DAT·빈 파일 정상 차단'
+        );
+
+        // 8. HTML script neutralization
+        const sanitized = sanitizeHtmlForPreview('<div>안전</div><script>alert(1)<\/script><img src="https://evil.invalid/x.png" onerror="alert(2)">');
+        add(
+          'HTML 본문 스크립트 및 외부 리소스 제거',
+          !sanitized.srcdoc.includes('<script') && !sanitized.srcdoc.includes('onerror') && !sanitized.srcdoc.includes('evil.invalid'),
+          'CSP 격리 및 위험 태그 제거 확인'
+        );
+
+        return results;
+      }
+
+      /* =====================================================================
+       * 8. Application State & UI Rendering
+       * ===================================================================== */
+      const state = {
+        files: [],            // [{ id, parsed }]
+        selectedFileId: null,
+        previewTarget: null,  // { type: 'attachment', index } | { type: 'body', mode: 'text'|'html' }
+        activeBlobUrl: null,
+        nextId: 1
+      };
+
+      const el = {
+        dropzone: document.getElementById('dropzone'),
+        fileInput: document.getElementById('fileInput'),
+        fileCount: document.getElementById('fileCount'),
+        fileList: document.getElementById('fileList'),
+        btnClearAll: document.getElementById('btnClearAll'),
+        centerTitle: document.getElementById('centerTitle'),
+        btnDownloadZip: document.getElementById('btnDownloadZip'),
+        analysisBody: document.getElementById('analysisBody'),
+        previewTitle: document.getElementById('previewTitle'),
+        btnPreviewDownload: document.getElementById('btnPreviewDownload'),
+        previewBody: document.getElementById('previewBody'),
+        btnTheme: document.getElementById('btnTheme'),
+        btnLoadSample: document.getElementById('btnLoadSample'),
+        btnRunTests: document.getElementById('btnRunTests'),
+        testReportSection: document.getElementById('testReportSection'),
+        testReportSummary: document.getElementById('testReportSummary'),
+        testReportGrid: document.getElementById('testReportGrid'),
+        btnCloseTests: document.getElementById('btnCloseTests')
+      };
+
+      function revokePreviewUrl() {
+        if (state.activeBlobUrl) {
+          URL.revokeObjectURL(state.activeBlobUrl);
+          state.activeBlobUrl = null;
+        }
+      }
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function getSelectedEntry() {
+        return state.files.find((f) => f.id === state.selectedFileId) || null;
+      }
+
+      function renderFileList() {
+        el.fileCount.textContent = String(state.files.length);
+        el.btnClearAll.disabled = state.files.length === 0;
+        el.fileList.innerHTML = '';
+
+        if (state.files.length === 0) {
+          const li = document.createElement('li');
+          li.style.fontSize = '12px';
+          li.style.color = 'var(--text-muted)';
+          li.style.textAlign = 'center';
+          li.style.padding = '12px 4px';
+          li.textContent = '등록된 파일이 없습니다.';
+          el.fileList.appendChild(li);
+          return;
+        }
+
+        state.files.forEach((entry) => {
+          const p = entry.parsed;
+          const li = document.createElement('li');
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'file-item-btn' + (entry.id === state.selectedFileId ? ' is-active' : '');
+          btn.setAttribute('aria-label', p.sourceName + ' 분석 결과 보기');
+
+          const top = document.createElement('div');
+          top.className = 'file-item-top';
+
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'file-name';
+          nameSpan.textContent = p.sourceName;
+
+          const pill = document.createElement('span');
+          pill.className = 'pill ' + (p.status === 'ok' ? 'pill-ok' : p.status === 'warn' ? 'pill-warn' : 'pill-err');
+          pill.textContent = p.status === 'ok' ? '성공' : p.status === 'warn' ? '경고' : '오류';
+
+          top.appendChild(nameSpan);
+          top.appendChild(pill);
+
+          const meta = document.createElement('div');
+          meta.className = 'file-meta';
+          meta.textContent = formatBytes(p.sourceSize) + ' · 첨부 ' + p.attachments.length + '개';
+
+          btn.appendChild(top);
+          btn.appendChild(meta);
+          btn.addEventListener('click', () => {
+            state.selectedFileId = entry.id;
+            state.previewTarget = selectDefaultPreview(entry.parsed);
+            renderAll();
+          });
+
+          li.appendChild(btn);
+          el.fileList.appendChild(li);
+        });
+      }
+
+      function selectDefaultPreview(parsed) {
+        if (parsed.status === 'error') return null;
+        if (parsed.attachments.length > 0) {
+          return { type: 'attachment', index: 0 };
+        }
+        if (parsed.message.bodyText) return { type: 'body', mode: 'text' };
+        if (parsed.message.bodyHtml) return { type: 'body', mode: 'html' };
+        return null;
+      }
+
+      function renderAnalysis() {
+        const entry = getSelectedEntry();
+        el.analysisBody.innerHTML = '';
+
+        if (!entry) {
+          el.centerTitle.textContent = '분석 결과';
+          el.btnDownloadZip.disabled = true;
+          const empty = document.createElement('div');
+          empty.className = 'preview-empty';
+          empty.innerHTML = '<strong>분석할 winmail.dat 파일을 추가하세요.</strong><span>좌측에서 파일을 선택하거나 드래그 앤 드롭하면 TNEF 헤더, 메일 정보, 첨부파일이 표시됩니다.</span>';
+          el.analysisBody.appendChild(empty);
+          return;
+        }
+
+        const p = entry.parsed;
+        el.centerTitle.textContent = '분석 결과 — ' + p.sourceName;
+        const validAtts = p.attachments.filter((a) => a.data instanceof Uint8Array);
+        el.btnDownloadZip.disabled = validAtts.length === 0;
+
+        if (p.status === 'error') {
+          const errBox = document.createElement('div');
+          errBox.className = 'alert-box alert-err';
+          errBox.innerHTML = '<strong>분석 실패:</strong> ';
+          errBox.appendChild(document.createTextNode(p.errorReason));
+          el.analysisBody.appendChild(errBox);
+          return;
+        }
+
+        if (p.warnings.length > 0) {
+          const warnBox = document.createElement('div');
+          warnBox.className = 'alert-box alert-warn';
+          const title = document.createElement('strong');
+          title.textContent = '주의 및 복구 경고 (' + p.warnings.length + '건)';
+          warnBox.appendChild(title);
+          const ul = document.createElement('ul');
+          ul.className = 'diag-list';
+          ul.style.color = 'inherit';
+          ul.style.marginTop = '4px';
+          p.warnings.forEach((w) => {
+            const li = document.createElement('li');
+            li.textContent = w;
+            ul.appendChild(li);
+          });
+          warnBox.appendChild(ul);
+          el.analysisBody.appendChild(warnBox);
+        }
+
+        // Mail Info Section
+        const mailSec = document.createElement('div');
+        mailSec.className = 'section-block';
+        const mailLabel = document.createElement('div');
+        mailLabel.className = 'section-label';
+        const mailSpan = document.createElement('span');
+        mailSpan.textContent = '메일 정보';
+        mailLabel.appendChild(mailSpan);
+
+        if (p.message.bodyText || p.message.bodyHtml) {
+          const bodyBtn = document.createElement('button');
+          bodyBtn.type = 'button';
+          bodyBtn.className = 'btn btn-sm';
+          bodyBtn.textContent = '본문 미리보기';
+          bodyBtn.setAttribute('aria-label', '추출된 메일 본문 미리보기');
+          bodyBtn.addEventListener('click', () => {
+            state.previewTarget = { type: 'body', mode: p.message.bodyText ? 'text' : 'html' };
+            renderAnalysis();
+            renderPreview();
+          });
+          mailLabel.appendChild(bodyBtn);
+        }
+        mailSec.appendChild(mailLabel);
+
+        const grid = document.createElement('div');
+        grid.className = 'meta-grid';
+        const addMetaRow = (k, v) => {
+          const dk = document.createElement('div');
+          dk.className = 'meta-key';
+          dk.textContent = k;
+          const dv = document.createElement('div');
+          dv.className = 'meta-val';
+          dv.textContent = v || '(없음)';
+          grid.appendChild(dk);
+          grid.appendChild(dv);
+        };
+        addMetaRow('제목', p.message.subject);
+        addMetaRow('발신자', p.message.from);
+        addMetaRow('발송일', p.message.dateSent ? formatDate(p.message.dateSent) : '(없음)');
+        addMetaRow('메시지 유형', p.message.messageClass || 'IPM.Note');
+        addMetaRow('코드페이지', p.codepageDetected ? (p.codepage + ' (' + (CODEPAGE_MAP[p.codepage] || 'fallback') + ')') : '기본값 (1252)');
+        if (p.message.hasCompressedRtf) {
+          addMetaRow('RTF 본문', '압축 RTF 감지됨 (미지원)');
+        }
+        mailSec.appendChild(grid);
+        el.analysisBody.appendChild(mailSec);
+
+        // Attachments Section
+        const attSec = document.createElement('div');
+        attSec.className = 'section-block';
+        const attLabel = document.createElement('div');
+        attLabel.className = 'section-label';
+        attLabel.textContent = '추출된 첨부파일 (' + p.attachments.length + '개)';
+        attSec.appendChild(attLabel);
+
+        if (p.attachments.length === 0) {
+          const noAtt = document.createElement('div');
+          noAtt.className = 'alert-box';
+          noAtt.style.background = 'var(--surface-alt)';
+          noAtt.style.borderColor = 'var(--border)';
+          noAtt.textContent = '이 winmail.dat 파일에는 추출할 첨부파일이 없습니다.';
+          attSec.appendChild(noAtt);
+        } else {
+          const ul = document.createElement('ul');
+          ul.className = 'attach-list';
+          p.attachments.forEach((att, idx) => {
+            const li = document.createElement('li');
+            const isSel = state.previewTarget && state.previewTarget.type === 'attachment' && state.previewTarget.index === idx;
+            li.className = 'attach-card' + (isSel ? ' is-selected' : '');
+
+            const info = document.createElement('div');
+            info.className = 'attach-info';
+            const nameDiv = document.createElement('div');
+            nameDiv.className = 'attach-name';
+            nameDiv.textContent = att.filename;
+            const subDiv = document.createElement('div');
+            subDiv.className = 'attach-sub';
+            subDiv.textContent = formatBytes(att.size) + ' · ' + att.mimeType + (att.corrupted ? ' · 데이터 누락/손상' : '');
+            info.appendChild(nameDiv);
+            info.appendChild(subDiv);
+
+            if (att.warnings.length > 0) {
+              const wDiv = document.createElement('div');
+              wDiv.style.fontSize = '11px';
+              wDiv.style.color = 'var(--warn)';
+              wDiv.style.marginTop = '2px';
+              wDiv.textContent = '경고: ' + att.warnings.join(' / ');
+              info.appendChild(wDiv);
+            }
+
+            const actions = document.createElement('div');
+            actions.className = 'attach-actions';
+
+            const btnView = document.createElement('button');
+            btnView.type = 'button';
+            btnView.className = 'btn btn-sm';
+            btnView.textContent = '보기';
+            btnView.setAttribute('aria-label', att.filename + ' 미리보기');
+            btnView.addEventListener('click', () => {
+              state.previewTarget = { type: 'attachment', index: idx };
+              renderAnalysis();
+              renderPreview();
+            });
+
+            const btnDown = document.createElement('button');
+            btnDown.type = 'button';
+            btnDown.className = 'btn btn-primary btn-sm';
+            btnDown.textContent = '저장';
+            btnDown.disabled = !(att.data instanceof Uint8Array);
+            btnDown.setAttribute('aria-label', att.filename + ' 개별 다운로드');
+            btnDown.addEventListener('click', () => {
+              if (att.data instanceof Uint8Array) {
+                triggerDownload(new Blob([att.data], { type: att.mimeType }), att.filename);
+              }
+            });
+
+            actions.appendChild(btnView);
+            actions.appendChild(btnDown);
+            li.appendChild(info);
+            li.appendChild(actions);
+            ul.appendChild(li);
+          });
+          attSec.appendChild(ul);
+        }
+        el.analysisBody.appendChild(attSec);
+
+        // Technical / Unsupported details
+        const details = document.createElement('details');
+        details.className = 'tech-details';
+        const summary = document.createElement('summary');
+        summary.textContent = 'TNEF 기술 정보 (속성 ' + p.attributeCount + '개, 건너뛴 항목 ' + p.unsupported.length + '건)';
+        details.appendChild(summary);
+
+        const techUl = document.createElement('ul');
+        techUl.className = 'diag-list';
+        techUl.style.marginTop = '6px';
+        const addTech = (t) => {
+          const li = document.createElement('li');
+          li.textContent = t;
+          techUl.appendChild(li);
+        };
+        addTech('시그니처: 0x223E9F78 (78 9F 3E 22), LegacyKey: 0x' + (p.legacyKey !== null ? p.legacyKey.toString(16).padStart(4, '0').toUpperCase() : '0000'));
+        if (p.tnefVersion !== null) addTech('TNEF Version: 0x' + p.tnefVersion.toString(16).padStart(8, '0').toUpperCase());
+        p.unsupported.forEach((u) => addTech(u));
+        details.appendChild(techUl);
+        el.analysisBody.appendChild(details);
+      }
+
+      function renderPreview() {
+        revokePreviewUrl();
+        el.previewBody.innerHTML = '';
+        el.btnPreviewDownload.disabled = true;
+
+        const entry = getSelectedEntry();
+        if (!entry || !state.previewTarget) {
+          el.previewTitle.textContent = '미리보기';
+          const empty = document.createElement('div');
+          empty.className = 'preview-empty';
+          empty.innerHTML = '<strong>미리보기 대기 중</strong><span>첨부파일(JPG, PNG, TXT, PDF)이나 메일 본문을 선택하면 이곳에 표시됩니다.</span>';
+          el.previewBody.appendChild(empty);
+          return;
+        }
+
+        const p = entry.parsed;
+        const target = state.previewTarget;
+
+        if (target.type === 'body') {
+          el.previewTitle.textContent = '메일 본문 미리보기';
+          const tabs = document.createElement('div');
+          tabs.className = 'preview-tabs';
+
+          if (p.message.bodyText) {
+            const tBtn = document.createElement('button');
+            tBtn.type = 'button';
+            tBtn.className = 'tab-btn' + (target.mode === 'text' ? ' is-active' : '');
+            tBtn.textContent = '일반 텍스트';
+            tBtn.setAttribute('aria-label', '일반 텍스트 본문 보기');
+            tBtn.addEventListener('click', () => {
+              state.previewTarget = { type: 'body', mode: 'text' };
+              renderPreview();
+            });
+            tabs.appendChild(tBtn);
+          }
+
+          if (p.message.bodyHtml) {
+            const hBtn = document.createElement('button');
+            hBtn.type = 'button';
+            hBtn.className = 'tab-btn' + (target.mode === 'html' ? ' is-active' : '');
+            hBtn.textContent = '안전한 HTML 미리보기';
+            hBtn.setAttribute('aria-label', '격리된 안전한 HTML 본문 보기');
+            hBtn.addEventListener('click', () => {
+              state.previewTarget = { type: 'body', mode: 'html' };
+              renderPreview();
+            });
+            tabs.appendChild(hBtn);
+          }
+          el.previewBody.appendChild(tabs);
+
+          if (target.mode === 'html' && p.message.bodyHtml) {
+            const note = document.createElement('div');
+            note.style.fontSize = '11.5px';
+            note.style.color = 'var(--text-muted)';
+            note.style.marginBottom = '8px';
+            note.textContent = '스크립트·외부 이미지·스타일을 제거하고 격리된 샌드박스에서 표시합니다.';
+            el.previewBody.appendChild(note);
+
+            const sanitized = sanitizeHtmlForPreview(p.message.bodyHtml);
+            const iframe = document.createElement('iframe');
+            iframe.className = 'preview-iframe';
+            iframe.setAttribute('sandbox', '');
+            iframe.setAttribute('title', '안전하게 격리된 HTML 메일 본문');
+            iframe.srcdoc = sanitized.srcdoc;
+            el.previewBody.appendChild(iframe);
+          } else {
+            const pre = document.createElement('pre');
+            pre.className = 'preview-pre';
+            pre.textContent = p.message.bodyText || '(텍스트 본문이 없습니다.)';
+            el.previewBody.appendChild(pre);
+          }
+          return;
+        }
+
+        // Attachment preview
+        const att = p.attachments[target.index];
+        if (!att) return;
+
+        el.previewTitle.textContent = att.filename;
+        if (!(att.data instanceof Uint8Array)) {
+          const box = document.createElement('div');
+          box.className = 'alert-box alert-err';
+          box.textContent = '이 첨부파일의 바이너리 데이터를 찾을 수 없습니다.';
+          el.previewBody.appendChild(box);
+          return;
+        }
+
+        el.btnPreviewDownload.disabled = false;
+        el.btnPreviewDownload.onclick = () => {
+          triggerDownload(new Blob([att.data], { type: att.mimeType }), att.filename);
+        };
+
+        const ext = getExtension(att.filename);
+        const isImg = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'].includes(ext) || att.mimeType.startsWith('image/');
+        const isTxt = ['txt', 'csv', 'json', 'xml', 'log', 'md'].includes(ext) || att.mimeType === 'text/plain';
+        const isPdf = ext === 'pdf' || att.mimeType === 'application/pdf';
+
+        if (isImg) {
+          const blob = new Blob([att.data], { type: att.mimeType });
+          state.activeBlobUrl = URL.createObjectURL(blob);
+          const img = document.createElement('img');
+          img.className = 'preview-img';
+          img.src = state.activeBlobUrl;
+          img.alt = att.filename + ' 이미지 미리보기';
+          el.previewBody.appendChild(img);
+        } else if (isTxt) {
+          const maxPreviewBytes = 512 * 1024;
+          const slice = att.data.byteLength > maxPreviewBytes ? att.data.subarray(0, maxPreviewBytes) : att.data;
+          const text = decodeWithCodepage(slice, p.codepageDetected ? p.codepage : 65001, null, false);
+          if (att.data.byteLength > maxPreviewBytes) {
+            const info = document.createElement('div');
+            info.className = 'alert-box alert-warn';
+            info.textContent = '파일이 커서 앞부분 512KB만 미리보기로 표시합니다. 전체 내용은 다운로드하세요.';
+            el.previewBody.appendChild(info);
+          }
+          const pre = document.createElement('pre');
+          pre.className = 'preview-pre';
+          pre.textContent = text;
+          el.previewBody.appendChild(pre);
+        } else if (isPdf) {
+          const blob = new Blob([att.data], { type: 'application/pdf' });
+          state.activeBlobUrl = URL.createObjectURL(blob);
+          const iframe = document.createElement('iframe');
+          iframe.className = 'preview-iframe';
+          iframe.src = state.activeBlobUrl;
+          iframe.setAttribute('title', att.filename + ' PDF 미리보기');
+          el.previewBody.appendChild(iframe);
+        } else {
+          // DOCX, XLSX, PPTX and other binary files
+          const card = document.createElement('div');
+          card.className = 'preview-file-card';
+
+          const h = document.createElement('strong');
+          h.style.fontSize = '15px';
+          h.style.wordBreak = 'break-all';
+          h.textContent = att.filename;
+
+          const meta = document.createElement('div');
+          meta.className = 'meta-grid';
+          const row = (k, v) => {
+            const dk = document.createElement('div');
+            dk.className = 'meta-key';
+            dk.textContent = k;
+            const dv = document.createElement('div');
+            dv.className = 'meta-val';
+            dv.textContent = v;
+            meta.appendChild(dk);
+            meta.appendChild(dv);
+          };
+          row('파일 크기', formatBytes(att.size) + ' (' + att.size.toLocaleString() + ' 바이트)');
+          row('파일 유형', att.mimeType);
+          row('CRC32', '0x' + crc32(att.data).toString(16).padStart(8, '0').toUpperCase());
+
+          const desc = document.createElement('p');
+          desc.style.margin = '0';
+          desc.style.fontSize = '12.5px';
+          desc.style.color = 'var(--text-muted)';
+          desc.textContent = '문서(DOCX, XLSX, PPTX 등) 및 바이너리 파일은 브라우저 직접 미리보기를 지원하지 않습니다. 아래 버튼으로 원본 파일을 저장하세요.';
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn btn-primary';
+          btn.textContent = '원본 파일 다운로드';
+          btn.setAttribute('aria-label', att.filename + ' 원본 다운로드');
+          btn.addEventListener('click', () => {
+            triggerDownload(new Blob([att.data], { type: att.mimeType }), att.filename);
+          });
+
+          card.appendChild(h);
+          card.appendChild(meta);
+          card.appendChild(desc);
+          card.appendChild(btn);
+          el.previewBody.appendChild(card);
+        }
+      }
+
+      function renderAll() {
+        renderFileList();
+        renderAnalysis();
+        renderPreview();
+      }
+
+      /* =====================================================================
+       * 9. File Ingestion & Event Handlers
+       * ===================================================================== */
+      async function handleFiles(fileListObj) {
+        const incoming = Array.from(fileListObj || []);
+        if (incoming.length === 0) return;
+
+        let lastAddedId = null;
+        for (let i = 0; i < incoming.length; i++) {
+          const file = incoming[i];
+          try {
+            const buffer = await file.arrayBuffer();
+            const parsed = parseTNEF(buffer, file.name);
+            const id = state.nextId++;
+            state.files.push({ id, parsed });
+            lastAddedId = id;
+          } catch (err) {
+            const id = state.nextId++;
+            state.files.push({
+              id,
+              parsed: {
+                sourceName: file.name,
+                sourceSize: file.size || 0,
+                status: 'error',
+                errorReason: '파일을 읽는 중 오류가 발생했습니다: ' + (err && err.message ? err.message : String(err)),
+                legacyKey: null,
+                tnefVersion: null,
+                codepage: 1252,
+                codepageDetected: false,
+                message: { subject: '', from: '', dateSent: null, messageClass: '', bodyText: '', bodyHtml: '', hasCompressedRtf: false },
+                attachments: [],
+                warnings: [],
+                unsupported: [],
+                attributeCount: 0
+              }
+            });
+            lastAddedId = id;
+          }
+        }
+
+        if (lastAddedId !== null) {
+          state.selectedFileId = lastAddedId;
+          const entry = getSelectedEntry();
+          state.previewTarget = entry ? selectDefaultPreview(entry.parsed) : null;
+        }
+        renderAll();
+      }
+
+      el.dropzone.addEventListener('click', () => el.fileInput.click());
+      el.dropzone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          el.fileInput.click();
+        }
+      });
+
+      el.fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length > 0) {
+          handleFiles(e.target.files);
+          e.target.value = '';
+        }
+      });
+
+      ['dragenter', 'dragover'].forEach((evt) => {
+        el.dropzone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          el.dropzone.classList.add('is-dragover');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach((evt) => {
+        el.dropzone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          el.dropzone.classList.remove('is-dragover');
+        });
+      });
+
+      el.dropzone.addEventListener('drop', (e) => {
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          handleFiles(e.dataTransfer.files);
+        }
+      });
+
+      el.btnClearAll.addEventListener('click', () => {
+        revokePreviewUrl();
+        state.files = [];
+        state.selectedFileId = null;
+        state.previewTarget = null;
+        renderAll();
+      });
+
+      el.btnDownloadZip.addEventListener('click', () => {
+        const entry = getSelectedEntry();
+        if (!entry) return;
+        const valid = entry.parsed.attachments
+          .filter((a) => a.data instanceof Uint8Array)
+          .map((a) => ({ filename: a.filename, data: a.data, date: a.modifyDate || a.createDate || new Date() }));
+
+        const zip = buildZipStore(valid);
+        if (zip.error) {
+          alert(zip.error);
+          return;
+        }
+        const base = entry.parsed.sourceName.replace(/\.dat$/i, '') || 'winmail';
+        triggerDownload(zip.blob, base + '_attachments.zip');
+      });
+
+      el.btnLoadSample.addEventListener('click', () => {
+        const sampleBuf = makeSyntheticTnef({
+          subject: '[샘플] 주간 회의 자료 및 이미지 첨부',
+          senderName: '프로젝트팀',
+          senderEmail: 'team@example.com',
+          dateSent: new Date(Date.UTC(2026, 11, 20, 5, 45, 0)),
+          bodyText: '안녕하세요.\nOutlook에서 발송된 샘플 winmail.dat 메일입니다.\n우측 미리보기와 ZIP 일괄 저장 기능을 바로 시험해 볼 수 있습니다.',
+          bodyHtml: '<h3>샘플 HTML 본문</h3><p>안전한 샌드박스에서 렌더링되며 <strong>스크립트와 외부 리소스</strong>는 자동 제거됩니다.</p>',
+          attachments: [
+            {
+              title: 'README.TXT',
+              longName: '회의록_요약_2026.txt',
+              data: encodeUtf8Bytes('1. TNEF 바이너리 파서 정상 동작\n2. 한글 UTF-16LE 긴 파일명 복원 완료\n3. ZIP STORE 일괄 저장 지원\n', false)
+            },
+            {
+              title: 'SAMPLE.PNG',
+              longName: '샘플_이미지.png',
+              mime: 'image/png',
+              data: SAMPLE_PNG_BYTES
+            },
+            {
+              title: 'REPORT~1.DOC',
+              longName: '분기보고서_초안.docx',
+              data: new Uint8Array([0x50, 0x4B, 0x03, 0x04, 0x14, 0x00, 0x06, 0x00]),
+              dataInMapi: true
+            }
+          ]
+        });
+        const parsed = parseTNEF(sampleBuf, 'sample_winmail.dat');
+        const id = state.nextId++;
+        state.files.push({ id, parsed });
+        state.selectedFileId = id;
+        state.previewTarget = selectDefaultPreview(parsed);
+        renderAll();
+      });
+
+      el.btnRunTests.addEventListener('click', () => {
+        const results = runSelfTests();
+        const passed = results.filter((r) => r.pass).length;
+        el.testReportSummary.textContent = '자가 테스트 결과: ' + passed + ' / ' + results.length + ' 통과';
+        el.testReportGrid.innerHTML = '';
+        results.forEach((r) => {
+          const div = document.createElement('div');
+          div.className = 'test-row';
+          const top = document.createElement('div');
+          top.style.display = 'flex';
+          top.style.justifyContent = 'space-between';
+          top.style.gap = '6px';
+          const title = document.createElement('strong');
+          title.textContent = r.name;
+          const badge = document.createElement('span');
+          badge.className = 'pill ' + (r.pass ? 'pill-ok' : 'pill-err');
+          badge.textContent = r.pass ? 'PASS' : 'FAIL';
+          top.appendChild(title);
+          top.appendChild(badge);
+          const det = document.createElement('div');
+          det.style.color = 'var(--text-muted)';
+          det.textContent = r.detail;
+          div.appendChild(top);
+          div.appendChild(det);
+          el.testReportGrid.appendChild(div);
+        });
+        el.testReportSection.hidden = false;
+      });
+
+      el.btnCloseTests.addEventListener('click', () => {
+        el.testReportSection.hidden = true;
+      });
+
+      // Theme management
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        el.btnTheme.textContent = theme === 'dark' ? '라이트 모드' : '다크 모드';
+      }
+
+      const savedTheme = (function () {
+        try { return localStorage.getItem('winmail-box-theme'); } catch (e) { return null; }
+      })();
+      const initialTheme = savedTheme || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      applyTheme(initialTheme);
+
+      el.btnTheme.addEventListener('click', () => {
+        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
+        try { localStorage.setItem('winmail-box-theme', next); } catch (e) {}
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,2725 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>전자세금계산서 뷰어 | 홈택스 XML 확인·인쇄·CSV 변환</title>
+  <meta name="description" content="홈택스에서 내려받은 전자세금계산서 XML을 읽기 쉬운 문서로 확인하고 인쇄하거나 CSV로 저장하는 무료 도구.">
+
+  <!-- Google Analytics 4 -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-SKQZEFH4ZR', { anonymize_ip: true });
+  </script>
+
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --border: #d8dee6;
+      --border-strong: #b8c2cf;
+      --text: #18202c;
+      --text-secondary: #526071;
+      --text-muted: #707e8f;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-soft: #eff6ff;
+      --supplier-border: #c93b3b;
+      --supplier-bg: #fff7f7;
+      --supplier-text: #9f2626;
+      --buyer-border: #2563eb;
+      --buyer-bg: #f5f9ff;
+      --buyer-text: #1d4ed8;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --warn: #92400e;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --ok: #166534;
+      --ok-bg: #f0fdf4;
+      --ok-border: #bbf7d0;
+      --focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px #2563eb;
+      --radius: 6px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0f141b;
+        --surface: #171e28;
+        --surface-subtle: #1d2633;
+        --border: #2d3848;
+        --border-strong: #435268;
+        --text: #e7edf5;
+        --text-secondary: #a8b5c7;
+        --text-muted: #8493a7;
+        --accent: #60a5fa;
+        --accent-hover: #3b82f6;
+        --accent-soft: #1a2a42;
+        --supplier-border: #e06c6c;
+        --supplier-bg: #2a1a1d;
+        --supplier-text: #f3a1a1;
+        --buyer-border: #60a5fa;
+        --buyer-bg: #172438;
+        --buyer-text: #93c5fd;
+        --danger: #fca5a5;
+        --danger-bg: #2c1619;
+        --danger-border: #7f1d1d;
+        --warn: #fcd34d;
+        --warn-bg: #292112;
+        --warn-border: #78350f;
+        --ok: #86efac;
+        --ok-bg: #12281c;
+        --ok-border: #166534;
+        --focus-ring: 0 0 0 2px #171e28, 0 0 0 4px #60a5fa;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0f141b;
+      --surface: #171e28;
+      --surface-subtle: #1d2633;
+      --border: #2d3848;
+      --border-strong: #435268;
+      --text: #e7edf5;
+      --text-secondary: #a8b5c7;
+      --text-muted: #8493a7;
+      --accent: #60a5fa;
+      --accent-hover: #3b82f6;
+      --accent-soft: #1a2a42;
+      --supplier-border: #e06c6c;
+      --supplier-bg: #2a1a1d;
+      --supplier-text: #f3a1a1;
+      --buyer-border: #60a5fa;
+      --buyer-bg: #172438;
+      --buyer-text: #93c5fd;
+      --danger: #fca5a5;
+      --danger-bg: #2c1619;
+      --danger-border: #7f1d1d;
+      --warn: #fcd34d;
+      --warn-bg: #292112;
+      --warn-border: #78350f;
+      --ok: #86efac;
+      --ok-bg: #12281c;
+      --ok-border: #166534;
+      --focus-ring: 0 0 0 2px #171e28, 0 0 0 4px #60a5fa;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button:focus-visible,
+    a:focus-visible,
+    [tabindex]:focus-visible,
+    input:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Header */
+    .app-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+    }
+
+    .header-inner {
+      max-width: 1600px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      min-width: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--border);
+    }
+
+    .brand-desc {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Unified Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-subtle);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-danger {
+      color: var(--danger);
+      border-color: var(--danger-border);
+      background: var(--surface);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: var(--danger-bg);
+    }
+
+    .btn-sm {
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    /* Global Notice Bar */
+    .notice-bar {
+      max-width: 1600px;
+      margin: 12px auto 0;
+      padding: 0 20px;
+    }
+
+    .alert {
+      padding: 10px 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 13px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .alert-error {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+
+    .alert-warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn);
+    }
+
+    .alert-ok {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok);
+    }
+
+    .alert-close {
+      background: transparent;
+      border: none;
+      color: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 4px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    /* Main 3-column Layout (22% / 53% / 25% on desktop) */
+    .workspace {
+      max-width: 1600px;
+      margin: 12px auto 24px;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: minmax(0, 22fr) minmax(0, 53fr) minmax(0, 25fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .panel-body {
+      padding: 14px;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface-subtle);
+      padding: 16px 12px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .dropzone.is-dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .dropzone-title {
+      margin: 0 0 4px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .dropzone-sub {
+      margin: 0 0 10px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .local-note {
+      margin: 8px 0 0;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* File List */
+    .file-list-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 12px 0 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .file-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 560px;
+      overflow-y: auto;
+    }
+
+    .file-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 9px 10px;
+      background: var(--surface);
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .file-item:hover {
+      background: var(--surface-subtle);
+    }
+
+    .file-item.is-selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .file-item.is-error {
+      border-color: var(--danger-border);
+      background: var(--danger-bg);
+    }
+
+    .file-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .file-name {
+      font-size: 13px;
+      font-weight: 600;
+      word-break: break-all;
+      margin-bottom: 3px;
+    }
+
+    .file-sub {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .status-pill {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 3px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+    }
+
+    .status-pill.ok {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok);
+    }
+
+    .status-pill.err {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+
+    .status-pill.warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn);
+    }
+
+    .file-delete-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 2px 6px;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .file-delete-btn:hover {
+      color: var(--danger);
+      border-color: var(--danger-border);
+      background: var(--danger-bg);
+    }
+
+    .empty-box {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--text-secondary);
+    }
+
+    .empty-box h3 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    .empty-box p {
+      margin: 0;
+      font-size: 13px;
+    }
+
+    /* Tax Invoice Preview Sheet */
+    .invoice-sheet {
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 4px;
+      padding: 18px;
+      color: var(--text);
+    }
+
+    .invoice-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      border-bottom: 2px solid var(--text);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .invoice-title-group {
+      min-width: 0;
+    }
+
+    .invoice-doc-title {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .invoice-doc-sub {
+      margin: 4px 0 0;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .invoice-meta-box {
+      font-size: 12px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px 10px;
+      background: var(--surface-subtle);
+      min-width: 220px;
+      max-width: 100%;
+    }
+
+    .invoice-meta-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 3px;
+    }
+
+    .invoice-meta-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .invoice-meta-label {
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .invoice-meta-val {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      word-break: break-all;
+      text-align: right;
+    }
+
+    /* Parties Grid */
+    .parties-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .party-card {
+      border: 1.5px solid var(--border-strong);
+      border-radius: 4px;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .party-card.supplier {
+      border-color: var(--supplier-border);
+    }
+
+    .party-card.buyer {
+      border-color: var(--buyer-border);
+    }
+
+    .party-header {
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .party-card.supplier .party-header {
+      background: var(--supplier-bg);
+      color: var(--supplier-text);
+      border-bottom-color: var(--supplier-border);
+    }
+
+    .party-card.buyer .party-header {
+      background: var(--buyer-bg);
+      color: var(--buyer-text);
+      border-bottom-color: var(--buyer-border);
+    }
+
+    .party-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      table-layout: fixed;
+    }
+
+    .party-table th,
+    .party-table td {
+      padding: 5px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      word-break: break-word;
+    }
+
+    .party-table tr:last-child th,
+    .party-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .party-table th {
+      width: 82px;
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      font-weight: 600;
+      text-align: left;
+      border-right: 1px solid var(--border);
+    }
+
+    /* Summary Strip */
+    .amount-summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border: 1.5px solid var(--border-strong);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .amount-cell {
+      padding: 8px 10px;
+      border-right: 1px solid var(--border);
+      min-width: 0;
+    }
+
+    .amount-cell:last-child {
+      border-right: none;
+    }
+
+    .amount-label {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-bottom: 3px;
+    }
+
+    .amount-value {
+      font-size: 14.5px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      word-break: break-all;
+    }
+
+    .amount-cell.is-grand {
+      background: var(--surface-subtle);
+    }
+
+    .amount-value.is-negative {
+      color: var(--danger);
+    }
+
+    /* Remarks */
+    .remarks-box {
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px 10px;
+      margin-bottom: 14px;
+      font-size: 12.5px;
+      background: var(--surface-subtle);
+    }
+
+    .remarks-label {
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-right: 6px;
+    }
+
+    /* Items Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      margin-bottom: 14px;
+    }
+
+    .items-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      min-width: 600px;
+    }
+
+    .items-table th,
+    .items-table td {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    .items-table th:last-child,
+    .items-table td:last-child {
+      border-right: none;
+    }
+
+    .items-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .items-table thead th {
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .col-center { text-align: center; }
+    .col-num { text-align: right; font-family: var(--font-mono); white-space: nowrap; }
+    .col-text { word-break: break-word; }
+
+    .invoice-footer-note {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    /* Right Panel: Info & Export */
+    .info-section {
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .info-section:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .info-heading {
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .kv-list {
+      margin: 0;
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+      gap: 6px 8px;
+      font-size: 12.5px;
+    }
+
+    .kv-list dt {
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .kv-list dd {
+      margin: 0;
+      word-break: break-all;
+    }
+
+    .action-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sig-notice {
+      padding: 9px 10px;
+      border-radius: var(--radius);
+      border: 1px solid var(--warn-border);
+      background: var(--warn-bg);
+      color: var(--warn);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .warn-list {
+      margin: 8px 0 0;
+      padding-left: 16px;
+      font-size: 12px;
+      color: var(--warn);
+    }
+
+    /* Bottom Promo & Footer */
+    .bottom-section {
+      max-width: 1600px;
+      margin: 0 auto 20px;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .promo-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .promo-text {
+      min-width: 0;
+      flex: 1 1 200px;
+    }
+
+    .promo-title {
+      margin: 0 0 4px;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .free-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 3px;
+      background: var(--ok-bg);
+      color: var(--ok);
+      border: 1px solid var(--ok-border);
+    }
+
+    .promo-desc {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .app-footer {
+      text-align: center;
+      padding: 14px 20px 24px;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 12.5px;
+    }
+
+    /* Responsive: Mobile & Tablet (390px single column) */
+    @media (max-width: 1024px) {
+      .workspace {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 0 12px;
+      }
+
+      .app-header {
+        padding: 12px;
+      }
+
+      .notice-bar,
+      .bottom-section {
+        padding: 0 12px;
+      }
+
+      .bottom-section {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .parties-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .amount-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .amount-cell:nth-child(2) {
+        border-right: none;
+      }
+
+      .amount-cell:nth-child(1),
+      .amount-cell:nth-child(2) {
+        border-bottom: 1px solid var(--border);
+      }
+
+      .invoice-sheet {
+        padding: 12px;
+      }
+
+      .invoice-meta-box {
+        width: 100%;
+        min-width: 0;
+      }
+
+      .file-list {
+        max-height: 280px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .amount-summary {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .amount-cell {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .amount-cell:last-child {
+        border-bottom: none;
+      }
+    }
+
+    /* A4 Print Styles */
+    @page {
+      size: A4 portrait;
+      margin: 12mm;
+    }
+
+    @media print {
+      :root,
+      :root[data-theme="dark"],
+      :root[data-theme="light"] {
+        --bg: #ffffff;
+        --surface: #ffffff;
+        --surface-subtle: #f5f5f5;
+        --border: #999999;
+        --border-strong: #333333;
+        --text: #000000;
+        --text-secondary: #333333;
+        --text-muted: #555555;
+        --supplier-border: #b91c1c;
+        --supplier-bg: #fff5f5;
+        --supplier-text: #991b1b;
+        --buyer-border: #1d4ed8;
+        --buyer-bg: #eff6ff;
+        --buyer-text: #1e40af;
+        --danger: #b91c1c;
+      }
+
+      html, body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-size: 11px !important;
+        overflow: visible !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .app-header,
+      .notice-bar,
+      #panel-files,
+      #panel-info,
+      .bottom-section,
+      .app-footer,
+      .no-print {
+        display: none !important;
+      }
+
+      .workspace {
+        display: block !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      #panel-preview {
+        border: none !important;
+        border-radius: 0 !important;
+        overflow: visible !important;
+      }
+
+      #panel-preview > .panel-header {
+        display: none !important;
+      }
+
+      #panel-preview > .panel-body {
+        padding: 0 !important;
+      }
+
+      .invoice-sheet {
+        border: 1.5px solid #222222 !important;
+        border-radius: 0 !important;
+        padding: 12px !important;
+      }
+
+      .parties-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      .amount-summary {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      .amount-cell {
+        border-bottom: none !important;
+        border-right: 1px solid #999999 !important;
+      }
+
+      .amount-cell:last-child {
+        border-right: none !important;
+      }
+
+      .table-wrap {
+        overflow: visible !important;
+        border: 1px solid #333333 !important;
+      }
+
+      .items-table {
+        min-width: 0 !important;
+        width: 100% !important;
+        font-size: 10.5px !important;
+      }
+
+      .items-table thead {
+        display: table-header-group;
+      }
+
+      .items-table tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      .remarks-box,
+      .invoice-footer-note {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <h1 class="brand-title">
+          전자세금계산서 뷰어
+          <span class="brand-badge">로컬 처리 · 무료</span>
+        </h1>
+        <p class="brand-desc">홈택스에서 내려받은 전자세금계산서 XML을 읽기 쉬운 문서로 확인하고 인쇄하거나 CSV로 저장하는 무료 도구.</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="btn-header-upload" class="btn btn-primary">XML 파일 선택</button>
+        <button type="button" id="btn-theme-toggle" class="btn" aria-label="테마 전환">다크 모드</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="notice-bar" class="notice-bar" aria-live="polite" aria-atomic="false"></div>
+
+  <main class="workspace">
+    <!-- Left: File List (22%) -->
+    <section id="panel-files" class="panel" aria-labelledby="heading-files">
+      <div class="panel-header">
+        <h2 id="heading-files" class="panel-title">파일 목록</h2>
+        <button type="button" id="btn-clear-all" class="btn btn-sm btn-danger" disabled>전체 초기화</button>
+      </div>
+      <div class="panel-body">
+        <div
+          id="dropzone"
+          class="dropzone"
+          role="button"
+          tabindex="0"
+          aria-label="XML 파일을 드래그하여 놓거나 눌러서 선택"
+        >
+          <p class="dropzone-title">XML 파일 드래그 앤 드롭</p>
+          <p class="dropzone-sub">여러 개의 전자세금계산서 XML을 한 번에 등록할 수 있습니다.</p>
+          <span class="btn btn-sm btn-primary" aria-hidden="true">파일 찾아보기</span>
+          <p class="local-note">모든 파일은 브라우저 내부에서만 처리되며 외부 서버로 전송되지 않습니다.</p>
+        </div>
+        <input
+          id="file-input"
+          type="file"
+          class="sr-only"
+          accept=".xml,text/xml,application/xml"
+          multiple
+        >
+
+        <div class="file-list-toolbar">
+          <span id="file-count-label">등록된 파일 0건</span>
+          <span>↑↓ 키로 문서 전환</span>
+        </div>
+
+        <ul
+          id="file-list"
+          class="file-list"
+          role="listbox"
+          aria-label="등록된 전자세금계산서 목록"
+          tabindex="0"
+        ></ul>
+      </div>
+    </section>
+
+    <!-- Center: Invoice Preview (53%) -->
+    <section id="panel-preview" class="panel" aria-labelledby="heading-preview">
+      <div class="panel-header">
+        <h2 id="heading-preview" class="panel-title">세금계산서 미리보기</h2>
+        <button type="button" id="btn-print-top" class="btn btn-sm" disabled>A4 인쇄 / PDF 저장</button>
+      </div>
+      <div id="preview-container" class="panel-body">
+        <div class="empty-box">
+          <h3>선택된 전자세금계산서가 없습니다</h3>
+          <p>좌측에서 홈택스 전자세금계산서 XML 파일을 선택하거나 끌어다 놓으세요.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Document Info & Export (25%) -->
+    <aside id="panel-info" class="panel" aria-labelledby="heading-info">
+      <div class="panel-header">
+        <h2 id="heading-info" class="panel-title">문서 정보 및 내보내기</h2>
+      </div>
+      <div class="panel-body">
+        <div class="info-section">
+          <h3 class="info-heading">현재 문서 요약</h3>
+          <dl id="doc-info-list" class="kv-list">
+            <dt>파일명</dt><dd>-</dd>
+            <dt>승인번호</dt><dd>-</dd>
+            <dt>문서 유형</dt><dd>-</dd>
+            <dt>수정 여부</dt><dd>-</dd>
+            <dt>작성일자</dt><dd>-</dd>
+            <dt>발급일자</dt><dd>-</dd>
+            <dt>품목 수</dt><dd>-</dd>
+            <dt>전자서명</dt><dd>-</dd>
+          </dl>
+          <ul id="doc-warnings" class="warn-list" hidden></ul>
+        </div>
+
+        <div class="info-section">
+          <h3 class="info-heading">인쇄 및 CSV 저장</h3>
+          <div class="action-stack">
+            <button type="button" id="btn-print" class="btn btn-primary btn-block" disabled>현재 문서 A4 인쇄 / PDF 저장</button>
+            <button type="button" id="btn-csv-summary-one" class="btn btn-block" disabled>현재 문서 요약 CSV 저장</button>
+            <button type="button" id="btn-csv-items-one" class="btn btn-block" disabled>현재 문서 품목별 CSV 저장</button>
+            <button type="button" id="btn-csv-summary-all" class="btn btn-block" disabled>전체 문서 요약 CSV 저장 (0건)</button>
+            <button type="button" id="btn-csv-items-all" class="btn btn-block" disabled>전체 문서 품목별 CSV 저장 (0건)</button>
+          </div>
+        </div>
+
+        <div class="info-section">
+          <h3 class="info-heading">전자서명 안내</h3>
+          <div class="sig-notice">
+            <strong>전자서명 검증 기능은 제공하지 않습니다.</strong><br>
+            XML 내부의 전자서명(<code>ds:Signature</code>) 포함 여부만 표시하며, 암호학적 유효성·위변조 검증은 국세청 홈택스에서 확인하시기 바랍니다.
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <section class="bottom-section" aria-label="후원 및 관련 무료 앱 안내">
+    <div class="promo-card">
+      <div class="promo-text">
+        <h2 class="promo-title">무료 Mac 파일 검색 앱 「돋보기」 <span class="free-tag">무료</span></h2>
+        <p class="promo-desc">Mac에서 원하는 파일을 빠르게 찾아주는 무료 파일 검색 앱입니다. 누구나 무료로 내려받아 사용할 수 있습니다.</p>
+      </div>
+      <a
+        href="https://kappbox.gumroad.com/l/dotbogi"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn"
+      >무료로 받기</a>
+    </div>
+
+    <div class="promo-card">
+      <div class="promo-text">
+        <h2 class="promo-title">개발 후원하기</h2>
+        <p class="promo-desc">이 도구가 업무에 도움이 되셨다면 커피 한 잔으로 무료 도구 운영을 응원해 주세요.</p>
+      </div>
+      <a
+        href="https://www.buymeacoffee.com/kappbox"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn"
+      >Buy Me a Coffee</a>
+    </div>
+  </section>
+
+  <footer class="app-footer">© K앱박스</footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var MAX_FILE_BYTES = 20 * 1024 * 1024; // 20MB
+
+      var TYPE_CATEGORY_MAP = {
+        '01': '세금계산서',
+        '02': '수정세금계산서',
+        '03': '계산서',
+        '04': '수정계산서'
+      };
+
+      var TYPE_DETAIL_MAP = {
+        '01': '일반',
+        '02': '영세율',
+        '03': '위수탁',
+        '04': '수입',
+        '05': '영세율 위수탁'
+      };
+
+      var AMENDMENT_CODE_MAP = {
+        '01': '기재사항 착오정정 등',
+        '02': '공급가액 변동',
+        '03': '환입',
+        '04': '계약의 해제',
+        '05': '내국신용장 사후 개설',
+        '06': '착오에 의한 이중발급 등'
+      };
+
+      var PURPOSE_CODE_MAP = {
+        '01': '영수',
+        '02': '청구'
+      };
+
+      var PAYMENT_TYPE_MAP = {
+        '10': '현금',
+        '20': '수표',
+        '30': '어음',
+        '40': '외상미수금'
+      };
+
+      var state = {
+        docs: [],
+        selectedId: null,
+        nextSeq: 1
+      };
+
+      // DOM elements
+      var elDropzone = document.getElementById('dropzone');
+      var elFileInput = document.getElementById('file-input');
+      var elHeaderUpload = document.getElementById('btn-header-upload');
+      var elThemeToggle = document.getElementById('btn-theme-toggle');
+      var elNoticeBar = document.getElementById('notice-bar');
+      var elClearAll = document.getElementById('btn-clear-all');
+      var elFileCountLabel = document.getElementById('file-count-label');
+      var elFileList = document.getElementById('file-list');
+      var elPreviewContainer = document.getElementById('preview-container');
+      var elDocInfoList = document.getElementById('doc-info-list');
+      var elDocWarnings = document.getElementById('doc-warnings');
+      var elPrintTop = document.getElementById('btn-print-top');
+      var elPrint = document.getElementById('btn-print');
+      var elCsvSummaryOne = document.getElementById('btn-csv-summary-one');
+      var elCsvItemsOne = document.getElementById('btn-csv-items-one');
+      var elCsvSummaryAll = document.getElementById('btn-csv-summary-all');
+      var elCsvItemsAll = document.getElementById('btn-csv-items-all');
+
+      // Theme management
+      function getPreferredTheme() {
+        try {
+          var saved = localStorage.getItem('etax-xml-viewer-theme');
+          if (saved === 'dark' || saved === 'light') {
+            return saved;
+          }
+        } catch (e) {
+          // Ignore storage errors
+        }
+        return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        elThemeToggle.textContent = theme === 'dark' ? '라이트 모드' : '다크 모드';
+        elThemeToggle.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
+      }
+
+      function initTheme() {
+        applyTheme(getPreferredTheme());
+        elThemeToggle.addEventListener('click', function () {
+          var current = document.documentElement.getAttribute('data-theme') || getPreferredTheme();
+          var next = current === 'dark' ? 'light' : 'dark';
+          applyTheme(next);
+          try {
+            localStorage.setItem('etax-xml-viewer-theme', next);
+          } catch (e) {
+            // Ignore storage errors
+          }
+        });
+      }
+
+      // Utility functions
+      function escapeHtml(value) {
+        if (value === null || value === undefined) {
+          return '';
+        }
+        return String(value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function displayOrDash(value) {
+        if (value === null || value === undefined) {
+          return '-';
+        }
+        var str = String(value).trim();
+        return str === '' ? '-' : str;
+      }
+
+      function formatBizId(raw) {
+        var cleaned = String(raw || '').trim();
+        if (!cleaned) {
+          return '-';
+        }
+        var digits = cleaned.replace(/[^0-9]/g, '');
+        if (digits.length === 10 && cleaned.length === 10) {
+          return digits.slice(0, 3) + '-' + digits.slice(3, 5) + '-' + digits.slice(5);
+        }
+        return cleaned;
+      }
+
+      function formatApprovalId(raw) {
+        var cleaned = String(raw || '').trim();
+        if (!cleaned) {
+          return '-';
+        }
+        if (cleaned.length === 24 && cleaned.indexOf('-') === -1) {
+          return cleaned.slice(0, 8) + '-' + cleaned.slice(8, 16) + '-' + cleaned.slice(16);
+        }
+        return cleaned;
+      }
+
+      function formatDateStr(raw) {
+        var cleaned = String(raw || '').trim();
+        if (!cleaned) {
+          return '-';
+        }
+        var digits = cleaned.replace(/[^0-9]/g, '');
+        if (digits.length === 8) {
+          return digits.slice(0, 4) + '-' + digits.slice(4, 6) + '-' + digits.slice(6, 8);
+        }
+        if (digits.length === 14) {
+          return (
+            digits.slice(0, 4) + '-' + digits.slice(4, 6) + '-' + digits.slice(6, 8) +
+            ' ' + digits.slice(8, 10) + ':' + digits.slice(10, 12) + ':' + digits.slice(12, 14)
+          );
+        }
+        return cleaned;
+      }
+
+      function formatMonthDay(raw) {
+        var cleaned = String(raw || '').trim();
+        if (!cleaned) {
+          return '-';
+        }
+        var digits = cleaned.replace(/[^0-9]/g, '');
+        if (digits.length >= 8) {
+          return digits.slice(4, 6) + '/' + digits.slice(6, 8);
+        }
+        if (digits.length === 4) {
+          return digits.slice(0, 2) + '/' + digits.slice(2, 4);
+        }
+        return cleaned;
+      }
+
+      function formatAmount(raw) {
+        var cleaned = String(raw || '').trim();
+        if (!cleaned) {
+          return '-';
+        }
+        var normalized = cleaned.replace(/,/g, '');
+        if (!/^[+-]?\d+(\.\d+)?$/.test(normalized)) {
+          return cleaned;
+        }
+        var sign = '';
+        var body = normalized;
+        if (body.charAt(0) === '-' || body.charAt(0) === '+') {
+          sign = body.charAt(0) === '-' ? '-' : '';
+          body = body.slice(1);
+        }
+        var parts = body.split('.');
+        var intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        return sign + intPart + (parts.length > 1 ? '.' + parts[1] : '');
+      }
+
+      function isNegativeAmount(raw) {
+        var cleaned = String(raw || '').trim().replace(/,/g, '');
+        return /^-\d+(\.\d+)?$/.test(cleaned) && parseFloat(cleaned) < 0;
+      }
+
+      function formatFileSize(bytes) {
+        if (typeof bytes !== 'number' || isNaN(bytes)) {
+          return '-';
+        }
+        if (bytes < 1024) {
+          return bytes + ' B';
+        }
+        if (bytes < 1024 * 1024) {
+          return (bytes / 1024).toFixed(1) + ' KB';
+        }
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+      }
+
+      function formatTypeCode(code) {
+        var c = String(code || '').trim();
+        if (!c) {
+          return '정보 없음';
+        }
+        if (c.length === 4) {
+          var cat = TYPE_CATEGORY_MAP[c.slice(0, 2)];
+          var det = TYPE_DETAIL_MAP[c.slice(2, 4)];
+          if (cat && det) {
+            return cat + ' (' + det + ', ' + c + ')';
+          }
+          if (cat) {
+            return cat + ' (' + c + ')';
+          }
+        }
+        return '코드 ' + c;
+      }
+
+      function getInvoiceHeading(typeCode, amendmentCode) {
+        var c = String(typeCode || '').trim();
+        var isAmendment = Boolean(amendmentCode) || c.slice(0, 2) === '02' || c.slice(0, 2) === '04';
+        if (c.slice(0, 2) === '03' || c.slice(0, 2) === '04') {
+          return isAmendment ? '수정전자계산서' : '전자계산서';
+        }
+        return isAmendment ? '수정전자세금계산서' : '전자세금계산서';
+      }
+
+      function formatAmendment(code, typeCode) {
+        var c = String(code || '').trim();
+        if (c) {
+          var label = AMENDMENT_CODE_MAP[c];
+          return label ? '수정 (' + label + ', 코드 ' + c + ')' : '수정 (코드 ' + c + ')';
+        }
+        var tc = String(typeCode || '').trim();
+        if (tc.slice(0, 2) === '02' || tc.slice(0, 2) === '04') {
+          return '수정 (사유코드 누락)';
+        }
+        return '일반 (수정 아님)';
+      }
+
+      function formatPurpose(code) {
+        var c = String(code || '').trim();
+        if (!c) {
+          return '-';
+        }
+        return PURPOSE_CODE_MAP[c] ? PURPOSE_CODE_MAP[c] + ' (' + c + ')' : c;
+      }
+
+      // Notice banners
+      function showNotice(type, message) {
+        var div = document.createElement('div');
+        div.className = 'alert alert-' + type;
+        div.setAttribute('role', type === 'error' ? 'alert' : 'status');
+
+        var span = document.createElement('span');
+        span.textContent = message;
+
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'alert-close';
+        btn.setAttribute('aria-label', '알림 닫기');
+        btn.textContent = '×';
+        btn.addEventListener('click', function () {
+          div.remove();
+        });
+
+        div.appendChild(span);
+        div.appendChild(btn);
+        elNoticeBar.appendChild(div);
+
+        // Keep at most 5 notices visible
+        while (elNoticeBar.children.length > 5) {
+          elNoticeBar.removeChild(elNoticeBar.firstChild);
+        }
+      }
+
+      function clearNotices() {
+        elNoticeBar.innerHTML = '';
+      }
+
+      // LocalName-based XML DOM traversal helpers
+      function getDirectChildren(parent, localName) {
+        var result = [];
+        if (!parent || !parent.childNodes) {
+          return result;
+        }
+        for (var i = 0; i < parent.childNodes.length; i++) {
+          var node = parent.childNodes[i];
+          if (node.nodeType === 1 && node.localName === localName) {
+            result.push(node);
+          }
+        }
+        return result;
+      }
+
+      function getDirectChild(parent, localName) {
+        if (!parent || !parent.childNodes) {
+          return null;
+        }
+        for (var i = 0; i < parent.childNodes.length; i++) {
+          var node = parent.childNodes[i];
+          if (node.nodeType === 1 && node.localName === localName) {
+            return node;
+          }
+        }
+        return null;
+      }
+
+      function getElementByPath(root, path) {
+        var current = root;
+        for (var i = 0; i < path.length; i++) {
+          if (!current) {
+            return null;
+          }
+          current = getDirectChild(current, path[i]);
+        }
+        return current;
+      }
+
+      function getTextByPath(root, path) {
+        var el = getElementByPath(root, path);
+        return el && el.textContent ? el.textContent.trim() : '';
+      }
+
+      function getFirstTextByPaths(root, paths) {
+        for (var i = 0; i < paths.length; i++) {
+          var text = getTextByPath(root, paths[i]);
+          if (text) {
+            return text;
+          }
+        }
+        return '';
+      }
+
+      function getAllTextsByPath(root, parentPath, leafName) {
+        var container = parentPath.length ? getElementByPath(root, parentPath) : root;
+        if (!container) {
+          return [];
+        }
+        var children = getDirectChildren(container, leafName);
+        var values = [];
+        for (var i = 0; i < children.length; i++) {
+          var t = children[i].textContent ? children[i].textContent.trim() : '';
+          if (t) {
+            values.push(t);
+          }
+        }
+        return values;
+      }
+
+      function hasDescendantLocalName(root, localName) {
+        if (!root) {
+          return false;
+        }
+        var stack = [root];
+        while (stack.length > 0) {
+          var curr = stack.pop();
+          if (curr.nodeType === 1 && curr.localName === localName) {
+            return true;
+          }
+          if (curr.childNodes) {
+            for (var i = 0; i < curr.childNodes.length; i++) {
+              if (curr.childNodes[i].nodeType === 1) {
+                stack.push(curr.childNodes[i]);
+              }
+            }
+          }
+        }
+        return false;
+      }
+
+      function parseParty(partyEl) {
+        if (!partyEl) {
+          return {
+            id: '',
+            taxRegId: '',
+            name: '',
+            ceo: '',
+            address: '',
+            bizType: '',
+            bizClass: '',
+            email: '',
+            contactPerson: '',
+            department: '',
+            phone: ''
+          };
+        }
+
+        var id = getFirstTextByPaths(partyEl, [
+          ['ID'],
+          ['SpecifiedTaxRegistration', 'ID']
+        ]);
+
+        var taxRegId = getFirstTextByPaths(partyEl, [
+          ['SpecifiedOrganization', 'TaxRegistrationID'],
+          ['SpecifiedTaxRegistration', 'TaxRegistrationID']
+        ]);
+
+        var name = getFirstTextByPaths(partyEl, [
+          ['NameText'],
+          ['Name']
+        ]);
+
+        var ceo = getFirstTextByPaths(partyEl, [
+          ['SpecifiedPerson', 'NameText'],
+          ['SpecifiedPerson', 'Name']
+        ]);
+
+        var address = getFirstTextByPaths(partyEl, [
+          ['SpecifiedAddress', 'LineOneText'],
+          ['PostalAddress', 'LineOneText'],
+          ['PostalAddress', 'AddressLine'],
+          ['SpecifiedAddress'],
+          ['PostalAddress']
+        ]);
+
+        var bizType = getFirstTextByPaths(partyEl, [
+          ['TypeCode']
+        ]);
+
+        var bizClass = getFirstTextByPaths(partyEl, [
+          ['ClassificationCode']
+        ]);
+
+        var contactEl =
+          getDirectChild(partyEl, 'DefinedContact') ||
+          getDirectChild(partyEl, 'PrimaryDefinedContact');
+        var secondaryContactEl = getDirectChild(partyEl, 'SecondaryDefinedContact');
+
+        var emailList = [];
+        var primaryEmail = contactEl ? getTextByPath(contactEl, ['URICommunication']) : '';
+        var secondaryEmail = secondaryContactEl ? getTextByPath(secondaryContactEl, ['URICommunication']) : '';
+        if (primaryEmail) {
+          emailList.push(primaryEmail);
+        }
+        if (secondaryEmail && secondaryEmail !== primaryEmail) {
+          emailList.push(secondaryEmail);
+        }
+
+        return {
+          id: id,
+          taxRegId: taxRegId,
+          name: name,
+          ceo: ceo,
+          address: address,
+          bizType: bizType,
+          bizClass: bizClass,
+          email: emailList.join(', '),
+          contactPerson: contactEl ? getTextByPath(contactEl, ['PersonNameText']) : '',
+          department: contactEl ? getTextByPath(contactEl, ['DepartmentNameText']) : '',
+          phone: contactEl ? getTextByPath(contactEl, ['TelephoneCommunication']) : ''
+        };
+      }
+
+      function parseTaxInvoiceXml(xmlText) {
+        var trimmed = String(xmlText || '').replace(/^\uFEFF/, '').trim();
+        if (!trimmed) {
+          return {
+            ok: false,
+            errorType: '빈 파일',
+            errorMessage: '파일 내용이 비어 있습니다.'
+          };
+        }
+
+        var parser = new DOMParser();
+        var xmlDoc = parser.parseFromString(trimmed, 'application/xml');
+
+        if (!xmlDoc || !xmlDoc.documentElement) {
+          return {
+            ok: false,
+            errorType: '손상된 XML',
+            errorMessage: 'XML 문서를 해석할 수 없습니다.'
+          };
+        }
+
+        // Check parsererror (works across Chromium, Firefox, Safari)
+        var hasParserError =
+          xmlDoc.documentElement.localName === 'parsererror' ||
+          xmlDoc.getElementsByTagName('parsererror').length > 0 ||
+          hasDescendantLocalName(xmlDoc.documentElement, 'parsererror');
+
+        if (hasParserError) {
+          var errEl = xmlDoc.getElementsByTagName('parsererror')[0] || xmlDoc.documentElement;
+          var errDetail = errEl && errEl.textContent ? errEl.textContent.trim().slice(0, 160) : '';
+          return {
+            ok: false,
+            errorType: '잘못된 XML',
+            errorMessage: 'XML 구문 오류가 있어 파싱할 수 없습니다.' + (errDetail ? ' (' + errDetail + ')' : '')
+          };
+        }
+
+        var root = xmlDoc.documentElement;
+        var isTaxInvoiceRoot = root.localName === 'TaxInvoice';
+        var exchangedDoc = getDirectChild(root, 'ExchangedDocument');
+        var invoiceDoc = getDirectChild(root, 'TaxInvoiceDocument');
+        var settlement = getDirectChild(root, 'TaxInvoiceTradeSettlement');
+        var lineItemEls = getDirectChildren(root, 'TaxInvoiceTradeLineItem');
+
+        if (!isTaxInvoiceRoot && !invoiceDoc && !settlement) {
+          return {
+            ok: false,
+            errorType: '미지원 XML',
+            errorMessage: '한국 전자세금계산서(KEC TaxInvoice) 구조가 아닙니다. 루트 요소: <' + root.localName + '>'
+          };
+        }
+
+        var warnings = [];
+        if (!isTaxInvoiceRoot) {
+          warnings.push('루트 요소가 TaxInvoice가 아닙니다 (<' + root.localName + '>로 감지됨).');
+        }
+        if (!invoiceDoc) {
+          warnings.push('TaxInvoiceDocument 요소가 누락되어 승인번호·작성일자 등을 확인할 수 없습니다.');
+        }
+        if (!settlement) {
+          warnings.push('TaxInvoiceTradeSettlement 요소가 누락되어 거래처·금액 정보를 확인할 수 없습니다.');
+        }
+
+        var hasSignature = hasDescendantLocalName(root, 'Signature');
+
+        var issueId = invoiceDoc ? getTextByPath(invoiceDoc, ['IssueID']) : '';
+        var typeCode = invoiceDoc ? getTextByPath(invoiceDoc, ['TypeCode']) : '';
+        var writeDate = invoiceDoc ? getTextByPath(invoiceDoc, ['IssueDateTime']) : '';
+        var issuedDate = exchangedDoc ? getTextByPath(exchangedDoc, ['IssueDateTime']) : '';
+        var amendmentCode = invoiceDoc ? getTextByPath(invoiceDoc, ['AmendmentStatusCode']) : '';
+        var purposeCode = invoiceDoc ? getTextByPath(invoiceDoc, ['PurposeCode']) : '';
+        var originalIssueId = invoiceDoc ? getTextByPath(invoiceDoc, ['OriginalIssueID']) : '';
+        var remarks = invoiceDoc ? getAllTextsByPath(invoiceDoc, [], 'DescriptionText') : [];
+
+        var invoicerEl = settlement ? getDirectChild(settlement, 'InvoicerParty') : null;
+        var invoiceeEl = settlement ? getDirectChild(settlement, 'InvoiceeParty') : null;
+        var summationEl = settlement ? getDirectChild(settlement, 'SpecifiedMonetarySummation') : null;
+
+        var supplier = parseParty(invoicerEl);
+        var buyer = parseParty(invoiceeEl);
+
+        var chargeTotal = summationEl ? getTextByPath(summationEl, ['ChargeTotalAmount']) : '';
+        var taxTotal = summationEl ? getTextByPath(summationEl, ['TaxTotalAmount']) : '';
+        var grandTotal = summationEl ? getTextByPath(summationEl, ['GrandTotalAmount']) : '';
+
+        // Payment means (optional)
+        var paymentEls = settlement ? getDirectChildren(settlement, 'SpecifiedPaymentMeans') : [];
+        var payments = [];
+        for (var p = 0; p < paymentEls.length; p++) {
+          var pType = getTextByPath(paymentEls[p], ['TypeCode']);
+          var pAmount = getTextByPath(paymentEls[p], ['PaidAmount']);
+          if (pType || pAmount) {
+            payments.push({
+              typeCode: pType,
+              label: PAYMENT_TYPE_MAP[pType] || ('결제수단 ' + (pType || '-')),
+              amount: pAmount
+            });
+          }
+        }
+
+        // Line items
+        var items = [];
+        for (var i = 0; i < lineItemEls.length; i++) {
+          var itemEl = lineItemEls[i];
+          var seq = getTextByPath(itemEl, ['SequenceNumeric']) || String(i + 1);
+          var tradeDate = getTextByPath(itemEl, ['PurchaseExpiryDateTime']);
+          var itemName = getFirstTextByPaths(itemEl, [['NameText'], ['Name']]);
+          var spec = getTextByPath(itemEl, ['InformationText']);
+          var qty = getTextByPath(itemEl, ['ChargeableUnitQuantity']);
+          var unitPrice = getFirstTextByPaths(itemEl, [
+            ['UnitPrice', 'UnitAmount'],
+            ['UnitPrice']
+          ]);
+          var invoiceAmount = getTextByPath(itemEl, ['InvoiceAmount']);
+          var taxAmount = getFirstTextByPaths(itemEl, [
+            ['TotalTax', 'CalculatedAmount'],
+            ['CalculatedAmount']
+          ]);
+          var desc = getTextByPath(itemEl, ['DescriptionText']);
+
+          items.push({
+            sequence: seq,
+            date: tradeDate,
+            name: itemName,
+            spec: spec,
+            quantity: qty,
+            unitPrice: unitPrice,
+            amount: invoiceAmount,
+            tax: taxAmount,
+            description: desc
+          });
+        }
+
+        if (!issueId) {
+          warnings.push('승인번호(IssueID)가 누락되었습니다.');
+        }
+        if (!supplier.id && !supplier.name) {
+          warnings.push('공급자 정보(InvoicerParty)가 누락되었습니다.');
+        }
+        if (!buyer.id && !buyer.name) {
+          warnings.push('공급받는 자 정보(InvoiceeParty)가 누락되었습니다.');
+        }
+        if (items.length === 0) {
+          warnings.push('품목 내역(TaxInvoiceTradeLineItem)이 0건입니다.');
+        }
+
+        return {
+          ok: true,
+          warnings: warnings,
+          data: {
+            issueId: issueId,
+            typeCode: typeCode,
+            writeDate: writeDate,
+            issuedDate: issuedDate,
+            amendmentCode: amendmentCode,
+            purposeCode: purposeCode,
+            originalIssueId: originalIssueId,
+            remarks: remarks,
+            hasSignature: hasSignature,
+            supplier: supplier,
+            buyer: buyer,
+            chargeTotal: chargeTotal,
+            taxTotal: taxTotal,
+            grandTotal: grandTotal,
+            payments: payments,
+            items: items
+          }
+        };
+      }
+
+      // File reading via FileReader
+      function readFileAsText(file) {
+        return new Promise(function (resolve, reject) {
+          var reader = new FileReader();
+          reader.onload = function () {
+            resolve(typeof reader.result === 'string' ? reader.result : '');
+          };
+          reader.onerror = function () {
+            reject(new Error('파일을 읽는 중 오류가 발생했습니다.'));
+          };
+          reader.readAsText(file, 'UTF-8');
+        });
+      }
+
+      function isDuplicateFile(file) {
+        for (var i = 0; i < state.docs.length; i++) {
+          var d = state.docs[i];
+          if (
+            d.fileName === file.name &&
+            d.fileSize === file.size &&
+            d.lastModified === file.lastModified
+          ) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function processFiles(fileList) {
+        if (!fileList || fileList.length === 0) {
+          return;
+        }
+
+        var files = Array.prototype.slice.call(fileList);
+        var duplicateNames = [];
+        var firstAddedId = null;
+
+        var tasks = files.map(function (file) {
+          if (isDuplicateFile(file)) {
+            duplicateNames.push(file.name);
+            return Promise.resolve();
+          }
+
+          var docId = 'doc-' + state.nextSeq++;
+
+          if (file.size === 0) {
+            state.docs.push({
+              id: docId,
+              fileName: file.name,
+              fileSize: file.size,
+              lastModified: file.lastModified,
+              status: 'error',
+              errorType: '빈 파일',
+              errorMessage: '파일 크기가 0바이트입니다. 내용이 없는 빈 파일입니다.',
+              warnings: [],
+              data: null
+            });
+            if (!firstAddedId) {
+              firstAddedId = docId;
+            }
+            return Promise.resolve();
+          }
+
+          if (file.size > MAX_FILE_BYTES) {
+            showNotice(
+              'warn',
+              file.name + ' (' + formatFileSize(file.size) + '): 20MB를 초과하여 브라우저 안정성을 위해 불러오지 않았습니다.'
+            );
+            state.docs.push({
+              id: docId,
+              fileName: file.name,
+              fileSize: file.size,
+              lastModified: file.lastModified,
+              status: 'error',
+              errorType: '용량 초과',
+              errorMessage: '20MB를 초과하는 파일(' + formatFileSize(file.size) + ')은 처리할 수 없습니다.',
+              warnings: [],
+              data: null
+            });
+            if (!firstAddedId) {
+              firstAddedId = docId;
+            }
+            return Promise.resolve();
+          }
+
+          return readFileAsText(file)
+            .then(function (text) {
+              var parsed = parseTaxInvoiceXml(text);
+              if (parsed.ok) {
+                // Check duplicate approval ID across existing valid docs
+                if (parsed.data.issueId) {
+                  var sameIssue = state.docs.some(function (existing) {
+                    return existing.status === 'ok' && existing.data && existing.data.issueId === parsed.data.issueId;
+                  });
+                  if (sameIssue) {
+                    parsed.warnings.push('이미 등록된 문서와 동일한 승인번호입니다.');
+                  }
+                }
+                state.docs.push({
+                  id: docId,
+                  fileName: file.name,
+                  fileSize: file.size,
+                  lastModified: file.lastModified,
+                  status: 'ok',
+                  errorType: '',
+                  errorMessage: '',
+                  warnings: parsed.warnings,
+                  data: parsed.data
+                });
+              } else {
+                state.docs.push({
+                  id: docId,
+                  fileName: file.name,
+                  fileSize: file.size,
+                  lastModified: file.lastModified,
+                  status: 'error',
+                  errorType: parsed.errorType,
+                  errorMessage: parsed.errorMessage,
+                  warnings: [],
+                  data: null
+                });
+              }
+              if (!firstAddedId) {
+                firstAddedId = docId;
+              }
+            })
+            .catch(function (err) {
+              state.docs.push({
+                id: docId,
+                fileName: file.name,
+                fileSize: file.size,
+                lastModified: file.lastModified,
+                status: 'error',
+                errorType: '읽기 실패',
+                errorMessage: err && err.message ? err.message : '파일을 읽을 수 없습니다.',
+                warnings: [],
+                data: null
+              });
+              if (!firstAddedId) {
+                firstAddedId = docId;
+              }
+            });
+        });
+
+        Promise.all(tasks).then(function () {
+          if (duplicateNames.length > 0) {
+            showNotice(
+              'warn',
+              '이미 등록된 동일 파일 ' + duplicateNames.length + '건은 중복 등록하지 않았습니다: ' + duplicateNames.join(', ')
+            );
+          }
+          if (firstAddedId && (!state.selectedId || !getSelectedDoc())) {
+            state.selectedId = firstAddedId;
+          } else if (firstAddedId) {
+            state.selectedId = firstAddedId;
+          }
+          renderAll();
+        });
+      }
+
+      function getSelectedDoc() {
+        for (var i = 0; i < state.docs.length; i++) {
+          if (state.docs[i].id === state.selectedId) {
+            return state.docs[i];
+          }
+        }
+        return null;
+      }
+
+      function getValidDocs() {
+        return state.docs.filter(function (d) {
+          return d.status === 'ok' && d.data;
+        });
+      }
+
+      function selectDoc(id) {
+        state.selectedId = id;
+        renderAll();
+      }
+
+      function removeDoc(id) {
+        var idx = -1;
+        for (var i = 0; i < state.docs.length; i++) {
+          if (state.docs[i].id === id) {
+            idx = i;
+            break;
+          }
+        }
+        if (idx === -1) {
+          return;
+        }
+        state.docs.splice(idx, 1);
+        if (state.selectedId === id) {
+          if (state.docs.length > 0) {
+            var nextIdx = Math.min(idx, state.docs.length - 1);
+            state.selectedId = state.docs[nextIdx].id;
+          } else {
+            state.selectedId = null;
+          }
+        }
+        renderAll();
+      }
+
+      function clearAllDocs() {
+        state.docs = [];
+        state.selectedId = null;
+        clearNotices();
+        renderAll();
+      }
+
+      // Rendering
+      function renderFileList() {
+        var validCount = getValidDocs().length;
+        var errCount = state.docs.length - validCount;
+        elFileCountLabel.textContent =
+          '등록 ' + state.docs.length + '건 (정상 ' + validCount + ' · 오류 ' + errCount + ')';
+        elClearAll.disabled = state.docs.length === 0;
+
+        elFileList.innerHTML = '';
+
+        if (state.docs.length === 0) {
+          var emptyLi = document.createElement('li');
+          emptyLi.className = 'empty-box';
+          emptyLi.style.padding = '20px 10px';
+          emptyLi.innerHTML = '<p>등록된 XML 파일이 없습니다.</p>';
+          elFileList.appendChild(emptyLi);
+          return;
+        }
+
+        for (var i = 0; i < state.docs.length; i++) {
+          (function (doc) {
+            var li = document.createElement('li');
+            var isSelected = doc.id === state.selectedId;
+            li.className = 'file-item' +
+              (isSelected ? ' is-selected' : '') +
+              (doc.status === 'error' ? ' is-error' : '');
+            li.setAttribute('role', 'option');
+            li.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+            li.setAttribute('data-doc-id', doc.id);
+
+            var meta = document.createElement('div');
+            meta.className = 'file-meta';
+
+            var nameEl = document.createElement('div');
+            nameEl.className = 'file-name';
+            nameEl.textContent = doc.fileName;
+
+            var subEl = document.createElement('div');
+            subEl.className = 'file-sub';
+
+            var pill = document.createElement('span');
+            if (doc.status === 'ok') {
+              pill.className = doc.warnings.length > 0 ? 'status-pill warn' : 'status-pill ok';
+              pill.textContent = doc.warnings.length > 0 ? '주의' : '정상';
+            } else {
+              pill.className = 'status-pill err';
+              pill.textContent = doc.errorType || '오류';
+            }
+            subEl.appendChild(pill);
+
+            var detailText = document.createElement('span');
+            if (doc.status === 'ok' && doc.data) {
+              var supplierLabel = doc.data.supplier.name || '공급자 미상';
+              var totalLabel = doc.data.grandTotal ? formatAmount(doc.data.grandTotal) + '원' : '-';
+              detailText.textContent = supplierLabel + ' · ' + totalLabel;
+            } else {
+              detailText.textContent = formatFileSize(doc.fileSize);
+            }
+            subEl.appendChild(detailText);
+
+            meta.appendChild(nameEl);
+            meta.appendChild(subEl);
+
+            var delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'file-delete-btn';
+            delBtn.setAttribute('aria-label', doc.fileName + ' 삭제');
+            delBtn.textContent = '삭제';
+            delBtn.addEventListener('click', function (ev) {
+              ev.stopPropagation();
+              removeDoc(doc.id);
+            });
+
+            li.addEventListener('click', function () {
+              selectDoc(doc.id);
+            });
+
+            li.appendChild(meta);
+            li.appendChild(delBtn);
+            elFileList.appendChild(li);
+          })(state.docs[i]);
+        }
+      }
+
+      function renderPartyCard(roleClass, title, party) {
+        return (
+          '<div class="party-card ' + roleClass + '">' +
+            '<div class="party-header">' + escapeHtml(title) + '</div>' +
+            '<table class="party-table">' +
+              '<tbody>' +
+                '<tr><th>등록번호</th><td>' + escapeHtml(formatBizId(party.id)) +
+                  (party.taxRegId ? ' (종사업장 ' + escapeHtml(party.taxRegId) + ')' : '') + '</td></tr>' +
+                '<tr><th>상호</th><td>' + escapeHtml(displayOrDash(party.name)) + '</td></tr>' +
+                '<tr><th>대표자</th><td>' + escapeHtml(displayOrDash(party.ceo)) + '</td></tr>' +
+                '<tr><th>사업장 주소</th><td>' + escapeHtml(displayOrDash(party.address)) + '</td></tr>' +
+                '<tr><th>업태 / 종목</th><td>' + escapeHtml(displayOrDash(party.bizType)) + ' / ' + escapeHtml(displayOrDash(party.bizClass)) + '</td></tr>' +
+                '<tr><th>이메일</th><td>' + escapeHtml(displayOrDash(party.email)) + '</td></tr>' +
+              '</tbody>' +
+            '</table>' +
+          '</div>'
+        );
+      }
+
+      function renderPreview() {
+        var doc = getSelectedDoc();
+        if (!doc) {
+          elPreviewContainer.innerHTML =
+            '<div class="empty-box">' +
+              '<h3>선택된 전자세금계산서가 없습니다</h3>' +
+              '<p>좌측에서 홈택스 전자세금계산서 XML 파일을 선택하거나 끌어다 놓으세요.</p>' +
+            '</div>';
+          return;
+        }
+
+        if (doc.status === 'error' || !doc.data) {
+          elPreviewContainer.innerHTML =
+            '<div class="alert alert-error" role="alert">' +
+              '<div>' +
+                '<strong>' + escapeHtml(doc.errorType || '처리 오류') + '</strong><br>' +
+                '<span>' + escapeHtml(doc.fileName) + ': ' + escapeHtml(doc.errorMessage || '문서를 표시할 수 없습니다.') + '</span>' +
+              '</div>' +
+            '</div>';
+          return;
+        }
+
+        var d = doc.data;
+        var heading = getInvoiceHeading(d.typeCode, d.amendmentCode);
+        var itemsHtml = '';
+
+        if (d.items.length === 0) {
+          itemsHtml =
+            '<tr><td colspan="9" class="col-center">등록된 품목 내역이 없습니다.</td></tr>';
+        } else {
+          for (var i = 0; i < d.items.length; i++) {
+            var it = d.items[i];
+            var amtNegClass = isNegativeAmount(it.amount) ? ' is-negative' : '';
+            var taxNegClass = isNegativeAmount(it.tax) ? ' is-negative' : '';
+            itemsHtml +=
+              '<tr>' +
+                '<td class="col-center">' + escapeHtml(displayOrDash(it.sequence)) + '</td>' +
+                '<td class="col-center">' + escapeHtml(formatMonthDay(it.date)) + '</td>' +
+                '<td class="col-text">' + escapeHtml(displayOrDash(it.name)) + '</td>' +
+                '<td class="col-text">' + escapeHtml(displayOrDash(it.spec)) + '</td>' +
+                '<td class="col-num">' + escapeHtml(formatAmount(it.quantity)) + '</td>' +
+                '<td class="col-num">' + escapeHtml(formatAmount(it.unitPrice)) + '</td>' +
+                '<td class="col-num' + amtNegClass + '">' + escapeHtml(formatAmount(it.amount)) + '</td>' +
+                '<td class="col-num' + taxNegClass + '">' + escapeHtml(formatAmount(it.tax)) + '</td>' +
+                '<td class="col-text">' + escapeHtml(displayOrDash(it.description)) + '</td>' +
+              '</tr>';
+          }
+        }
+
+        var remarksText = d.remarks.length > 0 ? d.remarks.join(' / ') : '-';
+        var paymentSummary = '';
+        if (d.payments.length > 0) {
+          var pParts = [];
+          for (var p = 0; p < d.payments.length; p++) {
+            pParts.push(d.payments[p].label + ': ' + formatAmount(d.payments[p].amount));
+          }
+          paymentSummary = '결제수단 — ' + pParts.join(', ');
+        }
+
+        var chargeNeg = isNegativeAmount(d.chargeTotal) ? ' is-negative' : '';
+        var taxNeg = isNegativeAmount(d.taxTotal) ? ' is-negative' : '';
+        var grandNeg = isNegativeAmount(d.grandTotal) ? ' is-negative' : '';
+
+        elPreviewContainer.innerHTML =
+          '<article class="invoice-sheet" aria-label="전자세금계산서 문서">' +
+            '<div class="invoice-top">' +
+              '<div class="invoice-title-group">' +
+                '<h3 class="invoice-doc-title">' + escapeHtml(heading) + '</h3>' +
+                '<div class="invoice-doc-sub">' +
+                  '<span>유형: ' + escapeHtml(formatTypeCode(d.typeCode)) + '</span>' +
+                  '<span>·</span>' +
+                  '<span>' + escapeHtml(formatAmendment(d.amendmentCode, d.typeCode)) + '</span>' +
+                  '<span>·</span>' +
+                  '<span>구분: ' + escapeHtml(formatPurpose(d.purposeCode)) + '</span>' +
+                '</div>' +
+              '</div>' +
+              '<div class="invoice-meta-box">' +
+                '<div class="invoice-meta-row">' +
+                  '<span class="invoice-meta-label">승인번호</span>' +
+                  '<span class="invoice-meta-val">' + escapeHtml(formatApprovalId(d.issueId)) + '</span>' +
+                '</div>' +
+                '<div class="invoice-meta-row">' +
+                  '<span class="invoice-meta-label">작성일자</span>' +
+                  '<span class="invoice-meta-val">' + escapeHtml(formatDateStr(d.writeDate)) + '</span>' +
+                '</div>' +
+                '<div class="invoice-meta-row">' +
+                  '<span class="invoice-meta-label">발급일시</span>' +
+                  '<span class="invoice-meta-val">' + escapeHtml(formatDateStr(d.issuedDate)) + '</span>' +
+                '</div>' +
+                (d.originalIssueId
+                  ? '<div class="invoice-meta-row">' +
+                      '<span class="invoice-meta-label">당초승인</span>' +
+                      '<span class="invoice-meta-val">' + escapeHtml(formatApprovalId(d.originalIssueId)) + '</span>' +
+                    '</div>'
+                  : '') +
+              '</div>' +
+            '</div>' +
+
+            '<div class="parties-grid">' +
+              renderPartyCard('supplier', '공급자', d.supplier) +
+              renderPartyCard('buyer', '공급받는 자', d.buyer) +
+            '</div>' +
+
+            '<div class="amount-summary">' +
+              '<div class="amount-cell">' +
+                '<div class="amount-label">작성일자</div>' +
+                '<div class="amount-value">' + escapeHtml(formatDateStr(d.writeDate)) + '</div>' +
+              '</div>' +
+              '<div class="amount-cell">' +
+                '<div class="amount-label">공급가액</div>' +
+                '<div class="amount-value' + chargeNeg + '">' + escapeHtml(formatAmount(d.chargeTotal)) + '</div>' +
+              '</div>' +
+              '<div class="amount-cell">' +
+                '<div class="amount-label">세액</div>' +
+                '<div class="amount-value' + taxNeg + '">' + escapeHtml(formatAmount(d.taxTotal)) + '</div>' +
+              '</div>' +
+              '<div class="amount-cell is-grand">' +
+                '<div class="amount-label">합계금액</div>' +
+                '<div class="amount-value' + grandNeg + '">' + escapeHtml(formatAmount(d.grandTotal)) + '</div>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="remarks-box">' +
+              '<span class="remarks-label">비고</span>' +
+              '<span>' + escapeHtml(remarksText) + '</span>' +
+            '</div>' +
+
+            '<div class="table-wrap">' +
+              '<table class="items-table">' +
+                '<thead>' +
+                  '<tr>' +
+                    '<th style="width:40px;">순번</th>' +
+                    '<th style="width:54px;">월/일</th>' +
+                    '<th>품목</th>' +
+                    '<th style="width:80px;">규격</th>' +
+                    '<th style="width:68px;">수량</th>' +
+                    '<th style="width:92px;">단가</th>' +
+                    '<th style="width:100px;">공급가액</th>' +
+                    '<th style="width:92px;">세액</th>' +
+                    '<th style="width:96px;">비고</th>' +
+                  '</tr>' +
+                '</thead>' +
+                '<tbody>' + itemsHtml + '</tbody>' +
+              '</table>' +
+            '</div>' +
+
+            '<div class="invoice-footer-note">' +
+              '<span>' + escapeHtml(paymentSummary || '영수/청구 구분: ' + formatPurpose(d.purposeCode)) + '</span>' +
+              '<span>전자서명: ' + (d.hasSignature ? '포함 (검증 미지원)' : '없음') + ' · 전자서명 검증 기능은 제공하지 않습니다.</span>' +
+            '</div>' +
+          '</article>';
+      }
+
+      function renderInfoPanel() {
+        var doc = getSelectedDoc();
+        var validDocs = getValidDocs();
+        var hasValidSelected = Boolean(doc && doc.status === 'ok' && doc.data);
+
+        elPrintTop.disabled = !hasValidSelected;
+        elPrint.disabled = !hasValidSelected;
+        elCsvSummaryOne.disabled = !hasValidSelected;
+        elCsvItemsOne.disabled = !hasValidSelected;
+        elCsvSummaryAll.disabled = validDocs.length === 0;
+        elCsvItemsAll.disabled = validDocs.length === 0;
+
+        elCsvSummaryAll.textContent = '전체 문서 요약 CSV 저장 (' + validDocs.length + '건)';
+        var totalItemsCount = 0;
+        for (var i = 0; i < validDocs.length; i++) {
+          totalItemsCount += validDocs[i].data.items.length;
+        }
+        elCsvItemsAll.textContent = '전체 문서 품목별 CSV 저장 (' + totalItemsCount + '개 품목)';
+
+        if (!doc) {
+          elDocInfoList.innerHTML =
+            '<dt>파일명</dt><dd>-</dd>' +
+            '<dt>승인번호</dt><dd>-</dd>' +
+            '<dt>문서 유형</dt><dd>-</dd>' +
+            '<dt>수정 여부</dt><dd>-</dd>' +
+            '<dt>작성일자</dt><dd>-</dd>' +
+            '<dt>발급일자</dt><dd>-</dd>' +
+            '<dt>품목 수</dt><dd>-</dd>' +
+            '<dt>전자서명</dt><dd>-</dd>';
+          elDocWarnings.hidden = true;
+          elDocWarnings.innerHTML = '';
+          return;
+        }
+
+        if (doc.status === 'error' || !doc.data) {
+          elDocInfoList.innerHTML =
+            '<dt>파일명</dt><dd>' + escapeHtml(doc.fileName) + '</dd>' +
+            '<dt>상태</dt><dd>' + escapeHtml(doc.errorType || '오류') + '</dd>' +
+            '<dt>파일 크기</dt><dd>' + escapeHtml(formatFileSize(doc.fileSize)) + '</dd>' +
+            '<dt>오류 내용</dt><dd>' + escapeHtml(doc.errorMessage || '-') + '</dd>';
+          elDocWarnings.hidden = true;
+          elDocWarnings.innerHTML = '';
+          return;
+        }
+
+        var d = doc.data;
+        elDocInfoList.innerHTML =
+          '<dt>파일명</dt><dd>' + escapeHtml(doc.fileName) + ' (' + escapeHtml(formatFileSize(doc.fileSize)) + ')</dd>' +
+          '<dt>승인번호</dt><dd>' + escapeHtml(displayOrDash(d.issueId)) + '</dd>' +
+          '<dt>문서 유형</dt><dd>' + escapeHtml(formatTypeCode(d.typeCode)) + '</dd>' +
+          '<dt>수정 여부</dt><dd>' + escapeHtml(formatAmendment(d.amendmentCode, d.typeCode)) + '</dd>' +
+          '<dt>작성일자</dt><dd>' + escapeHtml(formatDateStr(d.writeDate)) + '</dd>' +
+          '<dt>발급일자</dt><dd>' + escapeHtml(formatDateStr(d.issuedDate)) + '</dd>' +
+          '<dt>품목 수</dt><dd>' + escapeHtml(String(d.items.length)) + '건</dd>' +
+          '<dt>전자서명</dt><dd>' + (d.hasSignature ? '포함됨 (검증 미지원)' : '미포함') + '</dd>';
+
+        if (doc.warnings && doc.warnings.length > 0) {
+          elDocWarnings.hidden = false;
+          elDocWarnings.innerHTML = doc.warnings
+            .map(function (w) { return '<li>' + escapeHtml(w) + '</li>'; })
+            .join('');
+        } else {
+          elDocWarnings.hidden = true;
+          elDocWarnings.innerHTML = '';
+        }
+      }
+
+      function renderAll() {
+        renderFileList();
+        renderPreview();
+        renderInfoPanel();
+      }
+
+      // RFC 4180 CSV export with UTF-8 BOM
+      function csvEscape(value) {
+        if (value === null || value === undefined) {
+          return '';
+        }
+        var str = String(value);
+        if (/[",\r\n]/.test(str)) {
+          return '"' + str.replace(/"/g, '""') + '"';
+        }
+        return str;
+      }
+
+      function buildCsvString(headers, rows) {
+        var lines = [];
+        lines.push(headers.map(csvEscape).join(','));
+        for (var i = 0; i < rows.length; i++) {
+          lines.push(rows[i].map(csvEscape).join(','));
+        }
+        return '\uFEFF' + lines.join('\r\n') + '\r\n';
+      }
+
+      function sanitizeBaseFileName(fileName) {
+        var base = String(fileName || 'tax_invoice')
+          .replace(/\.xml$/i, '')
+          .replace(/[\\/:*?"<>|\u0000-\u001F]/g, '_')
+          .replace(/\s+/g, '_')
+          .trim();
+        return base || 'tax_invoice';
+      }
+
+      function getTodayStamp() {
+        var now = new Date();
+        var y = String(now.getFullYear());
+        var m = String(now.getMonth() + 1).padStart(2, '0');
+        var d = String(now.getDate()).padStart(2, '0');
+        return y + m + d;
+      }
+
+      function triggerCsvDownload(csvText, fileName) {
+        var blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+        var url = URL.createObjectURL(blob);
+        var link = document.createElement('a');
+        link.href = url;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(function () {
+          URL.revokeObjectURL(url);
+        }, 1000);
+      }
+
+      function exportSummaryCsv(docs, fileName) {
+        if (!docs || docs.length === 0) {
+          showNotice('warn', '내보낼 정상 문서가 없습니다.');
+          return;
+        }
+        var headers = [
+          '파일명',
+          '승인번호',
+          '문서유형코드',
+          '문서유형',
+          '수정여부',
+          '영수청구',
+          '작성일자',
+          '발급일자',
+          '공급자 사업자번호',
+          '공급자 종사업장',
+          '공급자 상호',
+          '공급자 대표자',
+          '공급자 주소',
+          '공급받는자 사업자번호',
+          '공급받는자 종사업장',
+          '공급받는자 상호',
+          '공급받는자 대표자',
+          '공급받는자 주소',
+          '공급가액',
+          '세액',
+          '합계금액',
+          '품목수',
+          '전자서명포함',
+          '비고'
+        ];
+
+        var rows = docs.map(function (doc) {
+          var d = doc.data;
+          return [
+            doc.fileName,
+            d.issueId,
+            d.typeCode,
+            formatTypeCode(d.typeCode),
+            formatAmendment(d.amendmentCode, d.typeCode),
+            formatPurpose(d.purposeCode),
+            formatDateStr(d.writeDate),
+            formatDateStr(d.issuedDate),
+            d.supplier.id,
+            d.supplier.taxRegId,
+            d.supplier.name,
+            d.supplier.ceo,
+            d.supplier.address,
+            d.buyer.id,
+            d.buyer.taxRegId,
+            d.buyer.name,
+            d.buyer.ceo,
+            d.buyer.address,
+            d.chargeTotal,
+            d.taxTotal,
+            d.grandTotal,
+            String(d.items.length),
+            d.hasSignature ? 'Y' : 'N',
+            d.remarks.join(' / ')
+          ];
+        });
+
+        triggerCsvDownload(buildCsvString(headers, rows), fileName);
+      }
+
+      function exportItemsCsv(docs, fileName) {
+        if (!docs || docs.length === 0) {
+          showNotice('warn', '내보낼 정상 문서가 없습니다.');
+          return;
+        }
+        var headers = [
+          '파일명',
+          '승인번호',
+          '작성일자',
+          '공급자 상호',
+          '공급받는자 상호',
+          '순번',
+          '거래일자',
+          '품목명',
+          '규격',
+          '수량',
+          '단가',
+          '공급가액',
+          '세액',
+          '비고'
+        ];
+
+        var rows = [];
+        for (var i = 0; i < docs.length; i++) {
+          var doc = docs[i];
+          var d = doc.data;
+          for (var j = 0; j < d.items.length; j++) {
+            var it = d.items[j];
+            rows.push([
+              doc.fileName,
+              d.issueId,
+              formatDateStr(d.writeDate),
+              d.supplier.name,
+              d.buyer.name,
+              it.sequence,
+              formatDateStr(it.date),
+              it.name,
+              it.spec,
+              it.quantity,
+              it.unitPrice,
+              it.amount,
+              it.tax,
+              it.description
+            ]);
+          }
+        }
+
+        if (rows.length === 0) {
+          showNotice('warn', '선택한 문서에 저장할 품목 내역이 없습니다.');
+          return;
+        }
+
+        triggerCsvDownload(buildCsvString(headers, rows), fileName);
+      }
+
+      // Event bindings
+      function triggerFilePicker() {
+        elFileInput.value = '';
+        elFileInput.click();
+      }
+
+      elHeaderUpload.addEventListener('click', triggerFilePicker);
+      elDropzone.addEventListener('click', triggerFilePicker);
+      elDropzone.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          triggerFilePicker();
+        }
+      });
+
+      elFileInput.addEventListener('change', function (ev) {
+        if (ev.target.files && ev.target.files.length > 0) {
+          processFiles(ev.target.files);
+        }
+      });
+
+      // Drag and drop on dropzone and window
+      ['dragenter', 'dragover'].forEach(function (evtName) {
+        elDropzone.addEventListener(evtName, function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          elDropzone.classList.add('is-dragover');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(function (evtName) {
+        elDropzone.addEventListener(evtName, function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          elDropzone.classList.remove('is-dragover');
+        });
+      });
+
+      elDropzone.addEventListener('drop', function (ev) {
+        if (ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files.length > 0) {
+          processFiles(ev.dataTransfer.files);
+        }
+      });
+
+      window.addEventListener('dragover', function (ev) {
+        ev.preventDefault();
+      });
+
+      window.addEventListener('drop', function (ev) {
+        ev.preventDefault();
+        if (ev.target !== elDropzone && !elDropzone.contains(ev.target)) {
+          if (ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files.length > 0) {
+            processFiles(ev.dataTransfer.files);
+          }
+        }
+      });
+
+      // Keyboard navigation on file list
+      elFileList.addEventListener('keydown', function (ev) {
+        if (state.docs.length === 0) {
+          return;
+        }
+        var currentIdx = -1;
+        for (var i = 0; i < state.docs.length; i++) {
+          if (state.docs[i].id === state.selectedId) {
+            currentIdx = i;
+            break;
+          }
+        }
+
+        if (ev.key === 'ArrowDown') {
+          ev.preventDefault();
+          var nextIdx = currentIdx < state.docs.length - 1 ? currentIdx + 1 : 0;
+          selectDoc(state.docs[nextIdx].id);
+        } else if (ev.key === 'ArrowUp') {
+          ev.preventDefault();
+          var prevIdx = currentIdx > 0 ? currentIdx - 1 : state.docs.length - 1;
+          selectDoc(state.docs[prevIdx].id);
+        } else if (ev.key === 'Delete' || ev.key === 'Backspace') {
+          if (currentIdx !== -1) {
+            ev.preventDefault();
+            removeDoc(state.docs[currentIdx].id);
+          }
+        }
+      });
+
+      elClearAll.addEventListener('click', clearAllDocs);
+
+      function handlePrint() {
+        var doc = getSelectedDoc();
+        if (!doc || doc.status !== 'ok') {
+          return;
+        }
+        window.print();
+      }
+
+      elPrintTop.addEventListener('click', handlePrint);
+      elPrint.addEventListener('click', handlePrint);
+
+      elCsvSummaryOne.addEventListener('click', function () {
+        var doc = getSelectedDoc();
+        if (!doc || doc.status !== 'ok') {
+          return;
+        }
+        var name = sanitizeBaseFileName(doc.fileName) + '_요약.csv';
+        exportSummaryCsv([doc], name);
+      });
+
+      elCsvItemsOne.addEventListener('click', function () {
+        var doc = getSelectedDoc();
+        if (!doc || doc.status !== 'ok') {
+          return;
+        }
+        var name = sanitizeBaseFileName(doc.fileName) + '_품목.csv';
+        exportItemsCsv([doc], name);
+      });
+
+      elCsvSummaryAll.addEventListener('click', function () {
+        var validDocs = getValidDocs();
+        var name = '전자세금계산서_전체요약_' + getTodayStamp() + '.csv';
+        exportSummaryCsv(validDocs, name);
+      });
+
+      elCsvItemsAll.addEventListener('click', function () {
+        var validDocs = getValidDocs();
+        var name = '전자세금계산서_전체품목_' + getTodayStamp() + '.csv';
+        exportItemsCsv(validDocs, name);
+      });
+
+      // Initialize
+      initTheme();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
