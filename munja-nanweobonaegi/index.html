@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="문자 나눠보내기">
+<meta name="theme-color" content="#ffffff">
+<title>문자 나눠보내기</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;background:#f4f6f8;color:#111}
+  main{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+  h1{font-size:26px;margin:8px 0 4px}
+  .sub{color:#555;margin:0 0 18px;line-height:1.45}
+  .card{background:#fff;border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 1px 5px rgba(0,0,0,.06)}
+  label{font-weight:700;display:block;margin-bottom:8px}
+  textarea{width:100%;border:1px solid #d7dde3;border-radius:12px;padding:12px;font-size:16px;line-height:1.45;resize:vertical}
+  select{font-size:17px;padding:10px;border-radius:10px;border:1px solid #d7dde3;background:#fff}
+  button,a.btn{display:block;width:100%;border:0;border-radius:14px;padding:17px 14px;font-size:19px;font-weight:800;text-align:center;text-decoration:none;cursor:pointer}
+  .primary{background:#0a6cff;color:#fff}
+  .green{background:#12a150;color:#fff}
+  .plain{background:#e9edf1;color:#111;margin-top:10px}
+  .row{display:flex;gap:10px}.row>*{flex:1}
+  .notice{font-size:15px;line-height:1.55;color:#333}
+  .big{font-size:30px;font-weight:900;margin:6px 0}
+  .muted{color:#666;line-height:1.5}
+  .preview{background:#eef6ff;border-radius:12px;padding:13px;white-space:pre-wrap;line-height:1.55;margin:12px 0}
+  .bar{height:10px;background:#e4e9ee;border-radius:99px;overflow:hidden;margin:10px 0}
+  .bar i{display:block;height:100%;background:#12a150;width:0}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>문자 나눠보내기</h1>
+  <p class="sub">명단을 넣으면 하루치씩 나눠서, 한 명씩 문자앱을 열어줘요. 전송 버튼만 직접 누르면 돼요. 발신자는 내 번호예요.</p>
+
+  <section id="setup">
+    <div class="card">
+      <label for="list">1. 명단 붙여넣기</label>
+      <textarea id="list" rows="7" placeholder="홍길동 010-1234-5678&#10;김영희 010-9876-5432"></textarea>
+      <p class="muted" id="parseInfo">이름과 번호를 한 줄에 한 명씩 넣어주세요. 번호만 있어도 돼요.</p>
+    </div>
+    <div class="card">
+      <label for="msg">2. 문자 내용</label>
+      <textarea id="msg" rows="5" placeholder="{이름}님, 안녕하세요."></textarea>
+      <p class="muted">{이름}이라고 쓰면 사람마다 이름이 바뀌어요.</p>
+      <label for="perDay">하루에 몇 명씩</label>
+      <select id="perDay">
+        <option value="150">150명 (가장 안전)</option>
+        <option value="200">200명</option>
+        <option value="250" selected>250명 (500명이면 이틀)</option>
+      </select>
+    </div>
+    <button class="primary" id="start">나눠서 보내기 시작</button>
+    <p class="notice">진행상황은 이 휴대폰 안에만 자동 저장돼요. 내일 다시 열면 이어서 보낼 수 있어요.</p>
+  </section>
+
+  <section id="send" hidden>
+    <div class="card">
+      <div class="muted" id="dayInfo"></div>
+      <div class="big" id="who"></div>
+      <div class="muted" id="phone"></div>
+      <div class="bar"><i id="fill"></i></div>
+      <div class="muted" id="progress"></div>
+      <div class="preview" id="preview"></div>
+      <a class="btn green" id="smsLink" href="#">문자앱 열기</a>
+      <p class="notice">문자앱이 열리면 전송 버튼을 직접 눌러주세요. 돌아와서 아래 버튼을 누르면 다음 사람으로 넘어가요.</p>
+      <button class="primary" id="done">보냈어요 · 다음 사람</button>
+      <div class="row">
+        <button class="plain" id="skip">건너뛰기</button>
+        <button class="plain" id="back">이전 사람</button>
+      </div>
+      <button class="plain" id="edit">명단·내용 고치기</button>
+    </div>
+  </section>
+
+  <section id="finish" hidden>
+    <div class="card">
+      <div class="big">오늘치 다 보냈어요</div>
+      <p class="notice" id="finishInfo"></p>
+      <button class="primary" id="tomorrow">내일치 이어서 보기</button>
+      <button class="plain" id="restart">처음부터 다시</button>
+    </div>
+  </section>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const KEY = "munja-nanweobonaegi-v1";
+let state = load() || {people:[],msg:"",perDay:250,index:0,sent:[]};
+
+function load(){ try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null} }
+function save(){ try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){} }
+
+function parseList(text){
+  const seen=new Set(), people=[]; let bad=0, dup=0;
+  for(const raw of String(text||"").split(/\n+/)){
+    const line=raw.trim(); if(!line) continue;
+    const m=line.match(/(01[016789])[-.\s]?(\d{3,4})[-.\s]?(\d{4})/);
+    if(!m){bad++;continue}
+    const phone=m[1]+m[2]+m[3];
+    if(seen.has(phone)){dup++;continue}
+    seen.add(phone);
+    let name=line.replace(m[0],"").replace(/[,;\t]/g," ").trim();
+    people.push({name:name||"이름 없음",phone});
+  }
+  return {people,bad,dup};
+}
+function pretty(p){return p.length===11?p.slice(0,3)+"-"+p.slice(3,7)+"-"+p.slice(7):p}
+function bodyFor(person){return state.msg.replaceAll("{이름}",person.name==="이름 없음"?"":person.name)}
+function smsHref(person){return "sms:"+person.phone+"&body="+encodeURIComponent(bodyFor(person))}
+
+function show(id){
+  for(const s of ["setup","send","finish"]) $(s).hidden = s!==id;
+  window.scrollTo(0,0);
+}
+function renderSetup(){
+  $("list").value = state.people.map(p=>(p.name==="이름 없음"?"":p.name+" ")+pretty(p.phone)).join("\n");
+  $("msg").value = state.msg||"";
+  $("perDay").value = String(state.perDay||250);
+  show("setup");
+}
+function renderSend(){
+  const total=state.people.length, per=state.perDay;
+  if(state.index>=total){
+    $("finishInfo").textContent="총 "+total+"명을 모두 처리했어요.";
+    $("tomorrow").hidden=true; show("finish"); return;
+  }
+  const day=Math.floor(state.index/per)+1;
+  const dayEnd=Math.min(total,day*per);
+  if(state.sentTodayEnd===state.index && state.index>0 && state.index%per===0){
+    $("finishInfo").textContent=(day-1)+"일차 "+per+"명을 마쳤어요. 나머지는 내일 보내는 게 안전해요. 그래도 지금 이어서 볼 수 있어요.";
+    $("tomorrow").hidden=false; show("finish"); return;
+  }
+  const p=state.people[state.index];
+  $("dayInfo").textContent=day+"일차 · 오늘 "+(state.index-(day-1)*per+1)+" / "+(dayEnd-(day-1)*per)+"번째";
+  $("who").textContent=p.name;
+  $("phone").textContent=pretty(p.phone);
+  $("preview").textContent=bodyFor(p);
+  $("smsLink").href=smsHref(p);
+  $("progress").textContent="전체 "+state.index+" / "+total+"명 처리";
+  $("fill").style.width=(total?state.index/total*100:0)+"%";
+  show("send");
+}
+$("list").addEventListener("input",()=>{
+  const r=parseList($("list").value);
+  $("parseInfo").textContent=r.people.length
+    ? r.people.length+"명을 읽었어요."+(r.dup?" 중복 "+r.dup+"개는 뺐어요.":"")+(r.bad?" 못 읽은 줄 "+r.bad+"개가 있어요.":"")
+    : "이름과 번호를 한 줄에 한 명씩 넣어주세요. 번호만 있어도 돼요.";
+});
+$("start").addEventListener("click",()=>{
+  const r=parseList($("list").value);
+  if(!r.people.length){alert("명단에서 휴대폰 번호를 찾지 못했어요.");return}
+  if(!$("msg").value.trim()){alert("문자 내용을 넣어주세요.");return}
+  const sameList=JSON.stringify(r.people)===JSON.stringify(state.people);
+  state={people:r.people,msg:$("msg").value.trim(),perDay:Number($("perDay").value),
+         index:sameList?Math.min(state.index||0,r.people.length):0,sent:[],sentTodayEnd:null};
+  save(); renderSend();
+});
+$("done").addEventListener("click",()=>{
+  state.index++;
+  if(state.index>0 && state.index%state.perDay===0) state.sentTodayEnd=state.index;
+  save(); renderSend();
+});
+$("skip").addEventListener("click",()=>{
+  const [p]=state.people.splice(state.index,1); state.people.push(p); save(); renderSend();
+});
+$("back").addEventListener("click",()=>{
+  state.index=Math.max(0,state.index-1); state.sentTodayEnd=null; save(); renderSend();
+});
+$("edit").addEventListener("click",renderSetup);
+$("tomorrow").addEventListener("click",()=>{state.sentTodayEnd=null;save();renderSend()});
+$("restart").addEventListener("click",()=>{
+  if(confirm("보낸 표시를 지우고 처음부터 볼까요?")){state.index=0;state.sentTodayEnd=null;save();renderSend()}
+});
+if(state.people.length && state.msg) renderSend(); else renderSetup();
+</script>
+</body>
+</html>
