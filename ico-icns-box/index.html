@@ -1,0 +1,2265 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ICO ICNS BOX — 윈도우 ICO · 맥 ICNS 변환 및 PNG 추출기</title>
+  <meta name="description" content="윈도우 ICO와 맥 ICNS를 서로 변환하고, 여러 크기의 아이콘을 PNG로 추출합니다. 서버 업로드 없이 브라우저에서 안전하게 처리합니다.">
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-SKQZEFH4ZR', { anonymize_ip: true });
+  </script>
+  <style>
+    :root {
+      --bg-page: #f5f6f8;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f0f2f5;
+      --bg-checker-a: #e9ecef;
+      --bg-checker-b: #f8f9fa;
+      --text-primary: #1a1d21;
+      --text-secondary: #525866;
+      --text-tertiary: #6e7684;
+      --border: #dcdfe4;
+      --border-strong: #c2c8d1;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-text: #1e40af;
+      --success: #0f766e;
+      --success-bg: #f0fdfa;
+      --success-border: #99f6e4;
+      --warning: #b45309;
+      --warning-bg: #fffbeb;
+      --warning-border: #fcd34d;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+      --radius: 10px;
+      --radius-sm: 6px;
+      --focus-ring: 0 0 0 3px rgba(37, 99, 235, 0.35);
+    }
+
+    [data-theme="dark"] {
+      --bg-page: #0f1115;
+      --bg-surface: #171a21;
+      --bg-subtle: #20242d;
+      --bg-checker-a: #232732;
+      --bg-checker-b: #1b1f27;
+      --text-primary: #f1f3f5;
+      --text-secondary: #b0b7c3;
+      --text-tertiary: #8a92a1;
+      --border: #2c323e;
+      --border-strong: #3e4656;
+      --accent: #3b82f6;
+      --accent-hover: #60a5fa;
+      --accent-soft: #172554;
+      --accent-text: #93c5fd;
+      --success: #2dd4bf;
+      --success-bg: #042f2e;
+      --success-border: #115e59;
+      --warning: #fbbf24;
+      --warning-bg: #2e1d06;
+      --warning-border: #78350f;
+      --danger: #f87171;
+      --danger-bg: #2f1114;
+      --danger-border: #7f1d1d;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --focus-ring: 0 0 0 3px rgba(96, 165, 250, 0.45);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    a:focus-visible,
+    [tabindex]:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Header */
+    .site-header {
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .header-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-group {
+      min-width: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background-color: var(--accent-soft);
+      color: var(--accent-text);
+      border: 1px solid var(--border);
+    }
+
+    .brand-desc {
+      margin: 2px 0 0;
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      min-height: 40px;
+      white-space: nowrap;
+    }
+
+    .theme-btn:hover {
+      background-color: var(--bg-subtle);
+      border-color: var(--border-strong);
+    }
+
+    /* Privacy Notice Bar */
+    .privacy-bar {
+      background-color: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .privacy-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 8px 20px;
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 20px;
+      align-items: center;
+    }
+
+    .privacy-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Main 3-column Layout (Desktop 1440px) */
+    .workspace {
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px;
+      flex: 1;
+      display: grid;
+      grid-template-columns: 330px minmax(0, 1fr) 340px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .step-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-tertiary);
+    }
+
+    /* Status banner */
+    .status-banner {
+      max-width: 1440px;
+      width: calc(100% - 40px);
+      margin: 16px auto 0;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background-color: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 0.875rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .status-banner[data-state="info"] {
+      background-color: var(--accent-soft);
+      border-color: var(--border-strong);
+      color: var(--accent-text);
+    }
+
+    .status-banner[data-state="success"] {
+      background-color: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success);
+    }
+
+    .status-banner[data-state="warning"] {
+      background-color: var(--warning-bg);
+      border-color: var(--warning-border);
+      color: var(--warning);
+    }
+
+    .status-banner[data-state="error"] {
+      background-color: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+
+    .status-tag {
+      font-weight: 700;
+      margin-right: 6px;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius);
+      padding: 22px 14px;
+      text-align: center;
+      background-color: var(--bg-subtle);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .dropzone:hover,
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
+    }
+
+    .dropzone-title {
+      margin: 0 0 6px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .dropzone-sub {
+      margin: 0 0 14px;
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+      max-width: 100%;
+    }
+
+    .btn:hover:not(:disabled) {
+      background-color: var(--bg-subtle);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-danger {
+      color: var(--danger);
+      border-color: var(--danger-border);
+      background-color: var(--bg-surface);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background-color: var(--danger-bg);
+    }
+
+    .btn-sm {
+      min-height: 34px;
+      padding: 5px 10px;
+      font-size: 0.8125rem;
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    /* File Info List */
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin: 0;
+    }
+
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.84rem;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .info-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .info-key {
+      color: var(--text-tertiary);
+      flex-shrink: 0;
+    }
+
+    .info-val {
+      color: var(--text-primary);
+      font-weight: 600;
+      text-align: right;
+      word-break: break-all;
+      overflow-wrap: anywhere;
+    }
+
+    /* Format Selector */
+    .format-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .format-option {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-surface);
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 600;
+      min-height: 44px;
+    }
+
+    .format-option input {
+      margin: 0;
+      accent-color: var(--accent);
+    }
+
+    .format-option.active {
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
+      color: var(--accent-text);
+    }
+
+    /* Notices inside panel */
+    .notice-box {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.8125rem;
+      border: 1px solid var(--border);
+      background-color: var(--bg-subtle);
+      color: var(--text-secondary);
+    }
+
+    .notice-box.warning {
+      background-color: var(--warning-bg);
+      border-color: var(--warning-border);
+      color: var(--warning);
+    }
+
+    .notice-box.error {
+      background-color: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+
+    .notice-list {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+
+    /* Preview Grid */
+    .empty-state {
+      padding: 48px 20px;
+      text-align: center;
+      color: var(--text-tertiary);
+      background-color: var(--bg-subtle);
+      border-radius: var(--radius-sm);
+      border: 1px dashed var(--border-strong);
+      font-size: 0.9rem;
+    }
+
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+      gap: 12px;
+    }
+
+    .preview-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-surface);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .thumb-wrap {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      overflow: hidden;
+      background-image:
+        linear-gradient(45deg, var(--bg-checker-a) 25%, transparent 25%),
+        linear-gradient(-45deg, var(--bg-checker-a) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, var(--bg-checker-a) 75%),
+        linear-gradient(-45deg, transparent 75%, var(--bg-checker-a) 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+      background-color: var(--bg-checker-b);
+    }
+
+    .thumb-wrap img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      image-rendering: auto;
+    }
+
+    .card-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      min-width: 0;
+    }
+
+    .card-title {
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .card-badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .card-warn {
+      font-size: 0.74rem;
+      color: var(--warning);
+      font-weight: 600;
+    }
+
+    /* Output Size Checkboxes */
+    .size-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .size-toolbar-btns {
+      display: flex;
+      gap: 6px;
+    }
+
+    .size-count {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .size-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .size-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-subtle);
+      cursor: pointer;
+      font-size: 0.84rem;
+      font-weight: 600;
+      min-height: 40px;
+      user-select: none;
+    }
+
+    .size-check input {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .size-check.checked {
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
+      color: var(--accent-text);
+    }
+
+    /* Action Stack */
+    .action-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .result-box {
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--success-border);
+      background-color: var(--success-bg);
+      color: var(--success);
+      font-size: 0.84rem;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .result-filename {
+      font-weight: 700;
+      word-break: break-all;
+      overflow-wrap: anywhere;
+    }
+
+    /* Output Preview Grid (smaller) */
+    .out-preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+      gap: 8px;
+    }
+
+    .out-preview-item {
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 6px;
+      background-color: var(--bg-surface);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+    }
+
+    .out-preview-thumb {
+      width: 48px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-image:
+        linear-gradient(45deg, var(--bg-checker-a) 25%, transparent 25%),
+        linear-gradient(-45deg, var(--bg-checker-a) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, var(--bg-checker-a) 75%),
+        linear-gradient(-45deg, transparent 75%, var(--bg-checker-a) 75%);
+      background-size: 10px 10px;
+      background-position: 0 0, 0 5px, 5px -5px, -5px 0;
+      background-color: var(--bg-checker-b);
+      border-radius: 3px;
+    }
+
+    .out-preview-thumb img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    /* Lower Support & Footer */
+    .lower-section {
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0 20px 24px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .promo-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .promo-text {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .promo-title {
+      margin: 0;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .price-free {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background-color: var(--success-bg);
+      color: var(--success);
+      border: 1px solid var(--success-border);
+    }
+
+    .promo-desc {
+      margin: 3px 0 0;
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+    }
+
+    .site-footer {
+      border-top: 1px solid var(--border);
+      background-color: var(--bg-surface);
+      padding: 14px 20px;
+      text-align: center;
+      font-size: 0.8125rem;
+      color: var(--text-tertiary);
+    }
+
+    .unsupported-note {
+      font-size: 0.78rem;
+      color: var(--text-tertiary);
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    /* Responsive: Tablet & Mobile */
+    @media (max-width: 1120px) {
+      .workspace {
+        grid-template-columns: 1fr 1fr;
+      }
+      .panel-right {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .header-inner {
+        padding: 12px 14px;
+        align-items: flex-start;
+      }
+
+      .brand-title {
+        font-size: 1.1rem;
+      }
+
+      .privacy-inner {
+        padding: 8px 14px;
+      }
+
+      .status-banner {
+        width: calc(100% - 28px);
+        margin-top: 12px;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+        padding: 12px 14px;
+        gap: 14px;
+      }
+
+      .panel {
+        padding: 14px;
+      }
+
+      .preview-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .lower-section {
+        grid-template-columns: 1fr;
+        padding: 0 14px 18px;
+        gap: 12px;
+      }
+
+      .promo-card .btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <h1 class="brand-title">
+          ICO ICNS BOX
+          <span class="brand-badge">로컬 전용</span>
+        </h1>
+        <p class="brand-desc">윈도우 ICO와 맥 ICNS를 서로 변환하고, 여러 크기의 아이콘을 PNG로 추출합니다.</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="themeToggleBtn" class="theme-btn" aria-label="테마 전환">
+          <span id="themeIcon" aria-hidden="true">🌙</span>
+          <span id="themeLabel">다크 모드</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="privacy-bar" role="note" aria-label="개인정보 보호 및 로컬 처리 안내">
+    <div class="privacy-inner">
+      <span class="privacy-item">• 파일은 서버에 업로드되지 않습니다.</span>
+      <span class="privacy-item">• 모든 파일 처리는 브라우저에서 진행됩니다.</span>
+      <span class="privacy-item">• 원본 아이콘 파일은 변경되지 않습니다.</span>
+      <span class="privacy-item">• 변환된 파일은 사용자가 직접 다운로드합니다.</span>
+    </div>
+  </div>
+
+  <div id="statusBanner" class="status-banner" role="status" aria-live="polite" data-state="idle">
+    <div>
+      <span id="statusTag" class="status-tag">[대기]</span>
+      <span id="statusMessage">파일 선택 전입니다. .ico, .icns 또는 .png 파일을 선택하거나 끌어다 놓으세요.</span>
+    </div>
+  </div>
+
+  <main class="workspace">
+    <!-- Left Column: Upload, Info, Format -->
+    <section class="panel panel-left" aria-labelledby="leftPanelTitle">
+      <div class="panel-header">
+        <h2 id="leftPanelTitle" class="panel-title">원본 파일</h2>
+        <span class="step-label">1 · 2단계</span>
+      </div>
+
+      <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="아이콘 파일 업로드 영역. 클릭하거나 파일을 끌어다 놓으세요.">
+        <p class="dropzone-title">ICO · ICNS · PNG 파일 놓기</p>
+        <p class="dropzone-sub">확장자뿐 아니라 파일 내부 시그니처를 검사합니다.</p>
+        <button type="button" id="selectFileBtn" class="btn btn-primary">파일 선택</button>
+        <input type="file" id="fileInput" class="sr-only" accept=".ico,.icns,.png,image/x-icon,image/vnd.microsoft.icon,image/png">
+      </div>
+
+      <div id="fileInfoSection">
+        <dl class="info-grid">
+          <div class="info-row">
+            <dt class="info-key">파일명</dt>
+            <dd class="info-val" id="infoFileName">-</dd>
+          </div>
+          <div class="info-row">
+            <dt class="info-key">판별 형식</dt>
+            <dd class="info-val" id="infoFormat">-</dd>
+          </div>
+          <div class="info-row">
+            <dt class="info-key">파일 크기</dt>
+            <dd class="info-val" id="infoFileSize">-</dd>
+          </div>
+          <div class="info-row">
+            <dt class="info-key">시그니처</dt>
+            <dd class="info-val" id="infoSignature">-</dd>
+          </div>
+          <div class="info-row">
+            <dt class="info-key" id="infoCountLabel">이미지 개수</dt>
+            <dd class="info-val" id="infoCount">-</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div id="warningBox" class="notice-box warning" hidden>
+        <strong>주의 사항</strong>
+        <ul id="warningList" class="notice-list"></ul>
+      </div>
+
+      <div id="errorBox" class="notice-box error" hidden>
+        <strong>오류</strong>
+        <p id="errorText" style="margin:4px 0 0;"></p>
+      </div>
+
+      <div class="panel-header" style="margin-top:4px;">
+        <h2 class="panel-title">변환 형식 선택</h2>
+        <span class="step-label">4단계</span>
+      </div>
+
+      <div class="format-group" role="radiogroup" aria-label="출력 파일 형식">
+        <label class="format-option active" id="formatLabelIco">
+          <input type="radio" name="targetFormat" value="ico" checked>
+          <span>ICO (Windows)</span>
+        </label>
+        <label class="format-option" id="formatLabelIcns">
+          <input type="radio" name="targetFormat" value="icns">
+          <span>ICNS (macOS)</span>
+        </label>
+      </div>
+
+      <p class="unsupported-note">
+        초기 버전 미지원: CUR 커서, EXE/DLL 추출, SVG, GIF 애니메이션, ICNS 레거시 RGB/마스크 청크, 32비트 이외 DIB, iconset 폴더, ZIP 일괄 다운로드.
+      </p>
+    </section>
+
+    <!-- Center Column: Preview & Size List -->
+    <section class="panel panel-center" aria-labelledby="centerPanelTitle">
+      <div class="panel-header">
+        <h2 id="centerPanelTitle" class="panel-title">이미지 크기별 미리보기</h2>
+        <span class="step-label" id="extractedCountLabel">3단계</span>
+      </div>
+
+      <div id="previewEmpty" class="empty-state">
+        파일을 업로드하면 내부에 포함된 모든 이미지 크기와 PNG 추출 버튼이 여기에 표시됩니다.
+      </div>
+
+      <div id="previewGrid" class="preview-grid" hidden></div>
+    </section>
+
+    <!-- Right Column: Output Sizes & Convert / Download -->
+    <section class="panel panel-right" aria-labelledby="rightPanelTitle">
+      <div class="panel-header">
+        <h2 id="rightPanelTitle" class="panel-title">출력 크기 설정 · 변환</h2>
+        <span class="step-label">5 · 6단계</span>
+      </div>
+
+      <div class="size-toolbar">
+        <span class="size-count" id="selectedSizeCount">선택된 크기: 0개</span>
+        <div class="size-toolbar-btns">
+          <button type="button" id="selectAllSizesBtn" class="btn btn-sm">전체 크기 선택</button>
+          <button type="button" id="clearAllSizesBtn" class="btn btn-sm">전체 선택 해제</button>
+        </div>
+      </div>
+
+      <div id="sizeGrid" class="size-grid" role="group" aria-label="출력 크기 체크박스"></div>
+
+      <div class="action-stack">
+        <button type="button" id="convertIcoBtn" class="btn btn-primary btn-block" disabled>ICO로 변환</button>
+        <button type="button" id="convertIcnsBtn" class="btn btn-primary btn-block" disabled>ICNS로 변환</button>
+        <button type="button" id="extractPngBtn" class="btn btn-block" disabled>PNG로 추출</button>
+        <button type="button" id="resetBtn" class="btn btn-danger btn-block">초기화</button>
+      </div>
+
+      <div id="resultBox" class="result-box" hidden>
+        <div>변환 완료 · 다운로드 준비</div>
+        <div id="resultMeta" class="result-filename"></div>
+        <a id="downloadResultLink" class="btn btn-primary btn-block" download>결과 파일 다운로드</a>
+      </div>
+
+      <div id="outputPreviewWrap" hidden>
+        <div class="panel-header" style="margin-bottom:10px;">
+          <h3 class="panel-title" style="font-size:0.9rem;">출력 이미지 미리보기</h3>
+        </div>
+        <div id="outputPreviewGrid" class="out-preview-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <section class="lower-section" aria-label="후원 및 관련 앱">
+    <div class="promo-card">
+      <div class="promo-text">
+        <p class="promo-title">Buy Me a Coffee</p>
+        <p class="promo-desc">이 도구가 도움이 되셨나요? 커피 한 잔으로 응원해 주세요.</p>
+      </div>
+      <a href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener noreferrer" class="btn btn-sm" id="bmcLink">커피 한 잔 응원하기</a>
+    </div>
+    <div class="promo-card">
+      <div class="promo-text">
+        <p class="promo-title">
+          돋보기
+          <span class="price-free">무료</span>
+        </p>
+        <p class="promo-desc">맥에서 파일과 폴더를 빠르게 찾는 무료 검색 앱입니다.</p>
+      </div>
+      <a href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener noreferrer" class="btn btn-sm" id="dotbogiLink">무료 다운로드</a>
+    </div>
+  </section>
+
+  <footer class="site-footer">© K앱박스</footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      document.addEventListener('DOMContentLoaded', function () {
+        // ============================================================
+        // 1. DOM 요소 확보
+        // ============================================================
+        const themeToggleBtn = document.getElementById('themeToggleBtn');
+        const themeIcon = document.getElementById('themeIcon');
+        const themeLabel = document.getElementById('themeLabel');
+
+        const statusBanner = document.getElementById('statusBanner');
+        const statusTag = document.getElementById('statusTag');
+        const statusMessage = document.getElementById('statusMessage');
+
+        const dropzone = document.getElementById('dropzone');
+        const selectFileBtn = document.getElementById('selectFileBtn');
+        const fileInput = document.getElementById('fileInput');
+
+        const infoFileName = document.getElementById('infoFileName');
+        const infoFormat = document.getElementById('infoFormat');
+        const infoFileSize = document.getElementById('infoFileSize');
+        const infoSignature = document.getElementById('infoSignature');
+        const infoCountLabel = document.getElementById('infoCountLabel');
+        const infoCount = document.getElementById('infoCount');
+
+        const warningBox = document.getElementById('warningBox');
+        const warningList = document.getElementById('warningList');
+        const errorBox = document.getElementById('errorBox');
+        const errorText = document.getElementById('errorText');
+
+        const formatRadios = document.querySelectorAll('input[name="targetFormat"]');
+        const formatLabelIco = document.getElementById('formatLabelIco');
+        const formatLabelIcns = document.getElementById('formatLabelIcns');
+
+        const extractedCountLabel = document.getElementById('extractedCountLabel');
+        const previewEmpty = document.getElementById('previewEmpty');
+        const previewGrid = document.getElementById('previewGrid');
+
+        const selectedSizeCount = document.getElementById('selectedSizeCount');
+        const selectAllSizesBtn = document.getElementById('selectAllSizesBtn');
+        const clearAllSizesBtn = document.getElementById('clearAllSizesBtn');
+        const sizeGrid = document.getElementById('sizeGrid');
+
+        const convertIcoBtn = document.getElementById('convertIcoBtn');
+        const convertIcnsBtn = document.getElementById('convertIcnsBtn');
+        const extractPngBtn = document.getElementById('extractPngBtn');
+        const resetBtn = document.getElementById('resetBtn');
+
+        const resultBox = document.getElementById('resultBox');
+        const resultMeta = document.getElementById('resultMeta');
+        const downloadResultLink = document.getElementById('downloadResultLink');
+
+        const outputPreviewWrap = document.getElementById('outputPreviewWrap');
+        const outputPreviewGrid = document.getElementById('outputPreviewGrid');
+
+        const bmcLink = document.getElementById('bmcLink');
+        const dotbogiLink = document.getElementById('dotbogiLink');
+
+        // ============================================================
+        // 2. 상수 및 상태 변수 선언
+        // ============================================================
+        const ICO_SIZES = [16, 24, 32, 48, 64, 128, 256];
+        const ICNS_SIZES = [16, 32, 64, 128, 256, 512, 1024];
+        const ICNS_TYPE_TO_SIZE = {
+          icp4: 16,
+          icp5: 32,
+          icp6: 64,
+          ic07: 128,
+          ic08: 256,
+          ic09: 512,
+          ic10: 1024
+        };
+        const SIZE_TO_ICNS_TYPE = {
+          16: 'icp4',
+          32: 'icp5',
+          64: 'icp6',
+          128: 'ic07',
+          256: 'ic08',
+          512: 'ic09',
+          1024: 'ic10'
+        };
+        const MAX_FILE_BYTES = 50 * 1024 * 1024;
+        const MAX_IMAGE_DIM = 4096;
+        const MAX_IMAGE_COUNT = 64;
+        const THEME_STORAGE_KEY = 'ico-icns-box-theme';
+
+        const state = {
+          fileName: '',
+          baseName: 'icon',
+          format: '',
+          fileSize: 0,
+          targetFormat: 'ico',
+          selectedSizes: new Set(ICO_SIZES),
+          entries: [],
+          warnings: [],
+          objectUrls: [],
+          outputUrls: [],
+          resultUrl: null,
+          busy: false
+        };
+
+        // ============================================================
+        // 3. 공통 유틸리티 및 바이너리 처리 함수
+        // ============================================================
+        function trackEvent(eventName) {
+          try {
+            if (typeof window.gtag === 'function') {
+              window.gtag('event', eventName);
+            }
+          } catch (e) {
+            // ignore analytics errors
+          }
+        }
+
+        function setStatus(kind, tag, message) {
+          statusBanner.setAttribute('data-state', kind);
+          statusTag.textContent = tag;
+          statusMessage.textContent = message;
+        }
+
+        function formatBytes(bytes) {
+          if (!Number.isFinite(bytes) || bytes < 0) return '-';
+          if (bytes < 1024) return bytes + ' B';
+          if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+          return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+
+        function stripExtension(name) {
+          const safe = String(name || 'icon').replace(/[\\/:*?"<>|]/g, '_').trim();
+          const idx = safe.lastIndexOf('.');
+          return idx > 0 ? safe.slice(0, idx) : (safe || 'icon');
+        }
+
+        function checkRange(byteLength, offset, length) {
+          if (offset < 0 || length < 0) return false;
+          if (!Number.isSafeInteger(offset) || !Number.isSafeInteger(length)) return false;
+          return offset + length <= byteLength;
+        }
+
+        function isPngSignature(bytes, offset) {
+          if (!checkRange(bytes.byteLength, offset || 0, 8)) return false;
+          const o = offset || 0;
+          return (
+            bytes[o] === 0x89 &&
+            bytes[o + 1] === 0x50 &&
+            bytes[o + 2] === 0x4e &&
+            bytes[o + 3] === 0x47 &&
+            bytes[o + 4] === 0x0d &&
+            bytes[o + 5] === 0x0a &&
+            bytes[o + 6] === 0x1a &&
+            bytes[o + 7] === 0x0a
+          );
+        }
+
+        function isIcnsSignature(bytes) {
+          if (bytes.byteLength < 8) return false;
+          return (
+            bytes[0] === 0x69 &&
+            bytes[1] === 0x63 &&
+            bytes[2] === 0x6e &&
+            bytes[3] === 0x73
+          );
+        }
+
+        function isIcoSignature(bytes) {
+          if (bytes.byteLength < 6) return false;
+          const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+          const reserved = view.getUint16(0, true);
+          const type = view.getUint16(2, true);
+          const count = view.getUint16(4, true);
+          return reserved === 0 && type === 1 && count > 0;
+        }
+
+        function readPngIHDR(bytes) {
+          if (!isPngSignature(bytes, 0) || bytes.byteLength < 24) return null;
+          const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+          const chunkLen = view.getUint32(8, false);
+          const c0 = bytes[12], c1 = bytes[13], c2 = bytes[14], c3 = bytes[15];
+          if (chunkLen < 13 || c0 !== 73 || c1 !== 72 || c2 !== 68 || c3 !== 82) {
+            return null;
+          }
+          const width = view.getUint32(16, false);
+          const height = view.getUint32(20, false);
+          const bitDepth = bytes[24];
+          const colorType = bytes[25];
+          return { width, height, bitDepth, colorType };
+        }
+
+        function revokeAllObjectUrls() {
+          while (state.objectUrls.length > 0) {
+            const url = state.objectUrls.pop();
+            try { URL.revokeObjectURL(url); } catch (e) {}
+          }
+          revokeOutputUrls();
+        }
+
+        function revokeOutputUrls() {
+          while (state.outputUrls.length > 0) {
+            const url = state.outputUrls.pop();
+            try { URL.revokeObjectURL(url); } catch (e) {}
+          }
+          if (state.resultUrl) {
+            try { URL.revokeObjectURL(state.resultUrl); } catch (e) {}
+            state.resultUrl = null;
+          }
+        }
+
+        function createTrackedUrl(blob) {
+          const url = URL.createObjectURL(blob);
+          state.objectUrls.push(url);
+          return url;
+        }
+
+        function createOutputUrl(blob) {
+          const url = URL.createObjectURL(blob);
+          state.outputUrls.push(url);
+          return url;
+        }
+
+        function applyTheme(theme) {
+          if (theme === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            themeIcon.textContent = '☀️';
+            themeLabel.textContent = '라이트 모드';
+          } else {
+            document.documentElement.setAttribute('data-theme', 'light');
+            themeIcon.textContent = '🌙';
+            themeLabel.textContent = '다크 모드';
+          }
+        }
+
+        function initTheme() {
+          let saved = null;
+          try {
+            saved = localStorage.getItem(THEME_STORAGE_KEY);
+          } catch (e) {
+            saved = null;
+          }
+          if (saved === 'dark' || saved === 'light') {
+            applyTheme(saved);
+          } else {
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            applyTheme(prefersDark ? 'dark' : 'light');
+          }
+        }
+
+        function decodeBlobToBitmapOrImage(blob) {
+          return new Promise(function (resolve, reject) {
+            if (typeof createImageBitmap === 'function') {
+              createImageBitmap(blob).then(function (bitmap) {
+                resolve({ source: bitmap, width: bitmap.width, height: bitmap.height, isBitmap: true });
+              }).catch(function () {
+                fallbackImageDecode(blob).then(resolve).catch(reject);
+              });
+            } else {
+              fallbackImageDecode(blob).then(resolve).catch(reject);
+            }
+          });
+        }
+
+        function fallbackImageDecode(blob) {
+          return new Promise(function (resolve, reject) {
+            const url = URL.createObjectURL(blob);
+            const img = new Image();
+            img.onload = function () {
+              URL.revokeObjectURL(url);
+              resolve({ source: img, width: img.naturalWidth, height: img.naturalHeight, isBitmap: false });
+            };
+            img.onerror = function () {
+              URL.revokeObjectURL(url);
+              reject(new Error('이미지 디코딩에 실패했습니다.'));
+            };
+            img.src = url;
+          });
+        }
+
+        function canvasToPngBlob(canvas) {
+          return new Promise(function (resolve, reject) {
+            canvas.toBlob(function (blob) {
+              if (blob) {
+                resolve(blob);
+              } else {
+                reject(new Error('PNG 인코딩에 실패했습니다.'));
+              }
+            }, 'image/png');
+          });
+        }
+
+        function renderScaledSquarePngBlob(sourceObj, size) {
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          ctx.clearRect(0, 0, size, size);
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+
+          const sw = sourceObj.width;
+          const sh = sourceObj.height;
+          if (sw > 0 && sh > 0) {
+            const scale = Math.min(size / sw, size / sh);
+            const dw = sw * scale;
+            const dh = sh * scale;
+            const dx = (size - dw) / 2;
+            const dy = (size - dh) / 2;
+            ctx.drawImage(sourceObj.source, dx, dy, dw, dh);
+          }
+          return canvasToPngBlob(canvas);
+        }
+
+        // 32비트 DIB (BITMAPINFOHEADER + BGRA XOR + AND mask) 디코딩
+        async function decodeDib32ToPngBlob(bytes) {
+          if (bytes.byteLength < 40) {
+            throw new Error('DIB 헤더 길이가 40바이트 미만입니다.');
+          }
+          const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+          const headerSize = view.getUint32(0, true);
+          if (headerSize < 40 || !checkRange(bytes.byteLength, 0, headerSize)) {
+            throw new Error('지원하지 않거나 손상된 DIB 헤더 크기입니다.');
+          }
+          const rawWidth = view.getInt32(4, true);
+          const rawHeight = view.getInt32(8, true);
+          const planes = view.getUint16(12, true);
+          const bitCount = view.getUint16(14, true);
+          const compression = view.getUint32(16, true);
+
+          if (bitCount !== 32) {
+            throw new Error('지원하지 않는 DIB 비트 깊이(' + bitCount + 'bit)입니다. 32비트만 지원합니다.');
+          }
+          if (compression !== 0) {
+            throw new Error('지원하지 않는 DIB 압축 방식(' + compression + ')입니다. BI_RGB(0)만 지원합니다.');
+          }
+          if (planes !== 1) {
+            throw new Error('지원하지 않는 DIB 플레인 수(' + planes + ')입니다.');
+          }
+
+          const width = Math.abs(rawWidth);
+          const totalHeight = Math.abs(rawHeight);
+          const isTopDown = rawHeight < 0;
+          const height = Math.floor(totalHeight / 2);
+
+          if (width <= 0 || height <= 0 || width > MAX_IMAGE_DIM || height > MAX_IMAGE_DIM) {
+            throw new Error('비정상적인 DIB 이미지 크기입니다 (' + width + 'x' + height + ').');
+          }
+
+          const xorOffset = headerSize;
+          const xorRowBytes = width * 4;
+          const xorSize = xorRowBytes * height;
+          if (!checkRange(bytes.byteLength, xorOffset, xorSize)) {
+            throw new Error('DIB XOR 비트맵 데이터가 잘려 있습니다.');
+          }
+
+          const andOffset = xorOffset + xorSize;
+          const andRowBytes = Math.ceil(width / 32) * 4;
+          const andSize = andRowBytes * height;
+          const hasAndMask = checkRange(bytes.byteLength, andOffset, andSize);
+
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          const imgData = ctx.createImageData(width, height);
+          const dst = imgData.data;
+
+          let hasNonZeroAlpha = false;
+          for (let y = 0; y < height; y++) {
+            const srcY = isTopDown ? y : (height - 1 - y);
+            const rowStart = xorOffset + srcY * xorRowBytes;
+            for (let x = 0; x < width; x++) {
+              const alpha = bytes[rowStart + x * 4 + 3];
+              if (alpha !== 0) {
+                hasNonZeroAlpha = true;
+                break;
+              }
+            }
+            if (hasNonZeroAlpha) break;
+          }
+
+          for (let y = 0; y < height; y++) {
+            const srcY = isTopDown ? y : (height - 1 - y);
+            const xorRowStart = xorOffset + srcY * xorRowBytes;
+            const andRowStart = andOffset + srcY * andRowBytes;
+            for (let x = 0; x < width; x++) {
+              const sIdx = xorRowStart + x * 4;
+              const dIdx = (y * width + x) * 4;
+              const b = bytes[sIdx];
+              const g = bytes[sIdx + 1];
+              const r = bytes[sIdx + 2];
+              let a = bytes[sIdx + 3];
+
+              let maskedTransparent = false;
+              if (hasAndMask) {
+                const maskByte = bytes[andRowStart + (x >> 3)];
+                const bit = (maskByte >> (7 - (x & 7))) & 1;
+                if (bit === 1) {
+                  maskedTransparent = true;
+                }
+              }
+
+              if (maskedTransparent) {
+                a = 0;
+              } else if (!hasNonZeroAlpha) {
+                a = 255;
+              }
+
+              dst[dIdx] = r;
+              dst[dIdx + 1] = g;
+              dst[dIdx + 2] = b;
+              dst[dIdx + 3] = a;
+            }
+          }
+
+          ctx.putImageData(imgData, 0, 0);
+          const blob = await canvasToPngBlob(canvas);
+          return { blob, width, height, bitDepth: 32 };
+        }
+
+        // ICO 파일 파싱
+        async function parseIco(bytes) {
+          const warnings = [];
+          const entries = [];
+
+          if (bytes.byteLength < 6) {
+            throw new Error('ICO 헤더가 손상되었습니다 (최소 6바이트 필요).');
+          }
+          const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+          const reserved = view.getUint16(0, true);
+          const type = view.getUint16(2, true);
+          const count = view.getUint16(4, true);
+
+          if (reserved !== 0) {
+            throw new Error('ICO 예약값(idReserved)이 0이 아닙니다 (' + reserved + ').');
+          }
+          if (type !== 1) {
+            throw new Error('ICO 이미지 타입(idType)이 1이 아닙니다 (' + type + ').');
+          }
+          if (count === 0 || count > MAX_IMAGE_COUNT) {
+            throw new Error('ICO 이미지 개수(idCount)가 비정상적입니다 (' + count + ').');
+          }
+
+          const dirLength = 6 + count * 16;
+          if (!checkRange(bytes.byteLength, 0, dirLength)) {
+            throw new Error('ICO 디렉터리 길이보다 파일이 짧습니다.');
+          }
+
+          for (let i = 0; i < count; i++) {
+            const entryOffset = 6 + i * 16;
+            const bWidth = bytes[entryOffset];
+            const bHeight = bytes[entryOffset + 1];
+            const wBitCount = view.getUint16(entryOffset + 6, true);
+            const dwBytesInRes = view.getUint32(entryOffset + 8, true);
+            const dwImageOffset = view.getUint32(entryOffset + 12, true);
+
+            const declaredW = bWidth === 0 ? 256 : bWidth;
+            const declaredH = bHeight === 0 ? 256 : bHeight;
+
+            if (dwBytesInRes === 0 || !checkRange(bytes.byteLength, dwImageOffset, dwBytesInRes)) {
+              warnings.push('#' + (i + 1) + ' 항목(' + declaredW + '×' + declaredH + '): 오프셋 또는 길이가 파일 범위를 초과하여 건너뛰었습니다.');
+              continue;
+            }
+
+            const slice = bytes.subarray(dwImageOffset, dwImageOffset + dwBytesInRes);
+
+            if (isPngSignature(slice, 0)) {
+              const ihdr = readPngIHDR(slice);
+              const blob = new Blob([slice], { type: 'image/png' });
+              try {
+                const decoded = await decodeBlobToBitmapOrImage(blob);
+                const actualW = decoded.width;
+                const actualH = decoded.height;
+                if (actualW > MAX_IMAGE_DIM || actualH > MAX_IMAGE_DIM) {
+                  if (decoded.isBitmap && decoded.source.close) decoded.source.close();
+                  warnings.push('#' + (i + 1) + ' PNG: 최대 허용 크기를 초과했습니다.');
+                  continue;
+                }
+                const mismatch = (actualW !== declaredW || actualH !== declaredH);
+                if (mismatch) {
+                  warnings.push('#' + (i + 1) + ' PNG: 헤더 크기(' + declaredW + '×' + declaredH + ')와 실제 픽셀(' + actualW + '×' + actualH + ')이 다릅니다.');
+                }
+                if (decoded.isBitmap && decoded.source.close) decoded.source.close();
+                entries.push({
+                  index: i + 1,
+                  width: actualW,
+                  height: actualH,
+                  bitDepth: ihdr ? ihdr.bitDepth : (wBitCount || 32),
+                  kind: 'PNG',
+                  chunkType: 'PNG',
+                  byteLength: dwBytesInRes,
+                  blob: blob,
+                  previewUrl: createTrackedUrl(blob),
+                  warnText: mismatch ? '헤더 크기 불일치' : ''
+                });
+              } catch (err) {
+                warnings.push('#' + (i + 1) + ' PNG: 디코딩할 수 없습니다.');
+              }
+            } else {
+              try {
+                const dib = await decodeDib32ToPngBlob(slice);
+                entries.push({
+                  index: i + 1,
+                  width: dib.width,
+                  height: dib.height,
+                  bitDepth: dib.bitDepth,
+                  kind: 'DIB (32bit)',
+                  chunkType: 'DIB',
+                  byteLength: dwBytesInRes,
+                  blob: dib.blob,
+                  previewUrl: createTrackedUrl(dib.blob),
+                  warnText: ''
+                });
+              } catch (err) {
+                warnings.push('#' + (i + 1) + ' DIB(' + declaredW + '×' + declaredH + '): ' + err.message);
+              }
+            }
+          }
+
+          if (entries.length === 0) {
+            throw new Error('ICO에서 추출 가능한 유효한 이미지가 없습니다.');
+          }
+          return { entries, warnings, totalChunks: count, signatureText: '00 00 01 00 (ICO)' };
+        }
+
+        // ICNS 파일 파싱
+        async function parseIcns(bytes) {
+          const warnings = [];
+          const entries = [];
+
+          if (bytes.byteLength < 8) {
+            throw new Error('ICNS 헤더가 손상되었습니다 (최소 8바이트 필요).');
+          }
+          if (!isIcnsSignature(bytes)) {
+            throw new Error('icns 시그니처가 일치하지 않습니다.');
+          }
+          const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+          const declaredTotalLen = view.getUint32(4, false);
+          if (declaredTotalLen !== bytes.byteLength) {
+            warnings.push('ICNS 헤더의 전체 길이(' + declaredTotalLen + 'B)와 실제 파일 크기(' + bytes.byteLength + 'B)가 다릅니다.');
+          }
+
+          const parseLimit = Math.min(bytes.byteLength, declaredTotalLen >= 8 ? declaredTotalLen : bytes.byteLength);
+          let offset = 8;
+          let chunkCount = 0;
+          let unsupportedCount = 0;
+
+          while (offset < parseLimit) {
+            if (!checkRange(parseLimit, offset, 8)) {
+              warnings.push('오프셋 ' + offset + '에서 불완전한 청크 헤더가 감지되었습니다.');
+              break;
+            }
+            const type = String.fromCharCode(
+              bytes[offset],
+              bytes[offset + 1],
+              bytes[offset + 2],
+              bytes[offset + 3]
+            );
+            const chunkLen = view.getUint32(offset + 4, false);
+            chunkCount++;
+
+            if (chunkLen < 8) {
+              throw new Error('청크(' + type + ') 길이가 8바이트 미만(' + chunkLen + ')입니다.');
+            }
+            if (!checkRange(parseLimit, offset, chunkLen)) {
+              warnings.push('청크(' + type + ')가 파일 범위를 초과하여 중단했습니다.');
+              break;
+            }
+
+            const payloadOffset = offset + 8;
+            const payloadLen = chunkLen - 8;
+            offset += chunkLen;
+
+            if (!Object.prototype.hasOwnProperty.call(ICNS_TYPE_TO_SIZE, type)) {
+              unsupportedCount++;
+              continue;
+            }
+
+            const expectedSize = ICNS_TYPE_TO_SIZE[type];
+            const slice = bytes.subarray(payloadOffset, payloadOffset + payloadLen);
+
+            if (!isPngSignature(slice, 0)) {
+              warnings.push('청크 ' + type + '(' + expectedSize + 'px): PNG 시그니처가 아닌 데이터여서 건너뛰었습니다.');
+              continue;
+            }
+
+            const ihdr = readPngIHDR(slice);
+            const blob = new Blob([slice], { type: 'image/png' });
+            try {
+              const decoded = await decodeBlobToBitmapOrImage(blob);
+              const actualW = decoded.width;
+              const actualH = decoded.height;
+              if (decoded.isBitmap && decoded.source.close) decoded.source.close();
+
+              if (actualW > MAX_IMAGE_DIM || actualH > MAX_IMAGE_DIM) {
+                warnings.push('청크 ' + type + ': 최대 허용 크기를 초과했습니다.');
+                continue;
+              }
+              const mismatch = (actualW !== expectedSize || actualH !== expectedSize);
+              if (mismatch) {
+                warnings.push('청크 ' + type + ': 예상 크기(' + expectedSize + '×' + expectedSize + ')와 실제 PNG(' + actualW + '×' + actualH + ')가 다릅니다.');
+              }
+              entries.push({
+                index: entries.length + 1,
+                width: actualW,
+                height: actualH,
+                bitDepth: ihdr ? ihdr.bitDepth : 32,
+                kind: 'PNG',
+                chunkType: type,
+                byteLength: payloadLen,
+                blob: blob,
+                previewUrl: createTrackedUrl(blob),
+                warnText: mismatch ? '청크 크기 불일치' : ''
+              });
+            } catch (err) {
+              warnings.push('청크 ' + type + ': PNG 데이터를 디코딩할 수 없습니다.');
+            }
+          }
+
+          if (unsupportedCount > 0) {
+            warnings.push('지원하지 않는 청크 ' + unsupportedCount + '개를 건너뛰었습니다 (PNG 기반 icp4~ic10만 지원).');
+          }
+          if (entries.length === 0) {
+            throw new Error('ICNS에서 추출 가능한 지원 PNG 청크(icp4~ic10)가 없습니다.');
+          }
+          return { entries, warnings, totalChunks: chunkCount, signatureText: 'icns (len: ' + declaredTotalLen + 'B)' };
+        }
+
+        // PNG 파일 파싱
+        async function parsePngFile(bytes) {
+          if (!isPngSignature(bytes, 0)) {
+            throw new Error('PNG 시그니처가 일치하지 않습니다.');
+          }
+          const ihdr = readPngIHDR(bytes);
+          const blob = new Blob([bytes], { type: 'image/png' });
+          const decoded = await decodeBlobToBitmapOrImage(blob);
+          const w = decoded.width;
+          const h = decoded.height;
+          if (decoded.isBitmap && decoded.source.close) decoded.source.close();
+
+          if (w <= 0 || h <= 0 || w > MAX_IMAGE_DIM || h > MAX_IMAGE_DIM) {
+            throw new Error('지원 범위를 벗어난 이미지 크기입니다 (' + w + '×' + h + ').');
+          }
+
+          return {
+            entries: [{
+              index: 1,
+              width: w,
+              height: h,
+              bitDepth: ihdr ? ihdr.bitDepth : 8,
+              kind: 'PNG',
+              chunkType: 'IHDR',
+              byteLength: bytes.byteLength,
+              blob: blob,
+              previewUrl: createTrackedUrl(blob),
+              warnText: ''
+            }],
+            warnings: [],
+            totalChunks: 1,
+            signatureText: '89 50 4E 47 (PNG)'
+          };
+        }
+
+        // PNG 배열로부터 ICO 바이너리 조립
+        async function buildIcoBytes(items) {
+          // items: [{ size, pngBytes }]
+          const count = items.length;
+          const headerAndDir = 6 + count * 16;
+          let totalSize = headerAndDir;
+          for (let i = 0; i < count; i++) {
+            totalSize += items[i].pngBytes.byteLength;
+          }
+
+          const buffer = new ArrayBuffer(totalSize);
+          const out = new Uint8Array(buffer);
+          const view = new DataView(buffer);
+
+          // ICONDIR
+          view.setUint16(0, 0, true); // idReserved
+          view.setUint16(2, 1, true); // idType (1 = ICO)
+          view.setUint16(4, count, true); // idCount
+
+          let dataOffset = headerAndDir;
+          for (let i = 0; i < count; i++) {
+            const item = items[i];
+            const dirOffset = 6 + i * 16;
+            const dimByte = item.size >= 256 ? 0 : item.size;
+            out[dirOffset] = dimByte; // bWidth
+            out[dirOffset + 1] = dimByte; // bHeight
+            out[dirOffset + 2] = 0; // bColorCount
+            out[dirOffset + 3] = 0; // bReserved
+            view.setUint16(dirOffset + 4, 1, true); // wPlanes
+            view.setUint16(dirOffset + 6, 32, true); // wBitCount
+            view.setUint32(dirOffset + 8, item.pngBytes.byteLength, true); // dwBytesInRes
+            view.setUint32(dirOffset + 12, dataOffset, true); // dwImageOffset
+
+            out.set(item.pngBytes, dataOffset);
+            dataOffset += item.pngBytes.byteLength;
+          }
+          return out;
+        }
+
+        // PNG 배열로부터 ICNS 바이너리 조립
+        async function buildIcnsBytes(items) {
+          let totalSize = 8;
+          for (let i = 0; i < items.length; i++) {
+            totalSize += 8 + items[i].pngBytes.byteLength;
+          }
+          const buffer = new ArrayBuffer(totalSize);
+          const out = new Uint8Array(buffer);
+          const view = new DataView(buffer);
+
+          // 'icns'
+          out[0] = 0x69;
+          out[1] = 0x63;
+          out[2] = 0x6e;
+          out[3] = 0x73;
+          view.setUint32(4, totalSize, false);
+
+          let offset = 8;
+          for (let i = 0; i < items.length; i++) {
+            const item = items[i];
+            const chunkType = SIZE_TO_ICNS_TYPE[item.size];
+            if (!chunkType) continue;
+            const chunkLen = 8 + item.pngBytes.byteLength;
+            out[offset] = chunkType.charCodeAt(0);
+            out[offset + 1] = chunkType.charCodeAt(1);
+            out[offset + 2] = chunkType.charCodeAt(2);
+            out[offset + 3] = chunkType.charCodeAt(3);
+            view.setUint32(offset + 4, chunkLen, false);
+            out.set(item.pngBytes, offset + 8);
+            offset += chunkLen;
+          }
+          return out;
+        }
+
+        function getBestSourceEntry() {
+          if (state.entries.length === 0) return null;
+          let best = state.entries[0];
+          for (let i = 1; i < state.entries.length; i++) {
+            const cur = state.entries[i];
+            if (cur.width * cur.height > best.width * best.height) {
+              best = cur;
+            }
+          }
+          return best;
+        }
+
+        function triggerBlobDownload(blob, filename) {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () {
+            try { URL.revokeObjectURL(url); } catch (e) {}
+          }, 1500);
+        }
+
+        // ============================================================
+        // 4. UI 렌더링 함수
+        // ============================================================
+        function renderWarningsAndError(errorMessage) {
+          if (state.warnings.length > 0) {
+            warningList.innerHTML = '';
+            state.warnings.forEach(function (w) {
+              const li = document.createElement('li');
+              li.textContent = w;
+              warningList.appendChild(li);
+            });
+            warningBox.hidden = false;
+          } else {
+            warningBox.hidden = true;
+            warningList.innerHTML = '';
+          }
+
+          if (errorMessage) {
+            errorText.textContent = errorMessage;
+            errorBox.hidden = false;
+          } else {
+            errorText.textContent = '';
+            errorBox.hidden = true;
+          }
+        }
+
+        function updateActionButtons() {
+          const hasEntries = state.entries.length > 0 && !state.busy;
+          const hasSizes = state.selectedSizes.size > 0;
+          convertIcoBtn.disabled = !(hasEntries && hasSizes);
+          convertIcnsBtn.disabled = !(hasEntries && hasSizes);
+          extractPngBtn.disabled = !hasEntries;
+        }
+
+        function renderSizeGrid() {
+          const sizes = state.targetFormat === 'ico' ? ICO_SIZES : ICNS_SIZES;
+          sizeGrid.innerHTML = '';
+          sizes.forEach(function (size) {
+            const label = document.createElement('label');
+            const isChecked = state.selectedSizes.has(size);
+            label.className = 'size-check' + (isChecked ? ' checked' : '');
+
+            const input = document.createElement('input');
+            input.type = 'checkbox';
+            input.value = String(size);
+            input.checked = isChecked;
+            input.addEventListener('change', function () {
+              if (input.checked) {
+                state.selectedSizes.add(size);
+                label.classList.add('checked');
+              } else {
+                state.selectedSizes.delete(size);
+                label.classList.remove('checked');
+              }
+              selectedSizeCount.textContent = '선택된 크기: ' + state.selectedSizes.size + '개';
+              updateActionButtons();
+            });
+
+            const span = document.createElement('span');
+            const suffix = state.targetFormat === 'icns' && SIZE_TO_ICNS_TYPE[size]
+              ? ' (' + SIZE_TO_ICNS_TYPE[size] + ')'
+              : '';
+            span.textContent = size + '×' + size + suffix;
+
+            label.appendChild(input);
+            label.appendChild(span);
+            sizeGrid.appendChild(label);
+          });
+
+          selectedSizeCount.textContent = '선택된 크기: ' + state.selectedSizes.size + '개';
+          updateActionButtons();
+        }
+
+        function renderPreviewGrid() {
+          previewGrid.innerHTML = '';
+          if (state.entries.length === 0) {
+            previewEmpty.hidden = false;
+            previewGrid.hidden = true;
+            extractedCountLabel.textContent = '3단계';
+            return;
+          }
+
+          previewEmpty.hidden = true;
+          previewGrid.hidden = false;
+          extractedCountLabel.textContent = '총 ' + state.entries.length + '개 이미지';
+
+          state.entries.forEach(function (entry) {
+            const card = document.createElement('article');
+            card.className = 'preview-card';
+
+            const thumbWrap = document.createElement('div');
+            thumbWrap.className = 'thumb-wrap';
+            const img = document.createElement('img');
+            img.src = entry.previewUrl;
+            img.alt = entry.width + 'x' + entry.height + ' 아이콘 미리보기';
+            thumbWrap.appendChild(img);
+
+            const meta = document.createElement('div');
+            meta.className = 'card-meta';
+
+            const titleRow = document.createElement('div');
+            titleRow.className = 'card-title';
+            const sizeText = document.createElement('span');
+            sizeText.textContent = entry.width + '×' + entry.height;
+            const badge = document.createElement('span');
+            badge.className = 'card-badge';
+            badge.textContent = entry.chunkType;
+            titleRow.appendChild(sizeText);
+            titleRow.appendChild(badge);
+
+            const line1 = document.createElement('div');
+            line1.textContent = entry.kind + ' · ' + entry.bitDepth + 'bit';
+            const line2 = document.createElement('div');
+            line2.textContent = formatBytes(entry.byteLength);
+
+            meta.appendChild(titleRow);
+            meta.appendChild(line1);
+            meta.appendChild(line2);
+
+            if (entry.warnText) {
+              const warn = document.createElement('div');
+              warn.className = 'card-warn';
+              warn.textContent = entry.warnText;
+              meta.appendChild(warn);
+            }
+
+            const dlBtn = document.createElement('button');
+            dlBtn.type = 'button';
+            dlBtn.className = 'btn btn-sm btn-block';
+            dlBtn.textContent = 'PNG 저장';
+            dlBtn.addEventListener('click', function () {
+              const outName = state.baseName + '_' + entry.width + '.png';
+              triggerBlobDownload(entry.blob, outName);
+              setStatus('success', '[다운로드]', outName + ' 파일을 저장했습니다.');
+              trackEvent('download_png_single');
+            });
+
+            card.appendChild(thumbWrap);
+            card.appendChild(meta);
+            card.appendChild(dlBtn);
+            previewGrid.appendChild(card);
+          });
+        }
+
+        function setTargetFormat(fmt) {
+          state.targetFormat = fmt === 'icns' ? 'icns' : 'ico';
+          formatRadios.forEach(function (r) {
+            r.checked = r.value === state.targetFormat;
+          });
+          formatLabelIco.classList.toggle('active', state.targetFormat === 'ico');
+          formatLabelIcns.classList.toggle('active', state.targetFormat === 'icns');
+
+          const validSizes = state.targetFormat === 'ico' ? ICO_SIZES : ICNS_SIZES;
+          state.selectedSizes = new Set(validSizes);
+          renderSizeGrid();
+        }
+
+        // ============================================================
+        // 5. 이벤트 핸들러
+        // ============================================================
+        async function handleSelectedFile(file) {
+          if (!file) return;
+          resetAll(true);
+
+          if (file.size > MAX_FILE_BYTES) {
+            renderWarningsAndError('파일 크기가 최대 제한(50MB)을 초과했습니다.');
+            setStatus('error', '[오류 발생]', '파일 크기가 너무 큽니다 (최대 50MB).');
+            return;
+          }
+
+          state.busy = true;
+          updateActionButtons();
+          state.fileName = file.name;
+          state.baseName = stripExtension(file.name);
+          state.fileSize = file.size;
+
+          infoFileName.textContent = state.fileName;
+          infoFileSize.textContent = formatBytes(file.size);
+          setStatus('info', '[분석 중]', '파일을 읽고 시그니처를 검사하는 중입니다.');
+
+          try {
+            const buffer = await file.arrayBuffer();
+            const bytes = new Uint8Array(buffer);
+            let parsed = null;
+
+            if (isPngSignature(bytes, 0)) {
+              state.format = 'PNG';
+              parsed = await parsePngFile(bytes);
+              infoCountLabel.textContent = '이미지 개수';
+            } else if (isIcnsSignature(bytes)) {
+              state.format = 'ICNS';
+              parsed = await parseIcns(bytes);
+              infoCountLabel.textContent = '청크 개수';
+              setTargetFormat('ico');
+            } else if (isIcoSignature(bytes)) {
+              state.format = 'ICO';
+              parsed = await parseIco(bytes);
+              infoCountLabel.textContent = '이미지 개수';
+              setTargetFormat('icns');
+            } else {
+              throw new Error('지원하지 않거나 손상된 파일 형식입니다. (.ico, .icns, .png 시그니처 불일치)');
+            }
+
+            state.entries = parsed.entries;
+            state.warnings = parsed.warnings;
+
+            infoFormat.textContent = state.format;
+            infoSignature.textContent = parsed.signatureText;
+            infoCount.textContent = parsed.totalChunks + '개 (추출 ' + parsed.entries.length + '개)';
+
+            renderWarningsAndError('');
+            renderPreviewGrid();
+
+            if (state.warnings.length > 0) {
+              setStatus('warning', '[일부 주의]', '분석을 완료했습니다. 일부 항목에 주의 사항이 있습니다.');
+            } else {
+              setStatus('success', '[분석 완료]', state.format + ' 파일에서 ' + state.entries.length + '개의 이미지를 추출했습니다.');
+            }
+            trackEvent('file_parsed_' + state.format.toLowerCase());
+          } catch (err) {
+            state.entries = [];
+            renderPreviewGrid();
+            renderWarningsAndError(err && err.message ? err.message : '파일을 처리하는 중 오류가 발생했습니다.');
+            setStatus('error', '[오류 발생]', '파일 분석에 실패했습니다. 오류 메시지를 확인하세요.');
+          } finally {
+            state.busy = false;
+            updateActionButtons();
+          }
+        }
+
+        async function runConversion(targetFormat) {
+          if (state.entries.length === 0 || state.busy) return;
+          if (state.targetFormat !== targetFormat) {
+            setTargetFormat(targetFormat);
+          }
+
+          const allowed = targetFormat === 'ico' ? ICO_SIZES : ICNS_SIZES;
+          const sizes = allowed.filter(function (s) { return state.selectedSizes.has(s); });
+          if (sizes.length === 0) {
+            setStatus('warning', '[크기 선택]', '변환할 크기를 1개 이상 선택하세요.');
+            return;
+          }
+
+          state.busy = true;
+          updateActionButtons();
+          revokeOutputUrls();
+          resultBox.hidden = true;
+          outputPreviewWrap.hidden = true;
+          outputPreviewGrid.innerHTML = '';
+
+          setStatus('info', '[변환 중]', targetFormat.toUpperCase() + ' 파일을 생성하는 중입니다...');
+
+          try {
+            const bestSource = getBestSourceEntry();
+            const decodedBest = await decodeBlobToBitmapOrImage(bestSource.blob);
+            const items = [];
+
+            for (let i = 0; i < sizes.length; i++) {
+              const size = sizes[i];
+              // 동일 크기의 기존 엔트리가 있으면 그대로 우선 사용하고, 없으면 가장 큰 원본에서 리사이즈
+              let pngBlob = null;
+              const exactMatch = state.entries.find(function (e) {
+                return e.width === size && e.height === size;
+              });
+              if (exactMatch) {
+                pngBlob = exactMatch.blob;
+              } else {
+                pngBlob = await renderScaledSquarePngBlob(decodedBest, size);
+              }
+              const arrBuf = await pngBlob.arrayBuffer();
+              items.push({
+                size: size,
+                pngBlob: pngBlob,
+                pngBytes: new Uint8Array(arrBuf)
+              });
+            }
+
+            if (decodedBest.isBitmap && decodedBest.source.close) {
+              decodedBest.source.close();
+            }
+
+            let finalBytes = null;
+            let mimeType = 'application/octet-stream';
+            let outFileName = state.baseName + '_converted.' + targetFormat;
+
+            if (targetFormat === 'ico') {
+              finalBytes = await buildIcoBytes(items);
+              mimeType = 'image/x-icon';
+            } else {
+              finalBytes = await buildIcnsBytes(items);
+              mimeType = 'application/octet-stream';
+            }
+
+            const outBlob = new Blob([finalBytes], { type: mimeType });
+            state.resultUrl = URL.createObjectURL(outBlob);
+
+            resultMeta.textContent = outFileName + ' (' + formatBytes(outBlob.size) + ' · ' + items.length + '개 크기)';
+            downloadResultLink.href = state.resultUrl;
+            downloadResultLink.download = outFileName;
+            resultBox.hidden = false;
+
+            items.forEach(function (it) {
+              const itemEl = document.createElement('div');
+              itemEl.className = 'out-preview-item';
+              const thumb = document.createElement('div');
+              thumb.className = 'out-preview-thumb';
+              const img = document.createElement('img');
+              img.src = createOutputUrl(it.pngBlob);
+              img.alt = '출력 ' + it.size + 'x' + it.size;
+              thumb.appendChild(img);
+              const label = document.createElement('span');
+              label.textContent = it.size + 'px';
+              itemEl.appendChild(thumb);
+              itemEl.appendChild(label);
+              outputPreviewGrid.appendChild(itemEl);
+            });
+            outputPreviewWrap.hidden = false;
+
+            setStatus('success', '[변환 완료]', outFileName + ' 다운로드가 준비되었습니다.');
+            trackEvent('convert_' + targetFormat);
+          } catch (err) {
+            renderWarningsAndError(err && err.message ? err.message : '변환 중 오류가 발생했습니다.');
+            setStatus('error', '[오류 발생]', '파일 변환에 실패했습니다.');
+          } finally {
+            state.busy = false;
+            updateActionButtons();
+          }
+        }
+
+        function handleExtractLargestPng() {
+          if (state.entries.length === 0) return;
+          const best = getBestSourceEntry();
+          const outName = state.baseName + '_' + best.width + '.png';
+          triggerBlobDownload(best.blob, outName);
+          setStatus('success', '[추출 완료]', '가장 큰 이미지(' + outName + ')를 PNG로 저장했습니다.');
+          trackEvent('extract_png_largest');
+        }
+
+        function resetAll(keepFormat) {
+          revokeAllObjectUrls();
+          state.fileName = '';
+          state.baseName = 'icon';
+          state.format = '';
+          state.fileSize = 0;
+          state.entries = [];
+          state.warnings = [];
+          state.busy = false;
+
+          fileInput.value = '';
+          infoFileName.textContent = '-';
+          infoFormat.textContent = '-';
+          infoFileSize.textContent = '-';
+          infoSignature.textContent = '-';
+          infoCountLabel.textContent = '이미지 개수';
+          infoCount.textContent = '-';
+
+          renderWarningsAndError('');
+          renderPreviewGrid();
+
+          resultBox.hidden = true;
+          resultMeta.textContent = '';
+          outputPreviewWrap.hidden = true;
+          outputPreviewGrid.innerHTML = '';
+
+          if (!keepFormat) {
+            setTargetFormat('ico');
+            setStatus('idle', '[대기]', '초기화되었습니다. .ico, .icns 또는 .png 파일을 선택하거나 끌어다 놓으세요.');
+          }
+          updateActionButtons();
+        }
+
+        // ============================================================
+        // 6. 이벤트 등록 및 최초 초기화
+        // ============================================================
+        themeToggleBtn.addEventListener('click', function () {
+          const current = document.documentElement.getAttribute('data-theme');
+          const next = current === 'dark' ? 'light' : 'dark';
+          applyTheme(next);
+          try {
+            localStorage.setItem(THEME_STORAGE_KEY, next);
+          } catch (e) {}
+        });
+
+        selectFileBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          fileInput.click();
+        });
+
+        dropzone.addEventListener('click', function () {
+          fileInput.click();
+        });
+
+        dropzone.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            fileInput.click();
+          }
+        });
+
+        dropzone.addEventListener('dragover', function (e) {
+          e.preventDefault();
+          dropzone.classList.add('dragover');
+        });
+
+        dropzone.addEventListener('dragleave', function () {
+          dropzone.classList.remove('dragover');
+        });
+
+        dropzone.addEventListener('drop', function (e) {
+          e.preventDefault();
+          dropzone.classList.remove('dragover');
+          const files = e.dataTransfer && e.dataTransfer.files;
+          if (files && files.length > 0) {
+            handleSelectedFile(files[0]);
+          }
+        });
+
+        fileInput.addEventListener('change', function () {
+          if (fileInput.files && fileInput.files.length > 0) {
+            handleSelectedFile(fileInput.files[0]);
+          }
+        });
+
+        formatRadios.forEach(function (radio) {
+          radio.addEventListener('change', function () {
+            if (radio.checked) {
+              setTargetFormat(radio.value);
+            }
+          });
+        });
+
+        selectAllSizesBtn.addEventListener('click', function () {
+          const allowed = state.targetFormat === 'ico' ? ICO_SIZES : ICNS_SIZES;
+          state.selectedSizes = new Set(allowed);
+          renderSizeGrid();
+        });
+
+        clearAllSizesBtn.addEventListener('click', function () {
+          state.selectedSizes.clear();
+          renderSizeGrid();
+        });
+
+        convertIcoBtn.addEventListener('click', function () {
+          runConversion('ico');
+        });
+
+        convertIcnsBtn.addEventListener('click', function () {
+          runConversion('icns');
+        });
+
+        extractPngBtn.addEventListener('click', function () {
+          handleExtractLargestPng();
+        });
+
+        resetBtn.addEventListener('click', function () {
+          resetAll(false);
+        });
+
+        bmcLink.addEventListener('click', function () {
+          trackEvent('support_bmc');
+        });
+
+        dotbogiLink.addEventListener('click', function () {
+          trackEvent('promo_dotbogi');
+        });
+
+        // 최초 초기화
+        initTheme();
+        setTargetFormat('ico');
+        renderPreviewGrid();
+        updateActionButtons();
+      });
+    })();
+  </script>
+</body>
+</html>
