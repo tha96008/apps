@@ -1,0 +1,2920 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZIP CP949 FIX — 윈도우 ZIP 깨진 한글 파일명 복구</title>
+  <meta name="description" content="윈도우에서 만든 ZIP 파일의 깨진 한글 이름을 복구하고, 맥에서 정상적으로 사용할 수 있는 UTF-8 ZIP으로 다시 저장합니다.">
+
+  <!-- Google Analytics 4 (파일명·내용·경로 등 사용자 파일 정보는 절대 수집하지 않음) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-SKQZEFH4ZR', { anonymize_ip: true });
+  </script>
+
+  <!-- 허용된 단일 외부 라이브러리: JSZip 3.10.1 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --border: #dce2ea;
+      --border-strong: #c2cbd6;
+      --text: #161d26;
+      --text-secondary: #4b5563;
+      --text-muted: #6b7280;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --success: #15803d;
+      --success-bg: #f0fdf4;
+      --success-border: #bbf7d0;
+      --info: #0369a1;
+      --info-bg: #f0f9ff;
+      --info-border: #bae6fd;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --neutral-bg: #f3f4f6;
+      --neutral-text: #374151;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --radius: 10px;
+      --radius-sm: 6px;
+      --focus-ring: 0 0 0 3px rgba(29, 78, 216, 0.35);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f141b;
+      --surface: #171e28;
+      --surface-subtle: #1d2633;
+      --border: #2a3545;
+      --border-strong: #3b4a60;
+      --text: #eef2f7;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent: #60a5fa;
+      --accent-hover: #93c5fd;
+      --accent-soft: #17253d;
+      --accent-border: #25406b;
+      --success: #4ade80;
+      --success-bg: #112a1d;
+      --success-border: #1e4d33;
+      --info: #38bdf8;
+      --info-bg: #0e2638;
+      --info-border: #1b4664;
+      --warn: #fbbf24;
+      --warn-bg: #2c210d;
+      --warn-border: #5a4216;
+      --danger: #f87171;
+      --danger-bg: #2f1518;
+      --danger-border: #5f242a;
+      --neutral-bg: #253040;
+      --neutral-text: #cbd5e1;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --focus-ring: 0 0 0 3px rgba(96, 165, 250, 0.4);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    a:focus-visible,
+    [tabindex]:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px 24px 36px;
+    }
+
+    /* Header */
+    .app-header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand-group {
+      min-width: 0;
+      flex: 1 1 320px;
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+
+    .brand-name {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .privacy-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--success);
+      background: var(--success-bg);
+      border: 1px solid var(--success-border);
+      padding: 3px 10px;
+      border-radius: 999px;
+      max-width: 100%;
+    }
+
+    .brand-desc {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-subtle);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    [data-theme="dark"] .btn-primary {
+      color: #0b1220;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-danger-outline {
+      color: var(--danger);
+      border-color: var(--danger-border);
+      background: var(--danger-bg);
+    }
+
+    .btn-danger-outline:hover:not(:disabled) {
+      filter: brightness(0.96);
+    }
+
+    .btn-sm {
+      min-height: 34px;
+      padding: 5px 10px;
+      font-size: 0.82rem;
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    .icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    .icon-lg {
+      width: 28px;
+      height: 28px;
+    }
+
+    /* Offline / Global Alert Banner */
+    .global-banner {
+      display: none;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--danger-border);
+      background: var(--danger-bg);
+      color: var(--danger);
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    .global-banner.visible {
+      display: block;
+    }
+
+    /* Main 3-Column Desktop Grid */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 320px minmax(0, 1fr) 310px;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .col-left {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .col-center {
+      min-width: 0;
+    }
+
+    .col-right {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Section 1: Upload */
+    .drop-zone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface-subtle);
+      padding: 22px 14px;
+      text-align: center;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+      cursor: pointer;
+    }
+
+    .drop-zone.drag-over {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .drop-zone-icon {
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .drop-zone-title {
+      margin: 0 0 4px;
+      font-size: 0.94rem;
+      font-weight: 600;
+    }
+
+    .drop-zone-sub {
+      margin: 0 0 14px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .upload-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    /* Status & Progress */
+    .status-box {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      font-size: 0.85rem;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .status-label {
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .status-value {
+      font-weight: 700;
+      color: var(--text);
+      text-align: right;
+    }
+
+    .status-box[data-state="working"] {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+    }
+
+    .status-box[data-state="success"] {
+      border-color: var(--success-border);
+      background: var(--success-bg);
+    }
+
+    .status-box[data-state="warn"] {
+      border-color: var(--warn-border);
+      background: var(--warn-bg);
+    }
+
+    .status-box[data-state="error"] {
+      border-color: var(--danger-border);
+      background: var(--danger-bg);
+    }
+
+    .progress-track {
+      display: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border);
+      margin-top: 8px;
+      overflow: hidden;
+    }
+
+    .progress-track.visible {
+      display: block;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.15s ease;
+    }
+
+    /* Section 2: File Info */
+    .info-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .info-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.87rem;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .info-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .info-key {
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .info-val {
+      font-weight: 600;
+      text-align: right;
+      word-break: break-all;
+      overflow-wrap: anywhere;
+      min-width: 0;
+    }
+
+    .alert-box {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      line-height: 1.5;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+
+    .alert-box.visible {
+      display: block;
+    }
+
+    .alert-error {
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger);
+    }
+
+    .alert-warn {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn);
+    }
+
+    .privacy-list {
+      margin: 14px 0 0;
+      padding: 12px 12px 12px 28px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.81rem;
+      color: var(--text-secondary);
+    }
+
+    .privacy-list li + li {
+      margin-top: 4px;
+    }
+
+    /* Section 3: Recovery Results */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .summary-tile {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      min-width: 0;
+    }
+
+    .summary-label {
+      font-size: 0.77rem;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .summary-val {
+      font-size: 1.05rem;
+      font-weight: 700;
+      word-break: break-all;
+    }
+
+    .summary-val.cp949 { color: var(--accent); }
+    .summary-val.unicode { color: var(--info); }
+    .summary-val.ok { color: var(--success); }
+    .summary-val.fail { color: var(--danger); }
+
+    .result-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .input-control {
+      min-height: 38px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.87rem;
+      min-width: 0;
+    }
+
+    .result-search {
+      flex: 1 1 180px;
+    }
+
+    .result-filter {
+      flex: 0 1 180px;
+    }
+
+    .result-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 640px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 42px 18px;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+    }
+
+    .entry-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .entry-card.is-folder {
+      background: var(--surface-subtle);
+    }
+
+    .entry-card.is-unsafe {
+      border-color: var(--danger-border);
+      background: var(--danger-bg);
+    }
+
+    .entry-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .entry-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .badge-type {
+      background: var(--neutral-bg);
+      color: var(--neutral-text);
+      border-color: var(--border);
+    }
+
+    .badge-utf8 {
+      background: var(--success-bg);
+      color: var(--success);
+      border-color: var(--success-border);
+    }
+
+    .badge-cp949 {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent-border);
+    }
+
+    .badge-unicode {
+      background: var(--info-bg);
+      color: var(--info);
+      border-color: var(--info-border);
+    }
+
+    .badge-none {
+      background: var(--neutral-bg);
+      color: var(--neutral-text);
+      border-color: var(--border);
+    }
+
+    .badge-fail,
+    .badge-unsupported {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: var(--danger-border);
+    }
+
+    .badge-warn {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border-color: var(--warn-border);
+    }
+
+    .entry-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .entry-names {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .name-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .name-label {
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .name-text {
+      font-size: 0.88rem;
+      word-break: break-all;
+      overflow-wrap: anywhere;
+    }
+
+    .name-text.recovered {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .name-text.original {
+      color: var(--text-secondary);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.81rem;
+    }
+
+    .entry-warning {
+      font-size: 0.8rem;
+      color: var(--warn);
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      padding: 6px 9px;
+      border-radius: var(--radius-sm);
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+
+    .entry-card.is-unsafe .entry-warning {
+      color: var(--danger);
+      background: var(--surface);
+      border-color: var(--danger-border);
+    }
+
+    .entry-actions {
+      flex-shrink: 0;
+    }
+
+    /* Section 4: Export & Save */
+    .field-group {
+      margin-bottom: 14px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text-secondary);
+    }
+
+    .text-input {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size:0.88rem;
+      min-width: 0;
+    }
+
+    .field-hint {
+      margin: 6px 0 0;
+      font-size: 0.79rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .compare-box {
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.82rem;
+    }
+
+    .compare-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .compare-key {
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .compare-val {
+      color: var(--text);
+      font-weight: 600;
+      word-break: break-all;
+      overflow-wrap: anywhere;
+    }
+
+    .checkbox-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .checkbox-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      line-height: 1.45;
+    }
+
+    .checkbox-label input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      margin: 2px 0 0;
+      flex-shrink: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .export-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .download-ready-box {
+      display: none;
+      margin-top: 12px;
+      padding: 11px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--success-border);
+      background: var(--success-bg);
+      color: var(--success);
+      font-size: 0.83rem;
+      line-height: 1.5;
+    }
+
+    .download-ready-box.visible {
+      display: block;
+    }
+
+    .download-ready-link {
+      display: inline-block;
+      margin-top: 6px;
+      font-weight: 700;
+      color: var(--accent);
+      text-decoration: underline;
+      word-break: break-all;
+    }
+
+    /* Section 5: Guide & Unsupported Formats */
+    .guide-section {
+      margin-top: 18px;
+    }
+
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .guide-col-title {
+      margin: 0 0 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .guide-list {
+      margin: 0;
+      padding-left: 20px;
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .guide-list li + li {
+      margin-top: 5px;
+    }
+
+    /* Subdued Bottom Promo & Footer */
+    .bottom-promo {
+      margin-top: 22px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .promo-card {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .promo-body {
+      min-width: 0;
+      flex: 1 1 200px;
+    }
+
+    .promo-title-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 3px;
+    }
+
+    .promo-title {
+      font-weight: 700;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    .promo-badge-free {
+      display: inline-block;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid var(--success-border);
+    }
+
+    .promo-desc {
+      margin: 0;
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .promo-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .promo-link:hover {
+      background: var(--bg);
+      text-decoration: none;
+    }
+
+    .app-footer {
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1180px) {
+      .workspace-grid {
+        grid-template-columns: 300px minmax(0, 1fr);
+      }
+
+      .col-right {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .app-shell {
+        padding: 14px 12px 28px;
+      }
+
+      .workspace-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+      }
+
+      .col-left,
+      .col-center,
+      .col-right {
+        gap: 14px;
+      }
+
+      .guide-grid,
+      .bottom-promo {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .result-list {
+        max-height: none;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .app-header {
+        padding: 14px;
+      }
+
+      .brand-name {
+        font-size: 1.2rem;
+      }
+
+      .header-actions {
+        width: 100%;
+      }
+
+      .header-actions .btn {
+        width: 100%;
+        min-height: 44px;
+      }
+
+      .card {
+        padding: 14px;
+      }
+
+      .btn {
+        min-height: 44px;
+      }
+
+      .btn-sm {
+        min-height: 38px;
+      }
+
+      .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .result-toolbar {
+        flex-direction: column;
+      }
+
+      .result-search,
+      .result-filter {
+        flex: 1 1 auto;
+        width: 100%;
+      }
+
+      .entry-top {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .entry-actions {
+        width: 100%;
+      }
+
+      .entry-actions .btn {
+        width: 100%;
+      }
+
+      .promo-card {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .promo-link {
+        width: 100%;
+        min-height: 42px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 화면 상단 -->
+    <header class="app-header">
+      <div class="brand-group">
+        <div class="brand-title-row">
+          <h1 class="brand-name">ZIP CP949 FIX</h1>
+          <span class="privacy-pill">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            브라우저 내부 처리 · 서버 업로드 없음
+          </span>
+        </div>
+        <p class="brand-desc">윈도우에서 만든 ZIP 파일의 깨진 한글 이름을 복구하고, 맥에서 정상적으로 사용할 수 있는 UTF-8 ZIP으로 다시 저장합니다.</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="themeToggleBtn" class="btn" aria-label="화면 테마 전환" aria-pressed="false">
+          <svg id="themeIcon" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <span id="themeToggleText">다크 모드</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 오프라인 / CDN 오류 배너 -->
+    <div id="offlineBanner" class="global-banner" role="alert">
+      JSZip 라이브러리를 불러오지 못했습니다. 오프라인 상태이거나 CDN 접속이 차단된 환경에서는 ZIP 압축 해제 및 재생성 기능을 사용할 수 없습니다. 인터넷 연결을 확인한 뒤 페이지를 새로고침해 주세요.
+    </div>
+
+    <!-- 메인 3단 작업 영역 -->
+    <main class="workspace-grid">
+      <!-- 좌측 열: 1. ZIP 업로드 / 2. ZIP 파일 정보 -->
+      <div class="col-left">
+        <!-- 첫 번째 영역: ZIP 업로드 -->
+        <section class="card" aria-labelledby="uploadHeading">
+          <div class="card-header">
+            <h2 id="uploadHeading" class="card-title">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              1. ZIP 업로드
+            </h2>
+          </div>
+
+          <div id="dropZone" class="drop-zone" role="region" aria-label="ZIP 파일 드래그 앤 드롭 영역">
+            <div class="drop-zone-icon" aria-hidden="true">
+              <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="12" y1="18" x2="12" y2="12"></line>
+                <polyline points="9 15 12 12 15 15"></polyline>
+              </svg>
+            </div>
+            <p class="drop-zone-title">ZIP 파일을 여기에 끌어다 놓으세요</p>
+            <p class="drop-zone-sub">.zip 확장자 지원 · 선택 즉시 자동 복구</p>
+
+            <input type="file" id="zipFileInput" class="visually-hidden" accept=".zip,application/zip,application/x-zip-compressed">
+            <label for="zipFileInput" id="selectFileLabel" class="btn btn-primary btn-block" tabindex="0" role="button" aria-controls="zipFileInput">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+              </svg>
+              ZIP 파일 선택
+            </label>
+          </div>
+
+          <div class="upload-actions">
+            <button type="button" id="recoverBtn" class="btn btn-block" disabled>
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+              </svg>
+              파일명 복구
+            </button>
+            <button type="button" id="resetBtn" class="btn btn-danger-outline btn-block" disabled>
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                <path d="M10 11v6"></path>
+                <path d="M14 11v6"></path>
+              </svg>
+              초기화
+            </button>
+          </div>
+
+          <div id="statusBox" class="status-box" data-state="idle" aria-live="polite" aria-atomic="true">
+            <div class="status-row">
+              <span class="status-label">처리 상태</span>
+              <span id="statusText" class="status-value">파일을 선택하지 않은 상태</span>
+            </div>
+            <div id="progressTrack" class="progress-track" aria-hidden="true">
+              <div id="progressFill" class="progress-fill"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 두 번째 영역: ZIP 파일 정보 -->
+        <section class="card" aria-labelledby="fileInfoHeading">
+          <div class="card-header">
+            <h2 id="fileInfoHeading" class="card-title">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="16" x2="12" y2="12"></line>
+                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+              </svg>
+              2. ZIP 파일 정보
+            </h2>
+          </div>
+
+          <ul class="info-list">
+            <li class="info-item">
+              <span class="info-key">원본 파일명</span>
+              <span id="infoFileName" class="info-val">-</span>
+            </li>
+            <li class="info-item">
+              <span class="info-key">ZIP 크기</span>
+              <span id="infoFileSize" class="info-val">-</span>
+            </li>
+            <li class="info-item">
+              <span class="info-key">내부 항목 수</span>
+              <span id="infoEntryCount" class="info-val">-</span>
+            </li>
+            <li class="info-item">
+              <span class="info-key">압축 해제 예상 크기</span>
+              <span id="infoUncompressedSize" class="info-val">-</span>
+            </li>
+          </ul>
+
+          <div id="errorBox" class="alert-box alert-error" role="alert"></div>
+          <div id="warnBox" class="alert-box alert-warn" role="status"></div>
+
+          <ul class="privacy-list" aria-label="개인정보 보호 안내">
+            <li>파일은 서버에 업로드되지 않습니다.</li>
+            <li>모든 파일 처리는 브라우저 안에서 이루어집니다.</li>
+            <li>원본 ZIP은 수정하거나 덮어쓰지 않습니다.</li>
+            <li>사용자가 직접 다운로드를 실행할 때만 결과 파일이 생성됩니다.</li>
+          </ul>
+        </section>
+      </div>
+
+      <!-- 중앙 열: 3. 파일명 복구 결과 -->
+      <div class="col-center">
+        <section class="card" aria-labelledby="resultHeading">
+          <div class="card-header">
+            <h2 id="resultHeading" class="card-title">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="8" y1="6" x2="21" y2="6"></line>
+                <line x1="8" y1="12" x2="21" y2="12"></line>
+                <line x1="8" y1="18" x2="21" y2="18"></line>
+                <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                <line x1="3" y1="18" x2="3.01" y2="18"></line>
+              </svg>
+              3. 파일명 복구 결과
+            </h2>
+          </div>
+
+          <div class="summary-grid" aria-label="복구 요약">
+            <div class="summary-tile">
+              <div class="summary-label">전체 파일 수</div>
+              <div id="sumTotal" class="summary-val">0</div>
+            </div>
+            <div class="summary-tile">
+              <div class="summary-label">정상 파일 수</div>
+              <div id="sumNormal" class="summary-val ok">0</div>
+            </div>
+            <div class="summary-tile">
+              <div class="summary-label">CP949 복구</div>
+              <div id="sumCp949" class="summary-val cp949">0</div>
+            </div>
+            <div class="summary-tile">
+              <div class="summary-label">Unicode Path 복구</div>
+              <div id="sumUnicode" class="summary-val unicode">0</div>
+            </div>
+            <div class="summary-tile">
+              <div class="summary-label">복구 실패</div>
+              <div id="sumFailed" class="summary-val fail">0</div>
+            </div>
+            <div class="summary-tile">
+              <div class="summary-label">전체 용량</div>
+              <div id="sumSize" class="summary-val">0 B</div>
+            </div>
+          </div>
+
+          <div class="result-toolbar">
+            <input type="search" id="searchInput" class="input-control result-search" placeholder="원본 또는 복구된 파일명 검색" aria-label="파일명 검색" disabled>
+            <select id="statusFilter" class="input-control result-filter" aria-label="복구 상태 필터" disabled>
+              <option value="all">전체 상태 보기</option>
+              <option value="cp949">CP949 복구</option>
+              <option value="unicode">Unicode Path 복구</option>
+              <option value="utf8">정상 UTF-8</option>
+              <option value="none">복구 불필요</option>
+              <option value="failed">복구 실패</option>
+              <option value="unsupported">지원하지 않는 항목</option>
+            </select>
+          </div>
+
+          <div id="resultList" class="result-list" aria-live="polite">
+            <div class="empty-state">ZIP 파일을 선택하면 내부 파일명 인코딩을 분석하고 복구 결과를 표시합니다.</div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 우측 열: 4. 개별 파일 다운로드 및 UTF-8 ZIP 재생성 -->
+      <div class="col-right">
+        <section class="card" aria-labelledby="exportHeading">
+          <div class="card-header">
+            <h2 id="exportHeading" class="card-title">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              4. 추출 및 UTF-8 ZIP 저장
+            </h2>
+          </div>
+
+          <div class="compare-box" aria-label="원본 및 출력 파일 비교">
+            <div class="compare-row">
+              <span class="compare-key">원본 ZIP (변경되지 않음)</span>
+              <span id="compareOriginal" class="compare-val">-</span>
+            </div>
+            <div class="compare-row">
+              <span class="compare-key">새 UTF-8 ZIP 저장 이름</span>
+              <span id="compareOutput" class="compare-val">-</span>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="outputFileName" class="field-label">저장할 ZIP 파일명</label>
+            <input type="text" id="outputFileName" class="text-input" placeholder="원본파일명_utf8.zip" disabled>
+            <p class="field-hint">모든 파일명을 UTF-8로 기록하고 ZIP 표준 bit 11 플래그를 설정하여 macOS에서도 한글이 깨지지 않게 저장합니다.</p>
+          </div>
+
+          <div class="checkbox-group">
+            <label class="checkbox-label">
+              <input type="checkbox" id="keepFolderOnSingleDownload">
+              <span>개별 파일 다운로드 시 폴더 경로를 파일명에 포함 (이름 충돌 방지)</span>
+            </label>
+          </div>
+
+          <div class="export-actions">
+            <button type="button" id="rebuildZipBtn" class="btn btn-primary btn-block" disabled>
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                <polyline points="7 3 7 8 15 8"></polyline>
+              </svg>
+              UTF-8 ZIP으로 저장
+            </button>
+          </div>
+
+          <div id="downloadReadyBox" class="download-ready-box" role="status" aria-live="polite">
+            <div id="downloadReadyMsg"></div>
+            <a id="downloadReadyLink" class="download-ready-link" href="#" download>다시 다운로드</a>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- 다섯 번째 영역: 사용 방법과 지원하지 않는 형식 안내 -->
+    <section class="card guide-section" aria-labelledby="guideHeading">
+      <div class="card-header">
+        <h2 id="guideHeading" class="card-title">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+          </svg>
+          5. 사용 방법과 지원하지 않는 형식 안내
+        </h2>
+      </div>
+
+      <div class="guide-grid">
+        <div>
+          <h3 class="guide-col-title">사용 방법</h3>
+          <ol class="guide-list">
+            <li>좌측 영역에서 윈도우로 받은 <strong>.zip</strong> 파일을 선택하거나 끌어다 놓습니다.</li>
+            <li>브라우저가 ZIP 중앙 디렉터리 바이트를 직접 분석해 UTF-8 플래그, Unicode Path(0x7075), CP949/EUC-KR 순으로 파일명을 자동 복구합니다.</li>
+            <li>중앙 목록에서 원본 이름과 복구된 이름을 비교하고, 필요한 파일만 <strong>개별 다운로드</strong>할 수 있습니다.</li>
+            <li>우측에서 <strong>UTF-8 ZIP으로 저장</strong>을 누르면 macOS 기본 압축 해제 도구에서 바로 열리는 새 ZIP 파일이 생성됩니다.</li>
+          </ol>
+        </div>
+
+        <div>
+          <h3 class="guide-col-title">지원하지 않는 형식 및 보안 안내</h3>
+          <ul class="guide-list">
+            <li><strong>암호화 ZIP</strong> 및 <strong>분할 압축 ZIP</strong>(.z01 등)은 지원하지 않습니다.</li>
+            <li><strong>손상된 ZIP</strong> 또는 JSZip이 지원하지 않는 특수 압축 알고리즘(Deflate64, LZMA 등)은 해제할 수 없으며 항목별로 안내합니다.</li>
+            <li>브라우저의 <code>TextDecoder('euc-kr')</code> 기반으로 복구하므로 일부 희귀 CP949 확장 문자는 복구 실패로 표시될 수 있습니다.</li>
+            <li>상위 경로 이동(<code>../</code>) 등 <strong>ZIP Slip</strong> 위험 경로와 비정상 대용량 <strong>ZIP Bomb</strong>은 자동으로 차단합니다.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 하단 안내 영역 (메인 기능보다 시각적으로 덜 강조) -->
+    <aside class="bottom-promo" aria-label="후원 및 관련 무료 앱 안내">
+      <div class="promo-card">
+        <div class="promo-body">
+          <div class="promo-title-row">
+            <span class="promo-title">개발 응원하기</span>
+          </div>
+          <p class="promo-desc">이 도구가 도움이 되셨나요? 커피 한 잔으로 응원해 주세요.</p>
+        </div>
+        <a class="promo-link" href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>
+      </div>
+
+      <div class="promo-card">
+        <div class="promo-body">
+          <div class="promo-title-row">
+            <span class="promo-title">돋보기</span>
+            <span class="promo-badge-free">무료</span>
+          </div>
+          <p class="promo-desc">맥에서 파일과 폴더를 빠르게 찾는 무료 검색 앱입니다.</p>
+        </div>
+        <a class="promo-link" href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener noreferrer">무료 받기</a>
+      </div>
+    </aside>
+
+    <!-- 푸터 -->
+    <footer class="app-footer">© K앱박스</footer>
+  </div>
+
+  <script>
+    'use strict';
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // ============================================================
+      // 1. 상수 및 제한값 (TDZ 방지를 위해 최상단 선언)
+      // ============================================================
+      const THEME_STORAGE_KEY = 'zip-cp949-fix-theme';
+      const MAX_ZIP_FILE_SIZE = 300 * 1024 * 1024;       // 300 MB
+      const MAX_UNCOMPRESSED_TOTAL = 500 * 1024 * 1024;  // 500 MB
+      const MAX_ENTRY_COUNT_HARD = 10000;                // 최대 10,000개 항목
+      const MAX_ENTRY_COUNT_WARN = 2000;                 // 2,000개 초과 시 경고
+      const MAX_COMPRESSION_RATIO = 100;                 // 50MB 이상 & 100배 초과 압축비 차단
+      const RATIO_CHECK_MIN_BYTES = 50 * 1024 * 1024;
+
+      const WINDOWS_RESERVED_NAMES = new Set([
+        'CON', 'PRN', 'AUX', 'NUL',
+        'COM1', 'COM2', 'COM3', 'COM4', 'COM5', 'COM6', 'COM7', 'COM8', 'COM9',
+        'LPT1', 'LPT2', 'LPT3', 'LPT4', 'LPT5', 'LPT6', 'LPT7', 'LPT8', 'LPT9'
+      ]);
+
+      const COMPRESSION_NAMES = {
+        0: 'STORE',
+        8: 'DEFLATE',
+        9: 'Deflate64',
+        12: 'BZIP2',
+        14: 'LZMA',
+        98: 'PPMd',
+        99: 'AES 암호화'
+      };
+
+      const STATUS_META = {
+        utf8: { label: '정상 UTF-8', badgeClass: 'badge-utf8' },
+        cp949: { label: 'CP949 복구', badgeClass: 'badge-cp949' },
+        unicode: { label: 'Unicode Path 복구', badgeClass: 'badge-unicode' },
+        none: { label: '복구 불필요', badgeClass: 'badge-none' },
+        failed: { label: '복구 실패', badgeClass: 'badge-fail' },
+        unsupported: { label: '지원하지 않는 항목', badgeClass: 'badge-unsupported' }
+      };
+
+      // CRC32 테이블 생성 (IEEE 802.3, 0xEDB88320)
+      const CRC32_TABLE = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) {
+          c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        }
+        CRC32_TABLE[i] = c >>> 0;
+      }
+
+      // ============================================================
+      // 2. DOM 요소 참조 확보
+      // ============================================================
+      const dom = {
+        themeToggleBtn: document.getElementById('themeToggleBtn'),
+        themeToggleText: document.getElementById('themeToggleText'),
+        themeIcon: document.getElementById('themeIcon'),
+        offlineBanner: document.getElementById('offlineBanner'),
+        dropZone: document.getElementById('dropZone'),
+        zipFileInput: document.getElementById('zipFileInput'),
+        selectFileLabel: document.getElementById('selectFileLabel'),
+        recoverBtn: document.getElementById('recoverBtn'),
+        resetBtn: document.getElementById('resetBtn'),
+        statusBox: document.getElementById('statusBox'),
+        statusText: document.getElementById('statusText'),
+        progressTrack: document.getElementById('progressTrack'),
+        progressFill: document.getElementById('progressFill'),
+        infoFileName: document.getElementById('infoFileName'),
+        infoFileSize: document.getElementById('infoFileSize'),
+        infoEntryCount: document.getElementById('infoEntryCount'),
+        infoUncompressedSize: document.getElementById('infoUncompressedSize'),
+        errorBox: document.getElementById('errorBox'),
+        warnBox: document.getElementById('warnBox'),
+        sumTotal: document.getElementById('sumTotal'),
+        sumNormal: document.getElementById('sumNormal'),
+        sumCp949: document.getElementById('sumCp949'),
+        sumUnicode: document.getElementById('sumUnicode'),
+        sumFailed: document.getElementById('sumFailed'),
+        sumSize: document.getElementById('sumSize'),
+        searchInput: document.getElementById('searchInput'),
+        statusFilter: document.getElementById('statusFilter'),
+        resultList: document.getElementById('resultList'),
+        compareOriginal: document.getElementById('compareOriginal'),
+        compareOutput: document.getElementById('compareOutput'),
+        outputFileName: document.getElementById('outputFileName'),
+        keepFolderOnSingleDownload: document.getElementById('keepFolderOnSingleDownload'),
+        rebuildZipBtn: document.getElementById('rebuildZipBtn'),
+        downloadReadyBox: document.getElementById('downloadReadyBox'),
+        downloadReadyMsg: document.getElementById('downloadReadyMsg'),
+        downloadReadyLink: document.getElementById('downloadReadyLink')
+      };
+
+      // ============================================================
+      // 3. 애플리케이션 상태
+      // ============================================================
+      const state = {
+        busy: false,
+        file: null,
+        arrayBuffer: null,
+        jsZipInstance: null,
+        entries: [],
+        totalUncompressedSize: 0,
+        objectUrls: [],
+        lastRebuildUrl: null
+      };
+
+      // ============================================================
+      // 4. 테마 관리
+      // ============================================================
+      function applyTheme(theme) {
+        const isDark = theme === 'dark';
+        document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+        dom.themeToggleBtn.setAttribute('aria-pressed', String(isDark));
+        dom.themeToggleText.textContent = isDark ? '라이트 모드' : '다크 모드';
+
+        while (dom.themeIcon.firstChild) {
+          dom.themeIcon.removeChild(dom.themeIcon.firstChild);
+        }
+        const ns = 'http://www.w3.org/2000/svg';
+        if (isDark) {
+          const circle = document.createElementNS(ns, 'circle');
+          circle.setAttribute('cx', '12');
+          circle.setAttribute('cy', '12');
+          circle.setAttribute('r', '5');
+          dom.themeIcon.appendChild(circle);
+          const rays = [
+            ['12', '1', '12', '3'], ['12', '21', '12', '23'],
+            ['4.22', '4.22', '5.64', '5.64'], ['18.36', '18.36', '19.78', '19.78'],
+            ['1', '12', '3', '12'], ['21', '12', '23', '12'],
+            ['4.22', '19.78', '5.64', '18.36'], ['18.36', '5.64', '19.78', '4.22']
+          ];
+          rays.forEach(([x1, y1, x2, y2]) => {
+            const line = document.createElementNS(ns, 'line');
+            line.setAttribute('x1', x1);
+            line.setAttribute('y1', y1);
+            line.setAttribute('x2', x2);
+            line.setAttribute('y2', y2);
+            dom.themeIcon.appendChild(line);
+          });
+        } else {
+          const path = document.createElementNS(ns, 'path');
+          path.setAttribute('d', 'M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z');
+          dom.themeIcon.appendChild(path);
+        }
+      }
+
+      function initTheme() {
+        let saved = null;
+        try {
+          saved = localStorage.getItem(THEME_STORAGE_KEY);
+        } catch (_) {
+          saved = null;
+        }
+        if (saved === 'dark' || saved === 'light') {
+          applyTheme(saved);
+        } else {
+          const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          applyTheme(prefersDark ? 'dark' : 'light');
+        }
+      }
+
+      function toggleTheme() {
+        const current = document.documentElement.getAttribute('data-theme');
+        const next = current === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
+        try {
+          localStorage.setItem(THEME_STORAGE_KEY, next);
+        } catch (_) {
+          // localStorage 접근 불가 환경 무시
+        }
+      }
+
+      // ============================================================
+      // 5. 유틸리티 함수 (CRC32, 포맷, DOS 날짜, 안전 경로, 메모리)
+      // ============================================================
+      function computeCrc32(bytes) {
+        let crc = 0xFFFFFFFF;
+        for (let i = 0; i < bytes.length; i++) {
+          crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+        }
+        return (crc ^ 0xFFFFFFFF) >>> 0;
+      }
+
+      function bytesEqual(a, b) {
+        if (!a || !b || a.length !== b.length) return false;
+        for (let i = 0; i < a.length; i++) {
+          if (a[i] !== b[i]) return false;
+        }
+        return true;
+      }
+
+      function isPureAscii(bytes) {
+        for (let i = 0; i < bytes.length; i++) {
+          if (bytes[i] >= 0x80) return false;
+        }
+        return true;
+      }
+
+      function formatBytes(bytes) {
+        if (!Number.isFinite(bytes) || bytes < 0) return '0 B';
+        if (bytes === 0) return '0 B';
+        const units = ['B', 'KB', 'MB', 'GB'];
+        let val = bytes;
+        let idx = 0;
+        while (val >= 1024 && idx < units.length - 1) {
+          val /= 1024;
+          idx++;
+        }
+        return idx === 0 ? `${Math.round(val)} ${units[idx]}` : `${val.toFixed(2)} ${units[idx]}`;
+      }
+
+      function pad2(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      // 시간대 보정(+9시간 밀림) 없이 ZIP DOS 날짜·시간 구성 요소를 직접 표시
+      function parseDosDateTime(dosDate, dosTime) {
+        const year = ((dosDate >> 9) & 0x7F) + 1980;
+        const month = (dosDate >> 5) & 0x0F;
+        const day = dosDate & 0x1F;
+        const hour = (dosTime >> 11) & 0x1F;
+        const minute = (dosTime >> 5) & 0x3F;
+        const second = (dosTime & 0x1F) * 2;
+
+        const valid = month >= 1 && month <= 12 && day >= 1 && day <= 31 && hour <= 23 && minute <= 59 && second <= 59;
+        if (!valid) {
+          return {
+            display: '-',
+            jsZipDate: null
+          };
+        }
+        const display = `${year}-${pad2(month)}-${pad2(day)} ${pad2(hour)}:${pad2(minute)}:${pad2(second)}`;
+        // JSZip은 내부적으로 getUTC*를 사용해 DOS 시간을 기록하므로 원본 DOS 구성요소를 그대로 유지
+        const jsZipDate = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+        return { display, jsZipDate };
+      }
+
+      // 깨진 원본 바이트를 화면 표시용 안전 문자열로 변환 (Latin-1 기준 표시)
+      function formatRawBytesForDisplay(bytes) {
+        let out = '';
+        for (let i = 0; i < bytes.length; i++) {
+          const b = bytes[i];
+          if (b === 0) {
+            out += '\\0';
+          } else if (b < 0x20 || b === 0x7F) {
+            out += `\\x${b.toString(16).padStart(2, '0')}`;
+          } else {
+            out += String.fromCharCode(b);
+          }
+        }
+        return out;
+      }
+
+      function suggestOutputZipName(originalName) {
+        const base = (originalName || 'archive.zip').replace(/\.zip$/i, '');
+        const cleanBase = sanitizeSegment(base, 'archive');
+        return `${cleanBase}_utf8.zip`;
+      }
+
+      function sanitizeOutputZipName(inputName, fallbackName) {
+        let raw = (inputName || '').trim();
+        if (!raw) raw = fallbackName || 'archive_utf8.zip';
+        raw = raw.replace(/[\\/]/g, '_');
+        if (!/\.zip$/i.test(raw)) raw += '.zip';
+        const stem = raw.slice(0, -4);
+        const safeStem = sanitizeSegment(stem, 'archive_utf8');
+        return `${safeStem}.zip`;
+      }
+
+      // 개별 경로 세그먼트 안전화 (OS 금지문자, 제어문자, NULL, 예약어, 길이, 앞뒤 공백, 끝 점 처리)
+      function sanitizeSegment(seg, fallback) {
+        let s = String(seg || '');
+        // NULL 및 제어문자 제거
+        s = s.replace(/[\x00-\x1F\x7F]/g, '');
+        // 경로 구분자 및 OS 문제 문자 치환
+        s = s.replace(/[<>:"/\\|?*]/g, '_');
+        // 앞뒤 공백 및 끝 점 제거
+        s = s.trim().replace(/\.+$/g, '').trim();
+        if (!s || s === '.' || s === '..') {
+          s = fallback || 'unnamed';
+        }
+        // Windows 예약 이름 처리
+        const dotIdx = s.indexOf('.');
+        const baseUpper = (dotIdx === -1 ? s : s.slice(0, dotIdx)).toUpperCase();
+        if (WINDOWS_RESERVED_NAMES.has(baseUpper)) {
+          s = `_${s}`;
+        }
+        // 지나치게 긴 파일명 제한 (확장자 보존)
+        if (s.length > 180) {
+          const lastDot = s.lastIndexOf('.');
+          if (lastDot > 0 && s.length - lastDot <= 20) {
+            const ext = s.slice(lastDot);
+            s = s.slice(0, 180 - ext.length) + ext;
+          } else {
+            s = s.slice(0, 180);
+          }
+        }
+        return s;
+      }
+
+      // ZIP Slip 경로 검사 및 안전 경로 생성
+      function validateAndSanitizePath(rawPath, isDirectory) {
+        const warnings = [];
+        const normalized = String(rawPath || '').replace(/\\/g, '/');
+
+        // ZIP Slip 위험 요소 검사
+        const hasNull = normalized.includes('\0');
+        const isAbsolute = normalized.startsWith('/') || /^\/+/.test(normalized);
+        const hasDriveLetter = /^[A-Za-z]:/.test(normalized);
+        const rawSegments = normalized.split('/');
+        const hasTraversal = rawSegments.some((seg) => seg === '..');
+
+        if (hasNull || isAbsolute || hasDriveLetter || hasTraversal) {
+          return {
+            isUnsafe: true,
+            safePath: '',
+            warnings: ['보안 경고(ZIP Slip): 상위 디렉터리 이동(../), 절대 경로, 드라이브 경로 또는 NULL 문자가 포함되어 차단되었습니다.']
+          };
+        }
+
+        const cleanSegments = [];
+        for (let i = 0; i < rawSegments.length; i++) {
+          const part = rawSegments[i];
+          if (!part || part === '.') continue;
+          const sanitized = sanitizeSegment(part, isDirectory ? 'folder' : 'file');
+          if (sanitized !== part) {
+            warnings.push('운영체제 호환성을 위해 일부 금지 문자·공백·예약어가 안전한 이름으로 조정되었습니다.');
+          }
+          cleanSegments.push(sanitized);
+        }
+
+        if (cleanSegments.length === 0) {
+          return {
+            isUnsafe: true,
+            safePath: '',
+            warnings: ['유효한 파일 경로가 없어 차단되었습니다.']
+          };
+        }
+
+        let safePath = cleanSegments.join('/');
+        if (isDirectory && !safePath.endsWith('/')) {
+          safePath += '/';
+        }
+
+        const uniqueWarnings = Array.from(new Set(warnings));
+        return {
+          isUnsafe: false,
+          safePath,
+          warnings: uniqueWarnings
+        };
+      }
+
+      function deduplicatePath(pathStr, isDirectory, usedPathsMap) {
+        const lower = pathStr.toLowerCase();
+        if (!usedPathsMap.has(lower)) {
+          usedPathsMap.set(lower, 1);
+          return { path: pathStr, renamed: false };
+        }
+
+        if (isDirectory) {
+          // 동일 폴더 엔트리는 중복 생성 없이 기존 폴더 경로 유지
+          return { path: pathStr, renamed: false };
+        }
+
+        const slashIdx = pathStr.lastIndexOf('/');
+        const dir = slashIdx >= 0 ? pathStr.slice(0, slashIdx + 1) : '';
+        const fileName = slashIdx >= 0 ? pathStr.slice(slashIdx + 1) : pathStr;
+        const dotIdx = fileName.lastIndexOf('.');
+        const stem = dotIdx > 0 ? fileName.slice(0, dotIdx) : fileName;
+        const ext = dotIdx > 0 ? fileName.slice(dotIdx) : '';
+
+        let counter = usedPathsMap.get(lower) + 1;
+        let candidate = `${dir}${stem} (${counter})${ext}`;
+        while (usedPathsMap.has(candidate.toLowerCase())) {
+          counter++;
+          candidate = `${dir}${stem} (${counter})${ext}`;
+        }
+        usedPathsMap.set(lower, counter);
+        usedPathsMap.set(candidate.toLowerCase(), 1);
+        return { path: candidate, renamed: true };
+      }
+
+      function revokeAllObjectUrls() {
+        for (let i = 0; i < state.objectUrls.length; i++) {
+          try {
+            URL.revokeObjectURL(state.objectUrls[i]);
+          } catch (_) {
+            // 해제 오류 무시
+          }
+        }
+        state.objectUrls = [];
+        state.lastRebuildUrl = null;
+      }
+
+      function triggerBlobDownload(blob, fileName, keepPersistentUrl) {
+        const url = URL.createObjectURL(blob);
+        state.objectUrls.push(url);
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        if (!keepPersistentUrl) {
+          window.setTimeout(() => {
+            try {
+              URL.revokeObjectURL(url);
+            } catch (_) {
+              // 무시
+            }
+            const idx = state.objectUrls.indexOf(url);
+            if (idx !== -1) state.objectUrls.splice(idx, 1);
+          }, 10000);
+        }
+        return url;
+      }
+
+      // ============================================================
+      // 6. UI 상태 제어 함수
+      // ============================================================
+      function setStatus(text, stateType, progressPercent) {
+        dom.statusText.textContent = text;
+        dom.statusBox.setAttribute('data-state', stateType || 'idle');
+        if (typeof progressPercent === 'number') {
+          dom.progressTrack.classList.add('visible');
+          dom.progressFill.style.width = `${Math.max(0, Math.min(100, progressPercent))}%`;
+        } else {
+          dom.progressTrack.classList.remove('visible');
+          dom.progressFill.style.width = '0%';
+        }
+      }
+
+      function showError(message) {
+        if (message) {
+          dom.errorBox.textContent = message;
+          dom.errorBox.classList.add('visible');
+        } else {
+          dom.errorBox.textContent = '';
+          dom.errorBox.classList.remove('visible');
+        }
+      }
+
+      function showWarning(message) {
+        if (message) {
+          dom.warnBox.textContent = message;
+          dom.warnBox.classList.add('visible');
+        } else {
+          dom.warnBox.textContent = '';
+          dom.warnBox.classList.remove('visible');
+        }
+      }
+
+      function updateActionButtons() {
+        const hasFile = Boolean(state.file);
+        const hasEntries = state.entries.length > 0;
+        const hasExportable = state.entries.some((e) => !e.isUnsafe && e.canExtract);
+        const jsZipReady = typeof window.JSZip !== 'undefined';
+
+        dom.zipFileInput.disabled = state.busy || !jsZipReady;
+        dom.recoverBtn.disabled = state.busy || !hasFile || !jsZipReady;
+        dom.resetBtn.disabled = state.busy || !hasFile;
+        dom.searchInput.disabled = state.busy || !hasEntries;
+        dom.statusFilter.disabled = state.busy || !hasEntries;
+        dom.outputFileName.disabled = state.busy || !hasEntries;
+        dom.rebuildZipBtn.disabled = state.busy || !hasExportable || !jsZipReady;
+      }
+
+      function updateCompareNames() {
+        if (!state.file) {
+          dom.compareOriginal.textContent = '-';
+          dom.compareOutput.textContent = '-';
+          return;
+        }
+        const fallback = suggestOutputZipName(state.file.name);
+        dom.compareOriginal.textContent = state.file.name;
+        dom.compareOutput.textContent = sanitizeOutputZipName(dom.outputFileName.value, fallback);
+      }
+
+      // ============================================================
+      // 7. ZIP 바이너리 중앙 디렉터리 파서 & 인코딩 복구 엔진
+      // ============================================================
+      function findEndOfCentralDirectory(bytes) {
+        const len = bytes.length;
+        if (len < 22) return -1;
+        const minOffset = Math.max(0, len - 65557);
+        for (let i = len - 22; i >= minOffset; i--) {
+          if (
+            bytes[i] === 0x50 &&
+            bytes[i + 1] === 0x4B &&
+            bytes[i + 2] === 0x05 &&
+            bytes[i + 3] === 0x06
+          ) {
+            const commentLen = bytes[i + 20] | (bytes[i + 21] << 8);
+            if (i + 22 + commentLen === len) {
+              return i;
+            }
+          }
+        }
+        return -1;
+      }
+
+      // Extra Field에서 Unicode Path (0x7075) 추출
+      function parseUnicodePathExtraField(extraBytes) {
+        const view = new DataView(extraBytes.buffer, extraBytes.byteOffset, extraBytes.byteLength);
+        let pos = 0;
+        while (pos + 4 <= extraBytes.length) {
+          const headerId = view.getUint16(pos, true);
+          const dataSize = view.getUint16(pos + 2, true);
+          pos += 4;
+          if (pos + dataSize > extraBytes.length) break;
+
+          if (headerId === 0x7075 && dataSize >= 5) {
+            const version = extraBytes[pos];
+            const nameCrc32 = view.getUint32(pos + 1, true);
+            const unicodeBytes = extraBytes.subarray(pos + 5, pos + dataSize);
+            return {
+              found: true,
+              version,
+              nameCrc32,
+              unicodeBytes
+            };
+          }
+          pos += dataSize;
+        }
+        return { found: false };
+      }
+
+      // 파일명 디코딩 (우선순위: UTF-8 플래그 -> 0x7075 Unicode Path -> 엄격 UTF-8 -> EUC-KR/CP949)
+      function decodeEntryFileName(rawBytes, hasUtf8Flag, unicodeExtra) {
+        const warnings = [];
+        const utf8FatalDecoder = new TextDecoder('utf-8', { fatal: true });
+
+        // 1) Unicode Path Extra Field 검증
+        let validUnicodePath = null;
+        if (unicodeExtra && unicodeExtra.found) {
+          if (unicodeExtra.version !== 1) {
+            warnings.push('Unicode Path Extra Field 버전이 표준(1)과 달라 무시했습니다.');
+          } else {
+            const actualCrc = computeCrc32(rawBytes);
+            if (actualCrc === unicodeExtra.nameCrc32) {
+              try {
+                validUnicodePath = utf8FatalDecoder.decode(unicodeExtra.unicodeBytes);
+              } catch (_) {
+                warnings.push('Unicode Path Extra Field가 유효한 UTF-8이 아니어서 무시했습니다.');
+              }
+            } else {
+              warnings.push('Unicode Path Extra Field의 CRC32가 원본 파일명과 일치하지 않아 무시했습니다.');
+            }
+          }
+        }
+
+        // 2) UTF-8 플래그(bit 11)가 설정된 경우
+        if (hasUtf8Flag) {
+          try {
+            const decodedUtf8 = utf8FatalDecoder.decode(rawBytes);
+            if (validUnicodePath !== null && validUnicodePath !== decodedUtf8) {
+              warnings.push('UTF-8 플래그 파일명과 Unicode Path Extra Field 내용이 서로 충돌합니다. 원본 UTF-8 플래그 값을 유지하고 경고를 표시합니다.');
+            }
+            return {
+              recoveredName: decodedUtf8,
+              status: 'utf8',
+              warnings
+            };
+          } catch (_) {
+            warnings.push('UTF-8 플래그(bit 11)가 설정되어 있으나 실제 바이트가 유효한 UTF-8이 아닙니다.');
+            if (validUnicodePath !== null) {
+              return {
+                recoveredName: validUnicodePath,
+                status: 'unicode',
+                warnings
+              };
+            }
+            return tryEucKrFallback(rawBytes, warnings);
+          }
+        }
+
+        // 3) UTF-8 플래그가 없지만 유효한 Unicode Path Extra Field(0x7075)가 존재하는 경우
+        if (validUnicodePath !== null) {
+          return {
+            recoveredName: validUnicodePath,
+            status: 'unicode',
+            warnings
+          };
+        }
+
+        // 4) 순수 ASCII인 경우 (복구 불필요)
+        if (isPureAscii(rawBytes)) {
+          return {
+            recoveredName: utf8FatalDecoder.decode(rawBytes),
+            status: 'none',
+            warnings
+          };
+        }
+
+        // 5) UTF-8 플래그는 없지만 엄격한 UTF-8 디코딩에 성공하는 경우
+        try {
+          const strictUtf8 = utf8FatalDecoder.decode(rawBytes);
+          return {
+            recoveredName: strictUtf8,
+            status: 'utf8',
+            warnings
+          };
+        } catch (_) {
+          // 엄격 UTF-8 실패 → EUC-KR/CP949 복구 시도
+        }
+
+        // 6) TextDecoder('euc-kr')로 CP949/EUC-KR 복구 시도
+        return tryEucKrFallback(rawBytes, warnings);
+      }
+
+      function tryEucKrFallback(rawBytes, warnings) {
+        try {
+          const eucKrDecoder = new TextDecoder('euc-kr', { fatal: false });
+          const decoded = eucKrDecoder.decode(rawBytes);
+          if (decoded.includes('\uFFFD')) {
+            warnings.push('일부 CP949 확장 문자 또는 손상된 바이트를 완전히 복구하지 못했습니다.');
+            return {
+              recoveredName: formatRawBytesForDisplay(rawBytes),
+              status: 'failed',
+              warnings
+            };
+          }
+          return {
+            recoveredName: decoded,
+            status: 'cp949',
+            warnings
+          };
+        } catch (_) {
+          warnings.push('이 브라우저에서 EUC-KR 디코딩을 지원하지 않거나 바이트를 복구할 수 없습니다.');
+          return {
+            recoveredName: formatRawBytesForDisplay(rawBytes),
+            status: 'failed',
+            warnings
+          };
+        }
+      }
+
+      function parseZipCentralDirectory(arrayBuffer, fileName) {
+        const bytes = new Uint8Array(arrayBuffer);
+        const view = new DataView(arrayBuffer);
+        const len = bytes.length;
+
+        // 분할 압축 파일 확장자 또는 분할 시그니처(PK\x07\x08) 검사
+        if (/\.z\d{2}$/i.test(fileName) || /\.zip\.\d{3}$/i.test(fileName)) {
+          throw new Error('분할 압축 파일은 지원하지 않습니다. 모든 분할 파일을 하나로 합치는 기능은 제공하지 않습니다.');
+        }
+        if (len >= 4 && view.getUint32(0, true) === 0x08074B50) {
+          throw new Error('분할 압축 파일은 지원하지 않습니다. 모든 분할 파일을 하나로 합치는 기능은 제공하지 않습니다.');
+        }
+
+        const eocdOffset = findEndOfCentralDirectory(bytes);
+        if (eocdOffset === -1) {
+          throw new Error('올바른 ZIP 파일이 아니거나 손상된 ZIP 파일입니다.');
+        }
+
+        const diskNumber = view.getUint16(eocdOffset + 4, true);
+        const cdStartDisk = view.getUint16(eocdOffset + 6, true);
+        const entriesOnDisk = view.getUint16(eocdOffset + 8, true);
+        const totalEntries = view.getUint16(eocdOffset + 10, true);
+        const cdSize = view.getUint32(eocdOffset + 12, true);
+        const cdOffset = view.getUint32(eocdOffset + 16, true);
+
+        // 분할 ZIP 판별
+        if (diskNumber !== 0 || cdStartDisk !== 0 || entriesOnDisk !== totalEntries) {
+          throw new Error('분할 압축 파일은 지원하지 않습니다. 모든 분할 파일을 하나로 합치는 기능은 제공하지 않습니다.');
+        }
+
+        // ZIP64 대용량 아카이브 차단 안내
+        if (totalEntries === 0xFFFF || cdSize === 0xFFFFFFFF || cdOffset === 0xFFFFFFFF) {
+          throw new Error('ZIP64 초대용량 아카이브는 브라우저 메모리 한계로 지원하지 않습니다.');
+        }
+
+        if (totalEntries > MAX_ENTRY_COUNT_HARD) {
+          throw new Error(`내부 항목이 너무 많습니다(${totalEntries.toLocaleString()}개). 브라우저 보호를 위해 최대 ${MAX_ENTRY_COUNT_HARD.toLocaleString()}개까지만 처리합니다.`);
+        }
+
+        if (cdOffset + cdSize > len) {
+          throw new Error('ZIP 중앙 디렉터리 구조가 손상되었습니다.');
+        }
+
+        const parsedEntries = [];
+        let cursor = cdOffset;
+        let totalUncompressed = 0;
+
+        for (let i = 0; i < totalEntries; i++) {
+          if (cursor + 46 > len) {
+            throw new Error('ZIP 중앙 디렉터리 항목을 읽는 중 파일이 예기치 않게 끝났습니다.');
+          }
+          const sig = view.getUint32(cursor, true);
+          if (sig !== 0x02014B50) {
+            throw new Error('손상된 ZIP 중앙 디렉터리 시그니처가 발견되었습니다.');
+          }
+
+          const flags = view.getUint16(cursor + 8, true);
+          const compressionMethod = view.getUint16(cursor + 10, true);
+          const dosTime = view.getUint16(cursor + 12, true);
+          const dosDate = view.getUint16(cursor + 14, true);
+          const crc32 = view.getUint32(cursor + 16, true);
+          const compressedSize = view.getUint32(cursor + 20, true);
+          const uncompressedSize = view.getUint32(cursor + 24, true);
+          const nameLen = view.getUint16(cursor + 28, true);
+          const extraLen = view.getUint16(cursor + 30, true);
+          const commentLen = view.getUint16(cursor + 32, true);
+          const externalAttr = view.getUint32(cursor + 38, true);
+          const localHeaderOffset = view.getUint32(cursor + 42, true);
+
+          // 암호화 ZIP 즉시 차단
+          if ((flags & 0x0001) !== 0 || (flags & 0x0040) !== 0 || compressionMethod === 99) {
+            throw new Error('암호화된 ZIP 파일은 지원하지 않습니다.');
+          }
+
+          const nameStart = cursor + 46;
+          const extraStart = nameStart + nameLen;
+          const nextCursor = extraStart + extraLen + commentLen;
+          if (nextCursor > len) {
+            throw new Error('ZIP 중앙 디렉터리 길이가 파일 범위를 초과합니다.');
+          }
+
+          const rawNameBytes = bytes.slice(nameStart, nameStart + nameLen);
+          const extraBytes = bytes.subarray(extraStart, extraStart + extraLen);
+          const hasUtf8Flag = (flags & 0x0800) !== 0;
+
+          // Local File Header와 파일명 충돌 여부 검사
+          let lfhMismatchWarning = null;
+          if (localHeaderOffset + 30 <= len && view.getUint32(localHeaderOffset, true) === 0x04034B50) {
+            const lfhFlags = view.getUint16(localHeaderOffset + 6, true);
+            const lfhNameLen = view.getUint16(localHeaderOffset + 26, true);
+            const lfhNameStart = localHeaderOffset + 30;
+            if (lfhNameStart + lfhNameLen <= len) {
+              const lfhNameBytes = bytes.subarray(lfhNameStart, lfhNameStart + lfhNameLen);
+              if (!bytesEqual(rawNameBytes, lfhNameBytes) || ((lfhFlags & 0x0800) !== (flags & 0x0800))) {
+                lfhMismatchWarning = '로컬 헤더와 중앙 디렉터리의 파일명 또는 인코딩 플래그가 일치하지 않습니다.';
+              }
+            }
+          } else {
+            lfhMismatchWarning = '로컬 파일 헤더를 확인할 수 없습니다.';
+          }
+
+          const unicodeExtra = parseUnicodePathExtraField(extraBytes);
+          const decodedInfo = decodeEntryFileName(rawNameBytes, hasUtf8Flag, unicodeExtra);
+          const warnings = decodedInfo.warnings.slice();
+          if (lfhMismatchWarning) warnings.push(lfhMismatchWarning);
+
+          const rawDisplayName = formatRawBytesForDisplay(rawNameBytes);
+          const isDirectory = decodedInfo.recoveredName.endsWith('/') ||
+            decodedInfo.recoveredName.endsWith('\\') ||
+            ((externalAttr & 0x10) !== 0 && uncompressedSize === 0 && rawDisplayName.endsWith('/'));
+
+          const isSupportedCompression = compressionMethod === 0 || compressionMethod === 8;
+          let finalStatus = decodedInfo.status;
+          if (!isSupportedCompression && !isDirectory) {
+            finalStatus = 'unsupported';
+            const methodLabel = COMPRESSION_NAMES[compressionMethod] || `방식 #${compressionMethod}`;
+            warnings.push(`지원하지 않는 압축 방식(${methodLabel})입니다.`);
+          }
+
+          totalUncompressed += uncompressedSize;
+          const dateInfo = parseDosDateTime(dosDate, dosTime);
+
+          parsedEntries.push({
+            index: i,
+            internalKey: isDirectory ? `__entry_${i}/` : `__entry_${i}`,
+            rawNameBytes,
+            rawDisplayName,
+            recoveredName: decodedInfo.recoveredName,
+            status: finalStatus,
+            isDirectory,
+            compressedSize,
+            uncompressedSize,
+            compressionMethod,
+            isSupportedCompression,
+            crc32,
+            hasUtf8Flag,
+            dateDisplay: dateInfo.display,
+            jsZipDate: dateInfo.jsZipDate,
+            warnings,
+            isUnsafe: false,
+            safePath: '',
+            canExtract: false
+          });
+
+          cursor = nextCursor;
+        }
+
+        // ZIP Bomb 방어 검사
+        if (totalUncompressed > MAX_UNCOMPRESSED_TOTAL) {
+          throw new Error(`압축 해제 예상 크기(${formatBytes(totalUncompressed)})가 허용 한도(${formatBytes(MAX_UNCOMPRESSED_TOTAL)})를 초과하여 차단되었습니다.`);
+        }
+        if (totalUncompressed >= RATIO_CHECK_MIN_BYTES && len > 0) {
+          const ratio = totalUncompressed / len;
+          if (ratio > MAX_COMPRESSION_RATIO) {
+            throw new Error(`비정상적인 압축 비율(${Math.round(ratio)}배)이 감지되어 ZIP Bomb 방어를 위해 차단되었습니다.`);
+          }
+        }
+
+        // 안전 경로 정규화 및 중복 파일명 충돌 방지
+        const usedPathsMap = new Map();
+        for (let i = 0; i < parsedEntries.length; i++) {
+          const entry = parsedEntries[i];
+          const pathCheck = validateAndSanitizePath(entry.recoveredName, entry.isDirectory);
+          if (pathCheck.isUnsafe) {
+            entry.isUnsafe = true;
+            entry.safePath = '';
+            entry.warnings = entry.warnings.concat(pathCheck.warnings);
+            entry.canExtract = false;
+          } else {
+            const dedup = deduplicatePath(pathCheck.safePath, entry.isDirectory, usedPathsMap);
+            entry.safePath = dedup.path;
+            if (pathCheck.warnings.length > 0) {
+              entry.warnings = entry.warnings.concat(pathCheck.warnings);
+            }
+            if (dedup.renamed) {
+              entry.warnings.push(`동일한 이름의 파일이 있어 저장 시 '${dedup.path}'로 구분됩니다.`);
+            }
+            entry.canExtract = entry.isSupportedCompression && !entry.isUnsafe;
+          }
+        }
+
+        return {
+          entries: parsedEntries,
+          totalUncompressed
+        };
+      }
+
+      // 재생성된 ZIP의 모든 Local File Header와 Central Directory Header에 UTF-8 플래그(bit 11) 보장
+      async function ensureUtf8FlagOnZipBlob(blob) {
+        const buffer = await blob.arrayBuffer();
+        const bytes = new Uint8Array(buffer);
+        const view = new DataView(buffer);
+        const eocdOffset = findEndOfCentralDirectory(bytes);
+        if (eocdOffset === -1) return blob;
+
+        const totalEntries = view.getUint16(eocdOffset + 10, true);
+        const cdOffset = view.getUint32(eocdOffset + 16, true);
+        let cursor = cdOffset;
+
+        for (let i = 0; i < totalEntries; i++) {
+          if (cursor + 46 > bytes.length) break;
+          if (view.getUint32(cursor, true) !== 0x02014B50) break;
+
+          const cdFlags = view.getUint16(cursor + 8, true);
+          view.setUint16(cursor + 8, cdFlags | 0x0800, true);
+
+          const localOffset = view.getUint32(cursor + 42, true);
+          if (localOffset + 30 <= bytes.length && view.getUint32(localOffset, true) === 0x04034B50) {
+            const lfhFlags = view.getUint16(localOffset + 6, true);
+            view.setUint16(localOffset + 6, lfhFlags | 0x0800, true);
+          }
+
+          const nameLen = view.getUint16(cursor + 28, true);
+          const extraLen = view.getUint16(cursor + 30, true);
+          const commentLen = view.getUint16(cursor + 32, true);
+          cursor += 46 + nameLen + extraLen + commentLen;
+        }
+
+        return new Blob([buffer], { type: 'application/zip' });
+      }
+
+      // ============================================================
+      // 8. 결과 렌더링 (textContent만 사용해 HTML 삽입 원천 차단)
+      // ============================================================
+      function updateSummary() {
+        let totalFiles = 0;
+        let normalCount = 0;
+        let cp949Count = 0;
+        let unicodeCount = 0;
+        let failedCount = 0;
+        let totalSize = 0;
+
+        for (let i = 0; i < state.entries.length; i++) {
+          const e = state.entries[i];
+          if (!e.isDirectory) {
+            totalFiles++;
+            totalSize += e.uncompressedSize;
+          }
+          if (e.status === 'utf8' || e.status === 'none') {
+            if (!e.isDirectory) normalCount++;
+          } else if (e.status === 'cp949') {
+            if (!e.isDirectory) cp949Count++;
+          } else if (e.status === 'unicode') {
+            if (!e.isDirectory) unicodeCount++;
+          } else if (e.status === 'failed' || e.status === 'unsupported') {
+            if (!e.isDirectory) failedCount++;
+          }
+        }
+
+        dom.sumTotal.textContent = String(totalFiles);
+        dom.sumNormal.textContent = String(normalCount);
+        dom.sumCp949.textContent = String(cp949Count);
+        dom.sumUnicode.textContent = String(unicodeCount);
+        dom.sumFailed.textContent = String(failedCount);
+        dom.sumSize.textContent = formatBytes(totalSize);
+      }
+
+      function renderResultList() {
+        while (dom.resultList.firstChild) {
+          dom.resultList.removeChild(dom.resultList.firstChild);
+        }
+
+        if (!state.file) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.textContent = 'ZIP 파일을 선택하면 내부 파일명 인코딩을 분석하고 복구 결과를 표시합니다.';
+          dom.resultList.appendChild(empty);
+          return;
+        }
+
+        if (state.entries.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.textContent = '이 ZIP 파일 안에는 파일이나 폴더가 없습니다(빈 ZIP).';
+          dom.resultList.appendChild(empty);
+          return;
+        }
+
+        const query = dom.searchInput.value.trim().toLowerCase();
+        const filter = dom.statusFilter.value;
+
+        const filtered = state.entries.filter((entry) => {
+          if (filter !== 'all' && entry.status !== filter) return false;
+          if (query) {
+            const hay1 = entry.recoveredName.toLowerCase();
+            const hay2 = entry.rawDisplayName.toLowerCase();
+            if (!hay1.includes(query) && !hay2.includes(query)) return false;
+          }
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.textContent = '검색 조건과 일치하는 항목이 없습니다.';
+          dom.resultList.appendChild(empty);
+          return;
+        }
+
+        const fragment = document.createDocumentFragment();
+        for (let i = 0; i < filtered.length; i++) {
+          const entry = filtered[i];
+          const card = document.createElement('article');
+          card.className = 'entry-card';
+          if (entry.isDirectory) card.classList.add('is-folder');
+          if (entry.isUnsafe) card.classList.add('is-unsafe');
+
+          // 상단 배지 + 개별 다운로드 버튼
+          const topRow = document.createElement('div');
+          topRow.className = 'entry-top';
+
+          const badges = document.createElement('div');
+          badges.className = 'entry-badges';
+
+          const typeBadge = document.createElement('span');
+          typeBadge.className = 'badge badge-type';
+          typeBadge.textContent = entry.isDirectory ? '폴더' : '파일';
+          badges.appendChild(typeBadge);
+
+          const stMeta = STATUS_META[entry.status] || STATUS_META.failed;
+          const statusBadge = document.createElement('span');
+          statusBadge.className = `badge ${stMeta.badgeClass}`;
+          statusBadge.textContent = stMeta.label;
+          badges.appendChild(statusBadge);
+
+          if (entry.isUnsafe) {
+            const unsafeBadge = document.createElement('span');
+            unsafeBadge.className = 'badge badge-fail';
+            unsafeBadge.textContent = '경로 차단';
+            badges.appendChild(unsafeBadge);
+          } else if (entry.warnings.length > 0) {
+            const warnBadge = document.createElement('span');
+            warnBadge.className = 'badge badge-warn';
+            warnBadge.textContent = '주의';
+            badges.appendChild(warnBadge);
+          }
+
+          topRow.appendChild(badges);
+
+          if (!entry.isDirectory) {
+            const actions = document.createElement('div');
+            actions.className = 'entry-actions';
+
+            const dlBtn = document.createElement('button');
+            dlBtn.type = 'button';
+            dlBtn.className = 'btn btn-sm';
+            dlBtn.textContent = '개별 다운로드';
+            dlBtn.setAttribute('aria-label', `${entry.recoveredName} 개별 다운로드`);
+            dlBtn.disabled = state.busy || !entry.canExtract;
+            dlBtn.addEventListener('click', () => {
+              handleSingleFileDownload(entry, dlBtn);
+            });
+            actions.appendChild(dlBtn);
+            topRow.appendChild(actions);
+          }
+
+          card.appendChild(topRow);
+
+          // 복구된 파일명 & 원본 파일명
+          const namesWrap = document.createElement('div');
+          namesWrap.className = 'entry-names';
+
+          const recRow = document.createElement('div');
+          recRow.className = 'name-row';
+          const recLabel = document.createElement('span');
+          recLabel.className = 'name-label';
+          recLabel.textContent = '복구된 경로';
+          const recText = document.createElement('span');
+          recText.className = 'name-text recovered';
+          recText.textContent = entry.recoveredName;
+          recRow.appendChild(recLabel);
+          recRow.appendChild(recText);
+          namesWrap.appendChild(recRow);
+
+          const origRow = document.createElement('div');
+          origRow.className = 'name-row';
+          const origLabel = document.createElement('span');
+          origLabel.className = 'name-label';
+          origLabel.textContent = '원본 바이트 표현';
+          const origText = document.createElement('span');
+          origText.className = 'name-text original';
+          origText.textContent = entry.rawDisplayName;
+          origRow.appendChild(origLabel);
+          origRow.appendChild(origText);
+          namesWrap.appendChild(origRow);
+
+          if (!entry.isUnsafe && entry.safePath && entry.safePath !== entry.recoveredName) {
+            const safeRow = document.createElement('div');
+            safeRow.className = 'name-row';
+            const safeLabel = document.createElement('span');
+            safeLabel.className = 'name-label';
+            safeLabel.textContent = '안전 저장 경로';
+            const safeText = document.createElement('span');
+            safeText.className = 'name-text';
+            safeText.textContent = entry.safePath;
+            safeRow.appendChild(safeLabel);
+            safeRow.appendChild(safeText);
+            namesWrap.appendChild(safeRow);
+          }
+
+          card.appendChild(namesWrap);
+
+          // 메타 정보 (크기, DOS 날짜, 압축 방식)
+          const meta = document.createElement('div');
+          meta.className = 'entry-meta';
+
+          if (!entry.isDirectory) {
+            const sizeSpan = document.createElement('span');
+            sizeSpan.textContent = `크기: ${formatBytes(entry.uncompressedSize)}`;
+            meta.appendChild(sizeSpan);
+
+            const methodSpan = document.createElement('span');
+            const mName = COMPRESSION_NAMES[entry.compressionMethod] || `방식 #${entry.compressionMethod}`;
+            methodSpan.textContent = `압축: ${mName}`;
+            meta.appendChild(methodSpan);
+          }
+
+          if (entry.dateDisplay !== '-') {
+            const dateSpan = document.createElement('span');
+            dateSpan.textContent = `수정일시: ${entry.dateDisplay}`;
+            meta.appendChild(dateSpan);
+          }
+
+          card.appendChild(meta);
+
+          // 개별 경고 표시
+          if (entry.warnings.length > 0) {
+            const warnDiv = document.createElement('div');
+            warnDiv.className = 'entry-warning';
+            warnDiv.textContent = entry.warnings.join(' ');
+            card.appendChild(warnDiv);
+          }
+
+          fragment.appendChild(card);
+        }
+
+        dom.resultList.appendChild(fragment);
+      }
+
+      // ============================================================
+      // 9. 핵심 작업: ZIP 불러오기·복구 / 개별 다운로드 / UTF-8 ZIP 재생성
+      // ============================================================
+      async function processLoadedZip() {
+        if (state.busy || !state.file) return;
+        if (typeof window.JSZip === 'undefined') {
+          showError('JSZip 라이브러리를 불러오지 못해 처리할 수 없습니다.');
+          setStatus('오류 발생', 'error');
+          return;
+        }
+
+        state.busy = true;
+        revokeAllObjectUrls();
+        dom.downloadReadyBox.classList.remove('visible');
+        showError('');
+        showWarning('');
+        updateActionButtons();
+
+        try {
+          // 1단계: 파일 읽기
+          setStatus('파일 읽는 중', 'working', 20);
+          if (state.file.size > MAX_ZIP_FILE_SIZE) {
+            throw new Error(`파일 크기가 너무 큽니다(${formatBytes(state.file.size)}). 브라우저 안정성을 위해 최대 ${formatBytes(MAX_ZIP_FILE_SIZE)}까지 지원합니다.`);
+          }
+
+          if (!state.arrayBuffer) {
+            state.arrayBuffer = await state.file.arrayBuffer();
+          }
+
+          // 2단계: ZIP 중앙 디렉터리 직접 분석
+          setStatus('ZIP 분석 중', 'working', 45);
+          const parsed = parseZipCentralDirectory(state.arrayBuffer, state.file.name);
+          state.entries = parsed.entries;
+          state.totalUncompressedSize = parsed.totalUncompressed;
+
+          dom.infoFileName.textContent = state.file.name;
+          dom.infoFileSize.textContent = formatBytes(state.file.size);
+          dom.infoEntryCount.textContent = `${state.entries.length.toLocaleString()}개`;
+          dom.infoUncompressedSize.textContent = formatBytes(state.totalUncompressedSize);
+
+          // 3단계: JSZip과 중앙 디렉터리 엔트리 1:1 매핑 (decodeFileName 활용)
+          setStatus('파일명 복구 중', 'working', 75);
+          let decodeCursor = 0;
+          const jsZip = await window.JSZip.loadAsync(state.arrayBuffer, {
+            decodeFileName: (bytes) => {
+              let matched = null;
+              if (decodeCursor < state.entries.length && bytesEqual(state.entries[decodeCursor].rawNameBytes, bytes)) {
+                matched = state.entries[decodeCursor];
+                decodeCursor++;
+              } else {
+                for (let k = 0; k < state.entries.length; k++) {
+                  if (bytesEqual(state.entries[k].rawNameBytes, bytes)) {
+                    matched = state.entries[k];
+                    break;
+                  }
+                }
+              }
+              return matched ? matched.internalKey : formatRawBytesForDisplay(bytes);
+            }
+          });
+          state.jsZipInstance = jsZip;
+
+          // UTF-8 플래그·Unicode Path 엔트리는 JSZip이 decodeFileName 대신 실제 파일명으로 등록하므로
+          // 엔트리별 JSZip 내부 키를 재매핑한다 (수정: 배포 전 병합)
+          const usedZipKeys = new Set();
+          for (const entry of state.entries) {
+            entry.jsZipKey = entry.internalKey;
+            if (!entry.isDirectory && jsZip.files[entry.internalKey]) {
+              usedZipKeys.add(entry.internalKey);
+            }
+          }
+          const leftoverKeys = Object.keys(jsZip.files).filter((k) => {
+            const f = jsZip.files[k];
+            return !f.dir && !usedZipKeys.has(k) && !/^__entry_\d+\/?$/.test(k);
+          });
+          let leftoverIdx = 0;
+          for (const entry of state.entries) {
+            if (entry.isDirectory) continue;
+            if (usedZipKeys.has(entry.internalKey)) continue;
+            entry.jsZipKey = leftoverIdx < leftoverKeys.length ? leftoverKeys[leftoverIdx++] : entry.internalKey;
+          }
+
+          // 출력 파일명 제안
+          const suggested = suggestOutputZipName(state.file.name);
+          if (!dom.outputFileName.value.trim()) {
+            dom.outputFileName.value = suggested;
+          }
+          updateCompareNames();
+          updateSummary();
+          renderResultList();
+
+          // 경고 및 완료 상태 판정
+          const warnings = [];
+          if (state.entries.length > MAX_ENTRY_COUNT_WARN) {
+            warnings.push(`내부 항목이 ${state.entries.length.toLocaleString()}개로 많아 재압축 시 시간이 걸릴 수 있습니다.`);
+          }
+          const unsafeCount = state.entries.filter((e) => e.isUnsafe).length;
+          if (unsafeCount > 0) {
+            warnings.push(`보안상 위험한 경로(ZIP Slip 등) ${unsafeCount}개 항목이 자동 차단되었습니다.`);
+          }
+          const failOrUnsupported = state.entries.filter((e) => !e.isDirectory && (e.status === 'failed' || e.status === 'unsupported')).length;
+          if (failOrUnsupported > 0) {
+            warnings.push(`일부 파일(${failOrUnsupported}개)은 복구 실패 또는 지원하지 않는 압축 방식입니다.`);
+          }
+          if (warnings.length > 0) {
+            showWarning(warnings.join(' '));
+          }
+
+          if (failOrUnsupported > 0 || unsafeCount > 0) {
+            setStatus('일부 파일 복구 실패', 'warn', 100);
+          } else {
+            setStatus('복구 완료', 'success', 100);
+          }
+        } catch (err) {
+          state.entries = [];
+          state.jsZipInstance = null;
+          state.totalUncompressedSize = 0;
+          updateSummary();
+          renderResultList();
+          const msg = err && err.message ? err.message : 'ZIP 파일을 분석하는 중 알 수 없는 오류가 발생했습니다.';
+          showError(msg);
+          setStatus('오류 발생', 'error');
+        } finally {
+          state.busy = false;
+          updateActionButtons();
+          renderResultList();
+        }
+      }
+
+      async function handleSingleFileDownload(entry, buttonEl) {
+        if (state.busy || !state.jsZipInstance || !entry || entry.isDirectory || entry.isUnsafe || !entry.canExtract) {
+          return;
+        }
+
+        const originalLabel = buttonEl.textContent;
+        buttonEl.disabled = true;
+        buttonEl.textContent = '추출 중...';
+        showError('');
+
+        try {
+          const zipObj = state.jsZipInstance.file(entry.jsZipKey || entry.internalKey);
+          if (!zipObj) {
+            throw new Error('해당 파일 데이터를 ZIP 내부에서 찾을 수 없습니다.');
+          }
+          const uint8 = await zipObj.async('uint8array');
+          const blob = new Blob([uint8], { type: 'application/octet-stream' });
+
+          let downloadName;
+          if (dom.keepFolderOnSingleDownload.checked) {
+            // 폴더 구조를 파일명에 안전하게 보존
+            downloadName = entry.safePath.replace(/\//g, '__');
+          } else {
+            const parts = entry.safePath.split('/');
+            downloadName = parts[parts.length - 1] || 'file';
+          }
+          downloadName = sanitizeSegment(downloadName, 'file');
+          triggerBlobDownload(blob, downloadName, false);
+        } catch (err) {
+          const msg = err && err.message ? err.message : '개별 파일을 추출하지 못했습니다.';
+          showError(`'${entry.recoveredName}' 추출 실패: ${msg}`);
+        } finally {
+          buttonEl.disabled = state.busy || !entry.canExtract;
+          buttonEl.textContent = originalLabel;
+        }
+      }
+
+      async function handleRebuildUtf8Zip() {
+        if (state.busy || !state.jsZipInstance || !state.file) return;
+        if (typeof window.JSZip === 'undefined') {
+          showError('JSZip 라이브러리를 불러오지 못해 저장할 수 없습니다.');
+          return;
+        }
+
+        state.busy = true;
+        showError('');
+        dom.downloadReadyBox.classList.remove('visible');
+        updateActionButtons();
+        setStatus('ZIP 재생성 중', 'working', 5);
+
+        try {
+          const newZip = new window.JSZip();
+          const exportableEntries = state.entries.filter((e) => !e.isUnsafe && e.canExtract);
+          const total = exportableEntries.length;
+          let skippedCount = state.entries.length - total;
+          let addedFiles = 0;
+
+          for (let i = 0; i < total; i++) {
+            const entry = exportableEntries[i];
+            if (entry.isDirectory) {
+              newZip.folder(entry.safePath);
+            } else {
+              const zipObj = state.jsZipInstance.file(entry.jsZipKey || entry.internalKey);
+              if (!zipObj) {
+                skippedCount++;
+                continue;
+              }
+              try {
+                const rawBytes = await zipObj.async('uint8array');
+                const options = {
+                  binary: true,
+                  compression: 'DEFLATE',
+                  compressionOptions: { level: 6 }
+                };
+                if (entry.jsZipDate) {
+                  options.date = entry.jsZipDate;
+                }
+                newZip.file(entry.safePath, rawBytes, options);
+                addedFiles++;
+              } catch (_) {
+                skippedCount++;
+              }
+            }
+
+            if (i % 10 === 0 || i === total - 1) {
+              const pct = 5 + Math.round(((i + 1) / Math.max(1, total)) * 45);
+              setStatus('ZIP 재생성 중', 'working', pct);
+            }
+          }
+
+          if (addedFiles === 0 && !exportableEntries.some((e) => e.isDirectory)) {
+            throw new Error('새 ZIP으로 저장할 수 있는 유효한 파일이 없습니다.');
+          }
+
+          const rawBlob = await newZip.generateAsync(
+            {
+              type: 'blob',
+              compression: 'DEFLATE',
+              compressionOptions: { level: 6 }
+            },
+            (metadata) => {
+              const pct = 50 + Math.round((metadata.percent || 0) * 0.45);
+              setStatus('ZIP 재생성 중', 'working', pct);
+            }
+          );
+
+          // 모든 엔트리에 UTF-8 플래그(bit 11) 보장
+          const finalBlob = await ensureUtf8FlagOnZipBlob(rawBlob);
+          const fallbackName = suggestOutputZipName(state.file.name);
+          const outFileName = sanitizeOutputZipName(dom.outputFileName.value, fallbackName);
+          dom.outputFileName.value = outFileName;
+          updateCompareNames();
+
+          // 이전 재생성 URL 정리 후 새 다운로드 실행
+          revokeAllObjectUrls();
+          const persistentUrl = triggerBlobDownload(finalBlob, outFileName, true);
+          state.lastRebuildUrl = persistentUrl;
+
+          dom.downloadReadyLink.href = persistentUrl;
+          dom.downloadReadyLink.download = outFileName;
+          const skipText = skippedCount > 0 ? ` (제외된 항목 ${skippedCount}개)` : '';
+          dom.downloadReadyMsg.textContent = `${outFileName} (${formatBytes(finalBlob.size)}) 생성이 완료되었습니다.${skipText}`;
+          dom.downloadReadyBox.classList.add('visible');
+
+          setStatus('다운로드 준비 완료', 'success', 100);
+        } catch (err) {
+          const msg = err && err.message ? err.message : 'UTF-8 ZIP 생성 중 오류가 발생했습니다.';
+          showError(msg);
+          setStatus('오류 발생', 'error');
+        } finally {
+          state.busy = false;
+          updateActionButtons();
+        }
+      }
+
+      function handleFileSelection(file) {
+        if (!file || state.busy) return;
+        revokeAllObjectUrls();
+        state.file = file;
+        state.arrayBuffer = null;
+        state.jsZipInstance = null;
+        state.entries = [];
+        state.totalUncompressedSize = 0;
+
+        dom.infoFileName.textContent = file.name;
+        dom.infoFileSize.textContent = formatBytes(file.size);
+        dom.infoEntryCount.textContent = '-';
+        dom.infoUncompressedSize.textContent = '-';
+        dom.outputFileName.value = suggestOutputZipName(file.name);
+        dom.searchInput.value = '';
+        dom.statusFilter.value = 'all';
+        updateCompareNames();
+
+        processLoadedZip();
+      }
+
+      function handleReset() {
+        if (state.busy) return;
+        revokeAllObjectUrls();
+        state.file = null;
+        state.arrayBuffer = null;
+        state.jsZipInstance = null;
+        state.entries = [];
+        state.totalUncompressedSize = 0;
+
+        dom.zipFileInput.value = '';
+        dom.infoFileName.textContent = '-';
+        dom.infoFileSize.textContent = '-';
+        dom.infoEntryCount.textContent = '-';
+        dom.infoUncompressedSize.textContent = '-';
+        dom.outputFileName.value = '';
+        dom.searchInput.value = '';
+        dom.statusFilter.value = 'all';
+        dom.downloadReadyBox.classList.remove('visible');
+        dom.downloadReadyLink.removeAttribute('href');
+        showError('');
+        showWarning('');
+        updateCompareNames();
+        updateSummary();
+        renderResultList();
+        setStatus('파일을 선택하지 않은 상태', 'idle');
+        updateActionButtons();
+      }
+
+      // ============================================================
+      // 10. 이벤트 등록 (모든 변수·함수 선언 완료 후 실행)
+      // ============================================================
+      initTheme();
+
+      if (typeof window.JSZip === 'undefined') {
+        dom.offlineBanner.classList.add('visible');
+      }
+
+      dom.themeToggleBtn.addEventListener('click', toggleTheme);
+
+      dom.selectFileLabel.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          if (!dom.zipFileInput.disabled) {
+            dom.zipFileInput.click();
+          }
+        }
+      });
+
+      dom.zipFileInput.addEventListener('change', (e) => {
+        const files = e.target.files;
+        if (files && files.length > 0) {
+          handleFileSelection(files[0]);
+        }
+        // 동일 파일 재선택 허용을 위해 input.value 초기화
+        dom.zipFileInput.value = '';
+      });
+
+      dom.dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        if (!state.busy) {
+          dom.dropZone.classList.add('drag-over');
+        }
+      });
+
+      dom.dropZone.addEventListener('dragleave', (e) => {
+        if (e.target === dom.dropZone) {
+          dom.dropZone.classList.remove('drag-over');
+        }
+      });
+
+      dom.dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dom.dropZone.classList.remove('drag-over');
+        if (state.busy) return;
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (files && files.length > 0) {
+          handleFileSelection(files[0]);
+        }
+      });
+
+      dom.recoverBtn.addEventListener('click', () => {
+        processLoadedZip();
+      });
+
+      dom.resetBtn.addEventListener('click', handleReset);
+
+      dom.searchInput.addEventListener('input', renderResultList);
+      dom.statusFilter.addEventListener('change', renderResultList);
+
+      dom.outputFileName.addEventListener('input', updateCompareNames);
+
+      dom.rebuildZipBtn.addEventListener('click', () => {
+        handleRebuildUtf8Zip();
+      });
+
+      window.addEventListener('beforeunload', revokeAllObjectUrls);
+
+      updateActionButtons();
+    });
+  </script>
+</body>
+</html>
