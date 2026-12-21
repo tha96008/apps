@@ -30,7 +30,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 APP_ID = "kr.kappbox.munjabot"
-VERSION = "4"
+VERSION = "5"
 RES_DIR = Path(__file__).resolve().parent
 # AppTranslocation(다운로드 폴더에서 격리 실행)에서도 깨지지 않도록
 # AppleScript를 파일이 아닌 코드에 내장한다. 번호·내용은 argv로만 전달한다.
@@ -549,7 +549,7 @@ class Bot:
             return False, SMS_GUIDE
         if "-1743" in err or "not authorized" in low or "automation" in low:
             return False, ("자동화 권한이 거부됐어요. 맥 시스템 설정 → 개인정보 보호 및 보안 → "
-                           "자동화에서 문자봇의 메시지 항목을 켜주세요.")
+                           "자동화에서 딸깍문자의 메시지 항목을 켜주세요.")
         return False, "발송 실패: " + (err.splitlines()[-1] if err else "알 수 없는 오류")
 
     def start(self, settings):
@@ -631,7 +631,7 @@ class Bot:
         if not number:
             raise ValueError("내 번호를 정확히 넣어주세요. 예: 010-1234-5678")
         text = render(settings["message"], "테스트") if settings["message"].strip() \
-            else "문자봇 테스트예요. 이 문자가 보이면 준비 완료!"
+            else "딸깍문자 테스트예요. 이 문자가 보이면 준비 완료!"
         if settings["practice"]:
             return "연습 모드라 실제로는 안 보냈어요. 연습을 끄면 진짜 테스트가 가요."
         ok, err = self.send_one(number, "[테스트] " + text)
@@ -647,7 +647,7 @@ INDEX_HTML = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>문자봇 v4</title>
+<title>딸깍문자(for Mac)</title>
 <style>
   *{box-sizing:border-box}
   body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#f2f5f7;color:#111;font-size:17px}
@@ -702,14 +702,15 @@ INDEX_HTML = r"""<!doctype html>
 <body>
 <main>
   <header>
-    <h1>💬 문자봇 <span class="ver">v4</span></h1>
+    <h1>💬 딸깍문자(for Mac)</h1>
     <button class="quit" id="quitBtn">앱 끄기</button>
   </header>
-  <p class="sub">명단을 넣고 시작을 누르면, 맥 메시지 앱이 <b>내 아이폰 번호</b>로 한 명씩 자동으로 보내요. 업체 비용은 없어요.</p>
+  <p class="sub">명단을 넣고 시작을 누르면, 맥 메시지 앱이 <b>내 아이폰 번호</b>로 한 명씩 자동으로 보내요. 업체 비용은 없지만, 통신사 요금제의 문자 기본제공 안에서 보낼 때만 건당 요금이 안 나가요.</p>
   <div class="warn">
-    ⚠️ <b>통신사 제한 주의</b> — 하루 500건 넘게 보내거나, 150건 넘는 날이 한 달에 10일 넘으면 문자 제한·과금이 걸릴 수 있어요.
-    그래서 이 앱은 <b>하루 최대 250명</b>까지만 보내요. 500명은 이틀에 나눠 보내세요.
-    광고성 문자면 (광고) 표기와 수신거부 안내가 필요할 수 있어요.
+    ⚠️ <b>보내기 전에 꼭 확인하세요</b> — 업체 비용은 없지만, 통신사 요금제의 문자 기본제공 안에서 보낼 때만 건당 요금이 안 나가요. 요금제에 문자 기본제공이 적으면 넘는 만큼 요금이 나올 수 있어요.<br>
+    하루 총 문자(개인 문자 포함) 500건을 넘기면 제한·정상요금 부과가 될 수 있어요. KT·LG U+는 하루 150건 초과한 날이 한 달 10회를 넘거나 한 달 받는 번호가 2,000개를 넘으면 제한·정상요금 부과가 될 수 있고, SKT는 하루 200건 초과한 날이 한 달 10회를 넘으면 제한될 수 있어요.<br>
+    광고·상업용으로 쓰거나 자동발송으로 판단되면 통신사가 제한할 수 있어요. 광고 문자용으로는 쓰지 마세요. 긴 문자는 장문(LMS), 사진은 MMS로 따로 요금이 붙을 수 있어요.<br>
+    그래서 이 앱은 <b>하루 최대 250명</b>까지만 보내요. 500명은 이틀에 나눠 보내세요. 2초 간격 발송은 소수에게 보낼 때 권장해요.
   </div>
   <div class="grid">
     <div>
@@ -790,13 +791,13 @@ INDEX_HTML = r"""<!doctype html>
     <ol>
       <li>아이폰 <b>설정 → 앱 → 메시지 → 문자 메시지 전달</b>에서 이 맥을 켜주세요. (아이폰과 맥이 같은 Apple 계정이어야 해요.)</li>
       <li>맥 메시지 앱을 열어 내 번호로 문자가 보내지는지 먼저 확인하세요.</li>
-      <li>처음 실행 때 "메시지 앱을 제어하려고 합니다" 창이 뜨면 <b>허용</b>을 눌러주세요. 실수로 거부했다면 맥 <b>시스템 설정 → 개인정보 보호 및 보안 → 자동화</b>에서 문자봇의 메시지 항목을 켜주세요.</li>
+      <li>처음 실행 때 "메시지 앱을 제어하려고 합니다" 창이 뜨면 <b>허용</b>을 눌러주세요. 실수로 거부했다면 맥 <b>시스템 설정 → 개인정보 보호 및 보안 → 자동화</b>에서 딸깍문자의 메시지 항목을 켜주세요.</li>
       <li>맥과 아이폰이 같은 Wi-Fi에 있으면 더 안정적이에요. 발송 중에는 맥을 잠그지 마세요.</li>
     </ol>
   </details>
 </main>
 <div class="toast" id="toast"></div>
-<div class="overlay" id="overlay">문자봇을 껐어요.<br>이 창은 닫아도 돼요.</div>
+<div class="overlay" id="overlay">딸깍문자를 껐어요.<br>이 창은 닫아도 돼요.</div>
 <script>
 const TOKEN = "__TOKEN__";
 const $ = id => document.getElementById(id);

@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleName</key>
-	<string>문자봇</string>
+	<string>딸깍문자</string>
 	<key>CFBundleDisplayName</key>
-	<string>문자봇 v4</string>
+	<string>딸깍문자(for Mac)</string>
 	<key>CFBundleIdentifier</key>
 	<string>kr.kappbox.munjabot</string>
 	<key>CFBundleVersion</key>
@@ -21,7 +21,7 @@
 	<key>LSMinimumSystemVersion</key>
 	<string>12.0</string>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>문자봇이 메시지 앱으로 문자를 보내려면 허용이 필요합니다.</string>
+	<string>딸깍문자가 메시지 앱으로 문자를 보내려면 허용이 필요합니다.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 </dict>
