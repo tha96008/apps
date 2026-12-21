@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key>
+	<string>문자봇</string>
+	<key>CFBundleDisplayName</key>
+	<string>문자봇 v3</string>
+	<key>CFBundleIdentifier</key>
+	<string>kr.kappbox.munjabot</string>
+	<key>CFBundleVersion</key>
+	<string>3.0</string>
+	<key>CFBundleShortVersionString</key>
+	<string>3.0</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleExecutable</key>
+	<string>문자봇</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>12.0</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>문자봇이 메시지 앱으로 문자를 보내려면 허용이 필요합니다.</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+</dict>
+</plist>
