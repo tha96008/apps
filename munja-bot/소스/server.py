@@ -30,7 +30,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 APP_ID = "kr.kappbox.munjabot"
-VERSION = "3"
+VERSION = "4"
 RES_DIR = Path(__file__).resolve().parent
 # AppTranslocation(다운로드 폴더에서 격리 실행)에서도 깨지지 않도록
 # AppleScript를 파일이 아닌 코드에 내장한다. 번호·내용은 argv로만 전달한다.
@@ -379,7 +379,28 @@ def parse_uploaded_file(filename: str, data: bytes):
 
 
 def render(template: str, name: str) -> str:
-    return (template or "").replace("{이름}", name or "고객")
+    text = template or ""
+    clean_name = re.sub(r"\s+", " ", (name or "")).strip()
+    if clean_name:
+        return text.replace("{이름}", clean_name)
+
+    # 이름이 없으면 '고객님' 같은 대체 호칭을 만들지 않는다.
+    # "{이름}님 안녕하세요" -> "안녕하세요"처럼 호칭과 뒤 조사·쉼표까지 빼고,
+    # "{이름}에게"처럼 조사만 붙은 경우도 조사까지 함께 정리한다.
+    text = re.sub(
+        r"\{이름\}(?:님|씨)?"
+        r"(?:께서는|께|에게서는|에게는|에게|께서|은|는|이|가|을|를|도|만|의|와|과|랑|하고)?"
+        r"[,.!?~…]*[ \t]*",
+        "",
+        text,
+    )
+    # 단독 {이름}이 남아 있으면 빈칸으로 바꾸고 공백·구두점 앞 공백을 정리한다.
+    text = text.replace("{이름}", "")
+    text = re.sub(r"[ \t]+([,.!?~…])", r"\1", text)
+    text = re.sub(r"[ \t]{2,}", " ", text)
+    text = "\n".join(line.strip(" \t") for line in text.splitlines())
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()
 
 
 def sent_key(number: str, rendered: str) -> str:
@@ -460,15 +481,22 @@ def compute_batch(store: Store, recipients, template, per_day,
     pending, already = [], 0
     for r in recipients:
         key = sent_key(r["number"], render(template, r["name"]))
-        if key in sent:
+        was_sent = key in sent
+        if not was_sent and not (r["name"] or "").strip():
+            # v3까지는 이름 없으면 '고객'으로 나갔다. 그 기록도 같은 발송으로 본다.
+            legacy_key = sent_key(
+                r["number"], (template or "").replace("{이름}", "고객"))
+            was_sent = legacy_key in sent
+        if was_sent:
             already += 1
             if exclude_sent:
                 continue
-        pending.append((r, key))
+        pending.append((r, key, was_sent))
     today = store.today_sent_count()
     room = max(0, per_day - today)
-    batch = pending[:room]
-    resend = sum(1 for _, key in batch if key in sent)
+    selected = pending[:room]
+    batch = [(r, key) for r, key, _ in selected]
+    resend = sum(1 for _, _, was_sent in selected if was_sent)
     excluded = already if exclude_sent else 0
     return batch, already, today, excluded, resend
 
@@ -619,7 +647,7 @@ INDEX_HTML = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>문자봇 v3</title>
+<title>문자봇 v4</title>
 <style>
   *{box-sizing:border-box}
   body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#f2f5f7;color:#111;font-size:17px}
@@ -674,7 +702,7 @@ INDEX_HTML = r"""<!doctype html>
 <body>
 <main>
   <header>
-    <h1>💬 문자봇 <span class="ver">v3</span></h1>
+    <h1>💬 문자봇 <span class="ver">v4</span></h1>
     <button class="quit" id="quitBtn">앱 끄기</button>
   </header>
   <p class="sub">명단을 넣고 시작을 누르면, 맥 메시지 앱이 <b>내 아이폰 번호</b>로 한 명씩 자동으로 보내요. 업체 비용은 없어요.</p>
@@ -697,7 +725,7 @@ INDEX_HTML = r"""<!doctype html>
       <section class="card">
         <label for="msg">2. 문자 내용</label>
         <textarea id="msg" rows="2" placeholder="{이름}님, 안녕하세요. 이번 주 안내드립니다."></textarea>
-        <p class="hint">{이름}이라고 쓰면 사람마다 이름이 바뀌어요. 이름이 없는 사람은 '고객'으로 나가요.</p>
+        <p class="hint">{이름}이라고 쓰면 사람마다 이름이 바뀌어요. 이름이 없는 사람은 {이름}님 호칭이 빠지고 인사말만 나가요.</p>
         <label style="margin-top:14px">미리보기 (첫 번째 사람)</label>
         <div class="preview" id="preview">명단과 내용을 넣으면 여기에 보여요.</div>
       </section>
