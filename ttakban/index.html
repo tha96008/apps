@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>딱반 — 딱 반으로 자를 수 있어?</title>
+<meta name="description" content="손가락으로 한 줄 그어 도형을 딱 반으로 자르는 도전. 50.0%에 얼마나 가까울까요?">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  background:#fff7e8;color:#1d1a12;
+  display:flex;justify-content:center;
+  padding:max(14px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));
+  overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;
+}
+main{width:min(430px,100%);height:100%;display:flex;flex-direction:column;align-items:center}
+h1{margin:2px 0 0;font-size:34px;letter-spacing:-.5px}
+.hook{margin:2px 0 8px;font-size:17px;font-weight:700;color:#5b4a1f;text-align:center}
+.stage{position:relative;width:min(92vw,380px);aspect-ratio:1/1;flex:none}
+canvas{width:100%;height:100%;display:block;border-radius:24px;background:#fffdf6;
+  box-shadow:0 10px 30px rgba(120,80,0,.14),inset 0 0 0 2px #f0dfba;touch-action:none}
+.hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:14px;font-weight:700;color:#9a7b2d;pointer-events:none}
+.result{min-height:96px;text-align:center;padding-top:10px}
+.pct{font-size:44px;font-weight:900;letter-spacing:-1px;line-height:1.05}
+.pct small{font-size:22px;color:#9a7b2d}
+.grade{font-size:18px;font-weight:800;margin-top:2px}
+.sub{font-size:14px;color:#6b5d3a;margin-top:2px}
+.row{display:flex;gap:10px;width:min(92vw,380px);margin-top:auto}
+button{flex:1;border:0;border-radius:16px;padding:16px 8px;font-size:17px;font-weight:800;cursor:pointer;font-family:inherit}
+#again{background:#1d1a12;color:#fff7e8}
+#share{background:#ffb400;color:#1d1a12}
+button:active{transform:scale(.98)}
+.best{font-size:13px;color:#9a7b2d;margin-top:8px;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+  <h1>✂️ 딱반</h1>
+  <p class="hook">한 줄 그어서, 딱 반으로 자를 수 있어?</p>
+  <div class="stage">
+    <canvas id="c" width="760" height="760"></canvas>
+    <div class="hint" id="hint">도형을 가로질러 쭉 그어보세요</div>
+  </div>
+  <div class="result" aria-live="polite">
+    <div class="pct" id="pct">50.0<small>%</small> 에 도전</div>
+    <div class="grade" id="grade">눈대중만 믿어보세요</div>
+    <div class="sub" id="sub">가까울수록 장인 인정</div>
+  </div>
+  <div class="row">
+    <button id="again" type="button">새 도형</button>
+    <button id="share" type="button">결과 공유</button>
+  </div>
+  <div class="best" id="best"></div>
+</main>
+<script>
+"use strict";
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const pctEl=document.getElementById('pct'),gradeEl=document.getElementById('grade'),
+subEl=document.getElementById('sub'),hintEl=document.getElementById('hint'),bestEl=document.getElementById('best');
+const S=760,C=S/2;
+let shape=null,drag=null,cut=null,lastPct=null;
+let best=+(localStorage.getItem('ttakban-best')||0)||null;
+if(best!==null)bestEl.textContent='내 최고 기록  '+best.toFixed(1)+'% : '+(100-best).toFixed(1)+'%';
+
+function poly(pts){return pts.map(p=>({x:C+p[0]*300,y:C+p[1]*300}));}
+function blob(seed){
+  const pts=[],n=9;
+  for(let i=0;i<n;i++){const a=i/n*Math.PI*2,r=.78+((Math.sin(seed*7+i*2.7)+1)/2)*.34;
+    pts.push([Math.cos(a)*r*.92,Math.sin(a)*r*.92]);}
+  // smooth by midpoint subdivision (Chaikin x2)
+  let p=pts;
+  for(let k=0;k<2;k++){const q=[];for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];
+    q.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75]);}p=q;}
+  return poly(p);
+}
+const SHAPES=[
+ ()=>poly(Array.from({length:64},(_,i)=>{const a=i/64*Math.PI*2;return[Math.cos(a)*.95,Math.sin(a)*.95];})),
+ ()=>blob(Math.random()*10),
+ ()=>poly([[0,-1],[.92,.72],[-.92,.72]]),
+ ()=>poly(Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i/10*Math.PI*2,r=i%2?.46:1;return[Math.cos(a)*r,Math.sin(a)*r];})),
+ ()=>poly([[-.95,-.55],[.55,-.95],[.95,.35],[.25,.95],[-.75,.75]]),
+ ()=>blob(Math.random()*10+20),
+];
+const COLORS=['#ffb400','#ff6b5e','#35b6a8','#7c6cf0','#ff8fb2','#4da3ff'];
+let color=COLORS[0],round=0;
+
+function area(p){let a=0;for(let i=0;i<p.length;i++){const u=p[i],v=p[(i+1)%p.length];a+=u.x*v.y-v.x*u.y;}return Math.abs(a/2);}
+function clip(p,a,b,keepPos){
+  const out=[],d=q=>(b.x-a.x)*(q.y-a.y)-(b.y-a.y)*(q.x-a.x);
+  for(let i=0;i<p.length;i++){const u=p[i],v=p[(i+1)%p.length],du=d(u),dv=d(v);
+    const iu=keepPos?du>=0:du<=0,iv=keepPos?dv>=0:dv<=0;
+    if(iu)out.push(u);
+    if(iu!==iv){const t=du/(du-dv);out.push({x:u.x+(v.x-u.x)*t,y:u.y+(v.y-u.y)*t});}}
+  return out;
+}
+function drawPoly(p,fill){if(p.length<3)return;ctx.beginPath();ctx.moveTo(p[0].x,p[0].y);
+  p.slice(1).forEach(q=>ctx.lineTo(q.x,q.y));ctx.closePath();ctx.fillStyle=fill;ctx.fill();
+  ctx.lineWidth=5;ctx.strokeStyle='rgba(29,26,18,.85)';ctx.lineJoin='round';ctx.stroke();}
+function draw(){
+  ctx.clearRect(0,0,S,S);
+  // dotted guide grid
+  ctx.fillStyle='rgba(154,123,45,.16)';
+  for(let x=60;x<S;x+=60)for(let y=60;y<S;y+=60){ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill();}
+  if(cut){drawPoly(cut.a,color);drawPoly(cut.b,'#fffdf6');
+    ctx.beginPath();ctx.moveTo(cut.p.x,cut.p.y);ctx.lineTo(cut.q.x,cut.q.y);
+    ctx.lineWidth=6;ctx.strokeStyle='#1d1a12';ctx.setLineDash([2,14]);ctx.lineCap='round';ctx.stroke();ctx.setLineDash([]);
+  }else drawPoly(shape,color);
+  if(drag){ctx.beginPath();ctx.moveTo(drag.a.x,drag.a.y);ctx.lineTo(drag.b.x,drag.b.y);
+    ctx.lineWidth=7;ctx.strokeStyle='#1d1a12';ctx.lineCap='round';ctx.stroke();
+    ctx.font='44px system-ui';ctx.fillText('✂️',drag.b.x-22,drag.b.y-18);}
+}
+function newShape(){
+  shape=SHAPES[Math.floor(Math.random()*SHAPES.length)]();
+  color=COLORS[round++%COLORS.length];cut=null;drag=null;lastPct=null;
+  hintEl.style.display='block';
+  pctEl.innerHTML='50.0<small>%</small> 에 도전';
+  gradeEl.textContent='눈대중만 믿어보세요';subEl.textContent='가까울수록 장인 인정';
+  draw();
+}
+function pos(e){const r=cv.getBoundingClientRect();
+  return{x:(e.clientX-r.left)/r.width*S,y:(e.clientY-r.top)/r.height*S};}
+cv.addEventListener('pointerdown',e=>{if(cut)newShape();drag={a:pos(e),b:pos(e)};cv.setPointerCapture(e.pointerId);draw();});
+cv.addEventListener('pointermove',e=>{if(!drag)return;drag.b=pos(e);draw();});
+cv.addEventListener('pointerup',e=>{
+  if(!drag)return;drag.b=pos(e);
+  const {a,b}=drag;drag=null;
+  if(Math.hypot(b.x-a.x,b.y-a.y)<40){draw();return;}
+  const total=area(shape),pa=clip(shape,a,b,true),pb=clip(shape,a,b,false);
+  const pct=area(pa)/total*100;
+  if(pct<2||pct>98){gradeEl.textContent='도형을 가로질러 그어주세요';subEl.textContent='한쪽이 거의 안 잘렸어요';draw();return;}
+  // extend cut line across canvas
+  const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;
+  cut={a:pa,b:pb,p:{x:a.x-ux*700,y:a.y-uy*700},q:{x:a.x+ux*700,y:a.y+uy*700}};
+  lastPct=Math.max(pct,100-pct);
+  const diff=Math.abs(pct-50);
+  pctEl.innerHTML=lastPct.toFixed(1)+'<small>% : '+(100-lastPct).toFixed(1)+'%</small>';
+  gradeEl.textContent=diff<0.5?'🏆 딱반 장인!':diff<1.5?'거의 딱반이에요':diff<3.5?'반반 인정합니다':diff<7?'살짝 기울었어요':'한쪽이 욕심쟁이네요';
+  subEl.textContent='50.0%와 '+(diff.toFixed(1))+'% 차이 · 화면을 누르면 새 도형';
+  hintEl.style.display='none';
+  if(best===null||lastPct<best){best=lastPct;localStorage.setItem('ttakban-best',best);
+    bestEl.textContent='내 최고 기록  '+best.toFixed(1)+'% : '+(100-best).toFixed(1)+'%';}
+  if(navigator.vibrate)navigator.vibrate(diff<1.5?[30,40,30]:20);
+  draw();
+});
+cv.addEventListener('pointercancel',()=>{drag=null;draw();});
+document.getElementById('again').addEventListener('click',newShape);
+document.getElementById('share').addEventListener('click',async()=>{
+  const text=lastPct===null
+    ?'✂️ 딱반 — 한 줄 그어서 도형을 딱 반으로 자를 수 있어?\nhttps://tha96008.github.io/apps/ttakban/'
+    :'✂️ 딱반 도전 결과 '+lastPct.toFixed(1)+'% : '+(100-lastPct).toFixed(1)+'% — 너는 50.0%에 더 가까울 수 있어?\nhttps://tha96008.github.io/apps/ttakban/';
+  try{if(navigator.share){await navigator.share({text});return;}throw 0;}
+  catch(_){try{await navigator.clipboard.writeText(text);gradeEl.textContent='결과가 복사됐어요';}
+    catch(__){gradeEl.textContent='복사가 막혔어요';}}
+});
+newShape();
+</script>
+</body>
+</html>
