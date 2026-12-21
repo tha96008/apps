@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>문자봇 v4 — 맥에서 문자 자동으로 보내기</title>
+<title>딸깍문자(for Mac) — 맥에서 한 명씩 따로 보내는 무료 단체문자</title>
 <style>
 body{font-family:-apple-system,"Apple SD Gothic Neo",sans-serif;max-width:640px;margin:0 auto;padding:32px 20px;line-height:1.7;color:#222}
 h1{font-size:28px;margin-bottom:4px}
@@ -15,18 +15,24 @@ a{color:#0a84ff}
 </style>
 </head>
 <body>
-<h1>문자봇 v4</h1>
-<p class="sub">맥에서 문자 자동으로 보내기 (맥 + 아이폰)</p>
+<h1>딸깍문자(for Mac)</h1>
+<p class="sub">맥에서 한 명씩 따로 보내는 무료 단체문자 (맥 + 아이폰)</p>
 <p>업체 문자 비용 아끼려고 만들었어요. 맥 메시지 앱이 아이폰 문자 전달로 보내는 방식이라 발신자는 내 번호, 비용은 없어요.</p>
-<button id="dl">문자봇-v4.zip 다운로드</button>
+<button id="dl">딸깍문자(for Mac) 다운로드</button>
 <div class="box">
 <b>처음 한 번만 준비</b><br>
 1. 아이폰 설정 → 앱 → 메시지 → 문자 메시지 전달 → 이 맥 켜기 (아이폰과 맥 같은 Apple 계정)<br>
-2. 압축 풀고 문자봇.app을 바탕화면으로 옮겨 더블클릭<br>
+2. 압축 풀고 앱을 바탕화면으로 옮겨 더블클릭<br>
 3. 경고가 뜨면 "완료" → 시스템 설정 → 개인정보 보호 및 보안 → "그래도 열기" (처음 한 번만)<br>
-4. 화면에 v4가 보이면 성공. 처음엔 아는 사람한테 테스트 먼저 해보세요.
+4. 화면이 열리면 성공. 처음엔 아는 사람한테 테스트 먼저 해보세요.
 </div>
-<p>명단 붙여넣기/엑셀 첨부, {이름} 자동 치환(이름 없으면 호칭 제거), 이미 보낸 사람 제외 토글, 하루 최대 250명(통신사 제한이라 500명은 이틀 나눠서).</p>
+<p>명단 붙여넣기/엑셀 첨부, {이름} 자동 치환, 이미 보낸 사람 제외 토글, 하루 최대 250명(통신사 제한이라 500명은 이틀 나눠서).</p>
+<p><b>번호만 붙여 넣어도 깔끔하게</b> — 이름 없이 번호만 있는 사람에게는 '고객님' 같은 호칭 없이 발송돼요. {이름}님으로 써 두어도 이름이 없는 사람 몫은 호칭이 빠지고 인사말만 나가요.</p>
+<div class="box">
+<b>보내기 전에 꼭 확인하세요</b><br>
+· 2초 간격 발송은 소수에게 보낼 때 권장해요. 보내는 인원이 많아질수록 빨리 보내면 통신사 스팸으로 잡힐 수 있으니 간격을 넉넉히 두세요.<br>
+· 무제한 요금제라도 통신사별 무료 범위와 일일 발송 제한이 다르니 미리 확인하고 나눠 보내세요.
+</div>
 <p><a href="사용법.txt">사용법.txt</a> · <a href="https://github.com/tha96008/apps/tree/main/munja-bot/소스">소스 보기</a></p>
 <script>
 var B64 = [
