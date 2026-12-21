@@ -1,0 +1,2226 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>INI·REG 뷰어 — K앱박스</title>
+  <meta name="description" content="윈도우 설정 파일을 맥에서 열고, 깨진 한글을 복구하고, JSON·CSV로 변환하세요." />
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-SKQZEFH4ZR', { anonymize_ip: true });
+  </script>
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --surface: #ffffff;
+      --surface-alt: #f0f3f7;
+      --border: #d8dee8;
+      --text: #1b2430;
+      --text-muted: #526071;
+      --primary: #1f5fd6;
+      --primary-hover: #184eb3;
+      --primary-soft: #e9f0fd;
+      --danger: #b42318;
+      --danger-soft: #fef3f2;
+      --warn: #9a5b00;
+      --warn-soft: #fff8e6;
+      --ok: #067647;
+      --ok-soft: #ecfdf3;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Segoe UI", sans-serif;
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(16, 24, 40, 0.06);
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0f141c;
+      --surface: #171e29;
+      --surface-alt: #1f2836;
+      --border: #2e3a4d;
+      --text: #edf2f7;
+      --text-muted: #a6b4c8;
+      --primary: #669df6;
+      --primary-hover: #8ab4f8;
+      --primary-soft: #1d2e4a;
+      --danger: #f97066;
+      --danger-soft: #3a1f1f;
+      --warn: #fdb022;
+      --warn-soft: #382a12;
+      --ok: #47cd89;
+      --ok-soft: #133022;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-text-size-adjust: 100%;
+    }
+    body { min-height: 100vh; display: flex; flex-direction: column; }
+
+    button, select, input, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+    button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .app-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+    }
+    .header-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand-group { min-width: 0; flex: 1 1 260px; }
+    .brand-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-soft);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 8px;
+      margin-bottom: 4px;
+    }
+    .app-title { margin: 0; font-size: 20px; line-height: 1.25; }
+    .app-subtitle { margin: 2px 0 0; color: var(--text-muted); font-size: 13px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .btn:hover:not(:disabled) { background: var(--surface-alt); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+    html[data-theme="dark"] .btn-primary { color: #0b1220; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .btn-block { width: 100%; }
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
+
+    .main-wrap {
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 16px 20px 24px;
+      flex: 1 0 auto;
+    }
+
+    .upload-card {
+      background: var(--surface);
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .upload-card.dragover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .upload-text { min-width: 0; flex: 1 1 240px; }
+    .upload-title { font-weight: 700; font-size: 15px; margin: 0 0 2px; }
+    .upload-desc { margin: 0; color: var(--text-muted); font-size: 12.5px; }
+    .upload-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .file-input-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .status-banner {
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 13px;
+      word-break: break-word;
+    }
+    .status-banner.error { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+    .status-banner.warn { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+    .status-banner.ok { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+    .hidden { display: none !important; }
+
+    /* Desktop 3-column layout */
+    .workspace {
+      display: grid;
+      grid-template-columns: 290px minmax(0, 1fr) 310px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      min-width: 0;
+      overflow: hidden;
+    }
+    .panel-header {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .panel-title { margin: 0; font-size: 14px; font-weight: 700; }
+    .panel-body { padding: 12px 14px; min-width: 0; }
+
+    .kv-list { display: grid; gap: 6px; margin: 0; }
+    .kv-row {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+      gap: 8px;
+      font-size: 12.5px;
+      border-bottom: 1px dashed var(--border);
+      padding-bottom: 5px;
+    }
+    .kv-row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .kv-label { color: var(--text-muted); font-weight: 600; }
+    .kv-value { min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
+
+    .nav-list {
+      list-style: none;
+      margin: 8px 0 0;
+      padding: 0;
+      max-height: 360px;
+      overflow-y: auto;
+      display: grid;
+      gap: 4px;
+    }
+    .nav-item-btn {
+      width: 100%;
+      text-align: left;
+      padding: 7px 9px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      font-size: 12.5px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .nav-item-btn:hover { background: var(--surface-alt); }
+    .nav-item-btn.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      font-weight: 700;
+    }
+    .nav-item-name {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .count-pill {
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 170px auto;
+      gap: 8px;
+      margin-bottom: 12px;
+      align-items: end;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+    .control {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      min-width: 0;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      padding: 6px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+    html[data-theme="dark"] .tab-btn.active { color: #0b1220; }
+
+    .result-area { display: grid; gap: 10px; min-width: 0; }
+    .group-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--surface);
+      min-width: 0;
+    }
+    .group-head {
+      padding: 8px 12px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .group-name {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+      min-width: 0;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .badge-dup { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+    .badge-del { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+    .badge-type { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+    .badge-err { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+    .badge-ok { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+
+    .entry-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    .entry-table th, .entry-table td {
+      text-align: left;
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      vertical-align: top;
+      overflow-wrap: anywhere;
+    }
+    .entry-table tr:last-child td { border-bottom: 0; }
+    .entry-table th {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      background: var(--surface);
+      font-weight: 700;
+    }
+    .entry-row { cursor: pointer; }
+    .entry-row:hover { background: var(--surface-alt); }
+    .entry-row.selected { background: var(--primary-soft); }
+    .mono { font-family: var(--mono); }
+
+    .raw-pre {
+      margin: 0;
+      padding: 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      max-height: 520px;
+      overflow-y: auto;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+    }
+
+    .section-block { margin-bottom: 14px; }
+    .section-block:last-child { margin-bottom: 0; }
+    .section-subtitle {
+      margin: 0 0 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .btn-grid { display: grid; gap: 7px; }
+    .helper-note { margin: 6px 0 0; font-size: 12px; color: var(--text-muted); }
+
+    .diag-list {
+      list-style: none;
+      margin: 6px 0 0;
+      padding: 0;
+      display: grid;
+      gap: 6px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .diag-item {
+      font-size: 12px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: var(--warn-soft);
+      border: 1px solid var(--warn);
+      color: var(--text);
+      overflow-wrap: anywhere;
+    }
+
+    .detail-box {
+      padding: 9px 10px;
+      border-radius: 8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .promo-section {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 0 20px 18px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .promo-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text-muted);
+      min-width: 0;
+    }
+    .promo-body { min-width: 0; flex: 1 1 200px; }
+    .promo-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 3px; }
+    .promo-title { font-weight: 700; color: var(--text); font-size: 14px; }
+    .promo-badge-free {
+      display: inline-block;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--ok-soft);
+      color: var(--ok);
+      border: 1px solid var(--ok);
+    }
+    .promo-desc { margin: 0; font-size: 12.5px; color: var(--text-muted); line-height: 1.45; }
+    .promo-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .promo-link:hover { background: var(--primary-soft); border-color: var(--primary); }
+
+    .app-footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 14px 20px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    /* Tablet 2-column */
+    @media (max-width: 1120px) {
+      .workspace { grid-template-columns: 260px minmax(0, 1fr); }
+      .panel-right { grid-column: 1 / -1; }
+    }
+
+    /* Mobile 1-column */
+    @media (max-width: 760px) {
+      .app-header { padding: 12px 14px; }
+      .main-wrap { padding: 12px 14px 20px; }
+      .workspace { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      .toolbar { grid-template-columns: minmax(0, 1fr); }
+      .upload-card { padding: 14px; }
+      .upload-actions { width: 100%; }
+      .upload-actions .btn { flex: 1 1 auto; }
+      .promo-section { padding: 0 14px 16px; grid-template-columns: minmax(0, 1fr); }
+      .promo-card { flex-direction: column; align-items: stretch; }
+      .promo-link { width: 100%; justify-content: center; min-height: 42px; }
+      .entry-table th.col-line, .entry-table td.col-line { width: 52px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <span class="brand-badge">K앱박스</span>
+        <h1 class="app-title">INI·REG 뷰어</h1>
+        <p class="app-subtitle">윈도우 설정 파일을 맥에서 열고, 깨진 한글을 복구하고, JSON·CSV로 변환하세요.</p>
+      </div>
+      <button type="button" id="themeToggleBtn" class="btn" aria-label="테마 전환">다크 모드</button>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <section id="dropZone" class="upload-card" aria-label="파일 업로드 영역">
+      <div class="upload-text">
+        <p class="upload-title">여기에 .ini 또는 .reg 파일을 끌어다 놓으세요</p>
+        <p class="upload-desc">지원 형식: .ini, .reg · 최대 20MB · 모든 파일은 브라우저 내부에서만 처리됩니다.</p>
+      </div>
+      <div class="upload-actions">
+        <input id="fileInput" class="file-input-hidden" type="file" accept=".ini,.reg,text/plain" />
+        <label for="fileInput" class="btn btn-primary" role="button" tabindex="0" id="fileSelectLabel">파일 선택</label>
+        <button type="button" id="clearFileBtn" class="btn" disabled>초기화</button>
+      </div>
+    </section>
+
+    <div id="statusBanner" class="status-banner hidden" role="status" aria-live="polite"></div>
+
+    <div class="workspace">
+      <!-- Left: File summary & navigation -->
+      <aside class="panel" aria-label="파일 정보 및 탐색 영역">
+        <div class="panel-header">
+          <h2 class="panel-title">파일 정보 및 탐색</h2>
+        </div>
+        <div class="panel-body">
+          <div class="section-block">
+            <dl class="kv-list" id="summaryList">
+              <div class="kv-row"><dt class="kv-label">파일명</dt><dd class="kv-value" id="sumName">-</dd></div>
+              <div class="kv-row"><dt class="kv-label">확장자</dt><dd class="kv-value" id="sumExt">-</dd></div>
+              <div class="kv-row"><dt class="kv-label">파일 크기</dt><dd class="kv-value" id="sumSize">-</dd></div>
+              <div class="kv-row"><dt class="kv-label">감지 인코딩</dt><dd class="kv-value" id="sumEnc">-</dd></div>
+              <div class="kv-row"><dt class="kv-label">줄바꿈 방식</dt><dd class="kv-value" id="sumEol">-</dd></div>
+              <div class="kv-row"><dt class="kv-label">전체 줄 수</dt><dd class="kv-value" id="sumLines">-</dd></div>
+              <div class="kv-row"><dt class="kv-label">섹션 / 키 수</dt><dd class="kv-value" id="sumGroups">-</dd></div>
+              <div class="kv-row"><dt class="kv-label">분석 항목 수</dt><dd class="kv-value" id="sumItems">-</dd></div>
+              <div class="kv-row"><dt class="kv-label">한글 깨짐</dt><dd class="kv-value" id="sumGarbled">-</dd></div>
+            </dl>
+          </div>
+
+          <div class="section-block">
+            <div class="field">
+              <label for="encodingSelect">인코딩 수동 변경 (원본 바이트 재디코딩)</label>
+              <select id="encodingSelect" class="control" disabled>
+                <option value="UTF-8">UTF-8</option>
+                <option value="UTF-8 BOM">UTF-8 BOM</option>
+                <option value="UTF-16LE">UTF-16LE</option>
+                <option value="UTF-16BE">UTF-16BE</option>
+                <option value="CP949">CP949</option>
+                <option value="EUC-KR">EUC-KR</option>
+              </select>
+            </div>
+            <p class="helper-note" id="encNote">파일을 불러오면 자동 판별 결과가 선택됩니다.</p>
+          </div>
+
+          <div class="section-block">
+            <h3 class="section-subtitle" id="navHeading">섹션 / 레지스트리 키</h3>
+            <ul id="navList" class="nav-list" aria-label="섹션 또는 키 목록">
+              <li class="helper-note">표시할 항목이 없습니다.</li>
+            </ul>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center: Main analysis & search -->
+      <section class="panel" aria-label="파일 내용 및 데이터 분석 영역">
+        <div class="panel-header">
+          <h2 class="panel-title">분석 결과</h2>
+          <span class="badge" id="resultCountBadge">0건</span>
+        </div>
+        <div class="panel-body">
+          <div class="toolbar">
+            <div class="field">
+              <label for="searchInput">전체 검색 (섹션·키·값·경로·형식)</label>
+              <input id="searchInput" class="control" type="search" placeholder="예: General, HKEY, dword, 한글" disabled />
+            </div>
+            <div class="field">
+              <label for="filterSelect">필터</label>
+              <select id="filterSelect" class="control" disabled>
+                <option value="all">전체 보기</option>
+                <option value="dup">중복 키 (INI)</option>
+                <option value="default">기본값 (REG @)</option>
+                <option value="REG_SZ">REG_SZ</option>
+                <option value="REG_DWORD">REG_DWORD</option>
+                <option value="REG_BINARY">REG_BINARY</option>
+                <option value="REG_EXPAND_SZ">REG_EXPAND_SZ</option>
+                <option value="REG_MULTI_SZ">REG_MULTI_SZ</option>
+                <option value="deleted">삭제 명령</option>
+                <option value="error">분석 오류 / 미지원</option>
+                <option value="garbled">한글 깨짐 의심()</option>
+              </select>
+            </div>
+            <button type="button" id="resetFilterBtn" class="btn" disabled>필터 해제</button>
+          </div>
+
+          <div class="tabs" role="tablist" aria-label="보기 방식">
+            <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-view="structured" id="tabStructured">구조화 보기</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-view="raw" id="tabRaw">원본 텍스트</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-view="diag" id="tabDiag">진단 및 경고</button>
+          </div>
+
+          <div id="viewStructured" class="result-area" aria-live="polite">
+            <div class="empty-state">상단에서 .ini 또는 .reg 파일을 선택하거나 끌어다 놓으면 분석 결과가 표시됩니다.</div>
+          </div>
+
+          <div id="viewRaw" class="hidden">
+            <div style="display:flex; justify-content:flex-end; margin-bottom:8px;">
+              <button type="button" id="copyRawBtn" class="btn btn-sm" disabled>원본 텍스트 복사</button>
+            </div>
+            <pre id="rawTextPre" class="raw-pre">파일을 불러오면 원본 텍스트가 여기에 표시됩니다.</pre>
+          </div>
+
+          <div id="viewDiag" class="hidden">
+            <div id="diagContainer" class="result-area">
+              <div class="empty-state">파일을 불러오면 인코딩 깨짐 의심 항목과 구문 경고가 표시됩니다.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Detail & Export -->
+      <aside class="panel panel-right" aria-label="상세 정보 및 변환 옵션 영역">
+        <div class="panel-header">
+          <h2 class="panel-title">상세 정보 및 내보내기</h2>
+        </div>
+        <div class="panel-body">
+          <div class="section-block">
+            <h3 class="section-subtitle">선택 항목 상세</h3>
+            <div id="detailBox" class="detail-box">
+              <span class="helper-note">분석 결과에서 항목을 클릭하면 상세 정보가 표시됩니다.</span>
+            </div>
+          </div>
+
+          <div class="section-block">
+            <h3 class="section-subtitle">내보내기 범위</h3>
+            <div class="field">
+              <label for="exportScopeSelect">다운로드 대상</label>
+              <select id="exportScopeSelect" class="control" disabled>
+                <option value="all">전체 분석 결과</option>
+                <option value="filtered">현재 검색·필터 결과만</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="section-block">
+            <h3 class="section-subtitle">파일 변환 및 저장</h3>
+            <div class="btn-grid">
+              <button type="button" id="exportJsonBtn" class="btn btn-primary btn-block" disabled>JSON 다운로드 (UTF-8)</button>
+              <button type="button" id="exportCsvBtn" class="btn btn-block" disabled>CSV 다운로드 (UTF-8 BOM)</button>
+              <button type="button" id="exportTxtBtn" class="btn btn-block" disabled>TXT 다운로드 (UTF-8)</button>
+            </div>
+            <p class="helper-note" id="exportScopeNote">기본값은 전체 분석 결과입니다. CSV는 Excel에서 한글이 깨지지 않도록 UTF-8 BOM을 포함합니다.</p>
+          </div>
+
+          <div class="section-block">
+            <h3 class="section-subtitle">브라우저 인코딩 지원</h3>
+            <div class="detail-box" id="encodingSupportBox"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <section class="promo-section" aria-label="후원 및 추천 앱">
+    <div class="promo-card">
+      <div class="promo-body">
+        <div class="promo-title-row"><span class="promo-title">개발 응원하기</span></div>
+        <p class="promo-desc">이 도구가 도움이 되셨나요? 커피 한 잔으로 응원해 주세요.</p>
+      </div>
+      <a class="promo-link" href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>
+    </div>
+    <div class="promo-card">
+      <div class="promo-body">
+        <div class="promo-title-row"><span class="promo-title">돋보기</span><span class="promo-badge-free">무료</span></div>
+        <p class="promo-desc">맥에서 파일과 폴더를 빠르게 찾는 무료 검색 앱입니다.</p>
+      </div>
+      <a class="promo-link" href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener noreferrer">무료 받기</a>
+    </div>
+  </section>
+
+  <footer class="app-footer">© K앱박스</footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* 1. 상수 및 설정 */
+      const MAX_FILE_BYTES = 20 * 1024 * 1024;
+      const THEME_STORAGE_KEY = 'kappbox_ini_reg_theme';
+      const SUPPORTED_EXTENSIONS = ['ini', 'reg'];
+
+      /* 2. DOM 요소 참조 */
+      const dom = {
+        themeToggleBtn: document.getElementById('themeToggleBtn'),
+        dropZone: document.getElementById('dropZone'),
+        fileInput: document.getElementById('fileInput'),
+        fileSelectLabel: document.getElementById('fileSelectLabel'),
+        clearFileBtn: document.getElementById('clearFileBtn'),
+        statusBanner: document.getElementById('statusBanner'),
+        sumName: document.getElementById('sumName'),
+        sumExt: document.getElementById('sumExt'),
+        sumSize: document.getElementById('sumSize'),
+        sumEnc: document.getElementById('sumEnc'),
+        sumEol: document.getElementById('sumEol'),
+        sumLines: document.getElementById('sumLines'),
+        sumGroups: document.getElementById('sumGroups'),
+        sumItems: document.getElementById('sumItems'),
+        sumGarbled: document.getElementById('sumGarbled'),
+        encodingSelect: document.getElementById('encodingSelect'),
+        encNote: document.getElementById('encNote'),
+        navHeading: document.getElementById('navHeading'),
+        navList: document.getElementById('navList'),
+        resultCountBadge: document.getElementById('resultCountBadge'),
+        searchInput: document.getElementById('searchInput'),
+        filterSelect: document.getElementById('filterSelect'),
+        resetFilterBtn: document.getElementById('resetFilterBtn'),
+        tabStructured: document.getElementById('tabStructured'),
+        tabRaw: document.getElementById('tabRaw'),
+        tabDiag: document.getElementById('tabDiag'),
+        viewStructured: document.getElementById('viewStructured'),
+        viewRaw: document.getElementById('viewRaw'),
+        viewDiag: document.getElementById('viewDiag'),
+        rawTextPre: document.getElementById('rawTextPre'),
+        copyRawBtn: document.getElementById('copyRawBtn'),
+        diagContainer: document.getElementById('diagContainer'),
+        detailBox: document.getElementById('detailBox'),
+        exportScopeSelect: document.getElementById('exportScopeSelect'),
+        exportJsonBtn: document.getElementById('exportJsonBtn'),
+        exportCsvBtn: document.getElementById('exportCsvBtn'),
+        exportTxtBtn: document.getElementById('exportTxtBtn'),
+        exportScopeNote: document.getElementById('exportScopeNote'),
+        encodingSupportBox: document.getElementById('encodingSupportBox')
+      };
+
+      /* 3. 앱 상태 관리 */
+      const appState = {
+        currentFile: null,
+        originalBuffer: null,
+        detectedEncoding: '',
+        selectedEncoding: 'UTF-8',
+        decodedText: '',
+        fileType: '',
+        lineEnding: '',
+        parsedData: null,
+        warnings: [],
+        errors: [],
+        garbledHits: [],
+        searchQuery: '',
+        activeFilter: 'all',
+        selectedGroup: '__ALL__',
+        selectedEntryId: null,
+        activeView: 'structured',
+        theme: 'light',
+        filteredItems: []
+      };
+
+      /* 4. 유틸리티 */
+      function trackEvent(eventName) {
+        try {
+          if (typeof window.gtag === 'function') {
+            window.gtag('event', eventName);
+          }
+        } catch (e) {
+          // GA 실패는 무시
+        }
+      }
+
+      function formatBytes(bytes) {
+        if (!Number.isFinite(bytes) || bytes < 0) return '0 B';
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+      }
+
+      function getExtension(name) {
+        const idx = name.lastIndexOf('.');
+        return idx >= 0 ? name.slice(idx + 1).toLowerCase() : '';
+      }
+
+      function getBaseName(name) {
+        const idx = name.lastIndexOf('.');
+        return idx > 0 ? name.slice(0, idx) : name;
+      }
+
+      function setBanner(message, type) {
+        if (!message) {
+          dom.statusBanner.classList.add('hidden');
+          dom.statusBanner.textContent = '';
+          return;
+        }
+        dom.statusBanner.className = 'status-banner ' + (type || '');
+        dom.statusBanner.textContent = message;
+      }
+
+      function clearElement(el) {
+        while (el.firstChild) el.removeChild(el.firstChild);
+      }
+
+      function makeEl(tag, className, text) {
+        const el = document.createElement(tag);
+        if (className) el.className = className;
+        if (text !== undefined) el.textContent = text;
+        return el;
+      }
+
+      function testEncodingSupport(label) {
+        try {
+          new TextDecoder(label);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      const encodingSupport = {
+        'UTF-8': testEncodingSupport('utf-8'),
+        'UTF-16LE': testEncodingSupport('utf-16le'),
+        'UTF-16BE': testEncodingSupport('utf-16be'),
+        'CP949': testEncodingSupport('windows-949'),
+        'EUC-KR': testEncodingSupport('euc-kr')
+      };
+
+      function renderEncodingSupport() {
+        clearElement(dom.encodingSupportBox);
+        const list = [
+          ['UTF-8', encodingSupport['UTF-8']],
+          ['UTF-16LE / BE', encodingSupport['UTF-16LE'] && encodingSupport['UTF-16BE']],
+          ['CP949 (windows-949)', encodingSupport['CP949']],
+          ['EUC-KR', encodingSupport['EUC-KR']]
+        ];
+        list.forEach(function (item) {
+          const row = makeEl('div', '');
+          row.style.display = 'flex';
+          row.style.justifyContent = 'space-between';
+          row.style.gap = '8px';
+          row.appendChild(makeEl('span', '', item[0]));
+          row.appendChild(makeEl('span', item[1] ? 'badge badge-ok' : 'badge badge-err', item[1] ? '지원' : '미지원'));
+          dom.encodingSupportBox.appendChild(row);
+        });
+      }
+
+      /* 5. 테마 관리 */
+      function applyTheme(theme) {
+        const safeTheme = theme === 'dark' ? 'dark' : 'light';
+        appState.theme = safeTheme;
+        document.documentElement.setAttribute('data-theme', safeTheme);
+        dom.themeToggleBtn.textContent = safeTheme === 'dark' ? '라이트 모드' : '다크 모드';
+        try {
+          window.localStorage.setItem(THEME_STORAGE_KEY, safeTheme);
+        } catch (e) {
+          // localStorage 불가 시 무시
+        }
+      }
+
+      function loadInitialTheme() {
+        let saved = 'light';
+        try {
+          const v = window.localStorage.getItem(THEME_STORAGE_KEY);
+          if (v === 'dark' || v === 'light') saved = v;
+        } catch (e) {
+          saved = 'light';
+        }
+        applyTheme(saved);
+      }
+
+      /* 6. 인코딩 판별 및 디코딩 */
+      function decodeWithLabel(buffer, encodingName) {
+        const bytes = new Uint8Array(buffer);
+        if (encodingName === 'UTF-16LE') {
+          const offset = (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) ? 2 : 0;
+          return new TextDecoder('utf-16le').decode(bytes.subarray(offset));
+        }
+        if (encodingName === 'UTF-16BE') {
+          const offset = (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) ? 2 : 0;
+          return new TextDecoder('utf-16be').decode(bytes.subarray(offset));
+        }
+        if (encodingName === 'UTF-8 BOM') {
+          const offset = (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) ? 3 : 0;
+          return new TextDecoder('utf-8', { fatal: false }).decode(bytes.subarray(offset));
+        }
+        if (encodingName === 'UTF-8') {
+          const offset = (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) ? 3 : 0;
+          return new TextDecoder('utf-8', { fatal: false }).decode(bytes.subarray(offset));
+        }
+        if (encodingName === 'CP949') {
+          if (!encodingSupport['CP949']) {
+            throw new Error('이 브라우저에서는 CP949 인코딩을 지원하지 않습니다.');
+          }
+          return new TextDecoder('windows-949').decode(bytes);
+        }
+        if (encodingName === 'EUC-KR') {
+          if (!encodingSupport['EUC-KR']) {
+            throw new Error('이 브라우저에서는 EUC-KR 인코딩을 지원하지 않습니다.');
+          }
+          return new TextDecoder('euc-kr').decode(bytes);
+        }
+        throw new Error('지원하지 않는 인코딩입니다.');
+      }
+
+      function detectEncodingAndDecode(buffer) {
+        const bytes = new Uint8Array(buffer);
+        // 1순위: UTF-16LE BOM
+        if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) {
+          return { encoding: 'UTF-16LE', text: new TextDecoder('utf-16le').decode(bytes.subarray(2)) };
+        }
+        // 2순위: UTF-16BE BOM
+        if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) {
+          return { encoding: 'UTF-16BE', text: new TextDecoder('utf-16be').decode(bytes.subarray(2)) };
+        }
+        // 3순위: UTF-8 BOM
+        if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+          return { encoding: 'UTF-8 BOM', text: new TextDecoder('utf-8', { fatal: false }).decode(bytes.subarray(3)) };
+        }
+        // 4순위: 엄격한 UTF-8
+        try {
+          const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+          return { encoding: 'UTF-8', text: text };
+        } catch (e) {
+          // UTF-8 실패 시 다음 후보 진행
+        }
+        // 5순위: CP949
+        if (encodingSupport['CP949']) {
+          try {
+            const text = new TextDecoder('windows-949', { fatal: false }).decode(bytes);
+            return { encoding: 'CP949', text: text };
+          } catch (e) {
+            // 실패 시 EUC-KR 시도
+          }
+        }
+        // 6순위: EUC-KR
+        if (encodingSupport['EUC-KR']) {
+          try {
+            const text = new TextDecoder('euc-kr', { fatal: false }).decode(bytes);
+            return { encoding: 'EUC-KR', text: text };
+          } catch (e) {
+            // 모두 실패
+          }
+        }
+        return { encoding: '판별 실패', text: new TextDecoder('utf-8', { fatal: false }).decode(bytes) };
+      }
+
+      /* 7. 줄바꿈 분석 & U+FFFD 진단 */
+      function detectLineEnding(text) {
+        const hasCRLF = /\r\n/.test(text);
+        const withoutCRLF = text.replace(/\r\n/g, '');
+        const hasLF = /\n/.test(withoutCRLF);
+        const hasCR = /\r/.test(withoutCRLF);
+        const count = (hasCRLF ? 1 : 0) + (hasLF ? 1 : 0) + (hasCR ? 1 : 0);
+        if (count === 0) return '없음 (단일 줄)';
+        if (count > 1) return '혼합';
+        if (hasCRLF) return 'CRLF (\\r\\n)';
+        if (hasLF) return 'LF (\\n)';
+        return 'CR (\\r)';
+      }
+
+      function splitLinesPreserveCount(text) {
+        if (text === '') return [];
+        return text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+      }
+
+      function detectGarbled(lines) {
+        const hits = [];
+        let totalCount = 0;
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          if (line.indexOf('\uFFFD') !== -1) {
+            let lineCount = 0;
+            for (let j = 0; j < line.length; j++) {
+              if (line[j] === '\uFFFD') lineCount++;
+            }
+            totalCount += lineCount;
+            hits.push({
+              line: i + 1,
+              count: lineCount,
+              snippet: line.length > 120 ? line.slice(0, 120) + '...' : line
+            });
+          }
+        }
+        return { totalCount: totalCount, hits: hits };
+      }
+
+      /* 8. INI 파서 */
+      function stripInlineCommentIni(rawLine) {
+        let inSingle = false;
+        let inDouble = false;
+        for (let i = 0; i < rawLine.length; i++) {
+          const ch = rawLine[i];
+          const prev = i > 0 ? rawLine[i - 1] : '';
+          if (ch === '"' && !inSingle && prev !== '\\') {
+            inDouble = !inDouble;
+          } else if (ch === "'" && !inDouble && prev !== '\\') {
+            inSingle = !inSingle;
+          } else if ((ch === ';' || ch === '#') && !inSingle && !inDouble) {
+            return { content: rawLine.slice(0, i), comment: rawLine.slice(i) };
+          }
+        }
+        return { content: rawLine, comment: '', unclosedQuote: inSingle || inDouble };
+      }
+
+      function unquoteIniValue(val) {
+        const trimmed = val.trim();
+        if (trimmed.length >= 2) {
+          const first = trimmed[0];
+          const last = trimmed[trimmed.length - 1];
+          if ((first === '"' && last === '"') || (first === "'" && last === "'")) {
+            return trimmed.slice(1, -1);
+          }
+        }
+        return trimmed;
+      }
+
+      function parseIni(lines) {
+        const sectionsMap = new Map();
+        const sections = [];
+        const globalEntries = [];
+        const entries = [];
+        const comments = [];
+        const warnings = [];
+        let currentSection = 'GLOBAL';
+        let idSeq = 1;
+
+        function ensureSection(name) {
+          if (!sectionsMap.has(name)) {
+            const sec = { name: name, entries: [] };
+            sectionsMap.set(name, sec);
+            sections.push(sec);
+          }
+          return sectionsMap.get(name);
+        }
+
+        for (let i = 0; i < lines.length; i++) {
+          const lineNo = i + 1;
+          const rawLine = lines[i];
+          const trimmed = rawLine.trim();
+
+          if (trimmed === '') continue;
+
+          if (trimmed.startsWith(';') || trimmed.startsWith('#')) {
+            comments.push({ line: lineNo, text: trimmed });
+            continue;
+          }
+
+          const stripped = stripInlineCommentIni(rawLine);
+          const content = stripped.content.trim();
+          if (stripped.comment) {
+            comments.push({ line: lineNo, text: stripped.comment.trim() });
+          }
+
+          if (stripped.unclosedQuote) {
+            warnings.push({ line: lineNo, message: '닫히지 않은 따옴표가 감지되었습니다.', raw: rawLine });
+          }
+
+          // 섹션 헤더
+          if (content.startsWith('[')) {
+            const closeIdx = content.indexOf(']');
+            if (closeIdx > 0) {
+              const secName = content.slice(1, closeIdx).trim();
+              currentSection = secName || 'GLOBAL';
+              ensureSection(currentSection);
+              continue;
+            }
+            warnings.push({ line: lineNo, message: '섹션 닫는 괄호(])가 없습니다.', raw: rawLine });
+          }
+
+          // 키=값
+          const eqIdx = content.indexOf('=');
+          if (eqIdx === -1) {
+            const errItem = {
+              id: 'ini_' + idSeq++,
+              section: currentSection,
+              key: '',
+              value: content,
+              rawValue: rawLine,
+              type: 'ERROR',
+              line: lineNo,
+              duplicate: false,
+              duplicateCount: 1,
+              deleted: false,
+              isError: true,
+              garbled: rawLine.indexOf('\uFFFD') !== -1,
+              note: '등호(=)가 없는 구문입니다.'
+            };
+            entries.push(errItem);
+            warnings.push({ line: lineNo, message: '잘못된 INI 구문(등호 없음).', raw: rawLine });
+            continue;
+          }
+
+          const key = content.slice(0, eqIdx).trim();
+          const rawVal = content.slice(eqIdx + 1);
+          const value = unquoteIniValue(rawVal);
+
+          const item = {
+            id: 'ini_' + idSeq++,
+            section: currentSection,
+            key: key,
+            value: value,
+            rawValue: rawVal.trim(),
+            type: 'INI',
+            line: lineNo,
+            duplicate: false,
+            duplicateCount: 1,
+            deleted: false,
+            isError: false,
+            garbled: rawLine.indexOf('\uFFFD') !== -1,
+            note: ''
+          };
+
+          entries.push(item);
+          if (currentSection === 'GLOBAL') {
+            globalEntries.push(item);
+          }
+          ensureSection(currentSection).entries.push(item);
+        }
+
+        // 중복 키 판별
+        const keyCounts = new Map();
+        entries.forEach(function (e) {
+          if (e.isError) return;
+          const composite = e.section + '\u0000' + e.key;
+          keyCounts.set(composite, (keyCounts.get(composite) || 0) + 1);
+        });
+
+        const duplicates = [];
+        entries.forEach(function (e) {
+          if (e.isError) return;
+          const composite = e.section + '\u0000' + e.key;
+          const cnt = keyCounts.get(composite) || 1;
+          if (cnt > 1) {
+            e.duplicate = true;
+            e.duplicateCount = cnt;
+            duplicates.push(e);
+          }
+        });
+
+        return {
+          format: 'ini',
+          sections: sections,
+          globalEntries: globalEntries,
+          entries: entries,
+          duplicates: duplicates,
+          comments: comments,
+          warnings: warnings
+        };
+      }
+
+      /* 9. REG 파서 */
+      function unescapeRegString(str) {
+        let out = '';
+        for (let i = 0; i < str.length; i++) {
+          const ch = str[i];
+          if (ch === '\\' && i + 1 < str.length) {
+            const next = str[i + 1];
+            if (next === '\\') { out += '\\'; i++; }
+            else if (next === '"') { out += '"'; i++; }
+            else { out += ch; }
+          } else {
+            out += ch;
+          }
+        }
+        return out;
+      }
+
+      function parseQuotedToken(line, startIdx) {
+        if (line[startIdx] !== '"') return null;
+        let i = startIdx + 1;
+        let rawInner = '';
+        while (i < line.length) {
+          const ch = line[i];
+          if (ch === '\\' && i + 1 < line.length) {
+            rawInner += ch + line[i + 1];
+            i += 2;
+            continue;
+          }
+          if (ch === '"') {
+            return { rawInner: rawInner, value: unescapeRegString(rawInner), endIdx: i, closed: true };
+          }
+          rawInner += ch;
+          i++;
+        }
+        return { rawInner: rawInner, value: unescapeRegString(rawInner), endIdx: i, closed: false };
+      }
+
+      function parseHexBytes(hexStr) {
+        const cleaned = hexStr.replace(/\s+/g, '').replace(/,$/, '');
+        if (!cleaned) return { valid: true, bytes: [], normalized: '' };
+        const parts = cleaned.split(',');
+        const bytes = [];
+        for (let i = 0; i < parts.length; i++) {
+          const p = parts[i].trim();
+          if (p === '') continue;
+          if (!/^[0-9a-fA-F]{1,2}$/.test(p)) {
+            return { valid: false, bytes: [], normalized: cleaned };
+          }
+          bytes.push(parseInt(p, 16));
+        }
+        return { valid: true, bytes: bytes, normalized: cleaned };
+      }
+
+      function decodeUtf16LeBytes(bytes) {
+        try {
+          const arr = new Uint8Array(bytes);
+          return new TextDecoder('utf-16le').decode(arr).replace(/\u0000+$/g, '');
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function parseReg(lines) {
+        let version = '';
+        const warnings = [];
+        const keys = [];
+        const keysMap = new Map();
+        const entries = [];
+        const deletedKeys = [];
+        const deletedValues = [];
+        const unsupportedEntries = [];
+        let currentKey = null;
+        let idSeq = 1;
+
+        function ensureKey(path, deleted, lineNo) {
+          const mapKey = (deleted ? 'DEL:' : 'KEY:') + path;
+          if (!keysMap.has(mapKey)) {
+            const k = { path: path, deleted: !!deleted, line: lineNo, values: [] };
+            keysMap.set(mapKey, k);
+            keys.push(k);
+          }
+          return keysMap.get(mapKey);
+        }
+
+        let i = 0;
+        // 헤더 검사
+        while (i < lines.length && lines[i].trim() === '') i++;
+        if (i < lines.length) {
+          const first = lines[i].trim();
+          if (first === 'Windows Registry Editor Version 5.00' || first === 'REGEDIT4') {
+            version = first;
+            i++;
+          } else {
+            warnings.push({
+              line: i + 1,
+              message: 'REG 표준 헤더(Windows Registry Editor Version 5.00 또는 REGEDIT4)를 찾지 못했습니다. 가능한 범위에서 분석합니다.',
+              raw: first
+            });
+          }
+        }
+
+        for (; i < lines.length; i++) {
+          const startLine = i + 1;
+          let rawLine = lines[i];
+          const trimmed = rawLine.trim();
+          if (trimmed === '' || trimmed.startsWith(';')) continue;
+
+          // 키 선언 또는 키 삭제
+          if (trimmed.startsWith('[')) {
+            const closeIdx = trimmed.indexOf(']');
+            if (closeIdx === -1) {
+              warnings.push({ line: startLine, message: '레지스트리 키 닫는 괄호(])가 없습니다.', raw: rawLine });
+              unsupportedEntries.push({ line: startLine, raw: rawLine });
+              entries.push({
+                id: 'reg_' + idSeq++,
+                keyPath: currentKey ? currentKey.path : '(헤더/루트)',
+                name: '(분석 실패)',
+                type: 'ERROR',
+                value: trimmed,
+                rawValue: rawLine,
+                line: startLine,
+                endLine: startLine,
+                deleted: false,
+                isDefault: false,
+                isError: true,
+                garbled: rawLine.indexOf('\uFFFD') !== -1,
+                bytes: null,
+                note: '닫히지 않은 키 선언'
+              });
+              continue;
+            }
+            let keyPath = trimmed.slice(1, closeIdx).trim();
+            let isKeyDelete = false;
+            if (keyPath.startsWith('-')) {
+              isKeyDelete = true;
+              keyPath = keyPath.slice(1).trim();
+            }
+            const kObj = ensureKey(keyPath, isKeyDelete, startLine);
+            currentKey = isKeyDelete ? null : kObj;
+            if (isKeyDelete) {
+              deletedKeys.push(kObj);
+              entries.push({
+                id: 'reg_' + idSeq++,
+                keyPath: keyPath,
+                name: '(키 삭제)',
+                type: 'KEY_DELETE',
+                value: '키 삭제 명령',
+                rawValue: rawLine,
+                line: startLine,
+                endLine: startLine,
+                deleted: true,
+                isDefault: false,
+                isError: false,
+                garbled: rawLine.indexOf('\uFFFD') !== -1,
+                bytes: null,
+                note: '레지스트리 키 삭제 명령'
+              });
+            }
+            continue;
+          }
+
+          // 여러 줄 백슬래시 연결 처리
+          let combined = rawLine;
+          let endLine = startLine;
+          while (combined.trimEnd().endsWith('\\') && i + 1 < lines.length) {
+            combined = combined.trimEnd().slice(0, -1) + lines[i + 1].trim();
+            i++;
+            endLine = i + 1;
+          }
+
+          const lineTrim = combined.trim();
+          let name = '';
+          let isDefault = false;
+          let afterEq = '';
+          let parseFailed = false;
+
+          if (lineTrim.startsWith('@=')) {
+            name = '@';
+            isDefault = true;
+            afterEq = lineTrim.slice(2).trim();
+          } else if (lineTrim.startsWith('"')) {
+            const nameTok = parseQuotedToken(lineTrim, 0);
+            if (!nameTok || !nameTok.closed) {
+              parseFailed = true;
+            } else {
+              name = nameTok.value;
+              const rest = lineTrim.slice(nameTok.endIdx + 1).trim();
+              if (!rest.startsWith('=')) {
+                parseFailed = true;
+              } else {
+                afterEq = rest.slice(1).trim();
+              }
+            }
+          } else {
+            parseFailed = true;
+          }
+
+          const activePath = currentKey ? currentKey.path : '(키 없음)';
+          if (parseFailed) {
+            warnings.push({ line: startLine, message: 'REG 항목 형식을 해석하지 못했습니다.', raw: combined });
+            unsupportedEntries.push({ line: startLine, raw: combined });
+            entries.push({
+              id: 'reg_' + idSeq++,
+              keyPath: activePath,
+              name: '(미지원/오류)',
+              type: 'ERROR',
+              value: lineTrim,
+              rawValue: combined,
+              line: startLine,
+              endLine: endLine,
+              deleted: false,
+              isDefault: false,
+              isError: true,
+              garbled: combined.indexOf('\uFFFD') !== -1,
+              bytes: null,
+              note: '해석할 수 없는 REG 구문'
+            });
+            continue;
+          }
+
+          let type = 'UNKNOWN';
+          let valueText = afterEq;
+          let bytes = null;
+          let deleted = false;
+          let isError = false;
+          let note = '';
+
+          if (afterEq === '-') {
+            type = 'VALUE_DELETE';
+            valueText = '값 삭제 명령';
+            deleted = true;
+            note = '레지스트리 값 삭제 명령';
+          } else if (afterEq.startsWith('"')) {
+            const valTok = parseQuotedToken(afterEq, 0);
+            type = 'REG_SZ';
+            if (valTok && valTok.closed) {
+              valueText = valTok.value;
+            } else {
+              valueText = afterEq.slice(1);
+              isError = true;
+              note = '닫히지 않은 문자열 따옴표';
+              warnings.push({ line: startLine, message: '닫히지 않은 문자열 따옴표입니다.', raw: combined });
+            }
+          } else if (/^dword:/i.test(afterEq)) {
+            type = 'REG_DWORD';
+            const hexPart = afterEq.slice(6).trim();
+            if (/^[0-9a-fA-F]{1,8}$/.test(hexPart)) {
+              const dec = parseInt(hexPart, 16);
+              valueText = '0x' + hexPart.toLowerCase().padStart(8, '0') + ' (' + dec + ')';
+              note = '16진수: ' + hexPart + ', 10진수: ' + dec;
+            } else {
+              isError = true;
+              valueText = afterEq;
+              note = '잘못된 DWORD 값';
+              warnings.push({ line: startLine, message: '잘못된 DWORD 형식입니다.', raw: combined });
+            }
+          } else if (/^hex:/i.test(afterEq)) {
+            type = 'REG_BINARY';
+            const parsedHex = parseHexBytes(afterEq.slice(4));
+            if (parsedHex.valid) {
+              bytes = parsedHex.bytes;
+              valueText = parsedHex.normalized;
+              note = '바이트 길이: ' + bytes.length;
+            } else {
+              isError = true;
+              valueText = afterEq;
+              note = '잘못된 HEX 데이터';
+              warnings.push({ line: startLine, message: '잘못된 HEX 데이터가 포함되어 있습니다.', raw: combined });
+            }
+          } else {
+            const hexTypeMatch = afterEq.match(/^hex\((\d+)\):(.*)$/i);
+            if (hexTypeMatch) {
+              const code = hexTypeMatch[1];
+              const hexBody = hexTypeMatch[2];
+              const parsedHex = parseHexBytes(hexBody);
+              if (code === '2') type = 'REG_EXPAND_SZ';
+              else if (code === '7') type = 'REG_MULTI_SZ';
+              else type = 'REG_HEX(' + code + ')';
+
+              if (parsedHex.valid) {
+                bytes = parsedHex.bytes;
+                if (code === '2') {
+                  const decoded = decodeUtf16LeBytes(bytes);
+                  valueText = decoded || parsedHex.normalized;
+                  note = '원본 HEX 보존됨 (' + bytes.length + '바이트)';
+                } else if (code === '7') {
+                  const decoded = decodeUtf16LeBytes(bytes).split('\u0000').filter(Boolean).join(' | ');
+                  valueText = decoded || parsedHex.normalized;
+                  note = '다중 문자열 (' + bytes.length + '바이트)';
+                } else {
+                  valueText = parsedHex.normalized;
+                  note = 'HEX 형식 코드 ' + code + ' (' + bytes.length + '바이트)';
+                }
+              } else {
+                isError = true;
+                valueText = afterEq;
+                note = '잘못된 HEX(' + code + ') 데이터';
+                warnings.push({ line: startLine, message: '잘못된 HEX(' + code + ') 데이터입니다.', raw: combined });
+              }
+            } else {
+              type = 'UNKNOWN';
+              isError = true;
+              note = '알 수 없는 REG 데이터 유형';
+              warnings.push({ line: startLine, message: '알 수 없는 REG 데이터 유형입니다.', raw: combined });
+              unsupportedEntries.push({ line: startLine, raw: combined });
+            }
+          }
+
+          const item = {
+            id: 'reg_' + idSeq++,
+            keyPath: activePath,
+            name: isDefault ? '(기본값)' : name,
+            rawName: name,
+            type: type,
+            value: valueText,
+            rawValue: afterEq,
+            line: startLine,
+            endLine: endLine,
+            deleted: deleted,
+            isDefault: isDefault,
+            isError: isError,
+            garbled: combined.indexOf('\uFFFD') !== -1,
+            bytes: bytes,
+            note: note
+          };
+
+          entries.push(item);
+          if (deleted) deletedValues.push(item);
+          if (currentKey) currentKey.values.push(item);
+        }
+
+        return {
+          format: 'reg',
+          version: version,
+          keys: keys,
+          entries: entries,
+          deletedKeys: deletedKeys,
+          deletedValues: deletedValues,
+          unsupportedEntries: unsupportedEntries,
+          warnings: warnings
+        };
+      }
+
+      /* 10. 필터 및 검색 */
+      function computeFilteredItems() {
+        if (!appState.parsedData) return [];
+        const q = appState.searchQuery.trim().toLowerCase();
+        const f = appState.activeFilter;
+        const g = appState.selectedGroup;
+
+        return appState.parsedData.entries.filter(function (item) {
+          if (appState.fileType === 'ini') {
+            if (g !== '__ALL__' && item.section !== g) return false;
+            if (f === 'dup' && !item.duplicate) return false;
+            if (f === 'error' && !item.isError) return false;
+            if (f === 'garbled' && !item.garbled) return false;
+            if (f === 'default' || f === 'deleted' || f.startsWith('REG_')) return false;
+          } else {
+            if (g !== '__ALL__' && item.keyPath !== g) return false;
+            if (f === 'default' && !item.isDefault) return false;
+            if (f === 'deleted' && !item.deleted) return false;
+            if (f === 'error' && !item.isError) return false;
+            if (f === 'garbled' && !item.garbled) return false;
+            if (f === 'dup') return false;
+            if (f.startsWith('REG_') && item.type !== f) return false;
+          }
+
+          if (q) {
+            const hay = (
+              (item.section || '') + ' ' +
+              (item.keyPath || '') + ' ' +
+              (item.key || '') + ' ' +
+              (item.name || '') + ' ' +
+              (item.value || '') + ' ' +
+              (item.type || '')
+            ).toLowerCase();
+            if (hay.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+      }
+
+      /* 11. 렌더링 */
+      function updateControlsEnabled(enabled) {
+        dom.clearFileBtn.disabled = !enabled;
+        dom.encodingSelect.disabled = !enabled;
+        dom.searchInput.disabled = !enabled;
+        dom.filterSelect.disabled = !enabled;
+        dom.resetFilterBtn.disabled = !enabled;
+        dom.copyRawBtn.disabled = !enabled;
+        dom.exportScopeSelect.disabled = !enabled;
+        dom.exportJsonBtn.disabled = !enabled;
+        dom.exportCsvBtn.disabled = !enabled;
+        dom.exportTxtBtn.disabled = !enabled;
+      }
+
+      function renderSummary() {
+        if (!appState.currentFile || !appState.parsedData) {
+          dom.sumName.textContent = '-';
+          dom.sumExt.textContent = '-';
+          dom.sumSize.textContent = '-';
+          dom.sumEnc.textContent = '-';
+          dom.sumEol.textContent = '-';
+          dom.sumLines.textContent = '-';
+          dom.sumGroups.textContent = '-';
+          dom.sumItems.textContent = '-';
+          dom.sumGarbled.textContent = '-';
+          return;
+        }
+        const ext = getExtension(appState.currentFile.name);
+        const lines = splitLinesPreserveCount(appState.decodedText);
+        const groupCount = appState.fileType === 'ini'
+          ? appState.parsedData.sections.length
+          : appState.parsedData.keys.length;
+        const garbledTotal = appState.garbledHits.reduce(function (acc, h) { return acc + h.count; }, 0);
+
+        dom.sumName.textContent = appState.currentFile.name;
+        dom.sumExt.textContent = '.' + ext;
+        dom.sumSize.textContent = formatBytes(appState.currentFile.size);
+        dom.sumEnc.textContent = appState.selectedEncoding + (appState.selectedEncoding === appState.detectedEncoding ? ' (자동)' : ' (수동)');
+        dom.sumEol.textContent = appState.lineEnding;
+        dom.sumLines.textContent = lines.length.toLocaleString() + '줄';
+        dom.sumGroups.textContent = groupCount.toLocaleString() + (appState.fileType === 'ini' ? ' 섹션' : ' 키');
+        dom.sumItems.textContent = appState.parsedData.entries.length.toLocaleString() + '건';
+        dom.sumGarbled.textContent = garbledTotal > 0 ? '깨짐 의심 ' + garbledTotal + '회' : '감지 없음';
+      }
+
+      function renderNavList() {
+        clearElement(dom.navList);
+        if (!appState.parsedData) {
+          dom.navList.appendChild(makeEl('li', 'helper-note', '표시할 항목이 없습니다.'));
+          return;
+        }
+
+        const allBtn = makeEl('button', 'nav-item-btn' + (appState.selectedGroup === '__ALL__' ? ' active' : ''));
+        allBtn.type = 'button';
+        allBtn.appendChild(makeEl('span', 'nav-item-name', '전체 보기'));
+        allBtn.appendChild(makeEl('span', 'count-pill', String(appState.parsedData.entries.length)));
+        allBtn.addEventListener('click', function () {
+          appState.selectedGroup = '__ALL__';
+          renderNavList();
+          renderStructuredView();
+        });
+        const allLi = document.createElement('li');
+        allLi.appendChild(allBtn);
+        dom.navList.appendChild(allLi);
+
+        const groups = appState.fileType === 'ini'
+          ? appState.parsedData.sections.map(function (s) { return { name: s.name, count: s.entries.length }; })
+          : appState.parsedData.keys.map(function (k) { return { name: k.path, count: k.values.length, deleted: k.deleted }; });
+
+        dom.navHeading.textContent = appState.fileType === 'ini' ? '섹션 목록' : '레지스트리 키 목록';
+
+        groups.forEach(function (g) {
+          const btn = makeEl('button', 'nav-item-btn' + (appState.selectedGroup === g.name ? ' active' : ''));
+          btn.type = 'button';
+          btn.title = g.name;
+          btn.appendChild(makeEl('span', 'nav-item-name', (g.deleted ? '[삭제] ' : '') + g.name));
+          btn.appendChild(makeEl('span', 'count-pill', String(g.count)));
+          btn.addEventListener('click', function () {
+            appState.selectedGroup = g.name;
+            renderNavList();
+            renderStructuredView();
+          });
+          const li = document.createElement('li');
+          li.appendChild(btn);
+          dom.navList.appendChild(li);
+        });
+      }
+
+      function renderDetailBox(item) {
+        clearElement(dom.detailBox);
+        if (!item) {
+          dom.detailBox.appendChild(makeEl('span', 'helper-note', '분석 결과에서 항목을 클릭하면 상세 정보가 표시됩니다.'));
+          return;
+        }
+        const rows = appState.fileType === 'ini'
+          ? [
+              ['섹션', item.section],
+              ['키', item.key || '-'],
+              ['값', item.value],
+              ['원본 값', item.rawValue],
+              ['줄 번호', String(item.line)],
+              ['중복 여부', item.duplicate ? '중복 (' + item.duplicateCount + '회)' : '아니오']
+            ]
+          : [
+              ['키 경로', item.keyPath],
+              ['값 이름', item.name],
+              ['데이터 형식', item.type],
+              ['해석된 값', item.value],
+              ['원본 값', item.rawValue],
+              ['줄 번호', item.endLine && item.endLine !== item.line ? item.line + '~' + item.endLine : String(item.line)],
+              ['삭제 명령', item.deleted ? '예' : '아니오']
+            ];
+
+        if (item.note) rows.push(['비고', item.note]);
+
+        rows.forEach(function (r) {
+          const wrap = makeEl('div', 'kv-row');
+          wrap.appendChild(makeEl('span', 'kv-label', r[0]));
+          wrap.appendChild(makeEl('span', 'kv-value mono', r[1]));
+          dom.detailBox.appendChild(wrap);
+        });
+      }
+
+      function renderStructuredView() {
+        clearElement(dom.viewStructured);
+        if (!appState.parsedData) {
+          dom.resultCountBadge.textContent = '0건';
+          dom.viewStructured.appendChild(makeEl('div', 'empty-state', '상단에서 .ini 또는 .reg 파일을 선택하거나 끌어다 놓으면 분석 결과가 표시됩니다.'));
+          return;
+        }
+
+        const filtered = computeFilteredItems();
+        appState.filteredItems = filtered;
+        dom.resultCountBadge.textContent = filtered.length.toLocaleString() + '건';
+
+        if (filtered.length === 0) {
+          dom.viewStructured.appendChild(makeEl('div', 'empty-state', '검색 또는 필터 조건에 맞는 항목이 없습니다.'));
+          return;
+        }
+
+        const grouped = new Map();
+        filtered.forEach(function (item) {
+          const gName = appState.fileType === 'ini' ? item.section : item.keyPath;
+          if (!grouped.has(gName)) grouped.set(gName, []);
+          grouped.get(gName).push(item);
+        });
+
+        grouped.forEach(function (items, gName) {
+          const card = makeEl('div', 'group-card');
+          const head = makeEl('div', 'group-head');
+          head.appendChild(makeEl('span', 'group-name', gName));
+          head.appendChild(makeEl('span', 'count-pill', items.length + '개 항목'));
+          card.appendChild(head);
+
+          const table = makeEl('table', 'entry-table');
+          const thead = document.createElement('thead');
+          const trHead = document.createElement('tr');
+          const th1 = makeEl('th', '', appState.fileType === 'ini' ? '키' : '값 이름 / 형식');
+          th1.style.width = '30%';
+          const th2 = makeEl('th', '', '값');
+          th2.style.width = '56%';
+          const th3 = makeEl('th', 'col-line', '줄');
+          th3.style.width = '14%';
+          trHead.appendChild(th1);
+          trHead.appendChild(th2);
+          trHead.appendChild(th3);
+          thead.appendChild(trHead);
+          table.appendChild(thead);
+
+          const tbody = document.createElement('tbody');
+          items.forEach(function (item) {
+            const tr = makeEl('tr', 'entry-row' + (appState.selectedEntryId === item.id ? ' selected' : ''));
+            tr.tabIndex = 0;
+
+            const tdKey = makeEl('td', 'mono');
+            tdKey.appendChild(document.createTextNode(appState.fileType === 'ini' ? (item.key || '(오류)') : item.name));
+            if (appState.fileType === 'ini' && item.duplicate) {
+              tdKey.appendChild(document.createTextNode(' '));
+              tdKey.appendChild(makeEl('span', 'badge badge-dup', '중복 ' + item.duplicateCount));
+            }
+            if (appState.fileType === 'reg') {
+              tdKey.appendChild(document.createElement('br'));
+              tdKey.appendChild(makeEl('span', 'badge ' + (item.deleted ? 'badge-del' : (item.isError ? 'badge-err' : 'badge-type')), item.type));
+            }
+            if (item.garbled) {
+              tdKey.appendChild(document.createTextNode(' '));
+              tdKey.appendChild(makeEl('span', 'badge badge-dup', '깨짐 의심'));
+            }
+
+            const tdVal = makeEl('td', 'mono', item.value);
+            const tdLine = makeEl('td', 'col-line mono', item.endLine && item.endLine !== item.line ? item.line + '-' + item.endLine : String(item.line));
+
+            tr.appendChild(tdKey);
+            tr.appendChild(tdVal);
+            tr.appendChild(tdLine);
+
+            const selectHandler = function () {
+              appState.selectedEntryId = item.id;
+              renderDetailBox(item);
+              const prev = dom.viewStructured.querySelector('.entry-row.selected');
+              if (prev) prev.classList.remove('selected');
+              tr.classList.add('selected');
+            };
+            tr.addEventListener('click', selectHandler);
+            tr.addEventListener('keydown', function (ev) {
+              if (ev.key === 'Enter' || ev.key === ' ') {
+                ev.preventDefault();
+                selectHandler();
+              }
+            });
+
+            tbody.appendChild(tr);
+          });
+
+          table.appendChild(tbody);
+          card.appendChild(table);
+          dom.viewStructured.appendChild(card);
+        });
+      }
+
+      function renderDiagView() {
+        clearElement(dom.diagContainer);
+        if (!appState.parsedData) {
+          dom.diagContainer.appendChild(makeEl('div', 'empty-state', '파일을 불러오면 인코딩 깨짐 의심 항목과 구문 경고가 표시됩니다.'));
+          return;
+        }
+
+        const garbledBox = makeEl('div', 'group-card');
+        const gHead = makeEl('div', 'group-head');
+        gHead.appendChild(makeEl('span', 'group-name', '한글 깨짐 의심(U+FFFD) 진단'));
+        const total = appState.garbledHits.reduce(function (acc, h) { return acc + h.count; }, 0);
+        gHead.appendChild(makeEl('span', total > 0 ? 'badge badge-dup' : 'badge badge-ok', total > 0 ? total + '회 발견' : '발견 없음'));
+        garbledBox.appendChild(gHead);
+
+        const gBody = makeEl('div', 'panel-body');
+        if (total === 0) {
+          gBody.appendChild(makeEl('p', 'helper-note', '대체 문자()가 발견되지 않았습니다. 다만 문자 깨짐이 전혀 없음을 보장하지 않으므로 한글이 어색하면 좌측에서 인코딩을 수동 변경해 보세요.'));
+        } else {
+          gBody.appendChild(makeEl('p', 'helper-note', 'U+FFFD 대체 문자가 발견되었습니다. 한글이 깨져 보인다면 좌측의 인코딩 수동 변경(CP949, UTF-16LE, EUC-KR 등)으로 다시 확인해 보세요.'));
+          const ul = makeEl('ul', 'diag-list');
+          appState.garbledHits.slice(0, 50).forEach(function (h) {
+            ul.appendChild(makeEl('li', 'diag-item mono', h.line + '줄 (' + h.count + '회): ' + h.snippet));
+          });
+          gBody.appendChild(ul);
+        }
+        garbledBox.appendChild(gBody);
+        dom.diagContainer.appendChild(garbledBox);
+
+        const warnBox = makeEl('div', 'group-card');
+        const wHead = makeEl('div', 'group-head');
+        wHead.appendChild(makeEl('span', 'group-name', '구문 경고 및 미지원 항목'));
+        const warns = appState.parsedData.warnings || [];
+        wHead.appendChild(makeEl('span', warns.length > 0 ? 'badge badge-err' : 'badge badge-ok', warns.length + '건'));
+        warnBox.appendChild(wHead);
+
+        const wBody = makeEl('div', 'panel-body');
+        if (warns.length === 0) {
+          wBody.appendChild(makeEl('p', 'helper-note', '분석 중 기록된 구문 경고가 없습니다.'));
+        } else {
+          const ul = makeEl('ul', 'diag-list');
+          warns.slice(0, 100).forEach(function (w) {
+            ul.appendChild(makeEl('li', 'diag-item', (w.line ? w.line + '줄: ' : '') + w.message));
+          });
+          wBody.appendChild(ul);
+        }
+        warnBox.appendChild(wBody);
+        dom.diagContainer.appendChild(warnBox);
+      }
+
+      function renderAll() {
+        renderSummary();
+        renderNavList();
+        renderStructuredView();
+        dom.rawTextPre.textContent = appState.decodedText || '표시할 원본 텍스트가 없습니다.';
+        renderDiagView();
+      }
+
+      /* 12. 파일 처리 파이프라인 */
+      function analyzeDecodedText() {
+        const lines = splitLinesPreserveCount(appState.decodedText);
+        appState.lineEnding = detectLineEnding(appState.decodedText);
+        const garbled = detectGarbled(lines);
+        appState.garbledHits = garbled.hits;
+
+        const ext = getExtension(appState.currentFile.name);
+        appState.fileType = ext === 'reg' ? 'reg' : 'ini';
+        appState.parsedData = appState.fileType === 'reg' ? parseReg(lines) : parseIni(lines);
+        appState.selectedGroup = '__ALL__';
+        appState.selectedEntryId = null;
+
+        renderDetailBox(null);
+        renderAll();
+        updateControlsEnabled(true);
+
+        if (appState.currentFile.size === 0) {
+          setBanner('빈 파일입니다. 내용이 없습니다.', 'warn');
+        } else if (appState.fileType === 'ini' && /Windows Registry Editor Version 5\.00|REGEDIT4/.test(appState.decodedText.slice(0, 100))) {
+          setBanner('확장자는 .ini이지만 내용에 REG 헤더가 포함되어 있습니다. 파일 형식을 확인해 주세요.', 'warn');
+        } else if (garbled.totalCount > 0) {
+          setBanner('한글 깨짐 의심 문자()가 ' + garbled.totalCount + '회 감지되었습니다. 좌측에서 인코딩을 변경해 다시 확인해 보세요.', 'warn');
+        } else if (appState.parsedData.warnings.length > 0) {
+          setBanner('분석을 완료했습니다. 일부 항목(' + appState.parsedData.warnings.length + '건)에 구문 경고가 있어 원본을 보존했습니다.', 'warn');
+        } else {
+          setBanner('파일 분석을 완료했습니다. (' + appState.selectedEncoding + ')', 'ok');
+        }
+
+        trackEvent('analysis_complete');
+      }
+
+      function handleFileObject(file) {
+        if (!file) return;
+        const ext = getExtension(file.name);
+        if (SUPPORTED_EXTENSIONS.indexOf(ext) === -1) {
+          setBanner('지원하지 않는 파일 형식입니다. .ini 또는 .reg 파일만 불러올 수 있습니다.', 'error');
+          return;
+        }
+        if (file.size > MAX_FILE_BYTES) {
+          setBanner('20MB를 초과하는 파일은 불러올 수 없습니다. (' + formatBytes(file.size) + ')', 'error');
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function () {
+          try {
+            appState.currentFile = file;
+            appState.originalBuffer = reader.result;
+            const detected = detectEncodingAndDecode(appState.originalBuffer);
+            appState.detectedEncoding = detected.encoding;
+            appState.selectedEncoding = detected.encoding === '판별 실패' ? 'UTF-8' : detected.encoding;
+            appState.decodedText = detected.text;
+
+            dom.encodingSelect.value = appState.selectedEncoding;
+            dom.encNote.textContent = detected.encoding === '판별 실패'
+              ? '자동 판별에 실패했습니다. 아래 인코딩을 직접 선택해 보세요.'
+              : '자동 판별 결과: ' + detected.encoding;
+
+            trackEvent('file_load_success');
+            analyzeDecodedText();
+          } catch (err) {
+            setBanner('파일을 읽을 수 없습니다. 파일이 손상되었거나 지원하지 않는 형식일 수 있습니다.', 'error');
+          }
+        };
+        reader.onerror = function () {
+          setBanner('파일을 읽는 중 오류가 발생했습니다. 다시 시도해 주세요.', 'error');
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      /* 13. 내보내기 */
+      function getExportEntries() {
+        if (!appState.parsedData) return [];
+        return dom.exportScopeSelect.value === 'filtered'
+          ? computeFilteredItems()
+          : appState.parsedData.entries;
+      }
+
+      function buildJsonString() {
+        const items = getExportEntries();
+        const base = {
+          fileName: appState.currentFile.name,
+          format: appState.fileType,
+          encoding: appState.selectedEncoding,
+          lineEnding: appState.lineEnding,
+          exportedAt: new Date().toISOString(),
+          scope: dom.exportScopeSelect.value,
+          warnings: appState.parsedData.warnings
+        };
+
+        if (appState.fileType === 'ini') {
+          const secMap = new Map();
+          items.forEach(function (e) {
+            if (!secMap.has(e.section)) secMap.set(e.section, []);
+            secMap.get(e.section).push({
+              key: e.key,
+              value: e.value,
+              line: e.line,
+              duplicate: e.duplicate,
+              duplicateCount: e.duplicateCount
+            });
+          });
+          base.sections = Array.from(secMap.entries()).map(function (pair) {
+            const keyGrouped = {};
+            pair[1].forEach(function (entry) {
+              if (!Object.prototype.hasOwnProperty.call(keyGrouped, entry.key)) {
+                keyGrouped[entry.key] = entry.value;
+              } else if (Array.isArray(keyGrouped[entry.key])) {
+                keyGrouped[entry.key].push(entry.value);
+              } else {
+                keyGrouped[entry.key] = [keyGrouped[entry.key], entry.value];
+              }
+            });
+            return { name: pair[0], values: keyGrouped, entries: pair[1] };
+          });
+        } else {
+          base.version = appState.parsedData.version;
+          const keyMap = new Map();
+          items.forEach(function (e) {
+            if (!keyMap.has(e.keyPath)) keyMap.set(e.keyPath, []);
+            const obj = {
+              name: e.name,
+              type: e.type,
+              data: e.value,
+              rawData: e.rawValue,
+              line: e.line,
+              deleted: e.deleted
+            };
+            if (e.bytes) obj.bytes = e.bytes;
+            keyMap.get(e.keyPath).push(obj);
+          });
+          base.keys = Array.from(keyMap.entries()).map(function (pair) {
+            return { path: pair[0], values: pair[1] };
+          });
+        }
+
+        return JSON.stringify(base, null, 2);
+      }
+
+      function csvEscape(val) {
+        const s = val === null || val === undefined ? '' : String(val);
+        if (/[",\r\n]/.test(s)) {
+          return '"' + s.replace(/"/g, '""') + '"';
+        }
+        return s;
+      }
+
+      function buildCsvString() {
+        const items = getExportEntries();
+        const rows = [];
+        if (appState.fileType === 'ini') {
+          rows.push(['section', 'key', 'value', 'line', 'duplicate'].join(','));
+          items.forEach(function (e) {
+            rows.push([
+              csvEscape(e.section),
+              csvEscape(e.key),
+              csvEscape(e.value),
+              csvEscape(e.line),
+              csvEscape(e.duplicate ? 'true' : 'false')
+            ].join(','));
+          });
+        } else {
+          rows.push(['key_path', 'value_name', 'value_type', 'data', 'line', 'deleted'].join(','));
+          items.forEach(function (e) {
+            rows.push([
+              csvEscape(e.keyPath),
+              csvEscape(e.name),
+              csvEscape(e.type),
+              csvEscape(e.value),
+              csvEscape(e.line),
+              csvEscape(e.deleted ? 'true' : 'false')
+            ].join(','));
+          });
+        }
+        return '\uFEFF' + rows.join('\r\n');
+      }
+
+      function buildTxtString() {
+        const items = getExportEntries();
+        const out = [
+          'INI·REG 뷰어 분석 결과 (K앱박스)',
+          '파일명: ' + appState.currentFile.name,
+          '형식: ' + appState.fileType.toUpperCase(),
+          '인코딩: ' + appState.selectedEncoding,
+          '줄바꿈: ' + appState.lineEnding,
+          '항목 수: ' + items.length,
+          '----------------------------------------'
+        ];
+        items.forEach(function (e) {
+          if (appState.fileType === 'ini') {
+            out.push('[' + e.section + '] ' + e.key + ' = ' + e.value + ' (줄 ' + e.line + (e.duplicate ? ', 중복' : '') + ')');
+          } else {
+            out.push('[' + e.keyPath + '] ' + e.name + ' <' + e.type + '> = ' + e.value + ' (줄 ' + e.line + (e.deleted ? ', 삭제' : '') + ')');
+          }
+        });
+        if (appState.parsedData.warnings.length > 0) {
+          out.push('----------------------------------------');
+          out.push('경고 및 오류:');
+          appState.parsedData.warnings.forEach(function (w) {
+            out.push('- ' + (w.line ? w.line + '줄: ' : '') + w.message);
+          });
+        }
+        return out.join('\r\n');
+      }
+
+      function triggerDownload(content, mime, suffix) {
+        try {
+          const blob = new Blob([content], { type: mime });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = getBaseName(appState.currentFile.name) + '_parsed.' + suffix;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        } catch (e) {
+          setBanner('파일을 다운로드하는 중 오류가 발생했습니다.', 'error');
+        }
+      }
+
+      /* 14. 이벤트 연결 */
+      function bindEvents() {
+        dom.themeToggleBtn.addEventListener('click', function () {
+          applyTheme(appState.theme === 'dark' ? 'light' : 'dark');
+          trackEvent('theme_toggle');
+        });
+
+        dom.fileInput.addEventListener('change', function (e) {
+          const file = e.target.files && e.target.files[0];
+          if (file) handleFileObject(file);
+          dom.fileInput.value = '';
+        });
+
+        dom.fileSelectLabel.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            dom.fileInput.click();
+          }
+        });
+
+        ['dragenter', 'dragover'].forEach(function (evName) {
+          dom.dropZone.addEventListener(evName, function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dom.dropZone.classList.add('dragover');
+          });
+        });
+
+        ['dragleave', 'drop'].forEach(function (evName) {
+          dom.dropZone.addEventListener(evName, function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dom.dropZone.classList.remove('dragover');
+          });
+        });
+
+        dom.dropZone.addEventListener('drop', function (e) {
+          const files = e.dataTransfer && e.dataTransfer.files;
+          if (files && files.length > 0) {
+            handleFileObject(files[0]);
+          }
+        });
+
+        dom.clearFileBtn.addEventListener('click', function () {
+          appState.currentFile = null;
+          appState.originalBuffer = null;
+          appState.parsedData = null;
+          appState.decodedText = '';
+          appState.garbledHits = [];
+          appState.searchQuery = '';
+          appState.activeFilter = 'all';
+          appState.selectedGroup = '__ALL__';
+          appState.selectedEntryId = null;
+          dom.searchInput.value = '';
+          dom.filterSelect.value = 'all';
+          dom.encNote.textContent = '파일을 불러오면 자동 판별 결과가 선택됩니다.';
+          setBanner('', '');
+          renderDetailBox(null);
+          renderAll();
+          updateControlsEnabled(false);
+        });
+
+        dom.encodingSelect.addEventListener('change', function () {
+          if (!appState.originalBuffer) return;
+          const nextEnc = dom.encodingSelect.value;
+          try {
+            const decoded = decodeWithLabel(appState.originalBuffer, nextEnc);
+            appState.selectedEncoding = nextEnc;
+            appState.decodedText = decoded;
+            dom.encNote.textContent = '수동 변경 적용: ' + nextEnc + ' (원본 바이트 재디코딩)';
+            trackEvent('encoding_manual_change');
+            analyzeDecodedText();
+          } catch (err) {
+            setBanner(err.message || '선택한 인코딩으로 변환할 수 없습니다.', 'error');
+            dom.encodingSelect.value = appState.selectedEncoding;
+          }
+        });
+
+        dom.searchInput.addEventListener('input', function () {
+          appState.searchQuery = dom.searchInput.value;
+          renderStructuredView();
+        });
+
+        dom.filterSelect.addEventListener('change', function () {
+          appState.activeFilter = dom.filterSelect.value;
+          renderStructuredView();
+        });
+
+        dom.resetFilterBtn.addEventListener('click', function () {
+          appState.searchQuery = '';
+          appState.activeFilter = 'all';
+          appState.selectedGroup = '__ALL__';
+          dom.searchInput.value = '';
+          dom.filterSelect.value = 'all';
+          renderNavList();
+          renderStructuredView();
+        });
+
+        [dom.tabStructured, dom.tabRaw, dom.tabDiag].forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const view = btn.getAttribute('data-view');
+            appState.activeView = view;
+            [dom.tabStructured, dom.tabRaw, dom.tabDiag].forEach(function (b) {
+              const active = b === btn;
+              b.classList.toggle('active', active);
+              b.setAttribute('aria-selected', active ? 'true' : 'false');
+            });
+            dom.viewStructured.classList.toggle('hidden', view !== 'structured');
+            dom.viewRaw.classList.toggle('hidden', view !== 'raw');
+            dom.viewDiag.classList.toggle('hidden', view !== 'diag');
+          });
+        });
+
+        dom.copyRawBtn.addEventListener('click', function () {
+          if (!appState.decodedText) return;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(appState.decodedText).then(function () {
+              setBanner('원본 텍스트를 클립보드에 복사했습니다.', 'ok');
+            }).catch(function () {
+              setBanner('복사에 실패했습니다. 텍스트를 직접 선택해 복사해 주세요.', 'warn');
+            });
+          } else {
+            setBanner('이 브라우저는 자동 복사를 지원하지 않습니다.', 'warn');
+          }
+        });
+
+        dom.exportScopeSelect.addEventListener('change', function () {
+          dom.exportScopeNote.textContent = dom.exportScopeSelect.value === 'filtered'
+            ? '현재 검색·필터에 표시된 결과만 내보냅니다.'
+            : '기본값은 전체 분석 결과입니다. CSV는 Excel에서 한글이 깨지지 않도록 UTF-8 BOM을 포함합니다.';
+        });
+
+        dom.exportJsonBtn.addEventListener('click', function () {
+          if (!appState.parsedData) return;
+          triggerDownload(buildJsonString(), 'application/json;charset=utf-8', 'json');
+          trackEvent('export_json');
+        });
+
+        dom.exportCsvBtn.addEventListener('click', function () {
+          if (!appState.parsedData) return;
+          triggerDownload(buildCsvString(), 'text/csv;charset=utf-8', 'csv');
+          trackEvent('export_csv');
+        });
+
+        dom.exportTxtBtn.addEventListener('click', function () {
+          if (!appState.parsedData) return;
+          triggerDownload(buildTxtString(), 'text/plain;charset=utf-8', 'txt');
+          trackEvent('export_txt');
+        });
+      }
+
+      /* 15. 초기화 */
+      loadInitialTheme();
+      renderEncodingSupport();
+      bindEvents();
+      updateControlsEnabled(false);
+    })();
+  </script>
+</body>
+</html>
