@@ -1,0 +1,3781 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BAT·PS1 뷰어 — K앱박스</title>
+  <meta name="description" content="윈도우 스크립트의 한글을 복구하고 명령어와 주의할 부분을 안전하게 살펴보는 도구.">
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){ dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', 'G-SKQZEFH4ZR', { anonymize_ip: true });
+  </script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --surface-hover: #eef2f7;
+      --border: #d8e0ea;
+      --border-strong: #b8c4d4;
+      --text: #141c26;
+      --text-muted: #4b5868;
+      --text-subtle: #64748b;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-soft: #e8f0fe;
+      --primary-text: #163d9c;
+      --focus: #2563eb;
+
+      --tok-comment-bg: #eef2f6;
+      --tok-comment-fg: #475569;
+      --tok-cmd-bg: #e0edff;
+      --tok-cmd-fg: #1d4ed8;
+      --tok-var-bg: #f3e8ff;
+      --tok-var-fg: #6d28d9;
+      --tok-str-fg: #0f766e;
+      --tok-search-bg: #fde047;
+      --tok-search-fg: #1c1917;
+      --tok-search-active-bg: #f97316;
+      --tok-search-active-fg: #ffffff;
+
+      --sev-high-bg: #fee2e2;
+      --sev-high-fg: #991b1b;
+      --sev-high-bd: #fca5a5;
+      --sev-warn-bg: #fef3c7;
+      --sev-warn-fg: #92400e;
+      --sev-warn-bd: #fcd34d;
+      --sev-info-bg: #e0f2fe;
+      --sev-info-fg: #075985;
+      --sev-info-bd: #7dd3fc;
+      --sev-unk-bg: #f3e8ff;
+      --sev-unk-fg: #5b21b6;
+      --sev-unk-bd: #d8b4fe;
+
+      --line-selected-bg: #e8f1ff;
+      --line-warn-bg: #fff7ed;
+      --line-high-bg: #fef2f2;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --radius: 10px;
+      --radius-sm: 6px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-alt: #1c222b;
+      --surface-hover: #242c37;
+      --border: #30363d;
+      --border-strong: #484f58;
+      --text: #e6edf3;
+      --text-muted: #adbac7;
+      --text-subtle: #8b949e;
+      --primary: #58a6ff;
+      --primary-hover: #79b8ff;
+      --primary-soft: #1b2a41;
+      --primary-text: #93c5fd;
+      --focus: #79c0ff;
+
+      --tok-comment-bg: #21262d;
+      --tok-comment-fg: #9ca3af;
+      --tok-cmd-bg: #172b47;
+      --tok-cmd-fg: #79c0ff;
+      --tok-var-bg: #2e1d47;
+      --tok-var-fg: #d2a8ff;
+      --tok-str-fg: #56d364;
+      --tok-search-bg: #ca8a04;
+      --tok-search-fg: #ffffff;
+      --tok-search-active-bg: #ea580c;
+      --tok-search-active-fg: #ffffff;
+
+      --sev-high-bg: #3b171b;
+      --sev-high-fg: #ffb4b4;
+      --sev-high-bd: #8c2d35;
+      --sev-warn-bg: #38270d;
+      --sev-warn-fg: #fde68a;
+      --sev-warn-bd: #855a16;
+      --sev-info-bg: #102a43;
+      --sev-info-fg: #93c5fd;
+      --sev-info-bd: #255a8a;
+      --sev-unk-bg: #2c1b47;
+      --sev-unk-fg: #e2c5ff;
+      --sev-unk-bd: #6b3fa0;
+
+      --line-selected-bg: #1a2c47;
+      --line-warn-bg: #2b2113;
+      --line-high-bg: #30171a;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .app-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+
+    .header-inner {
+      max-width: 1520px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-tag {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary-text);
+      letter-spacing: 0.02em;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .app-subtitle {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .safety-banner {
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 16px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .safety-inner {
+      max-width: 1520px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      align-items: center;
+    }
+
+    .safety-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .safety-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .status-bar {
+      max-width: 1520px;
+      width: 100%;
+      margin: 12px auto 0;
+      padding: 0 16px;
+    }
+
+    .status-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status-box[data-level="warn"] {
+      border-left-color: var(--sev-warn-fg);
+      background: var(--sev-warn-bg);
+      color: var(--sev-warn-fg);
+    }
+
+    .status-box[data-level="error"] {
+      border-left-color: var(--sev-high-fg);
+      background: var(--sev-high-bg);
+      color: var(--sev-high-fg);
+    }
+
+    .error-list {
+      margin: 8px 0 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .error-item {
+      background: var(--sev-high-bg);
+      color: var(--sev-high-fg);
+      border: 1px solid var(--sev-high-bd);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-size: 0.84rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      overflow-wrap: anywhere;
+    }
+
+    .main-layout {
+      max-width: 1520px;
+      width: 100%;
+      margin: 12px auto 24px;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr) 360px;
+      gap: 16px;
+      align-items: start;
+      flex: 1;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .panel-section {
+      padding: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-section:last-child {
+      border-bottom: none;
+    }
+
+    .section-title {
+      margin: 0 0 10px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      line-height: 1.25;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-hover);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-sm {
+      padding: 4px 8px;
+      font-size: 0.78rem;
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius);
+      padding: 16px 12px;
+      text-align: center;
+      background: var(--surface-alt);
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .dropzone.drag-over {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .dropzone-title {
+      margin: 0 0 6px;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .dropzone-meta {
+      margin: 8px 0 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .file-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .file-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      background: var(--surface-alt);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .file-item.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .file-item-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .file-name-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      margin: 0;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      flex: 1;
+    }
+
+    .file-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 6px;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .badge-high {
+      background: var(--sev-high-bg);
+      color: var(--sev-high-fg);
+      border-color: var(--sev-high-bd);
+    }
+
+    .badge-warn {
+      background: var(--sev-warn-bg);
+      color: var(--sev-warn-fg);
+      border-color: var(--sev-warn-bd);
+    }
+
+    .badge-info {
+      background: var(--sev-info-bg);
+      color: var(--sev-info-fg);
+      border-color: var(--sev-info-bd);
+    }
+
+    .badge-unk {
+      background: var(--sev-unk-bg);
+      color: var(--sev-unk-fg);
+      border-color: var(--sev-unk-bd);
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .form-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .form-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .form-select, .form-input {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.84rem;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .note-box {
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    .note-box.warn {
+      background: var(--sev-warn-bg);
+      border-color: var(--sev-warn-bd);
+      color: var(--sev-warn-fg);
+    }
+
+    .code-header {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .code-title-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .code-file-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 800;
+      overflow-wrap: anywhere;
+    }
+
+    .code-file-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+    }
+
+    .search-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .search-input-wrap {
+      flex: 1 1 180px;
+      min-width: 140px;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .filter-btn {
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .filter-btn[aria-pressed="true"] {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .legend-bar {
+      padding: 8px 14px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      align-items: center;
+      font-size: 0.76rem;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-chip {
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 0.72rem;
+    }
+
+    .chip-comment { background: var(--tok-comment-bg); color: var(--tok-comment-fg); }
+    .chip-cmd { background: var(--tok-cmd-bg); color: var(--tok-cmd-fg); }
+    .chip-var { background: var(--tok-var-bg); color: var(--tok-var-fg); }
+    .chip-risk { background: var(--sev-high-bg); color: var(--sev-high-fg); }
+    .chip-search { background: var(--tok-search-bg); color: var(--tok-search-fg); }
+
+    .code-viewport {
+      max-height: 68vh;
+      min-height: 360px;
+      overflow: auto;
+      background: var(--surface);
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      line-height: 1.55;
+      tab-size: 4;
+    }
+
+    .code-empty {
+      padding: 48px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+    }
+
+    .code-list {
+      display: flex;
+      flex-direction: column;
+      min-width: 100%;
+    }
+
+    .code-line {
+      display: grid;
+      grid-template-columns: 54px minmax(0, 1fr);
+      border-bottom: 1px solid transparent;
+      cursor: pointer;
+    }
+
+    .code-line:hover {
+      background: var(--surface-hover);
+    }
+
+    .code-line.is-warn {
+      background: var(--line-warn-bg);
+    }
+
+    .code-line.is-high {
+      background: var(--line-high-bg);
+    }
+
+    .code-line.is-selected {
+      background: var(--line-selected-bg);
+      border-bottom-color: var(--primary);
+    }
+
+    .line-num {
+      padding: 2px 8px 2px 4px;
+      text-align: right;
+      color: var(--text-subtle);
+      background: var(--surface-alt);
+      border-right: 1px solid var(--border);
+      user-select: none;
+      -webkit-user-select: none;
+      font-size: 0.78rem;
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-end;
+      gap: 3px;
+    }
+
+    .line-flag {
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 0 3px;
+      border-radius: 3px;
+    }
+
+    .line-code {
+      padding: 2px 12px;
+      white-space: pre;
+      min-width: 0;
+    }
+
+    .code-viewport.wrap-on .line-code {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .tok-comment { color: var(--tok-comment-fg); background: var(--tok-comment-bg); border-radius: 3px; }
+    .tok-cmd { color: var(--tok-cmd-fg); background: var(--tok-cmd-bg); font-weight: 700; border-radius: 3px; padding: 0 2px; }
+    .tok-var { color: var(--tok-var-fg); background: var(--tok-var-bg); border-radius: 3px; padding: 0 2px; }
+    .tok-str { color: var(--tok-str-fg); }
+    .tok-search { background: var(--tok-search-bg); color: var(--tok-search-fg); border-radius: 2px; font-weight: 700; }
+    .tok-search-active { background: var(--tok-search-active-bg); color: var(--tok-search-active-fg); border-radius: 2px; font-weight: 700; }
+
+    .no-highlight .tok-comment,
+    .no-highlight .tok-cmd,
+    .no-highlight .tok-var,
+    .no-highlight .tok-str {
+      color: inherit;
+      background: transparent;
+      font-weight: inherit;
+      padding: 0;
+    }
+
+    .pager-bar {
+      padding: 8px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-alt);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.8rem;
+    }
+
+    .tabs-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+
+    .tab-btn {
+      padding: 9px 4px;
+      border: none;
+      border-bottom: 3px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab-btn[aria-selected="true"] {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      background: var(--surface);
+    }
+
+    .tab-panel {
+      padding: 14px;
+      max-height: 70vh;
+      overflow-y: auto;
+    }
+
+    .tab-panel[hidden] {
+      display: none;
+    }
+
+    .card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .info-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      background: var(--surface-alt);
+      font-size: 0.82rem;
+      overflow-wrap: anywhere;
+    }
+
+    .info-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .info-card-title {
+      font-weight: 800;
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+    }
+
+    .info-card p {
+      margin: 4px 0;
+    }
+
+    .excerpt-code {
+      display: block;
+      margin: 6px 0;
+      padding: 6px 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .stat-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      background: var(--surface-alt);
+    }
+
+    .stat-label {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .mac-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .mac-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+    }
+
+    .mac-table th, .mac-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .mac-table th {
+      background: var(--surface-alt);
+      font-weight: 700;
+    }
+
+    .mac-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .export-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .mobile-details {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      margin-bottom: 0;
+    }
+
+    .mobile-details > summary {
+      display: none;
+      padding: 12px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      list-style: none;
+    }
+
+    .promo-section {
+      max-width: 1520px;
+      width: 100%;
+      margin: 8px auto 24px;
+      padding: 0 16px;
+    }
+
+    .promo-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .promo-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow);
+    }
+
+    .promo-body {
+      min-width: 0;
+      flex: 1 1 200px;
+    }
+
+    .promo-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .promo-title {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 800;
+    }
+
+    .promo-desc {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .free-badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary-text);
+    }
+
+    .app-footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 14px 16px;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 1180px) {
+      .main-layout {
+        grid-template-columns: 270px minmax(0, 1fr);
+      }
+      .right-col {
+        grid-column: 1 / -1;
+      }
+      .tab-panel {
+        max-height: none;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .main-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+      }
+      .left-col { order: 1; }
+      .center-col { order: 2; }
+      .right-col { order: 3; }
+      .promo-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .mobile-details > summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .code-viewport {
+        max-height: 55vh;
+        min-height: 280px;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .app-header, .safety-banner, .status-bar, .main-layout, .promo-section {
+        padding-left: 10px;
+        padding-right: 10px;
+      }
+      .code-line {
+        grid-template-columns: 44px minmax(0, 1fr);
+      }
+      .line-num {
+        font-size: 0.72rem;
+        padding: 2px 5px 2px 2px;
+      }
+      .tabs-bar {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .stat-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <div class="brand-row">
+          <span class="brand-tag">K앱박스</span>
+          <h1 class="app-title">BAT·PS1 뷰어</h1>
+        </div>
+        <p class="app-subtitle">윈도우 스크립트의 한글과 명령어를 안전하게 확인하세요.</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="themeToggleBtn" class="btn" aria-label="테마 전환">다크 모드</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="safety-banner" aria-label="보안 및 개인정보 안내">
+    <div class="safety-inner">
+      <span class="safety-pill"><span class="safety-dot" aria-hidden="true"></span>파일은 이 브라우저 안에서만 처리되며 서버로 업로드되지 않습니다.</span>
+      <span class="safety-pill"><span class="safety-dot" aria-hidden="true"></span>스크립트를 실행하지 않습니다.</span>
+      <span>뷰어·해설기이며 완전한 보안 분석기가 아닙니다.</span>
+    </div>
+  </section>
+
+  <div class="status-bar">
+    <div id="statusBox" class="status-box" role="status" aria-live="polite" data-level="info">
+      <span id="statusText">확인할 BAT, CMD 또는 PS1 파일을 선택하세요.</span>
+      <span id="statusMeta"></span>
+    </div>
+    <ul id="errorList" class="error-list" aria-live="assertive"></ul>
+  </div>
+
+  <main class="main-layout">
+    <aside class="left-col" aria-label="파일 목록 및 표시 설정">
+      <div class="panel">
+        <div class="panel-section">
+          <h2 class="section-title">파일 열기</h2>
+          <div id="dropzone" class="dropzone">
+            <p class="dropzone-title">여기에 파일을 끌어다 놓으세요</p>
+            <input type="file" id="fileInput" class="sr-only" accept=".bat,.cmd,.ps1" multiple>
+            <button type="button" id="selectFileBtn" class="btn btn-primary btn-block">파일 선택 (.bat, .cmd, .ps1)</button>
+            <p class="dropzone-meta">파일당 최대 10MB · 다중 선택 가능 · 실행하지 않고 읽기만 합니다.</p>
+          </div>
+        </div>
+
+        <details class="mobile-details" open id="leftFilesDetails">
+          <summary>열린 파일 목록 <span id="mobileFileCount">(0)</span></summary>
+          <div class="panel-section">
+            <div class="section-title">
+              <span>열린 파일 (<span id="fileCount">0</span>)</span>
+              <button type="button" id="closeAllBtn" class="btn btn-sm" disabled>전체 닫기</button>
+            </div>
+            <ul id="fileList" class="file-list" aria-label="열린 파일 목록"></ul>
+            <p id="emptyFileListMsg" class="note-box">열린 파일이 없습니다. 위 버튼이나 드래그앤드롭으로 파일을 불러오세요.</p>
+          </div>
+        </details>
+
+        <details class="mobile-details" open id="leftOptionsDetails">
+          <summary>인코딩 및 표시 옵션</summary>
+          <div class="panel-section">
+            <h2 class="section-title">문자 인코딩</h2>
+            <div class="form-group">
+              <label for="encodingSelect" class="form-label">수동 재디코딩 (원본 바이트 기준)</label>
+              <select id="encodingSelect" class="form-select" disabled>
+                <option value="auto">자동 판별</option>
+                <option value="utf-16le">UTF-16LE</option>
+                <option value="utf-16be">UTF-16BE</option>
+                <option value="utf-8-bom">UTF-8 BOM</option>
+                <option value="utf-8">UTF-8 (BOM 없음)</option>
+                <option value="cp949">CP949 (한국 Windows)</option>
+                <option value="cp1252">CP1252 (서유럽)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <button type="button" id="resetEncodingBtn" class="btn btn-sm btn-block" disabled>자동 판별로 돌아가기</button>
+            </div>
+            <div id="encodingInfoBox" class="note-box">파일을 열면 자동 판별 순서(UTF-16LE/BE BOM → UTF-8 BOM → UTF-8 엄격 → CP949 → CP1252)로 확인합니다.</div>
+            <div id="encodingWarnBox" class="note-box warn" hidden></div>
+          </div>
+
+          <div class="panel-section">
+            <h2 class="section-title">표시 옵션</h2>
+            <div class="form-group">
+              <label class="checkbox-row">
+                <input type="checkbox" id="wrapToggle">
+                <span>긴 줄 자동 줄바꿈</span>
+              </label>
+            </div>
+            <div class="form-group">
+              <label class="checkbox-row">
+                <input type="checkbox" id="highlightToggle" checked>
+                <span>구문·경고 강조 표시</span>
+              </label>
+            </div>
+          </div>
+        </details>
+      </div>
+    </aside>
+
+    <section class="center-col panel" aria-label="스크립트 본문 미리보기">
+      <div class="code-header">
+        <div class="code-title-row">
+          <div style="min-width: 0; flex: 1;">
+            <h2 id="activeFileName" class="code-file-title">선택된 파일 없음</h2>
+            <div id="activeFileMeta" class="code-file-sub"></div>
+          </div>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <button type="button" id="copyCodeBtn" class="btn btn-sm" disabled>원문 복사</button>
+          </div>
+        </div>
+
+        <div class="search-toolbar" role="search" aria-label="본문 및 해설 검색">
+          <div class="search-input-wrap">
+            <label for="searchInput" class="sr-only">검색어 입력</label>
+            <input type="search" id="searchInput" class="form-input" placeholder="본문·주석·해설·경고 검색" disabled>
+          </div>
+          <label class="checkbox-row" style="font-size: 0.78rem;">
+            <input type="checkbox" id="searchCaseCheck" disabled>
+            <span>대소문자</span>
+          </label>
+          <button type="button" id="searchPrevBtn" class="btn btn-sm" disabled aria-label="이전 검색 결과">이전</button>
+          <button type="button" id="searchNextBtn" class="btn btn-sm" disabled aria-label="다음 검색 결과">다음</button>
+          <button type="button" id="searchClearBtn" class="btn btn-sm" disabled>지우기</button>
+          <span id="searchCountText" style="font-size: 0.78rem; color: var(--text-muted);" aria-live="polite"></span>
+        </div>
+
+        <div class="filter-bar" role="group" aria-label="줄 유형 필터">
+          <button type="button" class="filter-btn" data-filter="all" aria-pressed="true" disabled>전체</button>
+          <button type="button" class="filter-btn" data-filter="comment" aria-pressed="false" disabled>주석</button>
+          <button type="button" class="filter-btn" data-filter="command" aria-pressed="false" disabled>명령어</button>
+          <button type="button" class="filter-btn" data-filter="variable" aria-pressed="false" disabled>변수</button>
+          <button type="button" class="filter-btn" data-filter="warning" aria-pressed="false" disabled>위험 경고</button>
+          <button type="button" class="filter-btn" data-filter="unregistered" aria-pressed="false" disabled>해설 미등록</button>
+          <button type="button" class="filter-btn" data-filter="sev-high" aria-pressed="false" disabled>높은 주의</button>
+          <button type="button" class="filter-btn" data-filter="sev-warn" aria-pressed="false" disabled>주의</button>
+          <button type="button" class="filter-btn" data-filter="sev-info" aria-pressed="false" disabled>정보</button>
+          <button type="button" class="filter-btn" data-filter="sev-unk" aria-pressed="false" disabled>판단 불가</button>
+        </div>
+      </div>
+
+      <div class="legend-bar" aria-label="표시 범례">
+        <span class="legend-item"><span class="legend-chip chip-comment">주석</span> 설명·비실행</span>
+        <span class="legend-item"><span class="legend-chip chip-cmd">명령어</span> 해설 클릭</span>
+        <span class="legend-item"><span class="legend-chip chip-var">변수</span> 값 미평가</span>
+        <span class="legend-item"><span class="legend-chip chip-risk">위험 가능성</span> 패턴 참고</span>
+        <span class="legend-item"><span class="legend-chip chip-search">검색 일치</span></span>
+      </div>
+
+      <div id="codeViewport" class="code-viewport" tabindex="0" aria-label="읽기 전용 스크립트 코드 영역">
+        <div id="codeEmptyState" class="code-empty">
+          <p style="font-weight: 700; margin: 0 0 6px;">확인할 BAT, CMD 또는 PS1 파일을 선택하세요.</p>
+          <p style="font-size: 0.84rem; margin: 0;">파일은 브라우저 안에서만 읽으며, 스크립트를 실행하거나 원본을 수정하지 않습니다.</p>
+        </div>
+        <div id="codeList" class="code-list" role="listbox" aria-label="스크립트 줄 목록" hidden></div>
+      </div>
+
+      <div id="pagerBar" class="pager-bar" hidden>
+        <span id="pagerInfo"></span>
+        <div style="display: flex; gap: 6px;">
+          <button type="button" id="pagePrevBtn" class="btn btn-sm">이전 페이지</button>
+          <button type="button" id="pageNextBtn" class="btn btn-sm">다음 페이지</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="right-col" aria-label="명령어 해설, 위험 경고 및 내보내기">
+      <details class="mobile-details" open id="rightInspectorDetails">
+        <summary>해설 · 위험 경고 · macOS 참고 · 내보내기</summary>
+        <div class="panel">
+          <div class="panel-section" style="padding: 10px 14px;">
+            <div class="note-box warn" role="note">
+              위험 경고는 명령어 문자열과 일부 문맥을 살펴보는 패턴 기반 참고 정보입니다. 완전한 보안 분석이 아니며 모든 위험을 찾아내거나 안전성을 보증하지 않습니다. 경고가 없다고 안전한 파일이라는 뜻은 아닙니다.
+            </div>
+          </div>
+
+          <div class="tabs-bar" role="tablist" aria-label="상세 분석 탭">
+            <button type="button" class="tab-btn" role="tab" id="tabBtnExplain" aria-controls="tabExplain" aria-selected="true">해설</button>
+            <button type="button" class="tab-btn" role="tab" id="tabBtnWarn" aria-controls="tabWarn" aria-selected="false">경고 (<span id="tabWarnBadge">0</span>)</button>
+            <button type="button" class="tab-btn" role="tab" id="tabBtnMac" aria-controls="tabMac" aria-selected="false">macOS</button>
+            <button type="button" class="tab-btn" role="tab" id="tabBtnExport" aria-controls="tabExport" aria-selected="false">통계·저장</button>
+          </div>
+
+          <div id="tabExplain" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnExplain">
+            <div id="selectedLinePanel" style="margin-bottom: 14px;">
+              <h3 class="section-title">선택한 줄 상세</h3>
+              <div id="selectedLineContent" class="note-box">코드에서 줄을 클릭하거나 키보드로 선택하면 해당 줄의 명령어·변수·경고 해설이 표시됩니다.</div>
+            </div>
+            <div>
+              <h3 class="section-title">문서에서 찾은 명령어</h3>
+              <div id="docCommandsList" class="card-list">
+                <p class="note-box">파일을 열면 인식된 명령어 해설이 여기에 정리됩니다.</p>
+              </div>
+            </div>
+          </div>
+
+          <div id="tabWarn" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnWarn" hidden>
+            <h3 class="section-title">위험 패턴 참고 목록</h3>
+            <p id="warnSummaryLine" class="note-box" style="margin-bottom: 10px;">파일을 열면 패턴 기반 경고 목록이 표시됩니다.</p>
+            <div id="warningsList" class="card-list"></div>
+          </div>
+
+          <div id="tabMac" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnMac" hidden>
+            <h3 class="section-title">macOS 개념 대응 참고</h3>
+            <p class="note-box" style="margin-bottom: 10px;">
+              아래 표는 실행 방법이 아니라 개념 이해를 돕기 위한 대응표입니다. Windows와 macOS 명령어는 옵션·경로·권한이 완전히 같지 않습니다. Windows 드라이브(C:\), 레지스트리, 서비스, COM, 전용 프로그램은 macOS에서 그대로 동작하지 않으며, PowerShell도 OS 전용 cmdlet과 모듈 차이가 있습니다.
+            </p>
+            <div class="mac-table-wrap">
+              <table class="mac-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Windows</th>
+                    <th scope="col">macOS 개념</th>
+                    <th scope="col">설명 및 차이점</th>
+                  </tr>
+                </thead>
+                <tbody id="macRefTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="tabExport" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnExport" hidden>
+            <h3 class="section-title">파일 통계</h3>
+            <div id="statsGrid" class="stat-grid">
+              <div class="stat-box"><div class="stat-label">전체 줄 수</div><div class="stat-value" id="statLines">-</div></div>
+              <div class="stat-box"><div class="stat-label">주석 줄</div><div class="stat-value" id="statComments">-</div></div>
+              <div class="stat-box"><div class="stat-label">명령어 인식</div><div class="stat-value" id="statCommands">-</div></div>
+              <div class="stat-box"><div class="stat-label">변수 표기</div><div class="stat-value" id="statVars">-</div></div>
+              <div class="stat-box"><div class="stat-label">경고 줄 / 패턴</div><div class="stat-value" id="statWarns">-</div></div>
+              <div class="stat-box"><div class="stat-label">줄바꿈 형식</div><div class="stat-value" id="statEol">-</div></div>
+            </div>
+
+            <h3 class="section-title">안전한 파일 내보내기</h3>
+            <div class="export-grid">
+              <div class="info-card">
+                <div class="info-card-head"><strong>TXT 원문 저장 (_decoded.txt)</strong></div>
+                <p style="font-size: 0.78rem; color: var(--text-muted);">현재 디코딩된 코드 원문만 저장합니다. 실행 확장자(.bat/.cmd/.ps1)로는 저장하지 않습니다.</p>
+                <div class="form-group" style="margin-top: 8px;">
+                  <label for="exportTxtEnc" class="form-label">텍스트 인코딩</label>
+                  <select id="exportTxtEnc" class="form-select">
+                    <option value="utf-8">UTF-8 (BOM 없음)</option>
+                    <option value="utf-8-bom">UTF-8 BOM</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="exportTxtEol" class="form-label">줄바꿈 정책</label>
+                  <select id="exportTxtEol" class="form-select">
+                    <option value="preserve">원본 유지</option>
+                    <option value="lf">LF (\n)</option>
+                    <option value="crlf">CRLF (\r\n)</option>
+                  </select>
+                </div>
+                <button type="button" id="exportTxtBtn" class="btn btn-primary btn-block" disabled>TXT 파일 다운로드</button>
+              </div>
+
+              <div class="info-card">
+                <div class="info-card-head"><strong>HTML 정적 보고서 (.html)</strong></div>
+                <p style="font-size: 0.78rem; color: var(--text-muted);">통계·경고·이스케이프된 본문을 담은 독립 HTML 문서입니다. 스크립트와 외부 리소스를 포함하지 않습니다.</p>
+                <button type="button" id="exportHtmlBtn" class="btn btn-block" style="margin-top: 8px;" disabled>HTML 보고서 다운로드</button>
+              </div>
+
+              <div class="info-card">
+                <div class="info-card-head"><strong>JSON 분석 결과 (.json)</strong></div>
+                <p style="font-size: 0.78rem; color: var(--text-muted);">줄별 분류·명령어·변수·경고와 통계를 구조화된 JSON으로 저장합니다. 원본 바이트는 제외됩니다.</p>
+                <button type="button" id="exportJsonBtn" class="btn btn-block" style="margin-top: 8px;" disabled>JSON 결과 다운로드</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </details>
+    </aside>
+  </main>
+
+  <section class="promo-section" aria-label="후원 및 관련 앱 안내">
+    <div class="promo-grid">
+      <div class="promo-card">
+        <div class="promo-body">
+          <div class="promo-title-row">
+            <h2 class="promo-title">Buy Me a Coffee</h2>
+          </div>
+          <p class="promo-desc">이 도구가 도움이 되셨나요? 커피 한 잔으로 응원해 주세요.</p>
+        </div>
+        <a href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener noreferrer" class="btn btn-primary">커피 응원하기</a>
+      </div>
+      <div class="promo-card">
+        <div class="promo-body">
+          <div class="promo-title-row">
+            <h2 class="promo-title">돋보기</h2>
+            <span class="free-badge">무료</span>
+          </div>
+          <p class="promo-desc">맥에서 파일과 폴더를 빠르게 찾는 무료 검색 앱입니다.</p>
+        </div>
+        <a href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener noreferrer" class="btn">무료 받기</a>
+      </div>
+    </div>
+  </section>
+
+  <footer class="app-footer">© K앱박스</footer>
+<script>
+    'use strict';
+
+    /* ============================================================
+       1. DOM REFERENCES
+       ============================================================ */
+    const els = {
+      themeToggleBtn: document.getElementById('themeToggleBtn'),
+      statusBox: document.getElementById('statusBox'),
+      statusText: document.getElementById('statusText'),
+      statusMeta: document.getElementById('statusMeta'),
+      errorList: document.getElementById('errorList'),
+
+      dropzone: document.getElementById('dropzone'),
+      fileInput: document.getElementById('fileInput'),
+      selectFileBtn: document.getElementById('selectFileBtn'),
+      fileList: document.getElementById('fileList'),
+      fileCount: document.getElementById('fileCount'),
+      mobileFileCount: document.getElementById('mobileFileCount'),
+      emptyFileListMsg: document.getElementById('emptyFileListMsg'),
+      closeAllBtn: document.getElementById('closeAllBtn'),
+
+      encodingSelect: document.getElementById('encodingSelect'),
+      resetEncodingBtn: document.getElementById('resetEncodingBtn'),
+      encodingInfoBox: document.getElementById('encodingInfoBox'),
+      encodingWarnBox: document.getElementById('encodingWarnBox'),
+      wrapToggle: document.getElementById('wrapToggle'),
+      highlightToggle: document.getElementById('highlightToggle'),
+
+      activeFileName: document.getElementById('activeFileName'),
+      activeFileMeta: document.getElementById('activeFileMeta'),
+      copyCodeBtn: document.getElementById('copyCodeBtn'),
+      searchInput: document.getElementById('searchInput'),
+      searchCaseCheck: document.getElementById('searchCaseCheck'),
+      searchPrevBtn: document.getElementById('searchPrevBtn'),
+      searchNextBtn: document.getElementById('searchNextBtn'),
+      searchClearBtn: document.getElementById('searchClearBtn'),
+      searchCountText: document.getElementById('searchCountText'),
+      filterBtns: Array.from(document.querySelectorAll('.filter-btn')),
+
+      codeViewport: document.getElementById('codeViewport'),
+      codeEmptyState: document.getElementById('codeEmptyState'),
+      codeList: document.getElementById('codeList'),
+      pagerBar: document.getElementById('pagerBar'),
+      pagerInfo: document.getElementById('pagerInfo'),
+      pagePrevBtn: document.getElementById('pagePrevBtn'),
+      pageNextBtn: document.getElementById('pageNextBtn'),
+
+      tabBtns: Array.from(document.querySelectorAll('.tab-btn')),
+      tabPanels: Array.from(document.querySelectorAll('.tab-panel')),
+      tabWarnBadge: document.getElementById('tabWarnBadge'),
+      selectedLineContent: document.getElementById('selectedLineContent'),
+      docCommandsList: document.getElementById('docCommandsList'),
+      warnSummaryLine: document.getElementById('warnSummaryLine'),
+      warningsList: document.getElementById('warningsList'),
+      macRefTableBody: document.getElementById('macRefTableBody'),
+
+      statLines: document.getElementById('statLines'),
+      statComments: document.getElementById('statComments'),
+      statCommands: document.getElementById('statCommands'),
+      statVars: document.getElementById('statVars'),
+      statWarns: document.getElementById('statWarns'),
+      statEol: document.getElementById('statEol'),
+
+      exportTxtEnc: document.getElementById('exportTxtEnc'),
+      exportTxtEol: document.getElementById('exportTxtEol'),
+      exportTxtBtn: document.getElementById('exportTxtBtn'),
+      exportHtmlBtn: document.getElementById('exportHtmlBtn'),
+      exportJsonBtn: document.getElementById('exportJsonBtn')
+    };
+
+    /* ============================================================
+       2. CONSTANTS, DICTIONARIES & RISK PATTERNS
+       ============================================================ */
+    const APP_VERSION = '1.0.0';
+    const MAX_FILE_BYTES = 10 * 1024 * 1024;
+    const ALLOWED_EXTS = new Set(['.bat', '.cmd', '.ps1']);
+    const PAGE_SIZE = 300;
+    const MAX_HIGHLIGHT_LEN = 4000;
+
+    const RISK_NOTICE_TEXT = '위험 경고는 명령어 문자열과 일부 문맥을 살펴보는 패턴 기반 참고 정보입니다. 완전한 보안 분석이 아니며 모든 위험을 찾아내거나 안전성을 보증하지 않습니다. 경고가 없다고 안전한 파일이라는 뜻은 아닙니다.';
+
+    const ENCODING_LABELS = {
+      'auto': '자동 판별',
+      'utf-16le': 'UTF-16LE',
+      'utf-16be': 'UTF-16BE',
+      'utf-8-bom': 'UTF-8 BOM',
+      'utf-8': 'UTF-8',
+      'cp949': 'CP949',
+      'cp1252': 'CP1252'
+    };
+
+    const SEVERITY_LABELS = {
+      'high': '높은 주의',
+      'warn': '주의',
+      'info': '정보',
+      'unk': '판단 불가'
+    };
+
+    const MAC_REFERENCE = [
+      { win: 'cd / chdir', mac: 'cd', note: '현재 작업 폴더를 이동합니다. 경로 구분자(\\, /)와 드라이브 문자 개념이 다릅니다.' },
+      { win: 'dir / Get-ChildItem', mac: 'ls', note: '폴더의 파일 목록을 확인합니다. 숨김 파일 표시 방식과 옵션이 다릅니다.' },
+      { win: 'copy / Copy-Item', mac: 'cp', note: '파일이나 폴더를 복사합니다. 덮어쓰기·하위 폴더 옵션이 다릅니다.' },
+      { win: 'mkdir / md / New-Item', mac: 'mkdir', note: '새 폴더를 만듭니다. 권한과 상위 폴더 자동 생성 옵션에 차이가 있습니다.' },
+      { win: 'del / erase / Remove-Item', mac: 'rm', note: '파일을 삭제하는 목적은 비슷하지만 옵션(/s, /q vs -r, -f)과 휴지통 처리·권한이 다릅니다.' },
+      { win: 'type / Get-Content', mac: 'cat', note: '텍스트 파일 내용을 출력합니다. 인코딩 처리 방식이 다를 수 있습니다.' },
+      { win: 'findstr / Select-String', mac: 'grep', note: '텍스트 안에서 패턴을 검색합니다. 정규식 문법과 옵션이 다릅니다.' }
+    ];
+
+    const BAT_DICT = {
+      'echo': { name: 'echo', desc: '화면에 문자열을 출력하거나 명령어 표시 여부(@echo off)를 바꿉니다.', usage: '안내 문구 출력, 리디렉션과 함께 파일에 텍스트 기록', caution: '리디렉션(>, >>)과 결합하면 파일을 새로 쓰거나 덧붙일 수 있습니다.', macRef: 'echo (출력 개념 유사)' },
+      'cd': { name: 'cd / chdir', desc: '현재 작업 폴더를 확인하거나 다른 폴더로 이동합니다.', usage: '스크립트 실행 기준 경로 변경 (cd /d로 드라이브 포함 이동)', caution: '상대 경로 삭제·복사 명령 앞에 위치하면 대상 폴더가 바뀝니다.', macRef: 'cd' },
+      'chdir': { name: 'chdir (cd)', desc: 'cd와 동일하게 현재 작업 폴더를 변경합니다.', usage: '작업 디렉터리 이동', caution: '후속 명령의 기준 경로에 영향을 줍니다.', macRef: 'cd' },
+      'set': { name: 'set / set /p', desc: '환경 변수를 설정하거나 조회합니다. /p 옵션은 사용자 입력을 받습니다.', usage: '경로·옵션 저장, /a 수식 계산, /p 입력 받기', caution: 'PATH 같은 시스템 변수를 변경하거나 변수 조합으로 다른 명령을 만들 수 있습니다.', macRef: 'export / 변수 대입' },
+      'if': { name: 'if', desc: '조건(파일 존재, 문자열 비교, 오류 코드 등)에 따라 명령 실행 여부를 분기합니다.', usage: 'if exist, if errorlevel, 문자열 비교', caution: '괄호 블록 내부의 변수 확장(!VAR!)과 함께 복잡한 흐름을 만들 수 있습니다.', macRef: 'if [ ... ]; then' },
+      'for': { name: 'for (/f, /r, /d)', desc: '파일 목록, 폴더, 명령어 출력 결과를 반복 처리합니다.', usage: '/f(텍스트·명령 결과), /r(하위 폴더), /d(디렉터리) 반복', caution: '반복문 안에 삭제·수정 명령이 있으면 많은 파일에 영향을 줄 수 있습니다.', macRef: 'for ... in ...; do' },
+      'copy': { name: 'copy', desc: '하나 이상의 파일을 다른 위치로 복사합니다.', usage: '단일 파일 복사 또는 파일 합치기', caution: '/y 옵션이 있으면 확인 없이 기존 파일을 덮어쓸 수 있습니다.', macRef: 'cp' },
+      'xcopy': { name: 'xcopy', desc: '폴더와 하위 디렉터리를 포함해 파일을 확장 복사합니다.', usage: '폴더 단위 백업·복사', caution: '/y, /s, /e 옵션 조합 시 대상 폴더의 파일이 덮어쓰기될 수 있습니다.', macRef: 'cp -R / rsync' },
+      'robocopy': { name: 'robocopy', desc: 'Windows 고급 폴더 복사 및 동기화 도구입니다.', usage: '대용량 폴더 복사, 백업, 미러링', caution: '/MIR 또는 /PURGE 옵션은 대상 폴더에 없는 기존 파일을 삭제할 수 있어 매우 주의해야 합니다.', macRef: 'rsync' },
+      'start': { name: 'start', desc: '새 창에서 프로그램, 스크립트, 문서 또는 URL을 엽니다.', usage: '외부 프로그램 실행, 웹 주소 열기', caution: '예상치 못한 실행 파일이나 외부 URL을 열 수 있습니다.', macRef: 'open' },
+      'call': { name: 'call', desc: '다른 배치 파일이나 같은 파일 내 레이블(:label)을 호출하고 돌아옵니다.', usage: '외부 배치 실행, 서브루틴 호출', caution: '외부 스크립트를 실행하므로 호출 대상 파일 내용도 확인해야 합니다.', macRef: 'source / 함수 호출' },
+      'goto': { name: 'goto', desc: '지정한 레이블(:label) 위치로 실행 흐름을 이동합니다.', usage: '조건 분기 후 건너뛰기, 종료(:eof) 이동', caution: '실행 순서를 건너뛰므로 전체 흐름을 따라가며 확인해야 합니다.', macRef: '직접 대응 없음(함수·조건문 사용)' },
+      'pause': { name: 'pause', desc: '사용자가 아무 키나 누를 때까지 실행을 잠시 멈춥니다.', usage: '창이 바로 닫히지 않게 대기', caution: '일반적으로 위험하지 않으나 앞선 명령 결과를 확인하는 용도로 쓰입니다.', macRef: 'read -n 1' },
+      'exit': { name: 'exit (/b)', desc: '명령 프롬프트나 현재 배치 스크립트를 종료합니다.', usage: 'exit /b로 현재 스크립트만 종료 및 종료 코드 반환', caution: '/b 없이 쓰면 호출한 콘솔 창 전체가 닫힐 수 있습니다.', macRef: 'exit / return' },
+      'cls': { name: 'cls', desc: '명령 프롬프트 화면의 출력 내용을 지웁니다.', usage: '화면 정리', caution: '앞선 출력이나 오류 메시지가 화면에서 사라질 수 있습니다.', macRef: 'clear' },
+      'dir': { name: 'dir', desc: '폴더 안의 파일과 하위 폴더 목록을 표시합니다.', usage: '파일 탐색, 목록 확인', caution: '읽기 전용 조회 명령이지만 결과를 파이프나 파일로 넘길 수 있습니다.', macRef: 'ls' },
+      'md': { name: 'md (mkdir)', desc: '새 폴더를 만듭니다.', usage: '디렉터리 생성', caution: '권한이 필요한 시스템 경로에서는 실패하거나 관리자 권한을 요구할 수 있습니다.', macRef: 'mkdir' },
+      'mkdir': { name: 'mkdir', desc: '새 폴더를 만듭니다.', usage: '디렉터리 생성', caution: '생성 경로가 의도한 위치인지 확인하세요.', macRef: 'mkdir' },
+      'rd': { name: 'rd (rmdir)', desc: '폴더를 삭제합니다.', usage: '빈 폴더 삭제 또는 /s /q로 하위 전체 삭제', caution: '/s /q 옵션이 있으면 하위 폴더와 파일 전체를 확인 없이 지울 수 있습니다.', macRef: 'rmdir / rm -rf' },
+      'rmdir': { name: 'rmdir', desc: '폴더를 삭제합니다.', usage: '폴더 제거', caution: '/s /q 조합은 되돌리기 어려운 대량 삭제를 일으킬 수 있습니다.', macRef: 'rmdir / rm -rf' },
+      'del': { name: 'del / erase', desc: '하나 이상의 파일을 삭제합니다.', usage: '임시 파일·지정 파일 제거', caution: '/s(하위 폴더), /q(확인 없음), /f(읽기 전용 강제), 와일드카드(*) 조합을 반드시 확인하세요.', macRef: 'rm (옵션·권한 차이)' },
+      'erase': { name: 'erase (del)', desc: 'del과 동일하게 파일을 삭제합니다.', usage: '파일 제거', caution: '/s, /q, /f 옵션과 대상 경로를 주의 깊게 확인하세요.', macRef: 'rm' },
+      'ren': { name: 'ren / rename', desc: '파일이나 폴더의 이름을 바꿉니다.', usage: '확장자·파일명 변경', caution: '실행 파일 확장자로 바꾸거나 중요 파일 이름을 변경할 수 있습니다.', macRef: 'mv' },
+      'rename': { name: 'rename', desc: '파일이나 폴더의 이름을 바꿉니다.', usage: '파일명 변경', caution: '대상 경로와 새 이름을 확인하세요.', macRef: 'mv' },
+      'type': { name: 'type', desc: '텍스트 파일의 내용을 화면에 출력합니다.', usage: '파일 내용 확인', caution: '출력 내용을 리디렉션해 다른 파일에 복사하는 데 쓰이기도 합니다.', macRef: 'cat' },
+      'find': { name: 'find', desc: '파일이나 입력에서 지정한 문자열을 찾습니다.', usage: '단순 문자열 검색', caution: '검색 결과를 조건 분기(errorlevel)에 활용할 수 있습니다.', macRef: 'grep' },
+      'findstr': { name: 'findstr', desc: '파일이나 입력에서 문자열·패턴을 검색합니다.', usage: '로그·설정 파일 검색', caution: '옵션과 패턴에 따라 후속 명령 조건이 달라집니다.', macRef: 'grep' },
+      'chcp': { name: 'chcp', desc: '콘솔의 활성 코드 페이지(문자 인코딩)를 변경합니다.', usage: 'chcp 65001(UTF-8) 또는 chcp 949(CP949)', caution: '한글 깨짐 방지를 위해 자주 쓰이며 실행 환경의 출력 인코딩에 영향을 줍니다.', macRef: 'LANG / LC_ALL 설정' },
+      'attrib': { name: 'attrib', desc: '파일의 속성(숨김 +h, 시스템 +s, 읽기 전용 +r 등)을 보거나 바꿉니다.', usage: '파일 숨김 설정/해제, 읽기 전용 해제', caution: '삭제 전 읽기 전용(-r)이나 숨김(-h)을 풀거나 파일을 숨길 때(+h +s) 사용될 수 있습니다.', macRef: 'chflags / chmod' },
+      'taskkill': { name: 'taskkill', desc: '실행 중인 프로세스(프로그램)를 종료합니다.', usage: '응답 없는 프로그램 강제 종료(/f /im)', caution: '작업 중인 프로그램이나 보안·시스템 프로세스를 강제 종료할 수 있습니다.', macRef: 'kill / killall' },
+      'shutdown': { name: 'shutdown', desc: '컴퓨터를 종료하거나 재시작·로그오프합니다.', usage: '/s(종료), /r(재시작), /f(강제), /t(지연 시간)', caution: '저장하지 않은 작업이 유실될 수 있습니다.', macRef: 'shutdown' },
+      'reg': { name: 'reg', desc: 'Windows 레지스트리 키와 값을 조회·추가·수정·삭제합니다.', usage: 'reg query, reg add, reg delete', caution: '레지스트리 삭제(delete)나 시작 프로그램·보안 설정 변경은 시스템에 큰 영향을 줄 수 있습니다.', macRef: 'macOS에는 레지스트리 없음 (defaults/plist와 개념 차이)' },
+      'powershell': { name: 'powershell', desc: 'Windows PowerShell을 실행해 명령이나 스크립트를 수행합니다.', usage: '배치 파일 안에서 PowerShell 기능 호출', caution: '-EncodedCommand(-enc), -ExecutionPolicy Bypass 등과 함께 쓰면 숨겨진 동작을 수행할 수 있습니다.', macRef: 'pwsh (PowerShell 설치 시)' },
+      'pwsh': { name: 'pwsh', desc: '크로스 플랫폼 PowerShell(7+)을 실행합니다.', usage: 'PowerShell 스크립트 실행', caution: '인코딩된 명령이나 외부 다운로드 명령이 포함됐는지 확인하세요.', macRef: 'pwsh' },
+      'sc': { name: 'sc', desc: 'Windows 서비스를 조회·시작·중지·구성·삭제합니다.', usage: 'sc query, sc stop, sc config, sc delete', caution: '시스템 또는 보안 관련 서비스를 중지·삭제할 수 있습니다.', macRef: 'launchctl (개념 차이)' },
+      'net': { name: 'net', desc: '네트워크 공유, 사용자 계정, Windows 서비스 등을 관리합니다.', usage: 'net user, net start/stop, net use', caution: '계정 생성·관리자 그룹 추가·서비스 중지 등에 사용될 수 있습니다.', macRef: 'dscl / launchctl 등 분산됨' },
+      'netsh': { name: 'netsh', desc: '네트워크 인터페이스, 방화벽, 프록시 설정을 조회·변경합니다.', usage: 'netsh advfirewall, netsh interface', caution: '방화벽 규칙을 끄거나 포트를 여는 설정이 포함될 수 있습니다.', macRef: 'networksetup / pfctl' },
+      'bitsadmin': { name: 'bitsadmin', desc: '백그라운드 파일 전송(BITS) 작업을 관리합니다.', usage: '원격 파일 다운로드 작업 생성', caution: '외부에서 실행 파일을 내려받는 용도로 악용될 수 있습니다.', macRef: 'curl' },
+      'certutil': { name: 'certutil', desc: '인증서 관리 도구이지만 파일 다운로드(-urlcache)나 디코딩(-decode)에도 쓰입니다.', usage: '인증서 확인, 해시 계산, 파일 인코딩', caution: '-urlcache 옵션은 원격 파일 다운로드에 사용될 수 있어 주의가 필요합니다.', macRef: 'security / openssl' },
+      'schtasks': { name: 'schtasks', desc: 'Windows 작업 스케줄러에 예약 작업을 등록·수정·삭제합니다.', usage: '주기적 또는 로그인 시 자동 실행 등록', caution: '재부팅 후에도 프로그램이 자동 실행되도록 등록할 수 있습니다.', macRef: 'launchd / cron' },
+      'format': { name: 'format', desc: '디스크 드라이브를 포맷(초기화)합니다.', usage: '저장장치 파일 시스템 초기화', caution: '지정한 드라이브의 모든 데이터가 지워질 수 있습니다.', macRef: 'diskutil eraseDisk' },
+      'cipher': { name: 'cipher', desc: 'NTFS 암호화 상태를 관리하거나 빈 공간을 덮어씁니다(/w).', usage: '암호화 확인, /w 빈 공간 영구 삭제', caution: '/w 옵션은 삭제된 데이터 복구가 불가능하도록 디스크 빈 공간을 덮어씁니다.', macRef: '직접 대응 없음' },
+      '>': { name: '> / >> (리디렉션)', desc: '명령어 출력 결과를 파일로 저장합니다. >는 덮어쓰기, >>는 끝에 추가합니다.', usage: '로그 저장, 파일 생성', caution: '> 연산자는 기존 파일 내용을 지우고 덮어씁니다.', macRef: '> / >>' },
+      '>>': { name: '>> (리디렉션 추가)', desc: '명령어 출력 결과를 기존 파일 끝에 덧붙입니다.', usage: '로그 누적 기록', caution: '대상 파일 경로와 내용을 확인하세요.', macRef: '>>' },
+      '|': { name: '| (파이프)', desc: '앞 명령어의 출력 결과를 뒤 명령어의 입력으로 전달합니다.', usage: '검색·필터·가공 연결', caution: '출력 내용이 실행 명령으로 전달되는지 확인하세요.', macRef: '|' },
+      '&&': { name: '&& (성공 시 연결)', desc: '앞 명령어가 성공(오류 코드 0)했을 때만 뒤 명령어를 실행합니다.', usage: '순차 작업 연결', caution: '한 줄에 여러 명령어가 이어져 숨어 있을 수 있습니다.', macRef: '&&' },
+      '||': { name: '|| (실패 시 연결)', desc: '앞 명령어가 실패했을 때만 뒤 명령어를 실행합니다.', usage: '오류 대체 처리', caution: '실패 분기 뒤의 명령어도 함께 확인하세요.', macRef: '||' }
+    };
+
+    const PS_DICT = {
+      'get-help': { name: 'Get-Help', desc: 'PowerShell 명령어(cmdlet)의 도움말과 사용 예를 표시합니다.', usage: '명령어 사용법 확인', caution: '읽기 전용 도움말 조회입니다.', macRef: 'man' },
+      'get-childitem': { name: 'Get-ChildItem (dir/ls)', desc: '폴더 안의 파일과 하위 항목 목록을 가져옵니다.', usage: '파일 목록 조회, -Recurse로 하위 탐색', caution: '파이프(|)로 Remove-Item 등에 연결되면 대량 처리에 쓰일 수 있습니다.', macRef: 'ls / find' },
+      'dir': { name: 'dir (Get-ChildItem 별칭)', desc: 'PowerShell에서 Get-ChildItem의 기본 별칭입니다.', usage: '파일 목록 조회', caution: '별칭은 스크립트 환경에서 재정의될 수 있습니다.', macRef: 'ls' },
+      'ls': { name: 'ls (Get-ChildItem 별칭)', desc: 'PowerShell에서 Get-ChildItem의 별칭입니다.', usage: '파일 목록 조회', caution: 'Windows PowerShell에서는 macOS ls와 옵션이 다릅니다.', macRef: 'ls' },
+      'set-location': { name: 'Set-Location (cd)', desc: '현재 작업 경로(폴더 또는 레지스트리 위치 등)를 변경합니다.', usage: '폴더 이동', caution: '후속 상대 경로 명령의 기준 위치를 바꿉니다.', macRef: 'cd' },
+      'cd': { name: 'cd (Set-Location 별칭)', desc: 'Set-Location의 별칭으로 현재 작업 위치를 바꿉니다.', usage: '폴더 이동', caution: '상대 경로 작업 전 이동 위치를 확인하세요.', macRef: 'cd' },
+      'get-content': { name: 'Get-Content (cat/gc)', desc: '파일의 텍스트 또는 바이트 내용을 읽어옵니다.', usage: '설정·로그 파일 읽기', caution: '민감한 파일을 읽어 외부로 전송하는 명령과 연결되는지 확인하세요.', macRef: 'cat' },
+      'set-content': { name: 'Set-Content (sc)', desc: '파일에 내용을 새로 씁니다(기존 내용 덮어쓰기).', usage: '텍스트 파일 생성 및 교체', caution: '기존 파일 내용을 모두 덮어씁니다.', macRef: '> 리디렉션' },
+      'add-content': { name: 'Add-Content (ac)', desc: '기존 파일 끝에 내용을 추가합니다.', usage: '로그·설정 줄 추가', caution: '시스템 설정 파일이나 시작 스크립트에 내용을 덧붙일 수 있습니다.', macRef: '>> 리디렉션' },
+      'out-file': { name: 'Out-File', desc: '명령어 출력을 파일로 저장합니다.', usage: '결과 파일 저장 (-Append로 추가)', caution: '-Append가 없으면 기존 파일을 덮어씁니다.', macRef: '> / tee' },
+      'copy-item': { name: 'Copy-Item (cp/copy)', desc: '파일, 폴더 또는 레지스트리 항목을 복사합니다.', usage: '파일·폴더 복사', caution: '-Force 옵션은 기존 파일을 확인 없이 덮어쓸 수 있습니다.', macRef: 'cp' },
+      'move-item': { name: 'Move-Item (mv/move)', desc: '파일이나 폴더를 다른 위치로 이동하거나 이름을 바꿉니다.', usage: '파일 이동', caution: '원본 위치에서 파일이 이동되며 -Force 시 덮어쓸 수 있습니다.', macRef: 'mv' },
+      'remove-item': { name: 'Remove-Item (rm/del/ri)', desc: '파일, 폴더, 레지스트리 키 등의 항목을 삭제합니다.', usage: '파일·폴더·레지스트리 제거', caution: '-Recurse, -Force 옵션이나 와일드카드(*)와 함께 쓰이면 복구하기 어려운 삭제가 일어날 수 있습니다.', macRef: 'rm (옵션·권한 차이)' },
+      'rename-item': { name: 'Rename-Item (rni/ren)', desc: '파일, 폴더 또는 항목의 이름을 변경합니다.', usage: '이름 변경', caution: '중요 파일이나 확장자가 변경되는지 확인하세요.', macRef: 'mv' },
+      'new-item': { name: 'New-Item (ni/mkdir)', desc: '새 파일, 폴더 또는 레지스트리 항목을 생성합니다.', usage: '파일·폴더 생성', caution: '-Force 옵션은 기존 항목을 덮어쓸 수 있습니다.', macRef: 'touch / mkdir' },
+      'test-path': { name: 'Test-Path', desc: '지정한 경로(파일, 폴더, 레지스트리 등)가 존재하는지 확인합니다.', usage: '조건문 분기용 존재 확인', caution: '읽기 전용 확인 명령입니다.', macRef: 'test -e' },
+      'get-item': { name: 'Get-Item (gi)', desc: '지정한 경로의 파일·폴더·레지스트리 객체 정보를 가져옵니다.', usage: '속성 조회', caution: '조회한 객체를 파이프로 삭제·수정 명령에 넘길 수 있습니다.', macRef: 'stat' },
+      'get-process': { name: 'Get-Process (ps/gps)', desc: '현재 실행 중인 프로세스 목록을 조회합니다.', usage: '프로세스 확인', caution: '파이프로 Stop-Process에 연결되는지 확인하세요.', macRef: 'ps' },
+      'stop-process': { name: 'Stop-Process (kill/spps)', desc: '실행 중인 프로세스를 종료합니다.', usage: '프로그램 종료', caution: '-Force 옵션은 저장되지 않은 작업이 있어도 강제 종료합니다.', macRef: 'kill' },
+      'get-service': { name: 'Get-Service (gsv)', desc: 'Windows 서비스 목록과 상태를 조회합니다.', usage: '서비스 상태 확인', caution: 'Windows 전용 서비스 개념으로 macOS에는 동일 개념이 없습니다.', macRef: 'launchctl list (개념 차이)' },
+      'stop-service': { name: 'Stop-Service (spsv)', desc: '실행 중인 Windows 서비스를 중지합니다.', usage: '서비스 중지', caution: '보안·네트워크·시스템 서비스를 중지할 수 있습니다.', macRef: 'launchctl stop (개념 차이)' },
+      'start-service': { name: 'Start-Service (sasv)', desc: '중지된 Windows 서비스를 시작합니다.', usage: '서비스 시작', caution: '어떤 서비스를 시작하는지 서비스명을 확인하세요.', macRef: 'launchctl start (개념 차이)' },
+      'start-process': { name: 'Start-Process (saps/start)', desc: '외부 프로그램이나 문서를 새 프로세스로 실행합니다.', usage: '설치 파일·도구 실행, -Verb RunAs로 관리자 요청', caution: '외부 실행 파일 호출이나 관리자 권한 상승(-Verb RunAs)이 포함될 수 있습니다.', macRef: 'open' },
+      'invoke-item': { name: 'Invoke-Item (ii)', desc: '파일이나 폴더를 연결된 기본 프로그램으로 엽니다.', usage: '문서·폴더·실행 파일 열기', caution: '실행 가능한 파일에 적용하면 프로그램이 실행됩니다.', macRef: 'open' },
+      'invoke-webrequest': { name: 'Invoke-WebRequest (iwr/curl/wget)', desc: 'HTTP/HTTPS 요청을 보내 웹 페이지나 파일을 가져옵니다.', usage: '웹 데이터 조회, 파일 다운로드(-OutFile)', caution: '외부 서버에서 파일이나 스크립트를 받아와 실행 명령으로 연결할 수 있습니다.', macRef: 'curl' },
+      'invoke-restmethod': { name: 'Invoke-RestMethod (irm)', desc: 'REST API에 요청을 보내고 JSON/XML 응답을 받아옵니다.', usage: 'API 호출, 원격 스크립트 문자열 수신', caution: '받아온 응답을 Invoke-Expression(iex)으로 실행하는 패턴을 주의하세요.', macRef: 'curl' },
+      'start-bitstransfer': { name: 'Start-BitsTransfer', desc: 'Windows BITS 서비스를 이용해 파일을 다운로드하거나 업로드합니다.', usage: '원격 파일 전송', caution: '외부 파일을 내려받아 후속 실행할 수 있습니다.', macRef: 'curl' },
+      'set-executionpolicy': { name: 'Set-ExecutionPolicy', desc: 'PowerShell 스크립트 실행 정책(Restricted, Bypass 등)을 변경합니다.', usage: '스크립트 실행 제한 완화 또는 설정', caution: 'Bypass나 Unrestricted 설정은 서명되지 않은 스크립트 실행을 허용할 수 있습니다.', macRef: '직접 대응 없음' },
+      'invoke-expression': { name: 'Invoke-Expression (iex)', desc: '문자열을 PowerShell 코드로 해석해 즉시 실행합니다.', usage: '동적 명령 실행', caution: '외부에서 내려받은 문자열이나 조합된 코드를 실행할 때 자주 쓰여 매우 주의해야 합니다.', macRef: 'eval' },
+      'iex': { name: 'iex (Invoke-Expression 별칭)', desc: 'Invoke-Expression의 짧은 별칭으로 문자열을 코드로 실행합니다.', usage: '동적 코드 실행', caution: '원격 다운로드(iwr/irm/DownloadString)와 결합되면 위험도가 높습니다.', macRef: 'eval' },
+      'import-module': { name: 'Import-Module (ipmo)', desc: '외부 PowerShell 모듈을 현재 세션으로 불러옵니다.', usage: '추가 명령어 세트 로드', caution: '신뢰할 수 없는 경로의 모듈을 불러오는지 확인하세요.', macRef: 'source (개념 유사)' },
+      'restart-computer': { name: 'Restart-Computer', desc: '컴퓨터를 다시 시작합니다.', usage: '시스템 재부팅', caution: '-Force 옵션은 작업 저장 없이 즉시 재부팅할 수 있습니다.', macRef: 'shutdown -r' },
+      'stop-computer': { name: 'Stop-Computer', desc: '컴퓨터 전원을 끕니다.', usage: '시스템 종료', caution: '실행 시 열려 있는 작업이 닫히고 전원이 꺼집니다.', macRef: 'shutdown -h' },
+      'clear-content': { name: 'Clear-Content (clc)', desc: '파일 자체는 남기고 내부 내용만 모두 비웁니다.', usage: '로그 파일 비우기', caution: '기존 파일 내용이 즉시 비워집니다.', macRef: ': > file' },
+      'clear-item': { name: 'Clear-Item (cli)', desc: '변수나 레지스트리 값 등의 내용을 비웁니다.', usage: '항목 값 초기화', caution: '레지스트리 경로(HKLM:/HKCU:)에 적용되면 설정이 지워질 수 있습니다.', macRef: '직접 대응 없음' },
+      'register-scheduledtask': { name: 'Register-ScheduledTask', desc: 'Windows 작업 스케줄러에 예약 작업을 등록합니다.', usage: '자동 실행 작업 등록', caution: '재부팅이나 로그인 시 자동으로 스크립트가 실행되도록 등록할 수 있습니다.', macRef: 'launchd / cron' },
+      'start-job': { name: 'Start-Job (sajb)', desc: '명령이나 스크립트 블록을 백그라운드 작업으로 실행합니다.', usage: '비동기 백그라운드 실행', caution: '화면에 드러나지 않는 백그라운드 동작을 수행할 수 있습니다.', macRef: '명령 &' },
+      'write-output': { name: 'Write-Output (echo/write)', desc: '문자열이나 객체를 파이프라인 출력으로 보냅니다.', usage: '텍스트 출력', caution: '출력 문자열 자체는 실행되지 않지만 파이프 뒤 명령으로 전달될 수 있습니다.', macRef: 'echo' },
+      'write-host': { name: 'Write-Host', desc: '콘솔 화면에만 메시지를 출력합니다.', usage: '안내 문구 표시', caution: '화면 출력 전용입니다.', macRef: 'echo' },
+      '&': { name: '& (호출 연산자)', desc: '문자열이나 변수에 담긴 명령어·스크립트 경로를 실행합니다.', usage: '공백이 포함된 실행 파일 경로 호출', caution: '변수에 담긴 외부 프로그램이나 동적 경로를 실행할 수 있습니다.', macRef: '명령 직접 실행 / eval' },
+      '.': { name: '. (도트 소싱)', desc: '다른 스크립트를 현재 범위(scope)에서 실행해 변수·함수를 불러옵니다.', usage: '공통 함수 스크립트 로드', caution: '불러온 스크립트가 현재 세션의 변수와 함수를 직접 바꿀 수 있습니다.', macRef: 'source / .' },
+      '$()': { name: '$() (하위 식 연산자)', desc: '괄호 안의 식을 먼저 계산해 문자열이나 명령에 삽입합니다.', usage: '문자열 안 계산 결과 삽입', caution: '문자열 내부에 실행 식이 숨어 있을 수 있습니다.', macRef: '$()' },
+      ';': { name: '; (명령 구분자)', desc: '한 줄에 여러 명령어를 순서대로 이어서 실행합니다.', usage: '다중 명령 연결', caution: '앞 명령 뒤에 다른 명령이 숨어 있는지 끝까지 확인하세요.', macRef: ';' },
+      '|': { name: '| (파이프)', desc: '앞 명령의 객체 출력을 뒤 명령의 입력으로 넘깁니다.', usage: '필터링·연속 처리', caution: '조회 결과가 삭제·실행 명령으로 연결되는지 확인하세요.', macRef: '|' }
+    };
+
+    const PS_ALIAS_MAP = {
+      'gci': 'get-childitem', 'gc': 'get-content', 'cat': 'get-content', 'type': 'get-content',
+      'sc': 'set-content', 'ac': 'add-content', 'cp': 'copy-item', 'copy': 'copy-item',
+      'mv': 'move-item', 'move': 'move-item', 'rm': 'remove-item', 'del': 'remove-item',
+      'erase': 'remove-item', 'rd': 'remove-item', 'ri': 'remove-item', 'rmdir': 'remove-item',
+      'rni': 'rename-item', 'ren': 'rename-item', 'ni': 'new-item', 'mkdir': 'new-item', 'md': 'new-item',
+      'gi': 'get-item', 'ps': 'get-process', 'gps': 'get-process', 'kill': 'stop-process', 'spps': 'stop-process',
+      'gsv': 'get-service', 'spsv': 'stop-service', 'sasv': 'start-service',
+      'saps': 'start-process', 'start': 'start-process', 'ii': 'invoke-item',
+      'iwr': 'invoke-webrequest', 'curl': 'invoke-webrequest', 'wget': 'invoke-webrequest',
+      'irm': 'invoke-restmethod', 'ipmo': 'import-module', 'clc': 'clear-content', 'cli': 'clear-item',
+      'sajb': 'start-job', 'echo': 'write-output', 'write': 'write-output'
+    };
+
+    const RISK_RULES = [
+      {
+        id: 'disk-format',
+        severity: 'high',
+        title: '디스크 포맷 명령 (format)',
+        reason: '지정한 드라이브를 초기화해 데이터를 모두 지울 수 있습니다. 대상 드라이브와 문맥을 확인해야 합니다.',
+        test: (ctx) => /(?:^|[&|;(]\s*)format(?:\.com)?\s+[a-z]:/i.test(ctx.cleanCode) || /(?:^|[&|;(]\s*)format(?:\.com)?\s+\//i.test(ctx.cleanCode)
+      },
+      {
+        id: 'del-sq',
+        severity: 'high',
+        title: '하위 폴더·확인 없는 파일 삭제 (del/erase)',
+        reason: '지정한 파일이나 하위 폴더의 파일을 확인 없이 지울 수 있습니다. 경로와 옵션(/s, /q, /f)을 확인해야 합니다.',
+        test: (ctx) => {
+          if (ctx.fileType === 'ps1') return false;
+          const m = ctx.cleanCode.match(/(?:^|[&|;(]\s*)(?:del|erase)\b([^\r\n&|;]*)/i);
+          if (!m) return false;
+          const args = m[1];
+          return /\/[sq]/i.test(args) || /\*\.\*|\*\s*$/i.test(args);
+        }
+      },
+      {
+        id: 'rd-sq',
+        severity: 'high',
+        title: '폴더 전체 삭제 (rd/rmdir)',
+        reason: '지정한 폴더와 하위 파일을 통째로 지울 수 있습니다. 대상 경로와 /s, /q 옵션을 확인해야 합니다.',
+        test: (ctx) => {
+          const m = ctx.cleanCode.match(/(?:^|[&|;(]\s*)(?:rd|rmdir)\b([^\r\n&|;]*)/i);
+          if (!m) return false;
+          return /\/[sq]/i.test(m[1]);
+        }
+      },
+      {
+        id: 'cipher-w',
+        severity: 'high',
+        title: '빈 공간 영구 덮어쓰기 (cipher /w)',
+        reason: '디스크의 빈 공간을 덮어써 삭제된 파일 복구를 어렵게 만들 수 있습니다.',
+        test: (ctx) => /\bcipher(?:\.exe)?\b[^\r\n&|;]*\/w/i.test(ctx.cleanCode)
+      },
+      {
+        id: 'reg-delete',
+        severity: 'high',
+        title: '레지스트리 삭제 (reg delete)',
+        reason: 'Windows 레지스트리 키나 값을 삭제할 수 있습니다. 시스템 설정에 영향을 줄 수 있습니다.',
+        test: (ctx) => /\breg(?:\.exe)?\s+delete\b/i.test(ctx.cleanCode)
+      },
+      {
+        id: 'reg-modify',
+        severity: 'warn',
+        title: '레지스트리 추가·변경 (reg add/import)',
+        reason: 'Windows 레지스트리 설정을 추가하거나 변경할 수 있습니다. 시작 프로그램이나 보안 설정 경로인지 확인해야 합니다.',
+        test: (ctx) => /\breg(?:\.exe)?\s+(?:add|import)\b/i.test(ctx.cleanCode)
+      },
+      {
+        id: 'shutdown',
+        severity: 'warn',
+        title: '시스템 종료·재시작 (shutdown)',
+        reason: '컴퓨터를 종료하거나 재시작할 수 있습니다. 저장하지 않은 작업이 유실될 수 있습니다.',
+        test: (ctx) => /(?:^|[&|;(]\s*)shutdown(?:\.exe)?\b/i.test(ctx.cleanCode)
+      },
+      {
+        id: 'taskkill',
+        severity: 'warn',
+        title: '프로세스 강제 종료 (taskkill)',
+        reason: '실행 중인 프로그램을 종료할 수 있습니다. 대상 프로세스 이름과 /f 옵션을 확인해야 합니다.',
+        test: (ctx) => /(?:^|[&|;(]\s*)taskkill(?:\.exe)?\b/i.test(ctx.cleanCode)
+      },
+      {
+        id: 'ps-encoded',
+        severity: 'high',
+        title: '인코딩된 PowerShell 명령 (-enc/-EncodedCommand)',
+        reason: 'Base64로 인코딩된 명령을 실행할 수 있습니다. 겉으로 내용이 보이지 않으므로 실행 전 디코딩해 확인해야 합니다.',
+        test: (ctx) => /\b(?:powershell|pwsh)(?:\.exe)?\b[^\r\n]*(?:-enc\b|-encodedcommand\b|-e\s+[A-Za-z0-9+/=]{16,})/i.test(ctx.rawNoComment)
+      },
+      {
+        id: 'iex',
+        severity: 'high',
+        title: '문자열 코드 즉시 실행 (Invoke-Expression / iex)',
+        reason: '문자열을 명령어로 해석해 바로 실행할 수 있습니다. 어떤 문자열이 전달되는지 앞뒤 문맥을 확인해야 합니다.',
+        test: (ctx) => /(?:^|[&|;(]\s*)(?:invoke-expression|iex)\b/i.test(ctx.cleanCode)
+      },
+      {
+        id: 'download-exec-combo',
+        severity: 'high',
+        title: '원격 다운로드와 실행 명령 결합',
+        reason: '인터넷에서 파일이나 코드를 가져온 뒤 바로 실행하는 구조일 수 있습니다. URL과 실행 대상을 반드시 확인해야 합니다.',
+        test: (ctx) => {
+          const hasDownload = /\b(?:invoke-webrequest|iwr|invoke-restmethod|irm|start-bitstransfer|downloadstring|downloadfile)\b/i.test(ctx.cleanCode);
+          const hasExec = /\b(?:invoke-expression|iex|start-process|saps|powershell|pwsh|cmd(?:\.exe)?)\b|\|\s*(?:iex|invoke-expression)\b/i.test(ctx.cleanCode);
+          return hasDownload && hasExec;
+        }
+      },
+      {
+        id: 'download-string',
+        severity: 'warn',
+        title: '원격 문자열·파일 다운로드 (DownloadString / 웹 요청)',
+        reason: '인터넷에서 파일이나 코드를 가져올 수 있습니다. 뒤이어 실행하는 명령이 있는지 확인해야 합니다.',
+        test: (ctx) => {
+          const hasDownload = /\b(?:downloadstring|downloadfile|invoke-webrequest|iwr|invoke-restmethod|irm|start-bitstransfer)\b/i.test(ctx.cleanCode);
+          const hasExec = /\b(?:invoke-expression|iex|start-process|saps|powershell|pwsh|cmd(?:\.exe)?)\b/i.test(ctx.cleanCode);
+          return hasDownload && !hasExec;
+        }
+      },
+      {
+        id: 'bitsadmin',
+        severity: 'high',
+        title: 'BITS 백그라운드 전송 (bitsadmin)',
+        reason: '외부에서 파일을 백그라운드로 내려받을 수 있습니다. 전송 주소와 저장 경로를 확인해야 합니다.',
+        test: (ctx) => /\bbitsadmin(?:\.exe)?\b/i.test(ctx.cleanCode)
+      },
+      {
+        id: 'certutil-urlcache',
+        severity: 'high',
+        title: 'certutil 원격 다운로드 (-urlcache)',
+        reason: 'certutil의 -urlcache 옵션은 외부 파일을 내려받는 데 사용될 수 있습니다. 주소와 저장 파일을 확인해야 합니다.',
+        test: (ctx) => /\bcertutil(?:\.exe)?\b[^\r\n]*-urlcache/i.test(ctx.cleanCode)
+      },
+      {
+        id: 'schtasks',
+        severity: 'warn',
+        title: '예약 작업 등록·변경 (schtasks / Register-ScheduledTask)',
+        reason: '정기 실행이나 로그인 시 자동 실행 작업을 등록할 수 있습니다. 실행할 명령과 주기를 확인해야 합니다.',
+        test: (ctx) => /\b(?:schtasks(?:\.exe)?|register-scheduledtask)\b/i.test(ctx.cleanCode)
+      },
+      {
+        id: 'robocopy-mir',
+        severity: 'high',
+        title: '폴더 미러링 삭제 가능성 (robocopy /MIR·/PURGE)',
+        reason: '/MIR 또는 /PURGE 옵션은 원본에 없는 대상 폴더의 기존 파일을 삭제할 수 있습니다.',
+        test: (ctx) => /\brobocopy(?:\.exe)?\b[^\r\n]*\/(?:mir|purge)\b/i.test(ctx.cleanCode)
+      },
+      {
+        id: 'ps-remove-item',
+        severity: 'high',
+        title: 'PowerShell 강제·하위 삭제 (Remove-Item -Recurse/-Force)',
+        reason: '지정한 파일이나 하위 폴더를 확인 없이 삭제할 수 있습니다. 경로와 옵션을 확인해야 합니다.',
+        test: (ctx) => {
+          const m = ctx.cleanCode.match(/(?:^|[&|;(]\s*)(?:remove-item|ri|rm|del)\b([^\r\n&|;]*)/i);
+          if (!m) return false;
+          const args = m[1];
+          return /-(?:recurse|force)\b/i.test(args) || (ctx.fileType === 'ps1' && /\*/.test(args));
+        }
+      },
+      {
+        id: 'ps-clear',
+        severity: 'warn',
+        title: '내용 비우기 (Clear-Content / Clear-Item)',
+        reason: '지정한 파일이나 설정 항목의 기존 내용을 비울 수 있습니다.',
+        test: (ctx) => /(?:^|[&|;(]\s*)(?:clear-content|clear-item|clc|cli)\b/i.test(ctx.cleanCode)
+      },
+      {
+        id: 'ps-stop-process',
+        severity: 'warn',
+        title: '프로세스 강제 종료 (Stop-Process -Force)',
+        reason: '실행 중인 프로세스를 강제로 종료할 수 있습니다.',
+        test: (ctx) => /\b(?:stop-process|kill|spps)\b[^\r\n]*-force\b/i.test(ctx.cleanCode)
+      },
+      {
+        id: 'ps-stop-service',
+        severity: 'warn',
+        title: '서비스 중지 (Stop-Service / sc stop / net stop)',
+        reason: '실행 중인 Windows 서비스를 중지할 수 있습니다. 대상 서비스 이름을 확인해야 합니다.',
+        test: (ctx) => /\b(?:stop-service|spsv)\b|\b(?:sc|net)(?:\.exe)?\s+stop\b/i.test(ctx.cleanCode)
+      },
+      {
+        id: 'ps-exec-policy',
+        severity: 'warn',
+        title: '스크립트 실행 정책 변경 (Set-ExecutionPolicy)',
+        reason: 'PowerShell의 스크립트 실행 제한 정책을 완화하거나 변경할 수 있습니다.',
+        test: (ctx) => /\bset-executionpolicy\b/i.test(ctx.cleanCode)
+      },
+      {
+        id: 'ps-power',
+        severity: 'warn',
+        title: '컴퓨터 재시작·종료 (Restart-Computer / Stop-Computer)',
+        reason: '컴퓨터를 다시 시작하거나 전원을 끌 수 있습니다.',
+        test: (ctx) => /\b(?:restart-computer|stop-computer)\b/i.test(ctx.cleanCode)
+      },
+      {
+        id: 'ps-registry',
+        severity: 'high',
+        title: 'PowerShell 레지스트리 경로 변경 (HKLM:/HKCU:)',
+        reason: '레지스트리 경로(HKLM:/HKCU:)에 대해 추가·수정·삭제 명령을 수행할 수 있습니다.',
+        test: (ctx) => /\b(?:hklm|hkcu):/i.test(ctx.rawNoComment) && /\b(?:set-itemproperty|new-itemproperty|remove-itemproperty|remove-item|clear-item|set-item|new-item)\b/i.test(ctx.cleanCode)
+      },
+      {
+        id: 'sec-admin-fw',
+        severity: 'high',
+        title: '보안·방화벽·관리자 권한 설정 변경',
+        reason: '방화벽, 백신 예외, 사용자 권한 또는 관리자 권한 상승 요청이 포함될 수 있습니다.',
+        test: (ctx) => /\bnetsh(?:\.exe)?\s+advfirewall\b|\b(?:set|add)-mppreference\b|\bnet(?:\.exe)?\s+(?:user|localgroup)\b|\b-verb\s+runas\b|\brunas(?:\.exe)?\b|\bicacls(?:\.exe)?\b|\btakeown(?:\.exe)?\b/i.test(ctx.cleanCode)
+      },
+      {
+        id: 'redirect-overwrite',
+        severity: 'info',
+        title: '파일 출력 리디렉션 (> / >>)',
+        reason: '출력 내용을 파일에 덮어쓰거나(>) 추가(>>)할 수 있습니다. 대상 파일 경로를 확인하세요.',
+        test: (ctx) => /(?:^|[^<>])>>?(?!\s*&?\s*nul\b)(?!=)/i.test(ctx.cleanCode)
+      }
+    ];
+
+    /* ============================================================
+       3. APPLICATION STATE
+       ============================================================ */
+    const state = {
+      files: [],
+      activeFileId: null,
+      nextFileUid: 1,
+      activeTaskId: 0,
+      capabilities: {
+        cp949Extended: false,
+        cp949Note: '',
+        cp1252Supported: true,
+        cp1252Reason: ''
+      },
+      ui: {
+        wrap: false,
+        highlight: true,
+        searchQuery: '',
+        searchCase: false,
+        activeFilter: 'all',
+        selectedLineNum: null,
+        currentPage: 1,
+        searchMatches: [],
+        activeMatchIdx: -1,
+        activeTab: 'tabExplain'
+      }
+    };
+
+    /* ============================================================
+       4. CAPABILITY & ENCODING ENGINE
+       ============================================================ */
+    function detectBrowserCapabilities() {
+      try {
+        const dec = new TextDecoder('euc-kr');
+        const sample = dec.decode(new Uint8Array([0x81, 0x41, 0x81, 0x61]));
+        if (sample === '\uAC02\uAC22') {
+          state.capabilities.cp949Extended = true;
+          state.capabilities.cp949Note = '이 브라우저의 euc-kr 디코더는 CP949 확장 한글을 지원합니다.';
+        } else {
+          state.capabilities.cp949Extended = false;
+          state.capabilities.cp949Note = '이 브라우저는 CP949 확장 문자 일부를 대체 문자(\uFFFD)로 표시할 수 있습니다.';
+        }
+      } catch (_) {
+        state.capabilities.cp949Extended = false;
+        state.capabilities.cp949Note = '이 브라우저는 CP949/EUC-KR 디코더를 지원하지 않습니다.';
+      }
+
+      try {
+        new TextDecoder('windows-1252');
+        state.capabilities.cp1252Supported = true;
+      } catch (_) {
+        state.capabilities.cp1252Supported = false;
+        state.capabilities.cp1252Reason = '이 브라우저에서 CP1252 디코더를 지원하지 않습니다.';
+        const opt = els.encodingSelect.querySelector('option[value="cp1252"]');
+        if (opt) {
+          opt.disabled = true;
+          opt.textContent = 'CP1252 (브라우저 미지원)';
+        }
+      }
+    }
+
+    function detectBom(bytes) {
+      if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) return 'utf-16le';
+      if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) return 'utf-16be';
+      if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) return 'utf-8-bom';
+      return null;
+    }
+
+    function isAsciiOnly(bytes) {
+      for (let i = 0; i < bytes.length; i++) {
+        if (bytes[i] > 0x7F) return false;
+      }
+      return true;
+    }
+
+    function countReplacementChars(str) {
+      let count = 0;
+      for (let i = 0; i < str.length; i++) {
+        if (str.charCodeAt(i) === 0xFFFD) count++;
+      }
+      return count;
+    }
+
+    function decodeWithEncoding(bytes, encoding) {
+      const bom = detectBom(bytes);
+      let slice = bytes;
+      let decoderLabel = 'utf-8';
+      let bomWarning = '';
+      let trailingByteWarn = '';
+
+      if (bom && bom !== encoding) {
+        bomWarning = `원본 파일에는 ${ENCODING_LABELS[bom]} BOM이 있습니다. 다른 인코딩(${ENCODING_LABELS[encoding]})을 선택하면 글자가 깨질 수 있습니다.`;
+      }
+
+      if (encoding === 'utf-16le') {
+        decoderLabel = 'utf-16le';
+        if (bom === 'utf-16le') slice = bytes.subarray(2);
+        if (slice.length % 2 !== 0) {
+          trailingByteWarn = 'UTF-16LE 데이터 끝에 불완전한 1바이트가 남아 대체 문자가 표시될 수 있습니다.';
+        }
+      } else if (encoding === 'utf-16be') {
+        decoderLabel = 'utf-16be';
+        if (bom === 'utf-16be') slice = bytes.subarray(2);
+        if (slice.length % 2 !== 0) {
+          trailingByteWarn = 'UTF-16BE 데이터 끝에 불완전한 1바이트가 남아 대체 문자가 표시될 수 있습니다.';
+        }
+      } else if (encoding === 'utf-8-bom') {
+        decoderLabel = 'utf-8';
+        if (bom === 'utf-8-bom') slice = bytes.subarray(3);
+      } else if (encoding === 'utf-8') {
+        decoderLabel = 'utf-8';
+        if (bom === 'utf-8-bom') slice = bytes.subarray(3);
+      } else if (encoding === 'cp949') {
+        decoderLabel = 'euc-kr';
+      } else if (encoding === 'cp1252') {
+        if (!state.capabilities.cp1252Supported) {
+          return {
+            ok: false,
+            text: '',
+            replacementCount: 0,
+            hasNul: false,
+            bom,
+            warning: state.capabilities.cp1252Reason
+          };
+        }
+        decoderLabel = 'windows-1252';
+      }
+
+      try {
+        const decoder = new TextDecoder(decoderLabel, { fatal: false, ignoreBOM: true });
+        let text = decoder.decode(slice);
+        if (text.length > 0 && text.charCodeAt(0) === 0xFEFF && (encoding === 'utf-16le' || encoding === 'utf-16be' || encoding === 'utf-8-bom')) {
+          text = text.slice(1);
+        }
+        const replacementCount = countReplacementChars(text);
+        const hasNul = text.indexOf('\u0000') !== -1;
+        const warnings = [];
+        if (bomWarning) warnings.push(bomWarning);
+        if (trailingByteWarn) warnings.push(trailingByteWarn);
+        if (replacementCount > 0) {
+          warnings.push(`해석하지 못한 문자(\uFFFD)가 ${replacementCount}개 있습니다. 다른 인코딩을 선택해 확인해 보세요.`);
+        }
+        if (encoding === 'cp949' && !state.capabilities.cp949Extended) {
+          warnings.push(state.capabilities.cp949Note);
+        }
+        if (hasNul) {
+          warnings.push('본문에 NUL(\\0) 문자가 포함되어 있습니다. 인코딩이 맞지 않거나 바이너리 데이터가 섞였을 수 있습니다.');
+        }
+        return {
+          ok: true,
+          text,
+          replacementCount,
+          hasNul,
+          bom,
+          warning: warnings.join(' ')
+        };
+      } catch (err) {
+        return {
+          ok: false,
+          text: '',
+          replacementCount: 0,
+          hasNul: false,
+          bom,
+          warning: `디코딩 중 오류가 발생했습니다: ${err && err.message ? err.message : '알 수 없는 오류'}`
+        };
+      }
+    }
+
+    function autoDetectAndDecode(bytes) {
+      if (bytes.length === 0) {
+        return {
+          encoding: 'utf-8',
+          reason: '0바이트 빈 파일입니다.',
+          asciiOnly: true,
+          ...decodeWithEncoding(bytes, 'utf-8')
+        };
+      }
+
+      // 1) UTF-16LE BOM (FF FE)
+      if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) {
+        const res = decodeWithEncoding(bytes, 'utf-16le');
+        return { encoding: 'utf-16le', reason: 'UTF-16LE BOM(FF FE) 감지', asciiOnly: false, ...res };
+      }
+      // 2) UTF-16BE BOM (FE FF)
+      if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) {
+        const res = decodeWithEncoding(bytes, 'utf-16be');
+        return { encoding: 'utf-16be', reason: 'UTF-16BE BOM(FE FF) 감지', asciiOnly: false, ...res };
+      }
+      // 3) UTF-8 BOM (EF BB BF)
+      if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+        const res = decodeWithEncoding(bytes, 'utf-8-bom');
+        return { encoding: 'utf-8-bom', reason: 'UTF-8 BOM(EF BB BF) 감지', asciiOnly: false, ...res };
+      }
+      // 4) BOM-less UTF-8 strict (fatal: true)
+      try {
+        const strictDec = new TextDecoder('utf-8', { fatal: true });
+        const text = strictDec.decode(bytes);
+        const ascii = isAsciiOnly(bytes);
+        const hasNul = text.indexOf('\u0000') !== -1;
+        return {
+          ok: true,
+          encoding: 'utf-8',
+          reason: ascii
+            ? 'ASCII 전용 텍스트입니다. UTF-8과 CP949 구별이 불가능해 UTF-8을 우선 적용했습니다.'
+            : 'BOM 없는 UTF-8 엄격 검사 통과',
+          asciiOnly: ascii,
+          text,
+          replacementCount: 0,
+          hasNul,
+          bom: null,
+          warning: hasNul ? '본문에 NUL(\\0) 문자가 포함되어 있습니다. UTF-16 파일에 BOM이 빠졌거나 바이너리일 수 있습니다.' : ''
+        };
+      } catch (_) {
+        // Proceed to CP949
+      }
+
+      // 5) CP949
+      try {
+        const cp949Res = decodeWithEncoding(bytes, 'cp949');
+        if (cp949Res.ok && cp949Res.replacementCount === 0) {
+          return {
+            encoding: 'cp949',
+            reason: 'UTF-8 엄격 검사 실패 → CP949로 복구됨',
+            asciiOnly: false,
+            ...cp949Res
+          };
+        }
+        if (cp949Res.ok) {
+          if (cp949Res.replacementCount > 0 && state.capabilities.cp1252Supported) {
+            const cp1252Res = decodeWithEncoding(bytes, 'cp1252');
+            if (cp1252Res.ok && cp1252Res.replacementCount === 0) {
+              return {
+                encoding: 'cp1252',
+                reason: 'UTF-8·CP949 해석에 대체 문자가 발생해 마지막 후보인 CP1252를 적용했습니다.',
+                asciiOnly: false,
+                ...cp1252Res
+              };
+            }
+          }
+          return {
+            encoding: 'cp949',
+            reason: 'UTF-8 엄격 검사 실패 → CP949 적용 (일부 미지원 바이트 있음)',
+            asciiOnly: false,
+            ...cp949Res
+          };
+        }
+      } catch (_) {
+        // Proceed to CP1252
+      }
+
+      // 6) CP1252 (last candidate)
+      if (state.capabilities.cp1252Supported) {
+        const cp1252Res = decodeWithEncoding(bytes, 'cp1252');
+        return {
+          encoding: 'cp1252',
+          reason: '앞선 후보 실패 → CP1252 적용',
+          asciiOnly: false,
+          ...cp1252Res
+        };
+      }
+
+      const fallback = decodeWithEncoding(bytes, 'utf-8');
+      return {
+        encoding: 'utf-8',
+        reason: '인코딩 자동 판별 실패 → UTF-8 기본 복구',
+        asciiOnly: false,
+        ...fallback
+      };
+    }
+
+    function splitLinesPreservingEol(text) {
+      if (text.length === 0) {
+        return { rawLines: [], eolType: '없음', hasTrailingNewline: false };
+      }
+      const rawLines = [];
+      let crlfCount = 0;
+      let lfCount = 0;
+      let crCount = 0;
+      let start = 0;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text.charCodeAt(i);
+        if (ch === 13) {
+          if (i + 1 < text.length && text.charCodeAt(i + 1) === 10) {
+            rawLines.push({ text: text.slice(start, i), eol: '\r\n' });
+            crlfCount++;
+            i++;
+            start = i + 1;
+          } else {
+            rawLines.push({ text: text.slice(start, i), eol: '\r' });
+            crCount++;
+            start = i + 1;
+          }
+        } else if (ch === 10) {
+          rawLines.push({ text: text.slice(start, i), eol: '\n' });
+          lfCount++;
+          start = i + 1;
+        }
+      }
+
+      let hasTrailingNewline = false;
+      if (start < text.length) {
+        rawLines.push({ text: text.slice(start), eol: '' });
+      } else if (rawLines.length > 0) {
+        hasTrailingNewline = true;
+      }
+
+      const kinds = (crlfCount > 0 ? 1 : 0) + (lfCount > 0 ? 1 : 0) + (crCount > 0 ? 1 : 0);
+      let eolType = '없음';
+      if (kinds > 1) eolType = '혼합';
+      else if (crlfCount > 0) eolType = 'CRLF';
+      else if (lfCount > 0) eolType = 'LF';
+      else if (crCount > 0) eolType = 'CR';
+
+      return { rawLines, eolType, hasTrailingNewline };
+    }
+
+    /* ============================================================
+       5. SCRIPT ANALYZER (BAT/CMD & PS1)
+       ============================================================ */
+    function stripQuotedStrings(str) {
+      let out = '';
+      let inDouble = false;
+      let inSingle = false;
+      for (let i = 0; i < str.length; i++) {
+        const c = str[i];
+        if (c === '"' && !inSingle) {
+          inDouble = !inDouble;
+          out += '"';
+        } else if (c === "'" && !inDouble) {
+          inSingle = !inSingle;
+          out += "'";
+        } else if (inDouble || inSingle) {
+          out += ' ';
+        } else {
+          out += c;
+        }
+      }
+      return out;
+    }
+
+    function extractVariables(text, fileType) {
+      const vars = [];
+      const seen = new Set();
+      if (fileType === 'ps1') {
+        const psVarRe = /\$(?:\{[A-Za-z0-9_:]+\}|(?:env|global|script|local|private):[A-Za-z0-9_]+|[A-Za-z_][A-Za-z0-9_]*)/gi;
+        let m;
+        while ((m = psVarRe.exec(text)) !== null) {
+          const token = m[0];
+          if (!seen.has(token)) {
+            seen.add(token);
+            let kind = 'PowerShell 변수';
+            if (/^\$env:/i.test(token)) kind = '환경 변수 표기 (값 미조회)';
+            else if (/^\$(?:global|script|local|private):/i.test(token)) kind = '범위 지정 변수';
+            else if (token.startsWith('${')) kind = '중괄호 변수';
+            vars.push({ token, kind });
+          }
+        }
+      } else {
+        const batVarRe = /%%~?[a-zA-Z0-9$]+|%~?[0-9*]|%[A-Za-z_][A-Za-z0-9_]*%|![A-Za-z_][A-Za-z0-9_]*!/g;
+        let m;
+        while ((m = batVarRe.exec(text)) !== null) {
+          const token = m[0];
+          if (!seen.has(token)) {
+            seen.add(token);
+            let kind = '환경 변수';
+            if (token.startsWith('%%')) kind = 'FOR 반복 변수';
+            else if (token.startsWith('!')) kind = '지연 확장 변수';
+            else if (/^%~?[0-9*]/.test(token)) kind = '매개변수';
+            vars.push({ token, kind });
+          }
+        }
+      }
+      return vars;
+    }
+
+    function analyzeLine(lineText, lineNumber, fileType, parserState) {
+      const trimmed = lineText.trim();
+      const result = {
+        number: lineNumber,
+        text: lineText,
+        kind: 'empty',
+        commentNote: '',
+        commands: [],
+        variables: [],
+        warnings: [],
+        hasUnregistered: false,
+        uncertainContext: false
+      };
+
+      if (trimmed.length === 0) {
+        return result;
+      }
+
+      result.variables = extractVariables(lineText, fileType);
+
+      if (fileType === 'ps1' && parserState.inHereString) {
+        result.kind = 'herestring';
+        if ((parserState.inHereString === '"' && /^"@\s*$/.test(lineText)) ||
+            (parserState.inHereString === "'" && /^'@\s*$/.test(lineText))) {
+          parserState.inHereString = null;
+        }
+        return result;
+      }
+
+      if (fileType === 'ps1' && parserState.inBlockComment) {
+        result.kind = 'comment';
+        result.commentNote = 'PowerShell 블록 주석 (<# ... #>)';
+        if (lineText.indexOf('#>') !== -1) {
+          parserState.inBlockComment = false;
+        }
+        return result;
+      }
+
+      if (fileType !== 'ps1') {
+        if (/^@?rem(?:\s|$)/i.test(trimmed)) {
+          result.kind = 'comment';
+          result.commentNote = 'BAT/CMD 주석 (REM)';
+          return result;
+        }
+        if (/^::/.test(trimmed)) {
+          result.kind = 'comment';
+          result.commentNote = ':: 주석 관용 패턴 (실제로는 레이블 문법과 연관되어 괄호 블록 안에서 오류가 날 수 있어 일반 REM 주석과 완전히 같지는 않습니다.)';
+          return result;
+        }
+        if (/^:[A-Za-z0-9_.-]+/.test(trimmed)) {
+          result.kind = 'code';
+          return result;
+        }
+      } else {
+        if (/^#/.test(trimmed)) {
+          result.kind = 'comment';
+          result.commentNote = 'PowerShell 한 줄 주석 (#)';
+          return result;
+        }
+        if (/^<#/.test(trimmed)) {
+          result.kind = 'comment';
+          result.commentNote = 'PowerShell 블록 주석 (<# ... #>)';
+          if (trimmed.indexOf('#>') === -1) {
+            parserState.inBlockComment = true;
+          }
+          return result;
+        }
+      }
+
+      let codePart = lineText;
+      if (fileType === 'ps1') {
+        if (/@"\s*$/.test(trimmed)) {
+          parserState.inHereString = '"';
+        } else if (/@'\s*$/.test(trimmed)) {
+          parserState.inHereString = "'";
+        }
+
+        const openBlock = codePart.indexOf('<#');
+        if (openBlock !== -1) {
+          const closeBlock = codePart.indexOf('#>', openBlock + 2);
+          if (closeBlock !== -1) {
+            codePart = codePart.slice(0, openBlock) + ' ' + codePart.slice(closeBlock + 2);
+          } else {
+            codePart = codePart.slice(0, openBlock);
+            parserState.inBlockComment = true;
+          }
+        }
+        let inD = false, inS = false;
+        for (let i = 0; i < codePart.length; i++) {
+          const c = codePart[i];
+          if (c === '`' && inD) { i++; continue; }
+          if (c === '"' && !inS) inD = !inD;
+          else if (c === "'" && !inD) inS = !inS;
+          else if (c === '#' && !inD && !inS) {
+            codePart = codePart.slice(0, i);
+            break;
+          }
+        }
+      }
+
+      const cleanNoQuotes = stripQuotedStrings(codePart);
+      const hasComplexContext = /[%!$]\w+[%!]?.*\b(?:del|rd|rmdir|iex|invoke-expression|remove-item)\b|\^|`|\$\(/i.test(codePart);
+      result.uncertainContext = hasComplexContext;
+
+      const dict = fileType === 'ps1' ? PS_DICT : BAT_DICT;
+      const segments = fileType === 'ps1'
+        ? cleanNoQuotes.split(/(?:;|\|)/)
+        : cleanNoQuotes.split(/(?:&&|\|\||\||&)/);
+
+      const addedCmds = new Set();
+      let isPureOutputOnly = true;
+
+      for (let sIdx = 0; sIdx < segments.length; sIdx++) {
+        let seg = segments[sIdx].trim();
+        if (!seg) continue;
+
+        seg = seg.replace(/^[@(\s]+/, '').trim();
+        if (!seg || seg === ')') continue;
+
+        const firstTokenMatch = seg.match(/^([A-Za-z0-9_.\-\\:&]+)/);
+        if (!firstTokenMatch) continue;
+
+        let rawToken = firstTokenMatch[1];
+        let normToken = rawToken.toLowerCase();
+
+        if (fileType !== 'ps1' && /^echo[.:/\\+]/.test(normToken)) {
+          normToken = 'echo';
+        }
+        if (normToken.endsWith('.exe') || normToken.endsWith('.com')) {
+          normToken = normToken.slice(0, -4);
+        }
+
+        const isOutputCmd = (fileType !== 'ps1' && normToken === 'echo') ||
+          (fileType === 'ps1' && (normToken === 'write-output' || normToken === 'write-host' || normToken === 'echo' || normToken === 'write'));
+        if (!isOutputCmd) {
+          isPureOutputOnly = false;
+        }
+
+        let dictKey = normToken;
+        if (fileType === 'ps1' && !dict[dictKey] && PS_ALIAS_MAP[dictKey]) {
+          dictKey = PS_ALIAS_MAP[dictKey];
+        }
+
+        if (dict[dictKey]) {
+          if (!addedCmds.has(dictKey)) {
+            addedCmds.add(dictKey);
+            result.commands.push({
+              token: rawToken,
+              key: dictKey,
+              registered: true,
+              estimated: hasComplexContext,
+              entry: dict[dictKey]
+            });
+          }
+        } else if (/^[A-Za-z][A-Za-z0-9_-]{1,30}$/.test(rawToken) && !/^(?:else|do|in|then|end|setlocal|endlocal|title|color|prompt|pushd|popd|shift|verify|break|param|function|try|catch|finally|foreach|while|switch|return|continue)$/i.test(rawToken)) {
+          if (!addedCmds.has('unreg:' + normToken)) {
+            addedCmds.add('unreg:' + normToken);
+            result.hasUnregistered = true;
+            result.commands.push({
+              token: rawToken,
+              key: normToken,
+              registered: false,
+              estimated: true,
+              entry: null
+            });
+          }
+        }
+      }
+
+      if (fileType !== 'ps1') {
+        if (/>>/.test(cleanNoQuotes) && !addedCmds.has('>>')) {
+          addedCmds.add('>>');
+          result.commands.push({ token: '>>', key: '>>', registered: true, estimated: false, entry: BAT_DICT['>>'] });
+        } else if (/(?:^|[^<>])>(?!=)/.test(cleanNoQuotes) && !addedCmds.has('>')) {
+          addedCmds.add('>');
+          result.commands.push({ token: '>', key: '>', registered: true, estimated: false, entry: BAT_DICT['>'] });
+        }
+        if (/&&/.test(cleanNoQuotes) && !addedCmds.has('&&')) {
+          addedCmds.add('&&');
+          result.commands.push({ token: '&&', key: '&&', registered: true, estimated: false, entry: BAT_DICT['&&'] });
+        }
+        if (/\|\|/.test(cleanNoQuotes) && !addedCmds.has('||')) {
+          addedCmds.add('||');
+          result.commands.push({ token: '||', key: '||', registered: true, estimated: false, entry: BAT_DICT['||'] });
+        } else if (/\|/.test(cleanNoQuotes) && !addedCmds.has('|')) {
+          addedCmds.add('|');
+          result.commands.push({ token: '|', key: '|', registered: true, estimated: false, entry: BAT_DICT['|'] });
+        }
+      } else {
+        if (/\$\(/.test(codePart) && !addedCmds.has('$()')) {
+          addedCmds.add('$()');
+          result.commands.push({ token: '$()', key: '$()', registered: true, estimated: false, entry: PS_DICT['$()'] });
+        }
+        if (/;/.test(cleanNoQuotes) && !addedCmds.has(';')) {
+          addedCmds.add(';');
+          result.commands.push({ token: ';', key: ';', registered: true, estimated: false, entry: PS_DICT[';'] });
+        }
+        if (/\|/.test(cleanNoQuotes) && !addedCmds.has('|')) {
+          addedCmds.add('|');
+          result.commands.push({ token: '|', key: '|', registered: true, estimated: false, entry: PS_DICT['|'] });
+        }
+      }
+
+      result.kind = result.commands.length > 0 ? 'command' : 'code';
+
+      const hasPipeOrRedirect = /[|>]/.test(cleanNoQuotes);
+      if (!(isPureOutputOnly && !hasPipeOrRedirect)) {
+        const evalCtx = {
+          fileType,
+          rawNoComment: codePart,
+          cleanCode: cleanNoQuotes
+        };
+        for (let r = 0; r < RISK_RULES.length; r++) {
+          const rule = RISK_RULES[r];
+          if (rule.test(evalCtx)) {
+            const confidence = hasComplexContext ? '문맥 확인 필요' : '패턴 일치';
+            const severity = (rule.severity === 'warn' && hasComplexContext) ? 'unk' : rule.severity;
+            result.warnings.push({
+              ruleId: rule.id,
+              severity,
+              severityLabel: SEVERITY_LABELS[severity],
+              confidence,
+              title: rule.title,
+              reason: rule.reason,
+              limitation: hasComplexContext
+                ? '변수 확장·따옴표·괄호·동적 호출이 섞여 있어 실제 실행 여부를 단정할 수 없습니다.'
+                : '문자열 패턴 기반 탐지이며 실제 실행 결과나 전체 보안 상태를 보증하지 않습니다.'
+            });
+          }
+        }
+      }
+
+      return result;
+    }
+
+    async function analyzeFileAsync(fileRec, taskId) {
+      setStatus('인코딩 확인', '문자 인코딩을 확인하고 있습니다.', 'info');
+      const decResult = fileRec.manualEncoding === 'auto'
+        ? autoDetectAndDecode(fileRec.originalBytes)
+        : {
+            encoding: fileRec.manualEncoding,
+            reason: `수동 선택(${ENCODING_LABELS[fileRec.manualEncoding]})으로 원본 바이트를 다시 읽었습니다.`,
+            asciiOnly: false,
+            ...decodeWithEncoding(fileRec.originalBytes, fileRec.manualEncoding)
+          };
+
+      if (taskId !== state.activeTaskId) return false;
+
+      if (fileRec.manualEncoding === 'auto') {
+        fileRec.detectedEncoding = decResult.encoding;
+      }
+      fileRec.currentEncoding = decResult.encoding;
+      fileRec.decodeReason = decResult.reason;
+      fileRec.decodeWarning = decResult.warning || '';
+      fileRec.replacementCount = decResult.replacementCount || 0;
+      fileRec.bom = decResult.bom;
+      fileRec.text = decResult.text || '';
+
+      const split = splitLinesPreservingEol(fileRec.text);
+      fileRec.eolType = split.eolType;
+      fileRec.hasTrailingNewline = split.hasTrailingNewline;
+      fileRec.rawEols = split.rawLines.map(x => x.eol);
+
+      setStatus('분석 중', '명령어와 변수, 주의할 패턴을 살펴보고 있습니다.', 'info');
+
+      const analyzedLines = new Array(split.rawLines.length);
+      const parserState = { inBlockComment: false, inHereString: null };
+      const commandCounts = new Map();
+      let commentCount = 0;
+      let commandLineCount = 0;
+      let variableCount = 0;
+      let warningLineCount = 0;
+      let warningPatternCount = 0;
+      const allWarnings = [];
+
+      const CHUNK = 400;
+      for (let i = 0; i < split.rawLines.length; i++) {
+        const lineObj = analyzeLine(split.rawLines[i].text, i + 1, fileRec.fileType, parserState);
+        analyzedLines[i] = lineObj;
+
+        if (lineObj.kind === 'comment') commentCount++;
+        if (lineObj.commands.length > 0) {
+          commandLineCount++;
+          for (const cmd of lineObj.commands) {
+            const k = cmd.registered ? cmd.key : ('unreg:' + cmd.key);
+            const prev = commandCounts.get(k) || { cmd, count: 0, firstLine: lineObj.number };
+            prev.count++;
+            commandCounts.set(k, prev);
+          }
+        }
+        variableCount += lineObj.variables.length;
+        if (lineObj.warnings.length > 0) {
+          warningLineCount++;
+          warningPatternCount += lineObj.warnings.length;
+          for (const w of lineObj.warnings) {
+            allWarnings.push({
+              lineNumber: lineObj.number,
+              excerpt: lineObj.text.trim().slice(0, 140),
+              ...w
+            });
+          }
+        }
+
+        if ((i + 1) % CHUNK === 0) {
+          await new Promise(resolve => setTimeout(resolve, 0));
+          if (taskId !== state.activeTaskId) return false;
+        }
+      }
+
+      fileRec.lines = analyzedLines;
+      fileRec.commandSummary = Array.from(commandCounts.values()).sort((a, b) => b.count - a.count);
+      fileRec.allWarnings = allWarnings;
+      fileRec.stats = {
+        totalLines: analyzedLines.length,
+        commentLines: commentCount,
+        commandLines: commandLineCount,
+        variableTokens: variableCount,
+        warningLines: warningLineCount,
+        warningPatterns: warningPatternCount
+      };
+      fileRec.analyzed = true;
+
+      return true;
+    }
+/* ============================================================
+       6. FILE INGESTION & STATE HELPERS
+       ============================================================ */
+    function getFileExtension(name) {
+      const idx = name.lastIndexOf('.');
+      return idx === -1 ? '' : name.slice(idx).toLowerCase();
+    }
+
+    function formatBytes(bytes) {
+      if (bytes === 0) return '0 B';
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function setStatus(phase, message, level) {
+      els.statusBox.dataset.level = level || 'info';
+      els.statusText.textContent = message;
+      els.statusMeta.textContent = phase ? `[${phase}]` : '';
+    }
+
+    function addErrorNotice(fileName, message, nextAction) {
+      const li = document.createElement('li');
+      li.className = 'error-item';
+      const txt = document.createElement('span');
+      txt.textContent = `${fileName ? fileName + ' — ' : ''}${message}${nextAction ? ' ' + nextAction : ''}`;
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'btn btn-sm';
+      closeBtn.textContent = '닫기';
+      closeBtn.setAttribute('aria-label', '오류 알림 닫기');
+      closeBtn.addEventListener('click', () => li.remove());
+      li.appendChild(txt);
+      li.appendChild(closeBtn);
+      els.errorList.appendChild(li);
+    }
+
+    function clearErrorNotices() {
+      els.errorList.textContent = '';
+    }
+
+    function getActiveFile() {
+      return state.files.find(f => f.id === state.activeFileId) || null;
+    }
+
+    async function handleIncomingFiles(fileListObj) {
+      const incoming = Array.from(fileListObj || []);
+      if (incoming.length === 0) return;
+
+      clearErrorNotices();
+      setStatus('읽기 중', '파일을 읽고 있습니다.', 'info');
+
+      let failCount = 0;
+      let lastLoadedId = null;
+
+      for (const file of incoming) {
+        const ext = getFileExtension(file.name);
+        if (!ALLOWED_EXTS.has(ext)) {
+          failCount++;
+          addErrorNotice(file.name, 'BAT, CMD, PS1 파일만 열 수 있습니다.', '지원 확장자 파일을 다시 선택해 주세요.');
+          continue;
+        }
+        if (file.size > MAX_FILE_BYTES) {
+          failCount++;
+          addErrorNotice(file.name, '파일 크기가 10MB를 초과했습니다. 10MB 이하 파일을 선택해 주세요.', '파일을 나누거나 더 작은 파일을 선택해 주세요.');
+          continue;
+        }
+
+        try {
+          const buf = await file.arrayBuffer();
+          const bytes = new Uint8Array(buf);
+          const rec = {
+            id: 'f_' + (state.nextFileUid++),
+            name: file.name,
+            ext,
+            fileType: ext === '.ps1' ? 'ps1' : 'bat',
+            size: file.size,
+            originalBytes: bytes,
+            manualEncoding: 'auto',
+            detectedEncoding: 'utf-8',
+            currentEncoding: 'utf-8',
+            decodeReason: '',
+            decodeWarning: '',
+            replacementCount: 0,
+            bom: null,
+            text: '',
+            eolType: '없음',
+            hasTrailingNewline: false,
+            rawEols: [],
+            lines: [],
+            commandSummary: [],
+            allWarnings: [],
+            stats: { totalLines: 0, commentLines: 0, commandLines: 0, variableTokens: 0, warningLines: 0, warningPatterns: 0 },
+            analyzed: false
+          };
+          state.files.push(rec);
+          lastLoadedId = rec.id;
+        } catch (_) {
+          failCount++;
+          addErrorNotice(file.name, '파일을 읽는 중 오류가 발생했습니다.', '파일 권한이나 손상 여부를 확인한 뒤 다시 시도해 주세요.');
+        }
+      }
+
+      if (lastLoadedId) {
+        await selectFile(lastLoadedId, failCount > 0 ? '일부 파일만 불러왔습니다. 오류가 난 파일은 상단 안내를 확인하세요.' : null);
+      } else if (failCount > 0) {
+        setStatus('오류', '선택한 파일을 열 수 없습니다. 상단 오류 안내를 확인해 주세요.', 'error');
+      }
+
+      els.fileInput.value = '';
+    }
+
+    async function selectFile(fileId, customStatusMsg) {
+      const fileRec = state.files.find(f => f.id === fileId);
+      if (!fileRec) {
+        state.activeFileId = null;
+        resetFileDependentUi();
+        renderAll();
+        return;
+      }
+
+      state.activeFileId = fileId;
+      state.ui.selectedLineNum = null;
+      state.ui.currentPage = 1;
+      state.ui.activeMatchIdx = -1;
+
+      const myTaskId = ++state.activeTaskId;
+      if (!fileRec.analyzed) {
+        try {
+          const ok = await analyzeFileAsync(fileRec, myTaskId);
+          if (!ok) return;
+        } catch (_) {
+          setStatus('오류', '파일 분석 중 오류가 발생했습니다. 원본 바이트는 유지됩니다.', 'error');
+          renderAll();
+          return;
+        }
+      }
+
+      recomputeSearchMatches();
+      renderAll();
+
+      if (customStatusMsg) {
+        setStatus('부분 성공', customStatusMsg, 'warn');
+      } else if (fileRec.size === 0) {
+        setStatus('빈 파일', '파일은 비어 있습니다. 표시할 내용이 없습니다.', 'info');
+      } else if (fileRec.replacementCount > 0) {
+        setStatus('부분 완료', '본문은 열었지만 일부 문자를 해석하지 못했습니다. 인코딩을 바꿔 확인할 수 있습니다.', 'warn');
+      } else {
+        setStatus('완료', '파일 내용을 불러왔습니다. 명령어 설명은 참고용이며 실행하지 않습니다.', 'info');
+      }
+    }
+
+    function removeFile(fileId) {
+      const idx = state.files.findIndex(f => f.id === fileId);
+      if (idx === -1) return;
+      state.files[idx].originalBytes = null;
+      state.files[idx].lines = [];
+      state.files[idx].text = '';
+      state.files.splice(idx, 1);
+
+      if (state.activeFileId === fileId) {
+        if (state.files.length > 0) {
+          const nextIdx = Math.min(idx, state.files.length - 1);
+          selectFile(state.files[nextIdx].id);
+        } else {
+          state.activeFileId = null;
+          resetFileDependentUi();
+          renderAll();
+          setStatus('대기', '확인할 BAT, CMD 또는 PS1 파일을 선택하세요.', 'info');
+        }
+      } else {
+        renderFileList();
+      }
+    }
+
+    function closeAllFiles() {
+      for (const f of state.files) {
+        f.originalBytes = null;
+        f.lines = [];
+        f.text = '';
+      }
+      state.files = [];
+      state.activeFileId = null;
+      state.activeTaskId++;
+      resetFileDependentUi();
+      clearErrorNotices();
+      renderAll();
+      setStatus('대기', '확인할 BAT, CMD 또는 PS1 파일을 선택하세요.', 'info');
+    }
+
+    function resetFileDependentUi() {
+      state.ui.searchQuery = '';
+      state.ui.activeFilter = 'all';
+      state.ui.selectedLineNum = null;
+      state.ui.currentPage = 1;
+      state.ui.searchMatches = [];
+      state.ui.activeMatchIdx = -1;
+      els.searchInput.value = '';
+      els.searchCountText.textContent = '';
+      for (const btn of els.filterBtns) {
+        btn.setAttribute('aria-pressed', btn.dataset.filter === 'all' ? 'true' : 'false');
+      }
+    }
+
+    /* ============================================================
+       7. FILTERING & SEARCH ENGINE
+       ============================================================ */
+    function lineMatchesFilter(lineObj, filter) {
+      if (filter === 'all') return true;
+      if (filter === 'comment') return lineObj.kind === 'comment';
+      if (filter === 'command') return lineObj.commands.length > 0;
+      if (filter === 'variable') return lineObj.variables.length > 0;
+      if (filter === 'warning') return lineObj.warnings.length > 0;
+      if (filter === 'unregistered') return lineObj.hasUnregistered;
+      if (filter === 'sev-high') return lineObj.warnings.some(w => w.severity === 'high');
+      if (filter === 'sev-warn') return lineObj.warnings.some(w => w.severity === 'warn');
+      if (filter === 'sev-info') return lineObj.warnings.some(w => w.severity === 'info');
+      if (filter === 'sev-unk') return lineObj.warnings.some(w => w.severity === 'unk');
+      return true;
+    }
+
+    function lineMatchesSearch(lineObj, query, caseSensitive) {
+      if (!query) return true;
+      const needle = caseSensitive ? query : query.toLowerCase();
+      const hayParts = [lineObj.text];
+      if (lineObj.commentNote) hayParts.push(lineObj.commentNote);
+      for (const c of lineObj.commands) {
+        if (c.entry) {
+          hayParts.push(c.entry.name, c.entry.desc, c.entry.usage, c.entry.caution);
+        }
+      }
+      for (const w of lineObj.warnings) {
+        hayParts.push(w.title, w.reason);
+      }
+      const joined = hayParts.join('\n');
+      return (caseSensitive ? joined : joined.toLowerCase()).indexOf(needle) !== -1;
+    }
+
+    function getFilteredLines(fileRec) {
+      if (!fileRec) return [];
+      const f = state.ui.activeFilter;
+      const q = state.ui.searchQuery;
+      const cs = state.ui.searchCase;
+      return fileRec.lines.filter(line => lineMatchesFilter(line, f) && lineMatchesSearch(line, q, cs));
+    }
+
+    function recomputeSearchMatches() {
+      const fileRec = getActiveFile();
+      state.ui.searchMatches = [];
+      state.ui.activeMatchIdx = -1;
+      if (!fileRec || !state.ui.searchQuery) {
+        els.searchCountText.textContent = '';
+        return;
+      }
+      const filtered = getFilteredLines(fileRec);
+      state.ui.searchMatches = filtered.map(l => l.number);
+      if (state.ui.searchMatches.length > 0) {
+        state.ui.activeMatchIdx = 0;
+        els.searchCountText.textContent = `1 / ${state.ui.searchMatches.length}줄 일치`;
+      } else {
+        els.searchCountText.textContent = '일치하는 결과 없음';
+      }
+    }
+
+    function jumpToLine(lineNum) {
+      const fileRec = getActiveFile();
+      if (!fileRec) return;
+      const filtered = getFilteredLines(fileRec);
+      const idx = filtered.findIndex(l => l.number === lineNum);
+      if (idx === -1) {
+        state.ui.activeFilter = 'all';
+        for (const btn of els.filterBtns) {
+          btn.setAttribute('aria-pressed', btn.dataset.filter === 'all' ? 'true' : 'false');
+        }
+      }
+      const updated = getFilteredLines(fileRec);
+      const newIdx = updated.findIndex(l => l.number === lineNum);
+      if (newIdx !== -1) {
+        state.ui.currentPage = Math.floor(newIdx / PAGE_SIZE) + 1;
+      }
+      state.ui.selectedLineNum = lineNum;
+      renderCodeViewer();
+      renderSelectedLineDetail();
+      const targetEl = els.codeList.querySelector(`.code-line[data-line="${lineNum}"]`);
+      if (targetEl) {
+        targetEl.scrollIntoView({ block: 'center' });
+        targetEl.focus({ preventScroll: true });
+      }
+    }
+
+    /* ============================================================
+       8. RENDERING (STRICTLY DOM / textContent ONLY)
+       ============================================================ */
+    function renderAll() {
+      renderFileList();
+      renderEncodingControls();
+      renderCodeHeader();
+      renderCodeViewer();
+      renderSelectedLineDetail();
+      renderDocumentCommands();
+      renderWarningsPanel();
+      renderStatsAndExport();
+    }
+
+    function renderFileList() {
+      els.fileList.textContent = '';
+      els.fileCount.textContent = String(state.files.length);
+      els.mobileFileCount.textContent = `(${state.files.length})`;
+      els.closeAllBtn.disabled = state.files.length === 0;
+      els.emptyFileListMsg.hidden = state.files.length > 0;
+
+      for (const f of state.files) {
+        const li = document.createElement('li');
+        li.className = 'file-item' + (f.id === state.activeFileId ? ' active' : '');
+
+        const top = document.createElement('div');
+        top.className = 'file-item-top';
+
+        const nameBtn = document.createElement('button');
+        nameBtn.type = 'button';
+        nameBtn.className = 'file-name-btn';
+        nameBtn.textContent = f.name;
+        nameBtn.setAttribute('aria-current', f.id === state.activeFileId ? 'true' : 'false');
+        nameBtn.addEventListener('click', () => selectFile(f.id));
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn btn-sm';
+        delBtn.textContent = '닫기';
+        delBtn.setAttribute('aria-label', `${f.name} 닫기`);
+        delBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          removeFile(f.id);
+        });
+
+        top.appendChild(nameBtn);
+        top.appendChild(delBtn);
+
+        const meta = document.createElement('div');
+        meta.className = 'file-meta-row';
+
+        const typeBadge = document.createElement('span');
+        typeBadge.className = 'badge';
+        typeBadge.textContent = f.fileType === 'ps1' ? 'PS1' : f.ext.toUpperCase().slice(1);
+
+        const sizeSpan = document.createElement('span');
+        sizeSpan.textContent = formatBytes(f.size);
+
+        const encSpan = document.createElement('span');
+        encSpan.textContent = ENCODING_LABELS[f.currentEncoding] || f.currentEncoding;
+
+        const warnBadge = document.createElement('span');
+        warnBadge.className = 'badge ' + (f.stats.warningPatterns > 0 ? 'badge-warn' : '');
+        warnBadge.textContent = `경고 ${f.stats.warningPatterns}건`;
+
+        meta.appendChild(typeBadge);
+        meta.appendChild(sizeSpan);
+        meta.appendChild(encSpan);
+        meta.appendChild(warnBadge);
+
+        li.appendChild(top);
+        li.appendChild(meta);
+        els.fileList.appendChild(li);
+      }
+    }
+
+    function renderEncodingControls() {
+      const f = getActiveFile();
+      const disabled = !f;
+      els.encodingSelect.disabled = disabled;
+      els.resetEncodingBtn.disabled = disabled || f.manualEncoding === 'auto';
+
+      if (!f) {
+        els.encodingSelect.value = 'auto';
+        els.encodingInfoBox.textContent = '파일을 열면 자동 판별 순서(UTF-16LE/BE BOM → UTF-8 BOM → UTF-8 엄격 → CP949 → CP1252)로 확인합니다.';
+        els.encodingWarnBox.hidden = true;
+        return;
+      }
+
+      els.encodingSelect.value = f.manualEncoding;
+      const detectedLabel = ENCODING_LABELS[f.detectedEncoding] || f.detectedEncoding;
+      const currentLabel = ENCODING_LABELS[f.currentEncoding] || f.currentEncoding;
+      els.encodingInfoBox.textContent = `자동 판별: ${detectedLabel} · 현재 적용: ${currentLabel}. ${f.decodeReason}`;
+
+      if (f.decodeWarning) {
+        els.encodingWarnBox.textContent = f.decodeWarning;
+        els.encodingWarnBox.hidden = false;
+      } else {
+        els.encodingWarnBox.hidden = true;
+      }
+    }
+
+    function renderCodeHeader() {
+      const f = getActiveFile();
+      const hasFile = !!f;
+      els.copyCodeBtn.disabled = !hasFile || f.size === 0;
+      els.searchInput.disabled = !hasFile;
+      els.searchCaseCheck.disabled = !hasFile;
+      els.searchClearBtn.disabled = !hasFile || !state.ui.searchQuery;
+      els.searchPrevBtn.disabled = !hasFile || state.ui.searchMatches.length === 0;
+      els.searchNextBtn.disabled = !hasFile || state.ui.searchMatches.length === 0;
+      for (const btn of els.filterBtns) btn.disabled = !hasFile;
+
+      els.activeFileMeta.textContent = '';
+      if (!f) {
+        els.activeFileName.textContent = '선택된 파일 없음';
+        return;
+      }
+
+      els.activeFileName.textContent = f.name;
+      const typeLabel = f.fileType === 'ps1'
+        ? 'PowerShell 스크립트 (.ps1 · 확장자 기준 분류)'
+        : 'Windows 명령 프롬프트 배치 파일 (.bat/.cmd · 확장자 기준 분류)';
+      const items = [
+        typeLabel,
+        `크기: ${formatBytes(f.size)}`,
+        `인코딩: ${ENCODING_LABELS[f.currentEncoding] || f.currentEncoding}`,
+        `줄바꿈: ${f.eolType}${f.hasTrailingNewline ? ' (끝 개행 있음)' : ' (끝 개행 없음)'}`
+      ];
+      for (const txt of items) {
+        const sp = document.createElement('span');
+        sp.textContent = txt;
+        els.activeFileMeta.appendChild(sp);
+      }
+    }
+
+    function appendHighlightedText(parent, lineObj, fileType, searchQuery, caseSensitive, isActiveMatchLine) {
+      const text = lineObj.text;
+      if (text.length === 0) {
+        parent.appendChild(document.createTextNode(' '));
+        return;
+      }
+
+      const doSyntax = state.ui.highlight && text.length <= MAX_HIGHLIGHT_LEN;
+
+      if (!doSyntax && !searchQuery) {
+        parent.appendChild(document.createTextNode(text));
+        return;
+      }
+
+      const tokens = [];
+      if (doSyntax) {
+        if (lineObj.kind === 'comment') {
+          tokens.push({ start: 0, end: text.length, cls: 'tok-comment' });
+        } else {
+          const varRe = fileType === 'ps1'
+            ? /\$(?:\{[A-Za-z0-9_:]+\}|(?:env|global|script|local|private):[A-Za-z0-9_]+|[A-Za-z_][A-Za-z0-9_]*)/gi
+            : /%%~?[a-zA-Z0-9$]+|%~?[0-9*]|%[A-Za-z_][A-Za-z0-9_]*%|![A-Za-z_][A-Za-z0-9_]*!/g;
+          let m;
+          while ((m = varRe.exec(text)) !== null) {
+            tokens.push({ start: m.index, end: m.index + m[0].length, cls: 'tok-var' });
+          }
+
+          for (const cmd of lineObj.commands) {
+            if (!cmd.registered || cmd.token.length < 2) continue;
+            const escaped = cmd.token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const cmdRe = new RegExp(`(?:^|[\\s&|;(])${escaped}(?=[\\s&|;()./\\\\]|$)`, 'i');
+            const cm = cmdRe.exec(text);
+            if (cm) {
+              const offset = cm[0].length - cmd.token.length;
+              tokens.push({ start: cm.index + offset, end: cm.index + cm[0].length, cls: 'tok-cmd' });
+            }
+          }
+        }
+      }
+
+      if (searchQuery) {
+        const hay = caseSensitive ? text : text.toLowerCase();
+        const needle = caseSensitive ? searchQuery : searchQuery.toLowerCase();
+        let pos = 0;
+        let idx;
+        while ((idx = hay.indexOf(needle, pos)) !== -1) {
+          tokens.push({
+            start: idx,
+            end: idx + needle.length,
+            cls: isActiveMatchLine ? 'tok-search-active' : 'tok-search',
+            priority: 2
+          });
+          pos = idx + Math.max(1, needle.length);
+        }
+      }
+
+      if (tokens.length === 0) {
+        parent.appendChild(document.createTextNode(text));
+        return;
+      }
+
+      tokens.sort((a, b) => (b.priority || 1) - (a.priority || 1) || a.start - b.start);
+      const accepted = [];
+      for (const t of tokens) {
+        if (!accepted.some(a => t.start < a.end && t.end > a.start)) {
+          accepted.push(t);
+        }
+      }
+      accepted.sort((a, b) => a.start - b.start);
+
+      let cursor = 0;
+      for (const tok of accepted) {
+        if (tok.start > cursor) {
+          parent.appendChild(document.createTextNode(text.slice(cursor, tok.start)));
+        }
+        const span = document.createElement('span');
+        span.className = tok.cls;
+        span.textContent = text.slice(tok.start, tok.end);
+        parent.appendChild(span);
+        cursor = tok.end;
+      }
+      if (cursor < text.length) {
+        parent.appendChild(document.createTextNode(text.slice(cursor)));
+      }
+    }
+
+    function renderCodeViewer() {
+      const f = getActiveFile();
+      els.codeViewport.classList.toggle('wrap-on', state.ui.wrap);
+      els.codeViewport.classList.toggle('no-highlight', !state.ui.highlight);
+
+      if (!f) {
+        els.codeEmptyState.hidden = false;
+        els.codeEmptyState.firstElementChild.textContent = '확인할 BAT, CMD 또는 PS1 파일을 선택하세요.';
+        els.codeList.hidden = true;
+        els.codeList.textContent = '';
+        els.pagerBar.hidden = true;
+        return;
+      }
+
+      if (f.size === 0 || f.lines.length === 0) {
+        els.codeEmptyState.hidden = false;
+        els.codeEmptyState.firstElementChild.textContent = '파일은 비어 있습니다. 표시할 내용이 없습니다.';
+        els.codeList.hidden = true;
+        els.codeList.textContent = '';
+        els.pagerBar.hidden = true;
+        return;
+      }
+
+      const filtered = getFilteredLines(f);
+      if (filtered.length === 0) {
+        els.codeEmptyState.hidden = false;
+        els.codeEmptyState.firstElementChild.textContent = '현재 검색어와 필터 조건에 일치하는 줄이 없습니다.';
+        els.codeList.hidden = true;
+        els.codeList.textContent = '';
+        els.pagerBar.hidden = true;
+        return;
+      }
+
+      els.codeEmptyState.hidden = true;
+      els.codeList.hidden = false;
+      els.codeList.textContent = '';
+
+      const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+      if (state.ui.currentPage > totalPages) state.ui.currentPage = totalPages;
+      const startIdx = (state.ui.currentPage - 1) * PAGE_SIZE;
+      const slice = filtered.slice(startIdx, startIdx + PAGE_SIZE);
+
+      const activeMatchLine = state.ui.activeMatchIdx >= 0 ? state.ui.searchMatches[state.ui.activeMatchIdx] : -1;
+      const frag = document.createDocumentFragment();
+
+      for (const lineObj of slice) {
+        const row = document.createElement('div');
+        row.className = 'code-line';
+        row.dataset.line = String(lineObj.number);
+        row.setAttribute('role', 'option');
+        row.setAttribute('tabindex', '0');
+
+        const hasHigh = lineObj.warnings.some(w => w.severity === 'high');
+        const hasWarn = lineObj.warnings.length > 0;
+        if (hasHigh) row.classList.add('is-high');
+        else if (hasWarn) row.classList.add('is-warn');
+
+        const isSel = state.ui.selectedLineNum === lineObj.number;
+        if (isSel) row.classList.add('is-selected');
+        row.setAttribute('aria-selected', isSel ? 'true' : 'false');
+
+        const numCell = document.createElement('span');
+        numCell.className = 'line-num';
+        numCell.setAttribute('aria-hidden', 'true');
+        if (hasWarn) {
+          const flag = document.createElement('span');
+          flag.className = 'line-flag ' + (hasHigh ? 'badge-high' : 'badge-warn');
+          flag.textContent = hasHigh ? '!' : '·';
+          numCell.appendChild(flag);
+        }
+        numCell.appendChild(document.createTextNode(String(lineObj.number)));
+
+        const codeCell = document.createElement('span');
+        codeCell.className = 'line-code';
+        appendHighlightedText(
+          codeCell,
+          lineObj,
+          f.fileType,
+          state.ui.searchQuery,
+          state.ui.searchCase,
+          lineObj.number === activeMatchLine
+        );
+
+        row.appendChild(numCell);
+        row.appendChild(codeCell);
+        frag.appendChild(row);
+      }
+
+      els.codeList.appendChild(frag);
+
+      if (totalPages > 1) {
+        els.pagerBar.hidden = false;
+        els.pagerInfo.textContent = `${filtered.length}줄 중 ${startIdx + 1}~${startIdx + slice.length}줄 표시 (페이지 ${state.ui.currentPage}/${totalPages})`;
+        els.pagePrevBtn.disabled = state.ui.currentPage <= 1;
+        els.pageNextBtn.disabled = state.ui.currentPage >= totalPages;
+      } else {
+        els.pagerBar.hidden = true;
+      }
+    }
+
+    function renderSelectedLineDetail() {
+      const f = getActiveFile();
+      els.selectedLineContent.textContent = '';
+
+      if (!f || state.ui.selectedLineNum == null) {
+        els.selectedLineContent.className = 'note-box';
+        els.selectedLineContent.textContent = '코드에서 줄을 클릭하거나 키보드로 선택하면 해당 줄의 명령어·변수·경고 해설이 표시됩니다.';
+        return;
+      }
+
+      const lineObj = f.lines[state.ui.selectedLineNum - 1];
+      if (!lineObj) return;
+
+      els.selectedLineContent.className = 'card-list';
+
+      const headerCard = document.createElement('div');
+      headerCard.className = 'info-card';
+      const head = document.createElement('div');
+      head.className = 'info-card-head';
+      const title = document.createElement('strong');
+      title.textContent = `${lineObj.number}번 줄`;
+      const kindBadge = document.createElement('span');
+      kindBadge.className = 'badge';
+      kindBadge.textContent = lineObj.kind === 'comment' ? '주석' : (lineObj.kind === 'command' ? '명령어' : (lineObj.kind === 'empty' ? '빈 줄' : '코드'));
+      head.appendChild(title);
+      head.appendChild(kindBadge);
+      headerCard.appendChild(head);
+
+      const codePre = document.createElement('code');
+      codePre.className = 'excerpt-code';
+      codePre.textContent = lineObj.text || '(빈 줄)';
+      headerCard.appendChild(codePre);
+
+      if (lineObj.commentNote) {
+        const p = document.createElement('p');
+        p.textContent = lineObj.commentNote;
+        headerCard.appendChild(p);
+      }
+      els.selectedLineContent.appendChild(headerCard);
+
+      for (const cmd of lineObj.commands) {
+        const card = document.createElement('div');
+        card.className = 'info-card';
+        const ch = document.createElement('div');
+        ch.className = 'info-card-head';
+        const ct = document.createElement('span');
+        ct.className = 'info-card-title';
+        ct.textContent = cmd.registered ? cmd.entry.name : cmd.token;
+        ch.appendChild(ct);
+
+        if (cmd.estimated) {
+          const eb = document.createElement('span');
+          eb.className = 'badge badge-info';
+          eb.textContent = '명령어 추정';
+          ch.appendChild(eb);
+        }
+        card.appendChild(ch);
+
+        if (cmd.registered) {
+          const p1 = document.createElement('p');
+          p1.textContent = cmd.entry.desc;
+          const p2 = document.createElement('p');
+          p2.textContent = `용도: ${cmd.entry.usage}`;
+          const p3 = document.createElement('p');
+          p3.textContent = `주의: ${cmd.entry.caution}`;
+          const p4 = document.createElement('p');
+          p4.textContent = `macOS 개념 참고: ${cmd.entry.macRef}`;
+          card.appendChild(p1);
+          card.appendChild(p2);
+          card.appendChild(p3);
+          card.appendChild(p4);
+        } else {
+          const p = document.createElement('p');
+          p.textContent = '이 명령어는 해설 사전에 없습니다. 주변 문맥을 확인해 주세요.';
+          card.appendChild(p);
+        }
+        els.selectedLineContent.appendChild(card);
+      }
+
+      if (lineObj.variables.length > 0) {
+        const vCard = document.createElement('div');
+        vCard.className = 'info-card';
+        const vh = document.createElement('div');
+        vh.className = 'info-card-head';
+        const vt = document.createElement('strong');
+        vt.textContent = '변수 표기 (실제 값은 조회하지 않음)';
+        vh.appendChild(vt);
+        vCard.appendChild(vh);
+        for (const v of lineObj.variables) {
+          const vp = document.createElement('p');
+          vp.textContent = `${v.token} — ${v.kind}`;
+          vCard.appendChild(vp);
+        }
+        els.selectedLineContent.appendChild(vCard);
+      }
+
+      for (const w of lineObj.warnings) {
+        const wCard = document.createElement('div');
+        wCard.className = 'info-card';
+        const wh = document.createElement('div');
+        wh.className = 'info-card-head';
+        const wt = document.createElement('strong');
+        wt.textContent = w.title;
+        const wb = document.createElement('span');
+        wb.className = `badge badge-${w.severity}`;
+        wb.textContent = `${w.severityLabel} · ${w.confidence}`;
+        wh.appendChild(wt);
+        wh.appendChild(wb);
+        wCard.appendChild(wh);
+
+        const wp1 = document.createElement('p');
+        wp1.textContent = w.reason;
+        const wp2 = document.createElement('p');
+        wp2.style.color = 'var(--text-muted)';
+        wp2.textContent = `한계: ${w.limitation}`;
+        wCard.appendChild(wp1);
+        wCard.appendChild(wp2);
+        els.selectedLineContent.appendChild(wCard);
+      }
+    }
+
+    function renderDocumentCommands() {
+      const f = getActiveFile();
+      els.docCommandsList.textContent = '';
+      if (!f) {
+        const p = document.createElement('p');
+        p.className = 'note-box';
+        p.textContent = '파일을 열면 인식된 명령어 해설이 여기에 정리됩니다.';
+        els.docCommandsList.appendChild(p);
+        return;
+      }
+      if (f.commandSummary.length === 0) {
+        const p = document.createElement('p');
+        p.className = 'note-box';
+        p.textContent = '인식된 명령어가 없습니다.';
+        els.docCommandsList.appendChild(p);
+        return;
+      }
+
+      for (const item of f.commandSummary) {
+        const card = document.createElement('div');
+        card.className = 'info-card';
+        const head = document.createElement('div');
+        head.className = 'info-card-head';
+
+        const title = document.createElement('span');
+        title.className = 'info-card-title';
+        title.textContent = item.cmd.registered ? item.cmd.entry.name : `${item.cmd.token} (미등록)`;
+
+        const goBtn = document.createElement('button');
+        goBtn.type = 'button';
+        goBtn.className = 'btn btn-sm';
+        goBtn.textContent = `${item.count}회 · ${item.firstLine}줄`;
+        goBtn.addEventListener('click', () => jumpToLine(item.firstLine));
+
+        head.appendChild(title);
+        head.appendChild(goBtn);
+        card.appendChild(head);
+
+        const desc = document.createElement('p');
+        desc.textContent = item.cmd.registered
+          ? item.cmd.entry.desc
+          : '이 명령어는 해설 사전에 없습니다. 주변 문맥을 확인해 주세요.';
+        card.appendChild(desc);
+
+        els.docCommandsList.appendChild(card);
+      }
+    }
+
+    function renderWarningsPanel() {
+      const f = getActiveFile();
+      els.warningsList.textContent = '';
+
+      if (!f) {
+        els.tabWarnBadge.textContent = '0';
+        els.warnSummaryLine.textContent = '파일을 열면 패턴 기반 경고 목록이 표시됩니다.';
+        return;
+      }
+
+      els.tabWarnBadge.textContent = String(f.stats.warningPatterns);
+      if (f.allWarnings.length === 0) {
+        els.warnSummaryLine.textContent = '등록된 위험 패턴을 찾지 못했습니다. 안전하다는 뜻은 아닙니다.';
+        return;
+      }
+
+      els.warnSummaryLine.textContent = `경고 줄 ${f.stats.warningLines}개 · 패턴 ${f.stats.warningPatterns}건 (변수 조합이나 난독화된 명령은 놓칠 수 있습니다.)`;
+
+      for (const w of f.allWarnings) {
+        const card = document.createElement('div');
+        card.className = 'info-card';
+
+        const head = document.createElement('div');
+        head.className = 'info-card-head';
+
+        const badge = document.createElement('span');
+        badge.className = `badge badge-${w.severity}`;
+        badge.textContent = `${w.severityLabel} · ${w.confidence}`;
+
+        const goBtn = document.createElement('button');
+        goBtn.type = 'button';
+        goBtn.className = 'btn btn-sm';
+        goBtn.textContent = `${w.lineNumber}줄 보기`;
+        goBtn.addEventListener('click', () => jumpToLine(w.lineNumber));
+
+        head.appendChild(badge);
+        head.appendChild(goBtn);
+        card.appendChild(head);
+
+        const title = document.createElement('strong');
+        title.textContent = w.title;
+        card.appendChild(title);
+
+        const excerpt = document.createElement('code');
+        excerpt.className = 'excerpt-code';
+        excerpt.textContent = w.excerpt;
+        card.appendChild(excerpt);
+
+        const pReason = document.createElement('p');
+        pReason.textContent = w.reason;
+        const pLimit = document.createElement('p');
+        pLimit.style.color = 'var(--text-muted)';
+        pLimit.textContent = `문맥 한계: ${w.limitation}`;
+        card.appendChild(pReason);
+        card.appendChild(pLimit);
+
+        els.warningsList.appendChild(card);
+      }
+    }
+
+    function renderMacRefTable() {
+      els.macRefTableBody.textContent = '';
+      for (const row of MAC_REFERENCE) {
+        const tr = document.createElement('tr');
+        const td1 = document.createElement('td');
+        td1.style.fontFamily = 'var(--font-mono)';
+        td1.textContent = row.win;
+        const td2 = document.createElement('td');
+        td2.style.fontFamily = 'var(--font-mono)';
+        td2.textContent = row.mac;
+        const td3 = document.createElement('td');
+        td3.textContent = row.note;
+        tr.appendChild(td1);
+        tr.appendChild(td2);
+        tr.appendChild(td3);
+        els.macRefTableBody.appendChild(tr);
+      }
+    }
+
+    function renderStatsAndExport() {
+      const f = getActiveFile();
+      const disabled = !f;
+      els.exportTxtBtn.disabled = disabled;
+      els.exportHtmlBtn.disabled = disabled;
+      els.exportJsonBtn.disabled = disabled;
+
+      if (!f) {
+        els.statLines.textContent = '-';
+        els.statComments.textContent = '-';
+        els.statCommands.textContent = '-';
+        els.statVars.textContent = '-';
+        els.statWarns.textContent = '-';
+        els.statEol.textContent = '-';
+        return;
+      }
+
+      els.statLines.textContent = String(f.stats.totalLines);
+      els.statComments.textContent = String(f.stats.commentLines);
+      els.statCommands.textContent = String(f.stats.commandLines);
+      els.statVars.textContent = String(f.stats.variableTokens);
+      els.statWarns.textContent = `${f.stats.warningLines}줄 / ${f.stats.warningPatterns}건`;
+      els.statEol.textContent = f.eolType;
+    }
+
+    /* ============================================================
+       9. EXPORT BUILDERS (TXT / HTML / JSON)
+       ============================================================ */
+    function sanitizeBaseFilename(name) {
+      const lastDot = name.lastIndexOf('.');
+      let base = lastDot > 0 ? name.slice(0, lastDot) : name;
+      base = base.replace(/[\\/:*?"<>|\u0000-\u001F]/g, '_').trim();
+      if (!base) base = 'script';
+      return base.slice(0, 120);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function triggerDownload(blob, filename) {
+      try {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setStatus('내보내기 완료', `${filename} 파일을 저장했습니다.`, 'info');
+      } catch (_) {
+        setStatus('다운로드 실패', '파일을 저장할 수 없습니다. 브라우저 다운로드 권한을 확인해 주세요.', 'error');
+      }
+    }
+
+    function exportTxt() {
+      const f = getActiveFile();
+      if (!f) return;
+      const encChoice = els.exportTxtEnc.value;
+      const eolChoice = els.exportTxtEol.value;
+
+      let outText = '';
+      for (let i = 0; i < f.lines.length; i++) {
+        const lineText = f.lines[i].text;
+        const origEol = f.rawEols[i] || '';
+        let eol = origEol;
+        if (eolChoice === 'lf') eol = origEol ? '\n' : '';
+        else if (eolChoice === 'crlf') eol = origEol ? '\r\n' : '';
+        outText += lineText + eol;
+      }
+
+      const encoder = new TextEncoder();
+      const bodyBytes = encoder.encode(outText);
+      const parts = encChoice === 'utf-8-bom'
+        ? [new Uint8Array([0xEF, 0xBB, 0xBF]), bodyBytes]
+        : [bodyBytes];
+
+      const blob = new Blob(parts, { type: 'text/plain;charset=utf-8' });
+      const filename = `${sanitizeBaseFilename(f.name)}_decoded.txt`;
+      triggerDownload(blob, filename);
+    }
+
+    function exportHtml() {
+      const f = getActiveFile();
+      if (!f) return;
+
+      const rowsHtml = f.lines.map(l => {
+        const warnLabels = l.warnings.map(w => `[${w.severityLabel}] ${w.title}`).join(' / ');
+        const cmdLabels = l.commands.map(c => c.registered ? c.entry.name : `${c.token}(미등록)`).join(', ');
+        return `<tr>
+          <td class="ln">${l.number}</td>
+          <td class="cd"><pre>${escapeHtml(l.text)}</pre></td>
+          <td class="mt">${escapeHtml(cmdLabels)}${warnLabels ? '<div class="wr">' + escapeHtml(warnLabels) + '</div>' : ''}</td>
+        </tr>`;
+      }).join('\n');
+
+      const htmlDoc = `<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>${escapeHtml(f.name)} — BAT·PS1 뷰어 보고서</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif;margin:20px;color:#141c26;background:#f8fafc;line-height:1.5}
+h1{font-size:1.3rem;margin:0 0 8px}
+.notice{background:#fef3c7;border:1px solid #fcd34d;color:#92400e;padding:10px 12px;border-radius:6px;margin:12px 0;font-size:0.9rem}
+.meta{display:flex;flex-wrap:wrap;gap:10px 18px;font-size:0.86rem;background:#fff;border:1px solid #d8e0ea;padding:10px 12px;border-radius:6px;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #d8e0ea;font-size:0.84rem}
+th,td{border:1px solid #e2e8f0;padding:4px 8px;vertical-align:top;text-align:left}
+th{background:#f1f5f9}
+.ln{width:54px;text-align:right;color:#64748b;font-family:monospace}
+.cd pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:monospace}
+.mt{width:28%;font-size:0.78rem;color:#475569}
+.wr{color:#991b1b;font-weight:700;margin-top:3px}
+footer{margin-top:16px;font-size:0.8rem;color:#64748b}
+</style>
+</head>
+<body>
+<h1>BAT·PS1 뷰어 정적 보고서: ${escapeHtml(f.name)}</h1>
+<div class="notice">${escapeHtml(RISK_NOTICE_TEXT)}</div>
+<div class="meta">
+  <span><strong>종류:</strong> ${escapeHtml(f.fileType === 'ps1' ? 'PowerShell (.ps1)' : 'BAT/CMD 배치 파일')}</span>
+  <span><strong>인코딩:</strong> ${escapeHtml(ENCODING_LABELS[f.currentEncoding] || f.currentEncoding)}</span>
+  <span><strong>줄바꿈:</strong> ${escapeHtml(f.eolType)}</span>
+  <span><strong>전체 줄:</strong> ${f.stats.totalLines}</span>
+  <span><strong>주석 줄:</strong> ${f.stats.commentLines}</span>
+  <span><strong>명령어 줄:</strong> ${f.stats.commandLines}</span>
+  <span><strong>변수 표기:</strong> ${f.stats.variableTokens}</span>
+  <span><strong>경고:</strong> ${f.stats.warningLines}줄 / ${f.stats.warningPatterns}건</span>
+</div>
+<table>
+<thead><tr><th>줄</th><th>본문</th><th>명령어·경고 참고</th></tr></thead>
+<tbody>
+${rowsHtml}
+</tbody>
+</table>
+<footer>© K앱박스 · 이 보고서는 브라우저에서 생성된 정적 문서이며 스크립트를 실행하지 않습니다.</footer>
+</body>
+</html>`;
+
+      const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
+      const filename = `${sanitizeBaseFilename(f.name)}_report.html`;
+      triggerDownload(blob, filename);
+    }
+
+    function exportJson() {
+      const f = getActiveFile();
+      if (!f) return;
+
+      const payload = {
+        app: 'BAT·PS1 뷰어 (K앱박스)',
+        version: APP_VERSION,
+        fileType: f.fileType === 'ps1' ? 'PowerShell (.ps1)' : 'Windows Batch (.bat/.cmd)',
+        encoding: {
+          detected: f.detectedEncoding,
+          current: f.currentEncoding,
+          replacementCount: f.replacementCount
+        },
+        lineEnding: {
+          type: f.eolType,
+          hasTrailingNewline: f.hasTrailingNewline
+        },
+        statistics: {
+          totalLines: f.stats.totalLines,
+          commentLines: f.stats.commentLines,
+          commandLines: f.stats.commandLines,
+          variableTokens: f.stats.variableTokens,
+          warningLines: f.stats.warningLines,
+          warningPatterns: f.stats.warningPatterns
+        },
+        lines: f.lines.map(l => ({
+          number: l.number,
+          text: l.text,
+          kind: l.kind,
+          commands: l.commands.map(c => ({
+            token: c.token,
+            key: c.key,
+            registered: c.registered,
+            estimated: c.estimated
+          })),
+          variables: l.variables.map(v => ({ token: v.token, kind: v.kind })),
+          warnings: l.warnings.map(w => ({
+            ruleId: w.ruleId,
+            severity: w.severityLabel,
+            confidence: w.confidence,
+            title: w.title,
+            reason: w.reason,
+            limitation: w.limitation
+          }))
+        })),
+        notice: RISK_NOTICE_TEXT
+      };
+
+      const jsonStr = JSON.stringify(payload, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+      const filename = `${sanitizeBaseFilename(f.name)}_analysis.json`;
+      triggerDownload(blob, filename);
+    }
+
+    /* ============================================================
+       10. THEME & EVENT LISTENERS
+       ============================================================ */
+    function applyTheme(theme) {
+      const isDark = theme === 'dark';
+      document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+      els.themeToggleBtn.textContent = isDark ? '라이트 모드' : '다크 모드';
+      try {
+        localStorage.setItem('kappbox_batps1_theme', isDark ? 'dark' : 'light');
+      } catch (_) {}
+    }
+
+    function initTheme() {
+      let saved = null;
+      try {
+        saved = localStorage.getItem('kappbox_batps1_theme');
+      } catch (_) {}
+      if (saved === 'dark' || saved === 'light') {
+        applyTheme(saved);
+      } else {
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        applyTheme(prefersDark ? 'dark' : 'light');
+      }
+    }
+
+    function bindEvents() {
+      els.themeToggleBtn.addEventListener('click', () => {
+        const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
+      });
+
+      els.selectFileBtn.addEventListener('click', () => els.fileInput.click());
+      els.fileInput.addEventListener('change', (e) => handleIncomingFiles(e.target.files));
+
+      els.dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        els.dropzone.classList.add('drag-over');
+      });
+      els.dropzone.addEventListener('dragleave', () => {
+        els.dropzone.classList.remove('drag-over');
+      });
+      els.dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        els.dropzone.classList.remove('drag-over');
+        if (e.dataTransfer && e.dataTransfer.files) {
+          handleIncomingFiles(e.dataTransfer.files);
+        }
+      });
+
+      els.closeAllBtn.addEventListener('click', closeAllFiles);
+
+      els.encodingSelect.addEventListener('change', async () => {
+        const f = getActiveFile();
+        if (!f) return;
+        f.manualEncoding = els.encodingSelect.value;
+        f.analyzed = false;
+        const myTaskId = ++state.activeTaskId;
+        const ok = await analyzeFileAsync(f, myTaskId);
+        if (!ok) return;
+        recomputeSearchMatches();
+        renderAll();
+        setStatus('인코딩 변경', '선택한 인코딩으로 원본 바이트를 다시 읽었습니다.', f.replacementCount > 0 ? 'warn' : 'info');
+      });
+
+      els.resetEncodingBtn.addEventListener('click', async () => {
+        const f = getActiveFile();
+        if (!f) return;
+        f.manualEncoding = 'auto';
+        f.analyzed = false;
+        const myTaskId = ++state.activeTaskId;
+        const ok = await analyzeFileAsync(f, myTaskId);
+        if (!ok) return;
+        recomputeSearchMatches();
+        renderAll();
+        setStatus('인코딩 변경', '자동 판별 인코딩으로 원본 바이트를 다시 읽었습니다.', f.replacementCount > 0 ? 'warn' : 'info');
+      });
+
+      els.wrapToggle.addEventListener('change', () => {
+        state.ui.wrap = els.wrapToggle.checked;
+        els.codeViewport.classList.toggle('wrap-on', state.ui.wrap);
+      });
+
+      els.highlightToggle.addEventListener('change', () => {
+        state.ui.highlight = els.highlightToggle.checked;
+        renderCodeViewer();
+      });
+
+      els.copyCodeBtn.addEventListener('click', async () => {
+        const f = getActiveFile();
+        if (!f) return;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(f.text);
+            setStatus('복사 완료', '줄 번호를 제외한 코드 원문을 클립보드에 복사했습니다.', 'info');
+          } else {
+            throw new Error('Clipboard API unavailable');
+          }
+        } catch (_) {
+          setStatus('복사 실패', '클립보드에 접근할 수 없습니다. 텍스트를 선택해 직접 복사해 주세요.', 'warn');
+        }
+      });
+
+      let searchTimer = null;
+      els.searchInput.addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => {
+          state.ui.searchQuery = els.searchInput.value;
+          state.ui.currentPage = 1;
+          recomputeSearchMatches();
+          renderCodeHeader();
+          renderCodeViewer();
+        }, 120);
+      });
+
+      els.searchCaseCheck.addEventListener('change', () => {
+        state.ui.searchCase = els.searchCaseCheck.checked;
+        recomputeSearchMatches();
+        renderCodeHeader();
+        renderCodeViewer();
+      });
+
+      els.searchClearBtn.addEventListener('click', () => {
+        els.searchInput.value = '';
+        state.ui.searchQuery = '';
+        recomputeSearchMatches();
+        renderCodeHeader();
+        renderCodeViewer();
+        els.searchInput.focus();
+      });
+
+      els.searchNextBtn.addEventListener('click', () => {
+        if (state.ui.searchMatches.length === 0) return;
+        state.ui.activeMatchIdx = (state.ui.activeMatchIdx + 1) % state.ui.searchMatches.length;
+        els.searchCountText.textContent = `${state.ui.activeMatchIdx + 1} / ${state.ui.searchMatches.length}줄 일치`;
+        jumpToLine(state.ui.searchMatches[state.ui.activeMatchIdx]);
+      });
+
+      els.searchPrevBtn.addEventListener('click', () => {
+        if (state.ui.searchMatches.length === 0) return;
+        state.ui.activeMatchIdx = (state.ui.activeMatchIdx - 1 + state.ui.searchMatches.length) % state.ui.searchMatches.length;
+        els.searchCountText.textContent = `${state.ui.activeMatchIdx + 1} / ${state.ui.searchMatches.length}줄 일치`;
+        jumpToLine(state.ui.searchMatches[state.ui.activeMatchIdx]);
+      });
+
+      for (const btn of els.filterBtns) {
+        btn.addEventListener('click', () => {
+          state.ui.activeFilter = btn.dataset.filter;
+          state.ui.currentPage = 1;
+          for (const b of els.filterBtns) {
+            b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+          }
+          recomputeSearchMatches();
+          renderCodeHeader();
+          renderCodeViewer();
+        });
+      }
+
+      els.codeList.addEventListener('click', (e) => {
+        const row = e.target.closest('.code-line');
+        if (!row) return;
+        const lineNum = Number(row.dataset.line);
+        state.ui.selectedLineNum = lineNum;
+        renderCodeViewer();
+        renderSelectedLineDetail();
+        setStatus('줄 선택', `${lineNum}번 줄 상세 정보를 표시했습니다.`, 'info');
+      });
+
+      els.codeList.addEventListener('keydown', (e) => {
+        const row = e.target.closest('.code-line');
+        if (!row) return;
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          const lineNum = Number(row.dataset.line);
+          state.ui.selectedLineNum = lineNum;
+          renderCodeViewer();
+          renderSelectedLineDetail();
+          const focused = els.codeList.querySelector(`.code-line[data-line="${lineNum}"]`);
+          if (focused) focused.focus({ preventScroll: true });
+        } else if (e.key === 'ArrowDown' && row.nextElementSibling) {
+          e.preventDefault();
+          row.nextElementSibling.focus();
+        } else if (e.key === 'ArrowUp' && row.previousElementSibling) {
+          e.preventDefault();
+          row.previousElementSibling.focus();
+        }
+      });
+
+      els.pagePrevBtn.addEventListener('click', () => {
+        if (state.ui.currentPage > 1) {
+          state.ui.currentPage--;
+          renderCodeViewer();
+          els.codeViewport.scrollTop = 0;
+        }
+      });
+      els.pageNextBtn.addEventListener('click', () => {
+        state.ui.currentPage++;
+        renderCodeViewer();
+        els.codeViewport.scrollTop = 0;
+      });
+
+      for (const tabBtn of els.tabBtns) {
+        tabBtn.addEventListener('click', () => {
+          const targetId = tabBtn.getAttribute('aria-controls');
+          state.ui.activeTab = targetId;
+          for (const b of els.tabBtns) {
+            b.setAttribute('aria-selected', b === tabBtn ? 'true' : 'false');
+          }
+          for (const p of els.tabPanels) {
+            p.hidden = p.id !== targetId;
+          }
+        });
+      }
+
+      els.exportTxtBtn.addEventListener('click', exportTxt);
+      els.exportHtmlBtn.addEventListener('click', exportHtml);
+      els.exportJsonBtn.addEventListener('click', exportJson);
+
+      if (window.innerWidth <= 820) {
+        const optDetails = document.getElementById('leftOptionsDetails');
+        if (optDetails) optDetails.open = false;
+      }
+    }
+
+    /* ============================================================
+       11. INITIALIZATION
+       ============================================================ */
+    initTheme();
+    detectBrowserCapabilities();
+    renderMacRefTable();
+    bindEvents();
+    renderAll();
+  </script>
+</body>
+</html>
