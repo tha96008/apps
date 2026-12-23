@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>태어난달 — 태어난 날, 달은 어떤 모양이었을까?</title>
+<meta name="description" content="생일을 넣으면 태어난 날 밤하늘의 달 모양과 지금까지 본 보름달 횟수를 보여주는 한 화면 앱.">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;background:radial-gradient(120% 90% at 50% 0%,#1b2a5e 0%,#0a1030 55%,#05081d 100%);color:#fff;overflow:hidden}
+#stars{position:fixed;inset:0;pointer-events:none}
+.wrap{position:relative;max-width:480px;margin:0 auto;height:100dvh;padding:max(18px,env(safe-area-inset-top)) 20px max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;text-align:center}
+h1{font-size:clamp(26px,7vw,34px);line-height:1.25;margin:6px 0 2px;letter-spacing:-.02em}
+h1 b{color:#ffe9a8}
+.sub{color:#b9c4f2;font-size:14px;margin:0}
+.moonbox{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;width:100%}
+canvas#moon{width:min(62vw,300px);height:min(62vw,300px);filter:drop-shadow(0 0 42px rgba(255,233,168,.35))}
+.phase{font-size:clamp(24px,6.5vw,30px);font-weight:800;margin:0}
+.line{color:#d7defc;font-size:15px;margin:6px 0 0;line-height:1.5;min-height:44px}
+.line b{color:#ffe9a8}
+.chips{display:flex;gap:8px;margin:12px 0 4px;flex-wrap:wrap;justify-content:center}
+.chip{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:8px 14px;font-size:13px;color:#cdd6fb}
+.chip b{display:block;font-size:17px;color:#fff}
+.controls{width:100%;display:flex;gap:8px;margin-top:12px}
+input[type=date]{flex:1;min-width:0;font:inherit;font-size:17px;font-weight:700;padding:14px 12px;border-radius:16px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;color-scheme:dark}
+button{font:inherit;font-weight:800;border:0;border-radius:16px;padding:14px 18px;cursor:pointer}
+#share{background:#ffe9a8;color:#2a2100;font-size:16px;flex:0 0 auto}
+#share:active{transform:scale(.97)}
+.note{color:#7f8cc4;font-size:11.5px;margin:10px 0 0;line-height:1.5}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(16px);background:#fff;color:#111;font-weight:700;font-size:14px;padding:10px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s}
+.toast.on{opacity:1;transform:translateX(-50%)}
+@media (max-height:640px){canvas#moon{width:min(48vw,220px);height:min(48vw,220px)}h1{font-size:24px}.line{min-height:0}}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<main class="wrap">
+  <h1>태어난 날, <b>달</b>은<br>어떤 모양이었을까?</h1>
+  <p class="sub">생일만 넣으면 그날 밤의 달이 떠요 🌙</p>
+  <div class="moonbox"><canvas id="moon" width="600" height="600" aria-label="달 모양"></canvas></div>
+  <p class="phase" id="phase">오늘의 달</p>
+  <p class="line" id="line"></p>
+  <div class="chips">
+    <div class="chip">밝은 부분<b id="illum">-</b></div>
+    <div class="chip">달 나이<b id="age">-</b></div>
+    <div class="chip" id="fullChip">지금까지 본 보름달<b id="fulls">-</b></div>
+  </div>
+  <div class="controls">
+    <input type="date" id="birth" aria-label="생일">
+    <button id="share" type="button">공유하기</button>
+  </div>
+  <p class="note">달의 위상은 삭망월(29.53일) 기준 계산한 근삿값이에요. 생일은 이 기기 밖으로 나가지 않아요.</p>
+</main>
+<div class="toast" id="toast">복사됐어요</div>
+<script>
+"use strict";
+const SYNODIC=29.53058867;
+const NEW_MOON=Date.UTC(2000,0,6,18,14)/86400000; // 2000-01-06 삭
+const NAMES=["삭 · 달이 숨은 밤","초승달","상현달","차오르는 달","보름달","기우는 달","하현달","그믐달"];
+const LINES=[
+ "달이 숨은 밤에 태어났어요. 시작이 조용한 사람.",
+ "가느다란 초승달 아래 태어났어요. 막 차오르기 시작한 사람.",
+ "반쪽 달이 뜨던 날 태어났어요. 딱 절반, 이제부터가 본게임.",
+ "보름을 향해 차오르던 달 아래 태어났어요. 기세가 좋은 사람.",
+ "보름달이 환하던 날 태어났어요. 어딜 가도 눈에 띄는 사람.",
+ "가득 찬 뒤 천천히 기울던 달 아래 태어났어요. 여유가 있는 사람.",
+ "반쪽 달이 기울던 날 태어났어요. 덜어낼 줄 아는 사람.",
+ "그믐달 아래 태어났어요. 새 시작 직전의 사람."];
+function moonInfo(dateMs){
+  const days=dateMs/86400000-NEW_MOON;
+  const age=((days%SYNODIC)+SYNODIC)%SYNODIC;
+  const phase=age/SYNODIC; // 0 삭, 0.5 보름
+  const illum=(1-Math.cos(2*Math.PI*phase))/2;
+  const idx=Math.floor(((phase+1/16)%1)*8);
+  return {age,phase,illum,idx};
+}
+const $=id=>document.getElementById(id);
+const cv=$("moon"),ctx=cv.getContext("2d");
+// 별 배경
+(function(){const s=$("stars"),c=s.getContext("2d");function draw(){s.width=innerWidth;s.height=innerHeight;c.clearRect(0,0,s.width,s.height);let seed=42;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};for(let i=0;i<160;i++){c.globalAlpha=.25+rnd()*.75;c.fillStyle="#fff";c.beginPath();c.arc(rnd()*s.width,rnd()*s.height,rnd()*1.4+.3,0,7);c.fill()}}draw();addEventListener("resize",draw)})();
+// 크레이터 위치 고정
+const CRATERS=[[-.35,-.2,.16],[.25,.3,.2],[.45,-.35,.12],[-.1,.45,.1],[.05,-.05,.13],[-.55,.3,.09],[.6,.15,.08]];
+function drawMoon(phase){
+  const S=600,cx=S/2,cy=S/2,R=250;
+  ctx.clearRect(0,0,S,S);
+  // 어두운 면
+  ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.fillStyle="#232c55";ctx.fill();
+  // 밝은 면: 반원 + 타원 명암경계
+  const k=Math.cos(2*Math.PI*phase); // 1 삭, -1 보름
+  const waxing=phase<0.5;
+  ctx.save();
+  ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.clip();
+  const g=ctx.createRadialGradient(cx-R*.35,cy-R*.35,R*.1,cx,cy,R*1.15);
+  g.addColorStop(0,"#fffbe9");g.addColorStop(.7,"#f7e7b4");g.addColorStop(1,"#e8cf8d");
+  ctx.fillStyle=g;
+  ctx.beginPath();
+  if(waxing){ // 오른쪽이 밝음
+    ctx.arc(cx,cy,R,-Math.PI/2,Math.PI/2,false);
+    ctx.ellipse(cx,cy,Math.abs(k)*R,R,0,Math.PI/2,-Math.PI/2,k>0);
+  }else{ // 왼쪽이 밝음
+    ctx.arc(cx,cy,R,Math.PI/2,Math.PI*1.5,false);
+    ctx.ellipse(cx,cy,Math.abs(k)*R,R,0,-Math.PI/2,Math.PI/2,k>0);
+  }
+  ctx.closePath();ctx.fill();
+  // 크레이터 (밝은 면 위에만 보이게 같은 경로로 클립)
+  ctx.clip();
+  ctx.fillStyle="rgba(190,160,90,.18)";
+  for(const [x,y,r] of CRATERS){ctx.beginPath();ctx.arc(cx+x*R,cy+y*R,r*R*0.65,0,7);ctx.fill()}
+  ctx.restore();
+  ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.strokeStyle="rgba(255,233,168,.35)";ctx.lineWidth=2;ctx.stroke();
+}
+let current=null,birthStr="";
+function fmtDate(d){return d.getFullYear()+"년 "+(d.getMonth()+1)+"월 "+d.getDate()+"일"}
+function render(dateMs,isBirth){
+  const info=moonInfo(dateMs);current=info;
+  drawMoon(info.phase);
+  $("phase").textContent=NAMES[info.idx];
+  $("illum").textContent=Math.round(info.illum*100)+"%";
+  $("age").textContent=info.age.toFixed(1)+"일";
+  if(isBirth){
+    const lived=Math.max(0,(Date.now()-dateMs)/86400000);
+    const fulls=Math.floor(lived/SYNODIC);
+    $("fulls").textContent="약 "+fulls.toLocaleString()+"번";
+    $("fullChip").style.display="";
+    $("line").innerHTML=LINES[info.idx]+"<br>그 뒤로 보름달을 <b>약 "+fulls.toLocaleString()+"번</b> 봤어요.";
+  }else{
+    $("fullChip").style.display="none";
+    $("line").innerHTML="지금 하늘의 달이에요.<br>아래에 <b>생일</b>을 넣으면 태어난 날의 달로 바뀌어요.";
+  }
+}
+const input=$("birth");
+input.max=new Date().toISOString().slice(0,10);
+input.addEventListener("change",()=>{
+  if(!input.value){render(Date.now(),false);birthStr="";return}
+  const [y,m,d]=input.value.split("-").map(Number);
+  birthStr=input.value;
+  render(new Date(y,m-1,d,21,0).getTime(),true); // 그날 밤 9시 기준
+});
+render(Date.now(),false);
+let toastTimer;
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("on");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("on"),1800)}
+$("share").addEventListener("click",async()=>{
+  const url=location.origin+location.pathname;
+  let text;
+  if(birthStr&&current){
+    const [y,m,d]=birthStr.split("-").map(Number);
+    text="🌙 나는 "+fmtDate(new Date(y,m-1,d))+"에 태어났고, 그날 달은 '"+NAMES[current.idx]+"'이었어요. 지금까지 보름달을 "+$("fulls").textContent+" 봤대요. 당신의 태어난달은?\n"+url;
+  }else{
+    text="🌙 태어난 날, 달은 어떤 모양이었을까? 생일만 넣으면 그날 밤의 달이 떠요.\n"+url;
+  }
+  if(navigator.share){try{await navigator.share({title:"태어난달",text});return}catch(e){if(e&&e.name==="AbortError")return}}
+  try{await navigator.clipboard.writeText(text);toast("복사됐어요. 붙여넣어 공유하세요")}
+  catch(e){toast("복사에 실패했어요")}
+});
+</script>
+</body>
+</html>
