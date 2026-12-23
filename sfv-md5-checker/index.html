@@ -1,0 +1,3224 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SFV·MD5 체크섬 검사기 — K앱박스</title>
+  <meta name="description" content="SFV·MD5·SHA 체크섬 파일과 로컬 파일을 브라우저에서 직접 비교해 손상과 누락 여부를 확인합니다.">
+  <meta name="color-scheme" content="light dark">
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){ window.dataLayer.push(arguments); }
+    try {
+      gtag('js', new Date());
+      gtag('config', 'G-SKQZEFH4ZR', { anonymize_ip: true });
+    } catch (e) {}
+  </script>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-alt: #f0f2f5;
+      --border: #d8dde6;
+      --border-strong: #b9c2d0;
+      --text: #161b26;
+      --text-muted: #525d70;
+      --accent: #1d5fd6;
+      --accent-hover: #174eb4;
+      --accent-soft: #e8f0fe;
+      --ok-bg: #e7f6ec;
+      --ok-text: #146c38;
+      --ok-border: #a6dfb8;
+      --bad-bg: #fdecec;
+      --bad-text: #b42318;
+      --bad-border: #f5b5b0;
+      --warn-bg: #fef6e4;
+      --warn-text: #945d00;
+      --warn-border: #f2d18b;
+      --muted-bg: #eef1f6;
+      --muted-text: #475467;
+      --muted-border: #cfd7e3;
+      --focus: #1d5fd6;
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f131a;
+      --surface: #161c26;
+      --surface-alt: #1e2634;
+      --border: #2b3547;
+      --border-strong: #3d4b63;
+      --text: #eef2f8;
+      --text-muted: #9aa7bd;
+      --accent: #5b93ff;
+      --accent-hover: #7aa8ff;
+      --accent-soft: #1b2c4c;
+      --ok-bg: #122b1e;
+      --ok-text: #6ee7a0;
+      --ok-border: #225438;
+      --bad-bg: #321719;
+      --bad-text: #fca5a5;
+      --bad-border: #6b262a;
+      --warn-bg: #302510;
+      --warn-text: #fcd37d;
+      --warn-border: #6b4e16;
+      --muted-bg: #202836;
+      --muted-text: #b0bccf;
+      --muted-border: #364359;
+      --focus: #7aa8ff;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: 12px;
+      top: -48px;
+      background: var(--accent);
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      z-index: 1000;
+      font-weight: 600;
+    }
+
+    .skip-link:focus {
+      top: 12px;
+    }
+
+    .app-shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 16px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .app-header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--border);
+    }
+
+    .brand-desc {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      line-height: 1.2;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-alt);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-danger {
+      background: var(--bad-bg);
+      border-color: var(--bad-border);
+      color: var(--bad-text);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      filter: brightness(0.97);
+    }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 12px;
+    }
+
+    .steps-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .step-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+    }
+
+    .step-num {
+      flex: 0 0 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-text strong {
+      display: block;
+      font-size: 13px;
+    }
+
+    .step-text span {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 330px minmax(0, 1fr) 330px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .card-subtitle {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius);
+      padding: 16px 12px;
+      text-align: center;
+      background: var(--surface-alt);
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+
+    .dropzone.is-dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .dropzone-title {
+      margin: 0 0 6px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .dropzone-hint {
+      margin: 0 0 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .dropzone-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .field-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .field-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .select, .input {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 13px;
+      min-width: 0;
+    }
+
+    .select-sm {
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+
+    .file-list {
+      list-style: none;
+      margin: 12px 0 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .file-list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+    }
+
+    .file-list-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .file-list-name {
+      display: block;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .file-list-sub {
+      display: block;
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+
+    .notice-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .notice-box.is-warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .notice-box.is-error {
+      background: var(--bad-bg);
+      border-color: var(--bad-border);
+      color: var(--bad-text);
+    }
+
+    .notice-list {
+      margin: 6px 0 0;
+      padding-left: 18px;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+
+    .notice-list li {
+      margin-bottom: 3px;
+      word-break: break-word;
+    }
+
+    .action-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .action-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .progress-wrap {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+    }
+
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .progress-file {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--text-muted);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.1s linear;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .stat-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      background: var(--surface-alt);
+      text-align: left;
+    }
+
+    .stat-card.stat-ok {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+    }
+
+    .stat-card.stat-bad {
+      background: var(--bad-bg);
+      border-color: var(--bad-border);
+      color: var(--bad-text);
+    }
+
+    .stat-card.stat-warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .stat-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      opacity: 0.9;
+    }
+
+    .stat-value {
+      display: block;
+      font-size: 20px;
+      font-weight: 700;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .filter-bar .input {
+      flex: 1 1 180px;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    table.results-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 640px;
+    }
+
+    table.results-table th,
+    table.results-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    table.results-table th {
+      background: var(--surface-alt);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    table.results-table tbody tr {
+      cursor: pointer;
+    }
+
+    table.results-table tbody tr:hover {
+      background: var(--surface-alt);
+    }
+
+    table.results-table tbody tr.is-selected {
+      background: var(--accent-soft);
+    }
+
+    .cell-path {
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .cell-sub {
+      display: block;
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .hash-cell {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 170px;
+    }
+
+    .hash-text {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .badge-ok {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border-color: var(--ok-border);
+    }
+
+    .badge-bad {
+      background: var(--bad-bg);
+      color: var(--bad-text);
+      border-color: var(--bad-border);
+    }
+
+    .badge-warn {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border-color: var(--warn-border);
+    }
+
+    .badge-muted {
+      background: var(--muted-bg);
+      color: var(--muted-text);
+      border-color: var(--muted-border);
+    }
+
+    .algo-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .empty-state {
+      padding: 24px 16px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+      text-align: left;
+    }
+
+    .info-box {
+      padding: 10px 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+    }
+
+    .info-box strong {
+      display: block;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .detail-list {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .detail-item dt {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .detail-item dd {
+      margin: 0;
+      font-size: 13px;
+      word-break: break-all;
+    }
+
+    .hash-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .hash-readonly {
+      width: 100%;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 6px 8px;
+    }
+
+    .hash-box-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dev-test-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+    }
+
+    .dev-test-panel summary {
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .dev-test-body {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .dev-test-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .dev-test-list li {
+      padding: 6px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+
+    .promo-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .promo-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      box-shadow: var(--shadow);
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+
+    .promo-card:hover {
+      border-color: var(--accent);
+      background: var(--surface-alt);
+      text-decoration: none;
+    }
+
+    .promo-title {
+      display: block;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .promo-copy {
+      min-width: 0;
+      flex: 1 1 200px;
+    }
+
+    .promo-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .promo-title-row .promo-title {
+      display: inline;
+    }
+
+    .free-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--ok-bg);
+      border: 1px solid var(--ok-border);
+      color: var(--ok-text);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .promo-text {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .promo-desc {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .promo-ext {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .app-footer {
+      text-align: center;
+      padding: 8px 0 16px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 1180px) {
+      .workspace-grid {
+        grid-template-columns: 320px minmax(0, 1fr);
+      }
+      .col-detail {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .app-shell {
+        padding: 12px;
+      }
+      .steps-bar {
+        grid-template-columns: 1fr;
+      }
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+      .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .info-grid {
+        grid-template-columns: 1fr;
+      }
+      .promo-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">본문으로 건너뛰기</a>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand-group">
+        <h1 class="brand-title">
+          <span>SFV·MD5 체크섬 검사기</span>
+          <span class="brand-badge">로컬 전용 · 서버 업로드 0건</span>
+        </h1>
+        <p class="brand-desc">SFV·MD5·SHA 체크섬 파일과 로컬 파일을 비교해 손상 여부를 확인합니다.</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="themeToggleBtn" class="btn" aria-pressed="false">테마: 라이트</button>
+      </div>
+    </header>
+
+    <nav class="steps-bar" aria-label="사용 흐름">
+      <div class="step-item">
+        <span class="step-num" aria-hidden="true">1</span>
+        <div class="step-text">
+          <strong>체크섬 목록 열기</strong>
+          <span>.sfv, .md5, .sha1, .sha256 또는 텍스트 파일 선택</span>
+        </div>
+      </div>
+      <div class="step-item">
+        <span class="step-num" aria-hidden="true">2</span>
+        <div class="step-text">
+          <strong>원본 파일 선택</strong>
+          <span>검사할 파일 또는 폴더를 추가 (읽기 전용)</span>
+        </div>
+      </div>
+      <div class="step-item">
+        <span class="step-num" aria-hidden="true">3</span>
+        <div class="step-text">
+          <strong>검사 결과 확인</strong>
+          <span>일치·불일치·누락 확인 및 CSV/JSON 내보내기</span>
+        </div>
+      </div>
+    </nav>
+
+    <main id="main-content">
+      <div id="liveRegion" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+      <div class="workspace-grid">
+        <aside class="panel-col col-inputs" aria-label="파일 선택 및 설정">
+          <section class="card" aria-labelledby="checksum-section-title">
+            <div class="card-header">
+              <div>
+                <h2 id="checksum-section-title" class="card-title">1. 체크섬 파일</h2>
+                <p class="card-subtitle">여러 체크섬 파일을 함께 불러올 수 있습니다.</p>
+              </div>
+              <button type="button" id="clearChecksumsBtn" class="btn btn-sm" disabled>비우기</button>
+            </div>
+
+            <div id="checksumDropzone" class="dropzone" role="region" aria-label="체크섬 파일 드래그앤드롭 영역">
+              <p class="dropzone-title">체크섬 파일을 여기에 놓거나 선택하세요</p>
+              <p class="dropzone-hint">.sfv, .md5, .sha1, .sha256, .txt 지원</p>
+              <div class="dropzone-actions">
+                <button type="button" id="selectChecksumBtn" class="btn btn-primary btn-sm">체크섬 파일 선택</button>
+              </div>
+              <input id="checksumFileInput" type="file" multiple accept=".sfv,.md5,.sha1,.sha256,.sha,.txt,.sum,text/plain" class="sr-only">
+            </div>
+
+            <div class="field-row">
+              <label for="encodingSelect" class="field-label">체크섬 인코딩</label>
+              <select id="encodingSelect" class="select select-sm">
+                <option value="auto">자동 감지 (UTF-8 우선)</option>
+                <option value="utf-8">UTF-8</option>
+                <option value="euc-kr">EUC-KR / CP949</option>
+                <option value="windows-1252">Windows-1252</option>
+              </select>
+            </div>
+
+            <ul id="checksumFileList" class="file-list" aria-label="불러온 체크섬 파일 목록"></ul>
+            <div id="checksumParseSummary" class="notice-box hidden" role="status"></div>
+            <div id="checksumWarningsBox" class="notice-box is-warn hidden" role="region" aria-label="파싱 경고">
+              <strong id="checksumWarningsTitle">파싱 경고</strong>
+              <ul id="checksumWarningsList" class="notice-list"></ul>
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="target-section-title">
+            <div class="card-header">
+              <div>
+                <h2 id="target-section-title" class="card-title">2. 검사할 원본 파일</h2>
+                <p class="card-subtitle">파일을 수정·삭제하지 않고 읽기만 합니다.</p>
+              </div>
+              <button type="button" id="clearTargetsBtn" class="btn btn-sm" disabled>비우기</button>
+            </div>
+
+            <div id="targetDropzone" class="dropzone" role="region" aria-label="검사할 파일 드래그앤드롭 영역">
+              <p class="dropzone-title">검사할 파일이나 폴더를 놓거나 선택하세요</p>
+              <p class="dropzone-hint">폴더 선택 시 상대 경로를 우선 비교합니다.</p>
+              <div class="dropzone-actions">
+                <button type="button" id="selectTargetFilesBtn" class="btn btn-primary btn-sm">파일 선택</button>
+                <button type="button" id="selectTargetFolderBtn" class="btn btn-sm">폴더 선택</button>
+              </div>
+              <input id="targetFileInput" type="file" multiple class="sr-only">
+              <input id="targetFolderInput" type="file" multiple webkitdirectory directory class="sr-only">
+            </div>
+
+            <div class="field-row">
+              <label for="maxSizeSelect" class="field-label">개별 파일 크기 제한</label>
+              <select id="maxSizeSelect" class="select select-sm">
+                <option value="1073741824" selected>1 GB (권장)</option>
+                <option value="536870912">512 MB</option>
+                <option value="268435456">256 MB</option>
+                <option value="104857600">100 MB</option>
+              </select>
+            </div>
+
+            <div id="capabilityNotice" class="notice-box hidden"></div>
+            <div id="targetFilesSummary" class="notice-box">선택된 원본 파일이 없습니다.</div>
+            <ul id="targetFileList" class="file-list" aria-label="선택된 원본 파일 미리보기"></ul>
+          </section>
+        </aside><section class="panel-col col-results" aria-label="검사 결과">
+          <div class="card">
+            <div class="action-bar">
+              <div class="action-group">
+                <button type="button" id="runCheckBtn" class="btn btn-primary" disabled>체크섬 검사 시작</button>
+                <button type="button" id="cancelCheckBtn" class="btn btn-danger hidden">검사 취소</button>
+                <button type="button" id="resetAllBtn" class="btn">전체 초기화</button>
+              </div>
+              <div class="action-group">
+                <button type="button" id="exportCsvBtn" class="btn btn-sm" disabled>CSV 내보내기</button>
+                <button type="button" id="exportJsonBtn" class="btn btn-sm" disabled>JSON 내보내기</button>
+              </div>
+            </div>
+
+            <div id="progressWrap" class="progress-wrap hidden" role="region" aria-label="검사 진행 상태">
+              <div class="progress-top">
+                <span id="progressLabel">검사 준비 중...</span>
+                <span id="progressPercent">0%</span>
+              </div>
+              <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+                <div id="progressFill" class="progress-fill"></div>
+              </div>
+              <div class="progress-top" style="margin-top:6px;margin-bottom:0;">
+                <span id="progressFile" class="progress-file"></span>
+                <span id="progressCount"></span>
+              </div>
+            </div>
+
+            <div class="summary-grid" aria-label="검사 결과 요약">
+              <div class="stat-card">
+                <span class="stat-label">전체 항목</span>
+                <span id="statTotal" class="stat-value">0</span>
+              </div>
+              <div class="stat-card stat-ok">
+                <span class="stat-label">일치</span>
+                <span id="statMatch" class="stat-value">0</span>
+              </div>
+              <div class="stat-card stat-bad">
+                <span class="stat-label">불일치</span>
+                <span id="statMismatch" class="stat-value">0</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">파일 없음</span>
+                <span id="statMissing" class="stat-value">0</span>
+              </div>
+              <div class="stat-card stat-warn">
+                <span class="stat-label">확인 필요/오류</span>
+                <span id="statNeedsAttention" class="stat-value">0</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">3. 파일별 검사 결과</h2>
+                <p id="resultsCountHint" class="card-subtitle">항목을 클릭하면 오른쪽 상세 패널에서 전체 해시를 확인할 수 있습니다.</p>
+              </div>
+            </div>
+
+            <div class="filter-bar" role="region" aria-label="결과 검색 및 필터">
+              <label for="searchInput" class="sr-only">파일명 검색</label>
+              <input id="searchInput" type="search" class="input" placeholder="파일명 또는 상대 경로 검색">
+
+              <label for="algoFilter" class="sr-only">알고리즘 필터</label>
+              <select id="algoFilter" class="select">
+                <option value="all">모든 알고리즘</option>
+                <option value="CRC32">CRC32 (SFV)</option>
+                <option value="MD5">MD5</option>
+                <option value="SHA-1">SHA-1</option>
+                <option value="SHA-256">SHA-256</option>
+              </select>
+
+              <label for="statusFilter" class="sr-only">상태 필터</label>
+              <select id="statusFilter" class="select">
+                <option value="all">모든 상태</option>
+                <option value="match">일치</option>
+                <option value="mismatch">불일치</option>
+                <option value="missing">파일 없음</option>
+                <option value="attention">확인 필요/오류</option>
+              </select>
+
+              <label for="sortSelect" class="sr-only">정렬 기준</label>
+              <select id="sortSelect" class="select">
+                <option value="filename">정렬: 파일명</option>
+                <option value="algorithm">정렬: 알고리즘</option>
+                <option value="status">정렬: 상태</option>
+              </select>
+
+              <button type="button" id="resetFilterBtn" class="btn btn-sm">필터 초기화</button>
+            </div>
+
+            <div id="preCheckGuide" class="empty-state">
+              <strong>체크섬 파일과 원본 파일을 선택하면 여기에서 검사 결과를 확인할 수 있습니다.</strong>
+              <div class="info-grid">
+                <div class="info-box">
+                  <strong>지원 알고리즘</strong>
+                  SFV(CRC32), MD5, SHA-1, SHA-256을 지원합니다. CRC32와 MD5는 순수 JavaScript로, SHA는 Web Crypto API로 계산합니다.
+                </div>
+                <div class="info-box">
+                  <strong>로컬 전용 처리</strong>
+                  모든 파일은 브라우저 메모리에서만 읽고 비교합니다. 서버 업로드나 파일 수정은 발생하지 않습니다.
+                </div>
+                <div class="info-box">
+                  <strong>파일명 일치 기준</strong>
+                  상대 경로 일치를 우선하고, 경로가 없으면 대소문자 구분 없는 파일명으로 비교합니다. 중복 이름은 모호한 매칭으로 표시합니다.
+                </div>
+              </div>
+            </div>
+
+            <div id="resultsTableWrap" class="table-wrap hidden">
+              <table class="results-table" aria-label="체크섬 검사 결과 표">
+                <thead>
+                  <tr>
+                    <th scope="col">파일명 / 상대 경로</th>
+                    <th scope="col">알고리즘</th>
+                    <th scope="col">예상 체크섬</th>
+                    <th scope="col">실제 체크섬</th>
+                    <th scope="col">결과</th>
+                    <th scope="col">파일 크기</th>
+                  </tr>
+                </thead>
+                <tbody id="resultsTableBody"></tbody>
+              </table>
+            </div>
+
+            <div id="noFilterMatch" class="empty-state hidden">
+              현재 검색어나 필터 조건에 해당하는 항목이 없습니다.
+            </div>
+
+            <div id="extraFilesSection" class="notice-box hidden" style="margin-top:14px;">
+              <strong id="extraFilesTitle">체크섬 목록에 없는 추가 파일</strong>
+              <ul id="extraFilesList" class="notice-list"></ul>
+            </div>
+          </div>
+        </section>
+
+        <aside class="panel-col col-detail" aria-label="선택 파일 상세">
+          <section class="card" aria-labelledby="detail-title">
+            <div class="card-header">
+              <h2 id="detail-title" class="card-title">선택 항목 상세</h2>
+            </div>
+            <div id="detailEmpty" class="empty-state">
+              결과 표에서 항목을 선택하면 예상/실제 체크섬 원문, 크기, 매칭 상태, 경고를 확인할 수 있습니다.
+            </div>
+            <div id="detailContent" class="hidden">
+              <dl class="detail-list">
+                <div class="detail-item">
+                  <dt>상태</dt>
+                  <dd id="detailStatus"></dd>
+                </div>
+                <div class="detail-item">
+                  <dt>파일명 / 상대 경로</dt>
+                  <dd id="detailPath"></dd>
+                </div>
+                <div class="detail-item">
+                  <dt>알고리즘 및 출처</dt>
+                  <dd id="detailAlgoSource"></dd>
+                </div>
+                <div class="detail-item">
+                  <dt>파일 크기 / 처리 시간</dt>
+                  <dd id="detailSizeTime"></dd>
+                </div>
+                <div class="detail-item">
+                  <dt>예상 체크섬</dt>
+                  <dd>
+                    <div class="hash-box">
+                      <input id="detailExpectedInput" type="text" readonly class="hash-readonly" aria-label="예상 체크섬 전체 값">
+                      <div class="hash-box-actions">
+                        <span id="detailExpectedHint" class="file-list-sub"></span>
+                        <button type="button" id="copyExpectedBtn" class="btn btn-sm">복사</button>
+                      </div>
+                    </div>
+                  </dd>
+                </div>
+                <div class="detail-item">
+                  <dt>실제 체크섬</dt>
+                  <dd>
+                    <div class="hash-box">
+                      <input id="detailActualInput" type="text" readonly class="hash-readonly" aria-label="실제 체크섬 전체 값">
+                      <div class="hash-box-actions">
+                        <span id="detailActualHint" class="file-list-sub"></span>
+                        <button type="button" id="copyActualBtn" class="btn btn-sm">복사</button>
+                      </div>
+                    </div>
+                  </dd>
+                </div>
+                <div id="detailMultiAlgoWrap" class="detail-item hidden">
+                  <dt>동일 파일 종합 상태</dt>
+                  <dd id="detailMultiAlgo"></dd>
+                </div>
+                <div id="detailAmbiguousWrap" class="detail-item hidden">
+                  <dt>모호한 매칭 직접 선택</dt>
+                  <dd>
+                    <div style="display:flex;flex-direction:column;gap:6px;">
+                      <select id="ambiguousSelect" class="select select-sm" aria-label="매칭할 원본 파일 선택"></select>
+                      <button type="button" id="applyAmbiguousBtn" class="btn btn-primary btn-sm">선택 파일로 재검사</button>
+                    </div>
+                  </dd>
+                </div>
+                <div id="detailMessageWrap" class="detail-item hidden">
+                  <dt>경고 / 안내</dt>
+                  <dd id="detailMessage" class="notice-box is-warn" style="margin-top:0;"></dd>
+                </div>
+              </dl>
+            </div>
+          </section>
+        </aside>
+      </div>
+
+      <details class="dev-test-panel" id="devTestPanel">
+        <summary>내장 자가 검증 테스트 (개발·검증용, 기본 접힘)</summary>
+        <div class="dev-test-body">
+          <div>
+            <button type="button" id="runSelfTestBtn" class="btn btn-sm">테스트 벡터 및 파서 검증 실행</button>
+            <span id="selfTestSummary" class="file-list-sub" style="display:inline;margin-left:8px;"></span>
+          </div>
+          <ul id="selfTestList" class="dev-test-list"></ul>
+        </div>
+      </details>
+
+      <section class="promo-grid" aria-label="관련 링크">
+        <article class="promo-card">
+          <div class="promo-copy">
+            <div class="promo-title-row">
+              <strong class="promo-title">Buy Me a Coffee</strong>
+            </div>
+            <p class="promo-text">이 도구가 도움이 되셨나요? 커피 한 잔으로 응원해 주세요.</p>
+          </div>
+          <a class="btn btn-sm" href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener noreferrer">응원하기</a>
+        </article>
+        <article class="promo-card">
+          <div class="promo-copy">
+            <div class="promo-title-row">
+              <strong class="promo-title">돋보기</strong>
+              <span class="free-badge">무료</span>
+            </div>
+            <p class="promo-text">맥에서 파일과 폴더를 빠르게 찾는 무료 검색 앱입니다.</p>
+          </div>
+          <a class="btn btn-sm" href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener noreferrer">무료 받기</a>
+        </article>
+      </section>
+    </main>
+
+    <footer class="app-footer">© K앱박스</footer>
+  </div>
+
+  <script>
+    'use strict';
+
+    const THEME_STORAGE_KEY = 'kappbox_sfv_md5_theme';
+    const CHUNK_SIZE = 4 * 1024 * 1024;
+    const ALGO_HEX_LEN = {
+      'CRC32': 8,
+      'MD5': 32,
+      'SHA-1': 40,
+      'SHA-256': 64
+    };
+
+    const STATUS_META = {
+      pending:     { label: '대기',           badgeClass: 'badge-muted', group: 'attention', order: 5 },
+      running:     { label: '검사 중',        badgeClass: 'badge-muted', group: 'attention', order: 4 },
+      match:       { label: '일치',           badgeClass: 'badge-ok',    group: 'match',     order: 1 },
+      mismatch:    { label: '불일치',         badgeClass: 'badge-bad',   group: 'mismatch',  order: 0 },
+      missing:     { label: '파일 없음',      badgeClass: 'badge-muted', group: 'missing',   order: 3 },
+      ambiguous:   { label: '파일 매칭 모호', badgeClass: 'badge-warn',  group: 'attention', order: 2 },
+      unsupported: { label: '지원 불가',      badgeClass: 'badge-warn',  group: 'attention', order: 2 },
+      error:       { label: '오류',           badgeClass: 'badge-bad',   group: 'attention', order: 2 },
+      cancelled:   { label: '취소됨',         badgeClass: 'badge-muted', group: 'attention', order: 5 }
+    };
+
+    const appState = {
+      checksumFiles: [],
+      records: [],
+      parseStats: { totalLines: 0, validLines: 0, commentLines: 0, emptyLines: 0, invalidLines: 0 },
+      parseWarnings: [],
+      targetFiles: [],
+      results: [],
+      extraTargetFiles: [],
+      manualOverrides: new Map(),
+      selectedResultId: null,
+      isRunning: false,
+      runToken: 0,
+      maxFileSizeBytes: 1073741824,
+      encodingPreference: 'auto',
+      filters: {
+        search: '',
+        algorithm: 'all',
+        status: 'all',
+        sort: 'filename'
+      },
+      capabilities: {
+        subtleCrypto: false,
+        webkitDirectory: false,
+        eucKrDecoder: false
+      }
+    };
+
+    const dom = {};
+
+    function safeStorageGet(key) {
+      try {
+        return window.localStorage ? window.localStorage.getItem(key) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function safeStorageSet(key, value) {
+      try {
+        if (window.localStorage) {
+          window.localStorage.setItem(key, value);
+        }
+      } catch (e) {}
+    }
+
+    function trackEvent(eventName, params) {
+      try {
+        if (typeof window.gtag === 'function') {
+          window.gtag('event', eventName, params || {});
+        }
+      } catch (e) {}
+    }
+
+    function announceStatus(message) {
+      if (!dom.liveRegion) return;
+      dom.liveRegion.textContent = '';
+      window.setTimeout(function () {
+        if (dom.liveRegion) {
+          dom.liveRegion.textContent = message;
+        }
+      }, 20);
+    }
+
+    function formatBytes(bytes) {
+      if (typeof bytes !== 'number' || !Number.isFinite(bytes) || bytes < 0) return '-';
+      if (bytes < 1024) return bytes + ' B';
+      const units = ['KB', 'MB', 'GB', 'TB'];
+      let val = bytes / 1024;
+      let idx = 0;
+      while (val >= 1024 && idx < units.length - 1) {
+        val /= 1024;
+        idx++;
+      }
+      return (val >= 100 ? val.toFixed(0) : val >= 10 ? val.toFixed(1) : val.toFixed(2)) + ' ' + units[idx];
+    }
+
+    function formatDuration(ms) {
+      if (typeof ms !== 'number' || !Number.isFinite(ms)) return '-';
+      if (ms < 1000) return Math.round(ms) + ' ms';
+      return (ms / 1000).toFixed(2) + '초';
+    }
+
+    function normalizeRelativePath(rawPath) {
+      if (!rawPath || typeof rawPath !== 'string') return '';
+      let cleaned = rawPath.trim().replace(/\\/g, '/');
+      cleaned = cleaned.replace(/^[A-Za-z]:\/+/, '');
+      cleaned = cleaned.replace(/^\/+/, '');
+      const parts = cleaned.split('/');
+      const safeParts = [];
+      for (let i = 0; i < parts.length; i++) {
+        const part = parts[i];
+        if (!part || part === '.') continue;
+        if (part === '..') {
+          if (safeParts.length > 0) safeParts.pop();
+          continue;
+        }
+        safeParts.push(part);
+      }
+      return safeParts.join('/');
+    }
+
+    function extractBaseName(normalizedPath) {
+      if (!normalizedPath) return '';
+      const idx = normalizedPath.lastIndexOf('/');
+      return idx === -1 ? normalizedPath : normalizedPath.slice(idx + 1);
+    }
+
+    function stripOuterQuotes(str) {
+      if (str.length >= 2) {
+        if ((str[0] === '"' && str[str.length - 1] === '"') || (str[0] === "'" && str[str.length - 1] === "'")) {
+          return str.slice(1, -1);
+        }
+      }
+      return str;
+    }
+
+    function isValidHex(str, expectedLen) {
+      if (typeof str !== 'string') return false;
+      if (expectedLen && str.length !== expectedLen) return false;
+      return /^[0-9a-fA-F]+$/.test(str);
+    }
+
+    function formatHashByAlgorithm(algorithm, hex) {
+      if (!hex) return '';
+      const clean = hex.replace(/\s+/g, '');
+      return algorithm === 'CRC32' ? clean.toUpperCase() : clean.toLowerCase();
+    }
+
+    function escapeCsvCell(value, options) {
+      const opts = options || {};
+      let str = value === null || value === undefined ? '' : String(value);
+      if (opts.mitigateFormula && /^[=+\-@\t\r]/.test(str)) {
+        str = "'" + str;
+      }
+      if (/[",\r\n]/.test(str)) {
+        return '"' + str.replace(/"/g, '""') + '"';
+      }
+      return str;
+    }
+
+    function createUniqueId(prefix) {
+      return prefix + '_' + Math.random().toString(36).slice(2, 9) + '_' + Date.now().toString(36);
+    }
+
+    function detectBrowserCapabilities() {
+      let subtleOk = false;
+      try {
+        subtleOk = Boolean(window.crypto && window.crypto.subtle && typeof window.crypto.subtle.digest === 'function');
+      } catch (e) {
+        subtleOk = false;
+      }
+
+      let dirOk = false;
+      try {
+        const testInput = document.createElement('input');
+        dirOk = 'webkitdirectory' in testInput;
+      } catch (e) {
+        dirOk = false;
+      }
+
+      let eucKrOk = false;
+      try {
+        if (typeof TextDecoder === 'function') {
+          new TextDecoder('euc-kr');
+          eucKrOk = true;
+        }
+      } catch (e) {
+        eucKrOk = false;
+      }
+
+      appState.capabilities = {
+        subtleCrypto: subtleOk,
+        webkitDirectory: dirOk,
+        eucKrDecoder: eucKrOk
+      };
+    }function decodeChecksumBytes(uint8Array, preference) {
+      const pref = preference || 'auto';
+      let bytes = uint8Array;
+      let hadBom = false;
+
+      if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+        hadBom = true;
+        bytes = bytes.subarray(3);
+      }
+
+      if (typeof TextDecoder !== 'function') {
+        let fallback = '';
+        for (let i = 0; i < bytes.length; i++) {
+          fallback += String.fromCharCode(bytes[i]);
+        }
+        return { text: fallback, encoding: 'latin1-fallback', hadBom: hadBom };
+      }
+
+      const tryDecode = function (label, fatal) {
+        const decoder = new TextDecoder(label, { fatal: Boolean(fatal) });
+        return decoder.decode(bytes);
+      };
+
+      if (pref !== 'auto') {
+        try {
+          return { text: tryDecode(pref, false), encoding: pref, hadBom: hadBom };
+        } catch (e) {
+          return { text: tryDecode('utf-8', false), encoding: 'utf-8', hadBom: hadBom, warning: pref + ' 디코더 미지원으로 UTF-8로 대체했습니다.' };
+        }
+      }
+
+      try {
+        return { text: tryDecode('utf-8', true), encoding: 'utf-8', hadBom: hadBom };
+      } catch (utf8Err) {
+        if (appState.capabilities.eucKrDecoder) {
+          try {
+            return { text: tryDecode('euc-kr', true), encoding: 'euc-kr', hadBom: hadBom };
+          } catch (eucErr) {}
+        }
+        try {
+          return { text: tryDecode('windows-1252', false), encoding: 'windows-1252', hadBom: hadBom };
+        } catch (winErr) {
+          return { text: tryDecode('utf-8', false), encoding: 'utf-8', hadBom: hadBom };
+        }
+      }
+    }
+
+    function detectAlgorithmFromExtension(fileName) {
+      const lower = (fileName || '').toLowerCase();
+      if (lower.endsWith('.sfv')) return 'CRC32';
+      if (lower.endsWith('.md5')) return 'MD5';
+      if (lower.endsWith('.sha1')) return 'SHA-1';
+      if (lower.endsWith('.sha256')) return 'SHA-256';
+      return null;
+    }
+
+    function inferAlgorithmFromHexLength(len) {
+      if (len === 8) return 'CRC32';
+      if (len === 32) return 'MD5';
+      if (len === 40) return 'SHA-1';
+      if (len === 64) return 'SHA-256';
+      return null;
+    }
+
+    function normalizeBsdAlgorithmName(tag) {
+      const upper = (tag || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (upper === 'MD5') return 'MD5';
+      if (upper === 'SHA1') return 'SHA-1';
+      if (upper === 'SHA256') return 'SHA-256';
+      if (upper === 'CRC32' || upper === 'SFV') return 'CRC32';
+      return null;
+    }
+
+    function parseChecksumLine(rawLine, lineNo, sourceFileName, hintedAlgo) {
+      const trimmed = rawLine.trim();
+      if (!trimmed) {
+        return { kind: 'empty' };
+      }
+      if (trimmed.startsWith(';') || trimmed.startsWith('#')) {
+        return { kind: 'comment' };
+      }
+
+      // 1) BSD style: MD5 (filename) = hash / SHA1 (filename) = hash / SHA256 (filename) = hash
+      const bsdMatch = trimmed.match(/^(MD5|SHA-?1|SHA-?256|CRC32)\s*\((.+)\)\s*=\s*([0-9a-fA-F]+)\s*$/i);
+      if (bsdMatch) {
+        const algo = normalizeBsdAlgorithmName(bsdMatch[1]);
+        const rawPath = bsdMatch[2];
+        const rawHash = bsdMatch[3];
+        const expectedLen = ALGO_HEX_LEN[algo];
+        if (!algo || !isValidHex(rawHash, expectedLen)) {
+          return {
+            kind: 'invalid',
+            warning: sourceFileName + ' ' + lineNo + '행: ' + (algo || bsdMatch[1]) + ' 해시 길이가 올바르지 않습니다.'
+          };
+        }
+        const normalizedPath = normalizeRelativePath(rawPath);
+        return {
+          kind: 'record',
+          record: {
+            id: createUniqueId('rec'),
+            sourceChecksumFile: sourceFileName,
+            originalLine: rawLine,
+            lineNo: lineNo,
+            algorithm: algo,
+            expectedHash: formatHashByAlgorithm(algo, rawHash),
+            fileName: extractBaseName(normalizedPath),
+            normalizedPath: normalizedPath,
+            parseStatus: 'ok',
+            warning: ''
+          }
+        };
+      }
+
+      // 2) GNU style: <hash>  <filename> or <hash> *<filename> or <hash> <filename>
+      const gnuMatch = trimmed.match(/^([0-9a-fA-F]{32}|[0-9a-fA-F]{40}|[0-9a-fA-F]{64})(?:\s+\*|\s{2,}|\t|\s+)(.+)$/);
+      if (gnuMatch && hintedAlgo !== 'CRC32') {
+        const rawHash = gnuMatch[1];
+        let rawPath = gnuMatch[2].trim();
+        if (rawPath.startsWith('*') && !rawLine.includes(' *')) {
+          rawPath = rawPath.slice(1);
+        }
+        rawPath = stripOuterQuotes(rawPath);
+        const algo = inferAlgorithmFromHexLength(rawHash.length);
+        if (algo && rawPath) {
+          const normalizedPath = normalizeRelativePath(rawPath);
+          let warn = '';
+          if (hintedAlgo && hintedAlgo !== algo) {
+            warn = '파일 확장자(' + hintedAlgo + ')와 해시 길이(' + algo + ')가 달라 해시 길이 기준으로 판별했습니다.';
+          }
+          return {
+            kind: 'record',
+            record: {
+              id: createUniqueId('rec'),
+              sourceChecksumFile: sourceFileName,
+              originalLine: rawLine,
+              lineNo: lineNo,
+              algorithm: algo,
+              expectedHash: formatHashByAlgorithm(algo, rawHash),
+              fileName: extractBaseName(normalizedPath),
+              normalizedPath: normalizedPath,
+              parseStatus: 'ok',
+              warning: warn
+            }
+          };
+        }
+      }
+
+      // 3) SFV style: <filename> <8-hex> (supports spaces in filename)
+      const sfvMatch = trimmed.match(/^(.+?)\s+([0-9a-fA-F]{8})$/);
+      if (sfvMatch) {
+        const rawPath = stripOuterQuotes(sfvMatch[1].trim());
+        const rawHash = sfvMatch[2];
+        if (rawPath && isValidHex(rawHash, 8)) {
+          const normalizedPath = normalizeRelativePath(rawPath);
+          let warn = '';
+          if (hintedAlgo && hintedAlgo !== 'CRC32') {
+            warn = '파일 확장자(' + hintedAlgo + ')와 달리 8자리 CRC32(SFV) 형식으로 판별했습니다.';
+          }
+          return {
+            kind: 'record',
+            record: {
+              id: createUniqueId('rec'),
+              sourceChecksumFile: sourceFileName,
+              originalLine: rawLine,
+              lineNo: lineNo,
+              algorithm: 'CRC32',
+              expectedHash: formatHashByAlgorithm('CRC32', rawHash),
+              fileName: extractBaseName(normalizedPath),
+              normalizedPath: normalizedPath,
+              parseStatus: 'ok',
+              warning: warn
+            }
+          };
+        }
+      }
+
+      return {
+        kind: 'invalid',
+        warning: sourceFileName + ' ' + lineNo + '행: 지원하지 않거나 형식이 잘못된 체크섬 행입니다.'
+      };
+    }
+
+    function parseChecksumText(text, sourceFileName) {
+      const hintedAlgo = detectAlgorithmFromExtension(sourceFileName);
+      const lines = (text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+      const records = [];
+      const warnings = [];
+      const algosFound = new Set();
+      let commentLines = 0;
+      let emptyLines = 0;
+      let invalidLines = 0;
+
+      for (let i = 0; i < lines.length; i++) {
+        const parsed = parseChecksumLine(lines[i], i + 1, sourceFileName, hintedAlgo);
+        if (parsed.kind === 'empty') {
+          emptyLines++;
+        } else if (parsed.kind === 'comment') {
+          commentLines++;
+        } else if (parsed.kind === 'invalid') {
+          invalidLines++;
+          warnings.push(parsed.warning);
+        } else if (parsed.kind === 'record') {
+          records.push(parsed.record);
+          algosFound.add(parsed.record.algorithm);
+          if (parsed.record.warning) {
+            warnings.push(sourceFileName + ' ' + (i + 1) + '행: ' + parsed.record.warning);
+          }
+        }
+      }
+
+      if (records.length === 0) {
+        warnings.push(sourceFileName + ': 유효한 체크섬 항목을 찾지 못했습니다.');
+      }
+
+      return {
+        records: records,
+        warnings: warnings,
+        algorithms: Array.from(algosFound),
+        stats: {
+          totalLines: lines.length,
+          validLines: records.length,
+          commentLines: commentLines,
+          emptyLines: emptyLines,
+          invalidLines: invalidLines
+        }
+      };
+    }
+
+    function markDuplicateRecords(records) {
+      const pathAlgoCount = new Map();
+      const pathOnlyAlgos = new Map();
+
+      for (let i = 0; i < records.length; i++) {
+        const rec = records[i];
+        const pathKey = rec.normalizedPath.toLowerCase();
+        const comboKey = pathKey + '::' + rec.algorithm;
+        pathAlgoCount.set(comboKey, (pathAlgoCount.get(comboKey) || 0) + 1);
+        if (!pathOnlyAlgos.has(pathKey)) {
+          pathOnlyAlgos.set(pathKey, new Set());
+        }
+        pathOnlyAlgos.get(pathKey).add(rec.algorithm);
+      }
+
+      for (let i = 0; i < records.length; i++) {
+        const rec = records[i];
+        const pathKey = rec.normalizedPath.toLowerCase();
+        const comboKey = pathKey + '::' + rec.algorithm;
+        const notes = [];
+        if (rec.warning) notes.push(rec.warning);
+        if ((pathAlgoCount.get(comboKey) || 0) > 1) {
+          notes.push('동일 경로·알고리즘 항목이 체크섬 목록에 중복 등록되어 있습니다.');
+        }
+        if (pathOnlyAlgos.get(pathKey).size > 1) {
+          notes.push('동일 파일에 여러 알고리즘이 지정되어 있습니다.');
+        }
+        rec.warning = notes.join(' ');
+      }
+    }
+
+    // Pure JS CRC-32 / ISO-HDLC (0xEDB88320)
+    const CRC32_TABLE = (function () {
+      const table = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) {
+          c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        }
+        table[i] = c >>> 0;
+      }
+      return table;
+    })();
+
+    function createCrc32Hasher() {
+      let crc = 0xFFFFFFFF;
+      return {
+        update: function (input) {
+          const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+          for (let i = 0; i < bytes.length; i++) {
+            crc = (crc >>> 8) ^ CRC32_TABLE[(crc ^ bytes[i]) & 0xFF];
+          }
+        },
+        digestHex: function () {
+          return ((crc ^ 0xFFFFFFFF) >>> 0).toString(16).toUpperCase().padStart(8, '0');
+        }
+      };
+    }
+
+    function computeCrc32Bytes(input) {
+      const hasher = createCrc32Hasher();
+      hasher.update(input);
+      return hasher.digestHex();
+    }
+
+    // Pure JS MD5 (RFC 1321) with streaming chunk support
+    const MD5_S = [
+      7, 12, 17, 22,  7, 12, 17, 22,  7, 12, 17, 22,  7, 12, 17, 22,
+      5,  9, 14, 20,  5,  9, 14, 20,  5,  9, 14, 20,  5,  9, 14, 20,
+      4, 11, 16, 23,  4, 11, 16, 23,  4, 11, 16, 23,  4, 11, 16, 23,
+      6, 10, 15, 21,  6, 10, 15, 21,  6, 10, 15, 21,  6, 10, 15, 21
+    ];
+
+    const MD5_K = (function () {
+      const k = new Uint32Array(64);
+      for (let i = 0; i < 64; i++) {
+        k[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 0x100000000) >>> 0;
+      }
+      return k;
+    })();
+
+    function createMd5Hasher() {
+      let a0 = 0x67452301 | 0;
+      let b0 = 0xefcdab89 | 0;
+      let c0 = 0x98badcfe | 0;
+      let d0 = 0x10325476 | 0;
+      const block = new Uint8Array(64);
+      let blockLen = 0;
+      let totalBytes = 0;
+      const words = new Int32Array(16);
+
+      function compress(buf, offset) {
+        for (let i = 0; i < 16; i++) {
+          const j = offset + i * 4;
+          words[i] = (buf[j]) | (buf[j + 1] << 8) | (buf[j + 2] << 16) | (buf[j + 3] << 24);
+        }
+        let a = a0;
+        let b = b0;
+        let c = c0;
+        let d = d0;
+
+        for (let i = 0; i < 64; i++) {
+          let f;
+          let g;
+          if (i < 16) {
+            f = (b & c) | ((~b) & d);
+            g = i;
+          } else if (i < 32) {
+            f = (d & b) | ((~d) & c);
+            g = (5 * i + 1) & 15;
+          } else if (i < 48) {
+            f = b ^ c ^ d;
+            g = (3 * i + 5) & 15;
+          } else {
+            f = c ^ (b | (~d));
+            g = (7 * i) & 15;
+          }
+          const temp = d;
+          d = c;
+          c = b;
+          const sum = (a + f + MD5_K[i] + words[g]) | 0;
+          const shift = MD5_S[i];
+          const rot = (sum << shift) | (sum >>> (32 - shift));
+          b = (b + rot) | 0;
+          a = temp;
+        }
+
+        a0 = (a0 + a) | 0;
+        b0 = (b0 + b) | 0;
+        c0 = (c0 + c) | 0;
+        d0 = (d0 + d) | 0;
+      }
+
+      function wordToHexLE(word) {
+        let out = '';
+        for (let i = 0; i < 4; i++) {
+          out += ((word >>> (i * 8)) & 0xFF).toString(16).padStart(2, '0');
+        }
+        return out;
+      }
+
+      return {
+        update: function (input) {
+          const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+          let offset = 0;
+          const len = bytes.length;
+          totalBytes += len;
+
+          if (blockLen > 0) {
+            const need = 64 - blockLen;
+            if (len < need) {
+              block.set(bytes, blockLen);
+              blockLen += len;
+              return;
+            }
+            block.set(bytes.subarray(0, need), blockLen);
+            compress(block, 0);
+            offset += need;
+            blockLen = 0;
+          }
+
+          while (offset + 64 <= len) {
+            compress(bytes, offset);
+            offset += 64;
+          }
+
+          if (offset < len) {
+            block.set(bytes.subarray(offset), 0);
+            blockLen = len - offset;
+          }
+        },
+        digestHex: function () {
+          const pad = new Uint8Array(blockLen < 56 ? 64 : 128);
+          pad.set(block.subarray(0, blockLen), 0);
+          pad[blockLen] = 0x80;
+
+          const bitLenLow = (totalBytes * 8) >>> 0;
+          const bitLenHigh = Math.floor(totalBytes / 0x20000000) >>> 0;
+          const lenOffset = pad.length - 8;
+
+          pad[lenOffset]     = bitLenLow & 0xFF;
+          pad[lenOffset + 1] = (bitLenLow >>> 8) & 0xFF;
+          pad[lenOffset + 2] = (bitLenLow >>> 16) & 0xFF;
+          pad[lenOffset + 3] = (bitLenLow >>> 24) & 0xFF;
+          pad[lenOffset + 4] = bitLenHigh & 0xFF;
+          pad[lenOffset + 5] = (bitLenHigh >>> 8) & 0xFF;
+          pad[lenOffset + 6] = (bitLenHigh >>> 16) & 0xFF;
+          pad[lenOffset + 7] = (bitLenHigh >>> 24) & 0xFF;
+
+          compress(pad, 0);
+          if (pad.length === 128) {
+            compress(pad, 64);
+          }
+
+          return wordToHexLE(a0) + wordToHexLE(b0) + wordToHexLE(c0) + wordToHexLE(d0);
+        }
+      };
+    }
+
+    function computeMd5Bytes(input) {
+      const hasher = createMd5Hasher();
+      hasher.update(input);
+      return hasher.digestHex();
+    }
+
+    async function computeShaBytes(algorithm, arrayBuffer) {
+      if (!appState.capabilities.subtleCrypto) {
+        const err = new Error('이 브라우저 또는 비보안(HTTP/file) 환경에서는 Web Crypto API(SHA-1/SHA-256)를 사용할 수 없습니다.');
+        err.code = 'UNSUPPORTED_CRYPTO';
+        throw err;
+      }
+      const digest = await window.crypto.subtle.digest(algorithm, arrayBuffer);
+      const bytes = new Uint8Array(digest);
+      let hex = '';
+      for (let i = 0; i < bytes.length; i++) {
+        hex += bytes[i].toString(16).padStart(2, '0');
+      }
+      return hex;
+    }
+
+    function readBlobAsArrayBuffer(blob) {
+      if (typeof blob.arrayBuffer === 'function') {
+        return blob.arrayBuffer();
+      }
+      return new Promise(function (resolve, reject) {
+        const reader = new FileReader();
+        reader.onload = function () { resolve(reader.result); };
+        reader.onerror = function () { reject(new Error('파일을 읽는 중 오류가 발생했습니다.')); };
+        reader.readAsArrayBuffer(blob);
+      });
+    }
+
+    async function hashFileStreaming(file, algorithm, onProgress, isCancelledFn) {
+      if (algorithm === 'SHA-1' || algorithm === 'SHA-256') {
+        if (!appState.capabilities.subtleCrypto) {
+          const err = new Error('Web Crypto API 미지원 환경으로 ' + algorithm + ' 계산을 수행할 수 없습니다.');
+          err.code = 'UNSUPPORTED_CRYPTO';
+          throw err;
+        }
+        if (isCancelledFn && isCancelledFn()) {
+          const cErr = new Error('검사가 취소되었습니다.');
+          cErr.code = 'CANCELLED';
+          throw cErr;
+        }
+        const buf = await readBlobAsArrayBuffer(file);
+        if (isCancelledFn && isCancelledFn()) {
+          const cErr = new Error('검사가 취소되었습니다.');
+          cErr.code = 'CANCELLED';
+          throw cErr;
+        }
+        if (onProgress) onProgress(file.size, file.size);
+        return await computeShaBytes(algorithm, buf);
+      }
+
+      const hasher = algorithm === 'CRC32' ? createCrc32Hasher() : createMd5Hasher();
+      const total = file.size;
+      if (total === 0) {
+        if (onProgress) onProgress(0, 0);
+        return hasher.digestHex();
+      }
+
+      let offset = 0;
+      while (offset < total) {
+        if (isCancelledFn && isCancelledFn()) {
+          const cErr = new Error('검사가 취소되었습니다.');
+          cErr.code = 'CANCELLED';
+          throw cErr;
+        }
+        const slice = file.slice(offset, Math.min(offset + CHUNK_SIZE, total));
+        const chunkBuf = await readBlobAsArrayBuffer(slice);
+        hasher.update(new Uint8Array(chunkBuf));
+        offset += chunkBuf.byteLength;
+        if (onProgress) onProgress(offset, total);
+        await new Promise(function (r) { window.setTimeout(r, 0); });
+      }
+      return hasher.digestHex();
+    }
+
+    function buildTargetFileEntries(fileList) {
+      const entries = [];
+      for (let i = 0; i < fileList.length; i++) {
+        const file = fileList[i];
+        const rawRel = file.webkitRelativePath && file.webkitRelativePath.trim() ? file.webkitRelativePath : file.name;
+        const normPath = normalizeRelativePath(rawRel);
+        const baseName = extractBaseName(normPath || file.name);
+        entries.push({id: createUniqueId('tgt'),
+          file: file,
+          name: baseName,
+          normalizedPath: normPath || baseName,
+          size: typeof file.size === 'number' ? file.size : 0,
+          hasRelativePath: Boolean(file.webkitRelativePath && file.webkitRelativePath.includes('/'))
+        });
+      }
+      return entries;
+    }
+
+    function matchRecordsToTargetFiles(records, targetEntries, manualOverrides) {
+      const byExactPathLower = new Map();
+      const bySuffixPathLower = new Map();
+      const byBaseNameLower = new Map();
+      const byId = new Map();
+
+      for (let i = 0; i < targetEntries.length; i++) {
+        const t = targetEntries[i];
+        byId.set(t.id, t);
+
+        const fullLower = t.normalizedPath.toLowerCase();
+        if (!byExactPathLower.has(fullLower)) byExactPathLower.set(fullLower, []);
+        byExactPathLower.get(fullLower).push(t);
+
+        const slashIdx = fullLower.indexOf('/');
+        if (slashIdx !== -1) {
+          const stripped = fullLower.slice(slashIdx + 1);
+          if (stripped) {
+            if (!bySuffixPathLower.has(stripped)) bySuffixPathLower.set(stripped, []);
+            bySuffixPathLower.get(stripped).push(t);
+          }
+        }
+
+        const baseLower = t.name.toLowerCase();
+        if (!byBaseNameLower.has(baseLower)) byBaseNameLower.set(baseLower, []);
+        byBaseNameLower.get(baseLower).push(t);
+      }
+
+      const matchedTargetIds = new Set();
+      const results = [];
+
+      for (let i = 0; i < records.length; i++) {
+        const rec = records[i];
+        let matched = null;
+        let candidates = [];
+        let status = 'pending';
+        let errorMessage = '';
+
+        const overrideId = manualOverrides && manualOverrides.get(rec.id);
+        if (overrideId && byId.has(overrideId)) {
+          matched = byId.get(overrideId);
+        } else {
+          const recPathLower = rec.normalizedPath.toLowerCase();
+          const recBaseLower = rec.fileName.toLowerCase();
+          const exactMatches = byExactPathLower.get(recPathLower) || [];
+          const strippedMatches = bySuffixPathLower.get(recPathLower) || [];
+          const baseMatches = byBaseNameLower.get(recBaseLower) || [];
+
+          if (exactMatches.length === 1) {
+            matched = exactMatches[0];
+          } else if (exactMatches.length > 1) {
+            candidates = exactMatches;
+            status = 'ambiguous';
+            errorMessage = '동일한 상대 경로의 파일이 여러 개 선택되어 자동 매칭할 수 없습니다.';
+          } else if (strippedMatches.length === 1) {
+            matched = strippedMatches[0];
+          } else if (strippedMatches.length > 1) {
+            candidates = strippedMatches;
+            status = 'ambiguous';
+            errorMessage = '하위 경로가 일치하는 파일이 여러 개 있어 수동 선택이 필요합니다.';
+          } else if (baseMatches.length === 1) {
+            matched = baseMatches[0];
+          } else if (baseMatches.length > 1) {
+            candidates = baseMatches;
+            status = 'ambiguous';
+            errorMessage = '같은 파일명(' + rec.fileName + ')이 ' + baseMatches.length + '개 발견되어 임의 선택하지 않았습니다.';
+          } else {
+            status = 'missing';
+            errorMessage = '선택된 원본 파일 목록에 해당 파일이 없습니다.';
+          }
+        }
+
+        if (matched) {
+          matchedTargetIds.add(matched.id);
+        }
+
+        results.push({
+          id: rec.id,
+          record: rec,
+          matchedFile: matched,
+          candidates: candidates,
+          actualHash: '',
+          status: status,
+          errorMessage: errorMessage,
+          duration: null
+        });
+      }
+
+      const extraFiles = [];
+      for (let i = 0; i < targetEntries.length; i++) {
+        if (!matchedTargetIds.has(targetEntries[i].id)) {
+          extraFiles.push(targetEntries[i]);
+        }
+      }
+
+      return { results: results, extraFiles: extraFiles };
+    }
+
+    function computeMultiAlgoSummaryForPath(results, normalizedPath) {
+      const key = (normalizedPath || '').toLowerCase();
+      const related = results.filter(function (r) {
+        return r.record.normalizedPath.toLowerCase() === key;
+      });
+      if (related.length <= 1) return null;
+      const hasMismatch = related.some(function (r) { return r.status === 'mismatch'; });
+      const allMatch = related.every(function (r) { return r.status === 'match'; });
+      let overall = '확인 필요';
+      if (hasMismatch) overall = '불일치';
+      else if (allMatch) overall = '일치';
+      return {
+        count: related.length,
+        overall: overall,
+        algorithms: related.map(function (r) { return r.record.algorithm + '(' + (STATUS_META[r.status] ? STATUS_META[r.status].label : r.status) + ')'; })
+      };
+    }
+
+    async function verifySingleResultItem(item, maxFileSizeBytes, onProgress, isCancelledFn) {
+      if (!item.matchedFile) {
+        return item;
+      }
+
+      const file = item.matchedFile.file;
+      if (file.size > maxFileSizeBytes) {
+        item.status = 'error';
+        item.actualHash = '';
+        item.errorMessage = '파일 크기(' + formatBytes(file.size) + ')가 설정된 제한(' + formatBytes(maxFileSizeBytes) + ')을 초과했습니다.';
+        item.duration = 0;
+        return item;
+      }
+
+      item.status = 'running';
+      item.errorMessage = '';
+      item.actualHash = '';
+      const startTime = performance.now();
+
+      try {
+        const rawHash = await hashFileStreaming(file, item.record.algorithm, onProgress, isCancelledFn);
+        const formattedActual = formatHashByAlgorithm(item.record.algorithm, rawHash);
+        const formattedExpected = formatHashByAlgorithm(item.record.algorithm, item.record.expectedHash);
+        item.actualHash = formattedActual;
+        item.duration = performance.now() - startTime;
+        if (formattedActual.toLowerCase() === formattedExpected.toLowerCase()) {
+          item.status = 'match';
+          item.errorMessage = '';
+        } else {
+          item.status = 'mismatch';
+          item.errorMessage = '예상 체크섬과 실제 계산된 체크섬이 일치하지 않습니다.';
+        }
+      } catch (err) {
+        item.duration = performance.now() - startTime;
+        if (err && err.code === 'CANCELLED') {
+          item.status = 'cancelled';
+          item.errorMessage = '사용자가 검사를 취소했습니다.';
+        } else if (err && err.code === 'UNSUPPORTED_CRYPTO') {
+          item.status = 'unsupported';
+          item.errorMessage = err.message;
+        } else {
+          item.status = 'error';
+          item.errorMessage = '파일 읽기 또는 해시 계산 중 오류가 발생했습니다.';
+        }
+      }
+      return item;
+    }function getFilteredSortedResults() {
+      const searchLower = appState.filters.search.trim().toLowerCase();
+      const algo = appState.filters.algorithm;
+      const status = appState.filters.status;
+      const sort = appState.filters.sort;
+
+      const list = appState.results.filter(function (item) {
+        if (algo !== 'all' && item.record.algorithm !== algo) return false;
+        if (status !== 'all') {
+          const meta = STATUS_META[item.status] || STATUS_META.error;
+          if (meta.group !== status) return false;
+        }
+        if (searchLower) {
+          const hay = (item.record.normalizedPath + ' ' + item.record.fileName + ' ' + item.record.sourceChecksumFile).toLowerCase();
+          if (!hay.includes(searchLower)) return false;
+        }
+        return true;
+      });
+
+      list.sort(function (a, b) {
+        if (sort === 'algorithm') {
+          const cmp = a.record.algorithm.localeCompare(b.record.algorithm);
+          if (cmp !== 0) return cmp;
+        } else if (sort === 'status') {
+          const oa = (STATUS_META[a.status] || STATUS_META.error).order;
+          const ob = (STATUS_META[b.status] || STATUS_META.error).order;
+          if (oa !== ob) return oa - ob;
+        }
+        return a.record.normalizedPath.localeCompare(b.record.normalizedPath, 'ko');
+      });
+
+      return list;
+    }
+
+    function renderChecksumFileList() {
+      dom.checksumFileList.textContent = '';
+      dom.clearChecksumsBtn.disabled = appState.checksumFiles.length === 0 || appState.isRunning;
+
+      for (let i = 0; i < appState.checksumFiles.length; i++) {
+        const cf = appState.checksumFiles[i];
+        const li = document.createElement('li');
+        li.className = 'file-list-item';
+
+        const meta = document.createElement('div');
+        meta.className = 'file-list-meta';
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'file-list-name';
+        nameSpan.textContent = cf.name;
+        nameSpan.title = cf.name;
+
+        const subSpan = document.createElement('span');
+        subSpan.className = 'file-list-sub';
+        const algoLabel = cf.algorithms.length > 0 ? cf.algorithms.join(', ') : '판별 불가';
+        subSpan.textContent = algoLabel + ' · ' + cf.validCount + '건 · ' + cf.detectedEncoding + (cf.hadBom ? ' (BOM)' : '');
+
+        meta.appendChild(nameSpan);
+        meta.appendChild(subSpan);
+
+        const rmBtn = document.createElement('button');
+        rmBtn.type = 'button';
+        rmBtn.className = 'btn btn-sm';
+        rmBtn.textContent = '삭제';
+        rmBtn.disabled = appState.isRunning;
+        rmBtn.setAttribute('aria-label', cf.name + ' 체크섬 파일 제거');
+        rmBtn.addEventListener('click', function () {
+          removeChecksumFile(cf.id);
+        });
+
+        li.appendChild(meta);
+        li.appendChild(rmBtn);
+        dom.checksumFileList.appendChild(li);
+      }
+
+      if (appState.checksumFiles.length > 0) {
+        const s = appState.parseStats;
+        dom.checksumParseSummary.classList.remove('hidden');
+        dom.checksumParseSummary.textContent =
+          '총 ' + s.validLines + '건 파싱 완료 (주석 ' + s.commentLines + '행, 빈 행 ' + s.emptyLines + '행, 오류 ' + s.invalidLines + '행)';
+      } else {
+        dom.checksumParseSummary.classList.add('hidden');
+        dom.checksumParseSummary.textContent = '';
+      }
+
+      if (appState.parseWarnings.length > 0) {
+        dom.checksumWarningsBox.classList.remove('hidden');
+        dom.checksumWarningsTitle.textContent = '파싱 경고 (' + appState.parseWarnings.length + '건)';
+        dom.checksumWarningsList.textContent = '';
+        for (let i = 0; i < appState.parseWarnings.length; i++) {
+          const li = document.createElement('li');
+          li.textContent = appState.parseWarnings[i];
+          dom.checksumWarningsList.appendChild(li);
+        }
+      } else {
+        dom.checksumWarningsBox.classList.add('hidden');
+        dom.checksumWarningsList.textContent = '';
+      }
+    }
+
+    function renderTargetFileList() {
+      dom.targetFileList.textContent = '';
+      dom.clearTargetsBtn.disabled = appState.targetFiles.length === 0 || appState.isRunning;
+
+      if (appState.targetFiles.length === 0) {
+        dom.targetFilesSummary.textContent = '선택된 원본 파일이 없습니다.';
+        return;
+      }
+
+      let totalBytes = 0;
+      for (let i = 0; i < appState.targetFiles.length; i++) {
+        totalBytes += appState.targetFiles[i].size;
+      }
+      dom.targetFilesSummary.textContent =
+        '원본 파일 ' + appState.targetFiles.length + '개 선택됨 (총 ' + formatBytes(totalBytes) + ')';
+
+      const maxPreview = 40;
+      const count = Math.min(appState.targetFiles.length, maxPreview);
+      for (let i = 0; i < count; i++) {
+        const tf = appState.targetFiles[i];
+        const li = document.createElement('li');
+        li.className = 'file-list-item';
+
+        const meta = document.createElement('div');
+        meta.className = 'file-list-meta';
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'file-list-name';
+        nameSpan.textContent = tf.normalizedPath;
+        nameSpan.title = tf.normalizedPath;
+
+        const subSpan = document.createElement('span');
+        subSpan.className = 'file-list-sub';
+        subSpan.textContent = formatBytes(tf.size);
+
+        meta.appendChild(nameSpan);
+        meta.appendChild(subSpan);
+        li.appendChild(meta);
+        dom.targetFileList.appendChild(li);
+      }
+
+      if (appState.targetFiles.length > maxPreview) {
+        const moreLi = document.createElement('li');
+        moreLi.className = 'file-list-item';
+        moreLi.textContent = '외 ' + (appState.targetFiles.length - maxPreview) + '개 파일...';
+        dom.targetFileList.appendChild(moreLi);
+      }
+    }
+
+    function renderSummaryStats() {
+      let total = appState.results.length;
+      let match = 0;
+      let mismatch = 0;
+      let missing = 0;
+      let attention = 0;
+
+      for (let i = 0; i < appState.results.length; i++) {
+        const st = appState.results[i].status;
+        if (st === 'match') match++;
+        else if (st === 'mismatch') mismatch++;
+        else if (st === 'missing') missing++;
+        else attention++;
+      }
+
+      dom.statTotal.textContent = String(total);
+      dom.statMatch.textContent = String(match);
+      dom.statMismatch.textContent = String(mismatch);
+      dom.statMissing.textContent = String(missing);
+      dom.statNeedsAttention.textContent = String(attention);
+
+      const hasResults = total > 0;
+      dom.runCheckBtn.disabled = !hasResults || appState.isRunning;
+      dom.exportCsvBtn.disabled = !hasResults || appState.isRunning;
+      dom.exportJsonBtn.disabled = !hasResults || appState.isRunning;
+    }
+
+    function createCopyButton(valueToCopy, label) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-sm';
+      btn.textContent = '복사';
+      btn.setAttribute('aria-label', label);
+      btn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        copyTextWithFeedback(valueToCopy, btn);
+      });
+      return btn;
+    }
+
+    async function copyTextWithFeedback(text, buttonEl, fallbackInputEl) {
+      if (!text) return;
+      let ok = false;
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          await navigator.clipboard.writeText(text);
+          ok = true;
+        }
+      } catch (e) {
+        ok = false;
+      }
+
+      if (!ok && fallbackInputEl) {
+        try {
+          fallbackInputEl.focus();
+          fallbackInputEl.select();
+          ok = document.execCommand('copy');
+        } catch (e) {
+          ok = false;
+        }
+      }
+
+      if (buttonEl) {
+        const prev = buttonEl.textContent;
+        buttonEl.textContent = ok ? '복사됨' : '직접 선택';
+        window.setTimeout(function () {
+          buttonEl.textContent = prev;
+        }, 1400);
+      }
+      announceStatus(ok ? '체크섬 값을 클립보드에 복사했습니다.' : '자동 복사에 실패했습니다. 상세 패널의 입력창에서 직접 복사하세요.');
+    }
+
+    function renderResultsTable() {
+      renderSummaryStats();
+      dom.resultsTableBody.textContent = '';
+
+      if (appState.results.length === 0) {
+        dom.preCheckGuide.classList.remove('hidden');
+        dom.resultsTableWrap.classList.add('hidden');
+        dom.noFilterMatch.classList.add('hidden');
+        dom.extraFilesSection.classList.add('hidden');
+        renderDetailPanel();
+        return;
+      }
+
+      dom.preCheckGuide.classList.add('hidden');
+      const filtered = getFilteredSortedResults();
+
+      if (filtered.length === 0) {
+        dom.resultsTableWrap.classList.add('hidden');
+        dom.noFilterMatch.classList.remove('hidden');
+      } else {
+        dom.resultsTableWrap.classList.remove('hidden');
+        dom.noFilterMatch.classList.add('hidden');
+
+        for (let i = 0; i < filtered.length; i++) {
+          const item = filtered[i];
+          const tr = document.createElement('tr');
+          tr.tabIndex = 0;
+          if (item.id === appState.selectedResultId) {
+            tr.classList.add('is-selected');
+            tr.setAttribute('aria-current', 'true');
+          }
+
+          const selectRow = function () {
+            appState.selectedResultId = item.id;
+            renderResultsTable();
+            renderDetailPanel();
+          };
+          tr.addEventListener('click', selectRow);
+          tr.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Enter' || ev.key === ' ') {
+              ev.preventDefault();
+              selectRow();
+            }
+          });
+
+          const tdPath = document.createElement('td');
+          const pathDiv = document.createElement('div');
+          pathDiv.className = 'cell-path';
+          pathDiv.textContent = item.record.normalizedPath;
+          pathDiv.title = item.record.normalizedPath;
+          tdPath.appendChild(pathDiv);
+
+          const subSpan = document.createElement('span');
+          subSpan.className = 'cell-sub';
+          subSpan.textContent = item.record.sourceChecksumFile;
+          tdPath.appendChild(subSpan);
+          tr.appendChild(tdPath);
+
+          const tdAlgo = document.createElement('td');
+          const algoSpan = document.createElement('span');
+          algoSpan.className = 'algo-tag';
+          algoSpan.textContent = item.record.algorithm;
+          tdAlgo.appendChild(algoSpan);
+          tr.appendChild(tdAlgo);
+
+          const tdExp = document.createElement('td');
+          const expWrap = document.createElement('div');
+          expWrap.className = 'hash-cell';
+          const expText = document.createElement('span');
+          expText.className = 'hash-text';
+          expText.textContent = item.record.expectedHash;
+          expText.title = item.record.expectedHash;
+          expWrap.appendChild(expText);
+          expWrap.appendChild(createCopyButton(item.record.expectedHash, item.record.fileName + ' 예상 체크섬 복사'));
+          tdExp.appendChild(expWrap);
+          tr.appendChild(tdExp);
+
+          const tdAct = document.createElement('td');
+          const actWrap = document.createElement('div');
+          actWrap.className = 'hash-cell';
+          const actText = document.createElement('span');
+          actText.className = 'hash-text';
+          actText.textContent = item.actualHash || '-';
+          if (item.actualHash) actText.title = item.actualHash;
+          actWrap.appendChild(actText);
+          if (item.actualHash) {
+            actWrap.appendChild(createCopyButton(item.actualHash, item.record.fileName + ' 실제 체크섬 복사'));
+          }
+          tdAct.appendChild(actWrap);
+          tr.appendChild(tdAct);
+
+          const tdStatus = document.createElement('td');
+          const meta = STATUS_META[item.status] || STATUS_META.error;
+          const badge = document.createElement('span');
+          badge.className = 'badge ' + meta.badgeClass;
+          badge.textContent = meta.label;
+          tdStatus.appendChild(badge);
+          tr.appendChild(tdStatus);
+
+          const tdSize = document.createElement('td');
+          tdSize.textContent = item.matchedFile ? formatBytes(item.matchedFile.size) : '-';
+          tr.appendChild(tdSize);
+
+          dom.resultsTableBody.appendChild(tr);
+        }
+      }
+
+      if (appState.extraTargetFiles.length > 0) {
+        dom.extraFilesSection.classList.remove('hidden');
+        dom.extraFilesTitle.textContent = '체크섬 목록에 없는 추가 파일 (' + appState.extraTargetFiles.length + '개)';
+        dom.extraFilesList.textContent = '';
+        for (let i = 0; i < appState.extraTargetFiles.length; i++) {
+          const ef = appState.extraTargetFiles[i];
+          const li = document.createElement('li');
+          li.textContent = ef.normalizedPath + ' (' + formatBytes(ef.size) + ')';
+          dom.extraFilesList.appendChild(li);
+        }
+      } else {
+        dom.extraFilesSection.classList.add('hidden');
+      }
+
+      renderDetailPanel();
+    }
+
+    function renderDetailPanel() {
+      const item = appState.results.find(function (r) { return r.id === appState.selectedResultId; });
+      if (!item) {
+        dom.detailEmpty.classList.remove('hidden');
+        dom.detailContent.classList.add('hidden');
+        return;
+      }
+
+      dom.detailEmpty.classList.add('hidden');
+      dom.detailContent.classList.remove('hidden');
+
+      const meta = STATUS_META[item.status] || STATUS_META.error;
+      dom.detailStatus.textContent = '';
+      const badge = document.createElement('span');
+      badge.className = 'badge ' + meta.badgeClass;
+      badge.textContent = meta.label;
+      dom.detailStatus.appendChild(badge);
+
+      dom.detailPath.textContent = item.record.normalizedPath + (item.matchedFile && item.matchedFile.normalizedPath !== item.record.normalizedPath ? ' → 매칭: ' + item.matchedFile.normalizedPath : '');
+      dom.detailAlgoSource.textContent = item.record.algorithm + ' · 출처: ' + item.record.sourceChecksumFile + ' (' + item.record.lineNo + '행)';
+      dom.detailSizeTime.textContent = (item.matchedFile ? formatBytes(item.matchedFile.size) + ' (' + item.matchedFile.size.toLocaleString('ko-KR') + ' bytes)' : '파일 없음') + ' · 처리: ' + formatDuration(item.duration);
+
+      dom.detailExpectedInput.value = item.record.expectedHash;
+      dom.detailExpectedHint.textContent = item.record.expectedHash.length + '자리 16진수';
+
+      dom.detailActualInput.value = item.actualHash || '';
+      dom.detailActualInput.placeholder = item.actualHash ? '' : '계산된 값 없음';
+      dom.detailActualHint.textContent = item.actualHash ? item.actualHash.length + '자리 16진수' : '미계산';
+      dom.copyActualBtn.disabled = !item.actualHash;
+
+      const multi = computeMultiAlgoSummaryForPath(appState.results, item.record.normalizedPath);
+      if (multi) {
+        dom.detailMultiAlgoWrap.classList.remove('hidden');
+        dom.detailMultiAlgo.textContent = '종합 상태: ' + multi.overall + ' (' + multi.algorithms.join(', ') + ')';
+      } else {
+        dom.detailMultiAlgoWrap.classList.add('hidden');
+      }
+
+      if (item.status === 'ambiguous' && item.candidates && item.candidates.length > 0) {
+        dom.detailAmbiguousWrap.classList.remove('hidden');
+        dom.ambiguousSelect.textContent = '';
+        for (let i = 0; i < item.candidates.length; i++) {
+          const cand = item.candidates[i];
+          const opt = document.createElement('option');
+          opt.value = cand.id;
+          opt.textContent = cand.normalizedPath + ' (' + formatBytes(cand.size) + ')';
+          dom.ambiguousSelect.appendChild(opt);
+        }
+        dom.applyAmbiguousBtn.disabled = appState.isRunning;
+      } else {
+        dom.detailAmbiguousWrap.classList.add('hidden');
+      }
+
+      const msgs = [];
+      if (item.errorMessage) msgs.push(item.errorMessage);
+      if (item.record.warning) msgs.push(item.record.warning);
+      if (msgs.length > 0) {
+        dom.detailMessageWrap.classList.remove('hidden');
+        dom.detailMessage.textContent = msgs.join(' ');
+      } else {
+        dom.detailMessageWrap.classList.add('hidden');
+        dom.detailMessage.textContent = '';
+      }
+    }
+
+    function rebuildRecordsAndMatches() {
+      const allRecords = [];
+      const allWarnings = [];
+      const stats = { totalLines: 0, validLines: 0, commentLines: 0, emptyLines: 0, invalidLines: 0 };
+
+      for (let i = 0; i < appState.checksumFiles.length; i++) {
+        const cf = appState.checksumFiles[i];
+        const decoded = decodeChecksumBytes(cf.rawBytes, appState.encodingPreference);
+        cf.detectedEncoding = decoded.encoding;
+        cf.hadBom = decoded.hadBom;
+        if (decoded.warning) allWarnings.push(cf.name + ': ' + decoded.warning);
+
+        const parsed = parseChecksumText(decoded.text, cf.name);
+        cf.algorithms = parsed.algorithms;
+        cf.validCount = parsed.records.length;
+
+        stats.totalLines += parsed.stats.totalLines;
+        stats.validLines += parsed.stats.validLines;
+        stats.commentLines += parsed.stats.commentLines;
+        stats.emptyLines += parsed.stats.emptyLines;
+        stats.invalidLines += parsed.stats.invalidLines;
+
+        for (let j = 0; j < parsed.records.length; j++) {
+          allRecords.push(parsed.records[j]);
+        }
+        for (let j = 0; j < parsed.warnings.length; j++) {
+          allWarnings.push(parsed.warnings[j]);
+        }
+      }
+
+      markDuplicateRecords(allRecords);
+      appState.records = allRecords;
+      appState.parseStats = stats;
+      appState.parseWarnings = allWarnings;
+
+      const matched = matchRecordsToTargetFiles(appState.records, appState.targetFiles, appState.manualOverrides);
+      appState.results = matched.results;
+      appState.extraTargetFiles = matched.extraFiles;
+
+      if (!appState.results.some(function (r) { return r.id === appState.selectedResultId; })) {
+        appState.selectedResultId = appState.results.length > 0 ? appState.results[0].id : null;
+      }
+
+      renderChecksumFileList();
+      renderTargetFileList();
+      renderResultsTable();
+    }
+
+    async function handleChecksumFilesAdded(fileList) {
+      if (!fileList || fileList.length === 0 || appState.isRunning) return;
+      // FileList는 input.value 초기화 후 비워질 수 있으므로 비동기 읽기 전에 배열로 복사한다.
+      const filesToRead = Array.prototype.slice.call(fileList);
+      for (let i = 0; i < filesToRead.length; i++) {
+        const file = filesToRead[i];
+        try {
+          const buf = await readBlobAsArrayBuffer(file);
+          appState.checksumFiles.push({
+            id: createUniqueId('chk'),
+            name: file.name,
+            rawBytes: new Uint8Array(buf),
+            detectedEncoding: 'utf-8',
+            hadBom: false,
+            algorithms: [],
+            validCount: 0
+          });
+        } catch (e) {
+          appState.parseWarnings.push(file.name + ': 체크섬 파일을 읽지 못했습니다.');
+        }
+      }
+      rebuildRecordsAndMatches();
+      announceStatus('체크섬 파일 ' + filesToRead.length + '개를 불러왔습니다.');
+      trackEvent('checksum_file_loaded', { count: filesToRead.length });
+    }
+
+    function removeChecksumFile(id) {
+      if (appState.isRunning) return;
+      appState.checksumFiles = appState.checksumFiles.filter(function (f) { return f.id !== id; });
+      rebuildRecordsAndMatches();
+    }
+
+    function handleTargetFilesAdded(fileList) {
+      if (!fileList || fileList.length === 0 || appState.isRunning) return;
+      const entries = buildTargetFileEntries(fileList);
+      appState.targetFiles = appState.targetFiles.concat(entries);
+      rebuildRecordsAndMatches();
+      announceStatus('원본 파일 ' + entries.length + '개를 추가했습니다.');
+      trackEvent('target_files_loaded', { count: entries.length });
+    }
+
+    function updateProgressUI(visible, percent, label, fileName, countText) {
+      if (!visible) {
+        dom.progressWrap.classList.add('hidden');
+        return;
+      }
+      dom.progressWrap.classList.remove('hidden');
+      const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+      dom.progressPercent.textContent = clamped + '%';
+      dom.progressFill.style.width = clamped + '%';
+      dom.progressBar.setAttribute('aria-valuenow', String(clamped));
+      dom.progressLabel.textContent = label || '';
+      dom.progressFile.textContent = fileName ? '처리 중: ' + fileName : '';
+      dom.progressCount.textContent = countText || '';
+    }
+
+    function setRunningUI(running) {
+      appState.isRunning = running;
+      dom.runCheckBtn.disabled = running || appState.results.length === 0;
+      dom.cancelCheckBtn.classList.toggle('hidden', !running);
+      dom.selectChecksumBtn.disabled = running;
+      dom.selectTargetFilesBtn.disabled = running;
+      dom.selectTargetFolderBtn.disabled = running || !appState.capabilities.webkitDirectory;
+      dom.clearChecksumsBtn.disabled = running || appState.checksumFiles.length === 0;
+      dom.clearTargetsBtn.disabled = running || appState.targetFiles.length === 0;
+      dom.encodingSelect.disabled = running;
+      dom.maxSizeSelect.disabled = running;
+      dom.resetAllBtn.disabled = running;
+      dom.exportCsvBtn.disabled = running || appState.results.length === 0;
+      dom.exportJsonBtn.disabled = running || appState.results.length === 0;
+    }
+
+    async function runVerificationAll() {
+      if (appState.isRunning || appState.results.length === 0) return;
+
+      const myToken = ++appState.runToken;
+      const isCancelled = function () { return appState.runToken !== myToken; };
+
+      setRunningUI(true);
+      announceStatus('체크섬 검사를 시작했습니다.');
+
+      const runnable = appState.results.filter(function (item) {
+        return Boolean(item.matchedFile);
+      });
+      const totalCount = runnable.length;
+
+      if (totalCount === 0) {
+        setRunningUI(false);
+        updateProgressUI(false);
+        announceStatus('매칭된 원본 파일이 없어 검사를 진행할 항목이 없습니다.');
+        return;
+      }
+
+      updateProgressUI(true, 0, '체크섬 계산 중...', '', '0 / ' + totalCount);
+
+      for (let i = 0; i < totalCount; i++) {
+        if (isCancelled()) break;
+        const item = runnable[i];
+        const safeDisplayName = item.record.fileName;
+
+        updateProgressUI(
+          true,
+          (i / totalCount) * 100,
+          '체크섬 계산 중...',
+          safeDisplayName + ' (' + item.record.algorithm + ')',
+          (i + 1) + ' / ' + totalCount
+        );
+
+        await verifySingleResultItem(
+          item,
+          appState.maxFileSizeBytes,
+          function (loaded, total) {
+            if (isCancelled()) return;
+            const fileFrac = total > 0 ? loaded / total : 1;
+            const overallPct = ((i + fileFrac) / totalCount) * 100;
+            updateProgressUI(
+              true,
+              overallPct,
+              '체크섬 계산 중...',
+              safeDisplayName + ' (' + item.record.algorithm + ')',
+              (i + 1) + ' / ' + totalCount
+            );
+          },
+          isCancelled
+        );
+
+        if (isCancelled()) break;
+        renderResultsTable();
+      }
+
+      if (isCancelled()) {
+        for (let i = 0; i < appState.results.length; i++) {
+          if (appState.results[i].status === 'running') {
+            appState.results[i].status = 'cancelled';
+            appState.results[i].errorMessage = '사용자가 검사를 취소했습니다.';
+          }
+        }
+        setRunningUI(false);
+        updateProgressUI(true, 0, '검사가 취소되었습니다.', '', '');
+        renderResultsTable();
+        announceStatus('체크섬 검사가 취소되었습니다.');
+        return;
+      }
+
+      setRunningUI(false);
+      updateProgressUI(true, 100, '검사 완료', '', totalCount + ' / ' + totalCount);
+      renderResultsTable();
+      announceStatus('체크섬 검사가 완료되었습니다.');
+      trackEvent('checksum_verify_complete', { item_count: totalCount });
+    }
+
+    function cancelVerification() {
+      if (!appState.isRunning) return;
+      appState.runToken++;
+      announceStatus('검사 취소를 요청했습니다.');
+    }
+
+    async function applyAmbiguousSelection() {
+      if (appState.isRunning) return;
+      const item = appState.results.find(function (r) { return r.id === appState.selectedResultId; });
+      if (!item) return;
+      const chosenId = dom.ambiguousSelect.value;
+      if (!chosenId) return;
+
+      appState.manualOverrides.set(item.id, chosenId);
+      const target = appState.targetFiles.find(function (t) { return t.id === chosenId; });
+      if (!target) return;
+
+      item.matchedFile = target;
+      item.candidates = [];
+      item.status = 'pending';
+      item.errorMessage = '';
+
+      const myToken = ++appState.runToken;
+      const isCancelled = function () { return appState.runToken !== myToken; };
+      setRunningUI(true);
+      updateProgressUI(true, 50, '선택 항목 재검사 중...', item.record.fileName, '1 / 1');
+      await verifySingleResultItem(item, appState.maxFileSizeBytes, null, isCancelled);
+      setRunningUI(false);
+      updateProgressUI(false);
+      renderResultsTable();
+      announceStatus('선택한 파일로 재검사를 완료했습니다.');
+    }
+
+    function buildCsvContent(results) {
+      const headers = ['파일명', '상대 경로', '알고리즘', '예상 체크섬', '실제 체크섬', '상태', '파일 크기(bytes)', '출처 체크섬 파일'];
+      const rows = [headers.map(function (h) { return escapeCsvCell(h, { mitigateFormula: false }); }).join(',')];
+
+      for (let i = 0; i < results.length; i++) {
+        const r = results[i];
+        const statusLabel = (STATUS_META[r.status] || STATUS_META.error).label;
+        const sizeBytes = r.matchedFile ? r.matchedFile.size : '';
+        const cols = [
+          escapeCsvCell(r.record.fileName, { mitigateFormula: true }),
+          escapeCsvCell(r.record.normalizedPath, { mitigateFormula: true }),
+          escapeCsvCell(r.record.algorithm, { mitigateFormula: false }),
+          escapeCsvCell(r.record.expectedHash, { mitigateFormula: false }),
+          escapeCsvCell(r.actualHash || '', { mitigateFormula: false }),
+          escapeCsvCell(statusLabel, { mitigateFormula: false }),
+          escapeCsvCell(sizeBytes, { mitigateFormula: false }),
+          escapeCsvCell(r.record.sourceChecksumFile, { mitigateFormula: true })
+        ];
+        rows.push(cols.join(','));
+      }
+      return '\uFEFF' + rows.join('\r\n');
+    }
+
+    function buildJsonContent(results) {
+      const payload = {
+        generatedAt: new Date().toISOString(),
+        totalCount: results.length,
+        items: results.map(function (r) {
+          return {
+            fileName: r.record.fileName,
+            relativePath: r.record.normalizedPath,
+            algorithm: r.record.algorithm,
+            expectedHash: r.record.expectedHash,
+            actualHash: r.actualHash || null,
+            status: (STATUS_META[r.status] || STATUS_META.error).label,
+            statusCode: r.status,
+            sizeBytes: r.matchedFile ? r.matchedFile.size : null,
+            sourceChecksumFile: r.record.sourceChecksumFile
+          };
+        })
+      };
+      return JSON.stringify(payload, null, 2);
+    }
+
+    function triggerDownload(content, mimeType, fileName) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.setTimeout(function () {
+        URL.revokeObjectURL(url);
+      }, 1000);
+    }
+
+    function resetAllState() {
+      if (appState.isRunning) {
+        cancelVerification();
+      }
+      appState.checksumFiles = [];
+      appState.records = [];
+      appState.parseStats = { totalLines: 0, validLines: 0, commentLines: 0, emptyLines: 0, invalidLines: 0 };
+      appState.parseWarnings = [];
+      appState.targetFiles = [];
+      appState.results = [];
+      appState.extraTargetFiles = [];
+      appState.manualOverrides.clear();
+      appState.selectedResultId = null;
+      dom.checksumFileInput.value = '';
+      dom.targetFileInput.value = '';
+      dom.targetFolderInput.value = '';
+      updateProgressUI(false);
+      renderChecksumFileList();
+      renderTargetFileList();
+      renderResultsTable();
+      announceStatus('모든 파일과 검사 결과를 초기화했습니다.');
+    }
+
+    function applyTheme(theme) {
+      const resolved = theme === 'dark' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', resolved);
+      if (dom.themeToggleBtn) {
+        dom.themeToggleBtn.textContent = resolved === 'dark' ? '테마: 다크' : '테마: 라이트';
+        dom.themeToggleBtn.setAttribute('aria-pressed', resolved === 'dark' ? 'true' : 'false');
+      }
+    }
+
+    function initTheme() {
+      const saved = safeStorageGet(THEME_STORAGE_KEY);
+      if (saved === 'dark' || saved === 'light') {
+        applyTheme(saved);
+        return;
+      }
+      let prefersDark = false;
+      try {
+        prefersDark = Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      } catch (e) {}
+      applyTheme(prefersDark ? 'dark' : 'light');
+    }
+
+    function bindDropzone(element, onFiles) {
+      const prevent = function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      };
+      element.addEventListener('dragenter', function (ev) {
+        prevent(ev);
+        if (!appState.isRunning) element.classList.add('is-dragover');
+      });
+      element.addEventListener('dragover', function (ev) {
+        prevent(ev);
+        if (!appState.isRunning) element.classList.add('is-dragover');
+      });
+      element.addEventListener('dragleave', function (ev) {
+        prevent(ev);
+        element.classList.remove('is-dragover');
+      });
+      element.addEventListener('drop', function (ev) {
+        prevent(ev);
+        element.classList.remove('is-dragover');
+        if (appState.isRunning) return;
+        if (ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files.length > 0) {
+          onFiles(ev.dataTransfer.files);
+        }
+      });
+    }
+
+    async function runBuiltInSelfTests() {
+      const enc = new TextEncoder();
+      const cases = [];
+
+      function assertEq(name, actual, expected) {
+        const pass = actual === expected;
+        cases.push({ name: name, pass: pass, detail: pass ? 'PASS' : 'FAIL (기대: ' + expected + ', 실제: ' + actual + ')' });
+      }
+
+      assertEq('CRC32("123456789")', computeCrc32Bytes(enc.encode('123456789')), 'CBF43926');
+      assertEq('MD5("")', computeMd5Bytes(new Uint8Array(0)), 'd41d8cd98f00b204e9800998ecf8427e');
+      assertEq('MD5("abc")', computeMd5Bytes(enc.encode('abc')), '900150983cd24fb0d6963f7d28e17f72');
+
+      const koBytes = enc.encode('한글');
+      assertEq('MD5(UTF-8 "한글") 길이', computeMd5Bytes(koBytes).length, 32);
+
+      if (appState.capabilities.subtleCrypto) {
+        assertEq('SHA-1("")', await computeShaBytes('SHA-1', new Uint8Array(0).buffer), 'da39a3ee5e6b4b0d3255bfef95601890afd80709');
+        assertEq('SHA-1("abc")', await computeShaBytes('SHA-1', enc.encode('abc').buffer), 'a9993e364706816aba3e25717850c26c9cd0d89d');
+        assertEq('SHA-256("")', await computeShaBytes('SHA-256', new Uint8Array(0).buffer), 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
+        assertEq('SHA-256("abc")', await computeShaBytes('SHA-256', enc.encode('abc').buffer), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+      } else {
+        cases.push({ name: 'SHA-1/SHA-256 (Web Crypto)', pass: true, detail: 'SKIP (비보안 컨텍스트 또는 미지원 환경)' });
+      }
+
+      const sfvSample = '; comment\r\nmy file 한글.zip cbf43926\r\nbad_line_without_crc\r\n';
+      const sfvParsed = parseChecksumText(sfvSample, 'sample.sfv');
+      assertEq('SFV 유효 항목 수', sfvParsed.records.length, 1);
+      assertEq('SFV 공백+한글 파일명', sfvParsed.records[0].fileName, 'my file 한글.zip');
+      assertEq('SFV 오류 행 감지', sfvParsed.stats.invalidLines, 1);
+
+      const md5Sample = [
+        'd41d8cd98f00b204e9800998ecf8427e  empty.txt',
+        '900150983cd24fb0d6963f7d28e17f72 *sub/abc.bin',
+        'MD5 (bsd file.dat) = 900150983cd24fb0d6963f7d28e17f72'
+      ].join('\n');
+      const md5Parsed = parseChecksumText(md5Sample, 'test.md5');
+      assertEq('MD5 GNU/Binary/BSD 파싱 건수', md5Parsed.records.length, 3);
+      assertEq('MD5 BSD 파일명', md5Parsed.records[2].fileName, 'bsd file.dat');
+
+      assertEq('경로 정규화(.. 제거)', normalizeRelativePath('..\\dir\\.\\sub\\file.bin'), 'dir/sub/file.bin');
+
+      const mockRecs = parseChecksumText('d41d8cd98f00b204e9800998ecf8427e  dup.txt', 't.md5').records;
+      const mockTargets = [
+        { id: 't1', name: 'dup.txt', normalizedPath: 'a/dup.txt', size: 0, file: null },
+        { id: 't2', name: 'dup.txt', normalizedPath: 'b/dup.txt', size: 0, file: null }
+      ];
+      const matchRes = matchRecordsToTargetFiles(mockRecs, mockTargets, new Map());
+      assertEq('중복 파일명 모호한 매칭', matchRes.results[0].status, 'ambiguous');
+
+      assertEq('CSV 수식 완화 및 따옴표 이스케이프', escapeCsvCell('=1+1,"a"', { mitigateFormula: true }), '"\'=1+1,""a"""');
+
+      dom.selfTestList.textContent = '';
+      let passed = 0;
+      for (let i = 0; i < cases.length; i++) {
+        if (cases[i].pass) passed++;
+        const li = document.createElement('li');
+        li.textContent = '[' + (cases[i].pass ? 'OK' : 'FAIL') + '] ' + cases[i].name + ' — ' + cases[i].detail;
+        dom.selfTestList.appendChild(li);
+      }
+      dom.selfTestSummary.textContent = passed + ' / ' + cases.length + ' 통과';
+    }
+
+    function cacheDom() {
+      const ids = [
+        'themeToggleBtn', 'liveRegion', 'clearChecksumsBtn', 'checksumDropzone',
+        'selectChecksumBtn', 'checksumFileInput', 'encodingSelect', 'checksumFileList',
+        'checksumParseSummary', 'checksumWarningsBox', 'checksumWarningsTitle',
+        'checksumWarningsList', 'clearTargetsBtn', 'targetDropzone',
+        'selectTargetFilesBtn', 'selectTargetFolderBtn', 'targetFileInput',
+        'targetFolderInput', 'maxSizeSelect', 'capabilityNotice', 'targetFilesSummary',
+        'targetFileList', 'runCheckBtn', 'cancelCheckBtn', 'resetAllBtn',
+        'exportCsvBtn', 'exportJsonBtn', 'progressWrap', 'progressLabel',
+        'progressPercent', 'progressBar', 'progressFill', 'progressFile',
+        'progressCount', 'statTotal', 'statMatch', 'statMismatch', 'statMissing',
+        'statNeedsAttention', 'searchInput', 'algoFilter', 'statusFilter',
+        'sortSelect', 'resetFilterBtn', 'preCheckGuide', 'resultsTableWrap',
+        'resultsTableBody', 'noFilterMatch', 'extraFilesSection', 'extraFilesTitle',
+        'extraFilesList', 'detailEmpty', 'detailContent', 'detailStatus', 'detailPath',
+        'detailAlgoSource', 'detailSizeTime', 'detailExpectedInput', 'detailExpectedHint',
+        'copyExpectedBtn', 'detailActualInput', 'detailActualHint', 'copyActualBtn',
+        'detailMultiAlgoWrap', 'detailMultiAlgo', 'detailAmbiguousWrap',
+        'ambiguousSelect', 'applyAmbiguousBtn', 'detailMessageWrap', 'detailMessage',
+        'runSelfTestBtn', 'selfTestSummary', 'selfTestList'
+      ];
+      for (let i = 0; i < ids.length; i++) {
+        dom[ids[i]] = document.getElementById(ids[i]);
+      }
+    }
+
+    function applyCapabilityHints() {
+      const notices = [];
+      if (!appState.capabilities.webkitDirectory) {
+        dom.selectTargetFolderBtn.disabled = true;
+        dom.selectTargetFolderBtn.title = '현재 브라우저에서 폴더 선택을 지원하지 않습니다.';
+        notices.push('이 브라우저는 폴더 선택을 지원하지 않아 다중 파일 선택을 사용해야 합니다.');
+      }
+      if (!appState.capabilities.subtleCrypto) {
+        notices.push('현재 환경에서 Web Crypto API를 사용할 수 없어 SHA-1/SHA-256 검사는 지원 불가로 표시됩니다. CRC32(SFV)와 MD5는 정상 작동합니다.');
+      }
+      if (notices.length > 0) {
+        dom.capabilityNotice.classList.remove('hidden');
+        dom.capabilityNotice.classList.add('is-warn');
+        dom.capabilityNotice.textContent = notices.join(' ');
+      }
+    }
+
+    function bindEvents() {
+      dom.themeToggleBtn.addEventListener('click', function () {
+        const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+        const next = current === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
+        safeStorageSet(THEME_STORAGE_KEY, next);
+      });
+
+      dom.selectChecksumBtn.addEventListener('click', function () {
+        dom.checksumFileInput.click();
+      });
+
+      dom.checksumFileInput.addEventListener('change', function (ev) {
+        if (ev.target.files && ev.target.files.length > 0) {
+          handleChecksumFilesAdded(ev.target.files);
+          ev.target.value = '';
+        }
+      });
+
+      dom.clearChecksumsBtn.addEventListener('click', function () {
+        if (appState.isRunning) return;
+        appState.checksumFiles = [];
+        appState.manualOverrides.clear();
+        dom.checksumFileInput.value = '';
+        rebuildRecordsAndMatches();
+      });
+
+      dom.encodingSelect.addEventListener('change', function (ev) {
+        appState.encodingPreference = ev.target.value;
+        rebuildRecordsAndMatches();
+      });
+
+      dom.selectTargetFilesBtn.addEventListener('click', function () {
+        dom.targetFileInput.click();
+      });
+
+      dom.selectTargetFolderBtn.addEventListener('click', function () {
+        if (appState.capabilities.webkitDirectory) {
+          dom.targetFolderInput.click();
+        }
+      });
+
+      dom.targetFileInput.addEventListener('change', function (ev) {
+        if (ev.target.files && ev.target.files.length > 0) {
+          handleTargetFilesAdded(ev.target.files);
+          ev.target.value = '';
+        }
+      });
+
+      dom.targetFolderInput.addEventListener('change', function (ev) {
+        if (ev.target.files && ev.target.files.length > 0) {
+          handleTargetFilesAdded(ev.target.files);
+          ev.target.value = '';
+        }
+      });
+
+      dom.clearTargetsBtn.addEventListener('click', function () {
+        if (appState.isRunning) return;
+        appState.targetFiles = [];
+        appState.manualOverrides.clear();
+        dom.targetFileInput.value = '';
+        dom.targetFolderInput.value = '';
+        rebuildRecordsAndMatches();
+      });
+
+      dom.maxSizeSelect.addEventListener('change', function (ev) {
+        const parsed = parseInt(ev.target.value, 10);
+        if (Number.isFinite(parsed) && parsed > 0) {
+          appState.maxFileSizeBytes = parsed;
+        }
+      });
+
+      bindDropzone(dom.checksumDropzone, handleChecksumFilesAdded);
+      bindDropzone(dom.targetDropzone, handleTargetFilesAdded);
+
+      dom.runCheckBtn.addEventListener('click', runVerificationAll);
+      dom.cancelCheckBtn.addEventListener('click', cancelVerification);
+      dom.resetAllBtn.addEventListener('click', resetAllState);
+
+      dom.exportCsvBtn.addEventListener('click', function () {
+        if (appState.results.length === 0) return;
+        triggerDownload(buildCsvContent(appState.results), 'text/csv;charset=utf-8;', 'checksum-report.csv');
+        trackEvent('export_report', { format: 'csv' });
+      });
+
+      dom.exportJsonBtn.addEventListener('click', function () {
+        if (appState.results.length === 0) return;
+        triggerDownload(buildJsonContent(appState.results), 'application/json;charset=utf-8;', 'checksum-report.json');
+        trackEvent('export_report', { format: 'json' });
+      });
+
+      dom.searchInput.addEventListener('input', function (ev) {
+        appState.filters.search = ev.target.value;
+        renderResultsTable();
+      });
+
+      dom.algoFilter.addEventListener('change', function (ev) {
+        appState.filters.algorithm = ev.target.value;
+        renderResultsTable();
+      });
+
+      dom.statusFilter.addEventListener('change', function (ev) {
+        appState.filters.status = ev.target.value;
+        renderResultsTable();
+      });
+
+      dom.sortSelect.addEventListener('change', function (ev) {
+        appState.filters.sort = ev.target.value;
+        renderResultsTable();
+      });
+
+      dom.resetFilterBtn.addEventListener('click', function () {
+        appState.filters = { search: '', algorithm: 'all', status: 'all', sort: 'filename' };
+        dom.searchInput.value = '';
+        dom.algoFilter.value = 'all';
+        dom.statusFilter.value = 'all';
+        dom.sortSelect.value = 'filename';
+        renderResultsTable();
+      });
+
+      dom.copyExpectedBtn.addEventListener('click', function () {
+        copyTextWithFeedback(dom.detailExpectedInput.value, dom.copyExpectedBtn, dom.detailExpectedInput);
+      });
+
+      dom.copyActualBtn.addEventListener('click', function () {
+        copyTextWithFeedback(dom.detailActualInput.value, dom.copyActualBtn, dom.detailActualInput);
+      });
+
+      dom.applyAmbiguousBtn.addEventListener('click', applyAmbiguousSelection);
+      dom.runSelfTestBtn.addEventListener('click', runBuiltInSelfTests);
+    }
+
+    function init() {
+      cacheDom();
+      detectBrowserCapabilities();
+      initTheme();
+      applyCapabilityHints();
+      bindEvents();
+      renderChecksumFileList();
+      renderTargetFileList();
+      renderResultsTable();
+    }
+
+    init();
+  </script>
+</body>
+</html>

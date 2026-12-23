@@ -1,0 +1,2301 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OFX·QIF 거래내역 뷰어 — K앱박스</title>
+  <meta name="description" content="은행 거래내역 OFX/QFX/QIF 파일을 브라우저에서 열고 CSV로 저장합니다.">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('kappbox_ofx_theme');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var theme = (saved === 'light' || saved === 'dark') ? saved : (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { window.dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', 'G-SKQZEFH4ZR', { anonymize_ip: true, send_page_view: true });
+  </script>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-alt: #f0f2f5;
+      --text: #111827;
+      --text-muted: #4b5563;
+      --border: #d1d5db;
+      --border-soft: #e5e7eb;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-soft: #eff6ff;
+      --in-color: #0f766e;
+      --in-bg: #f0fdfa;
+      --out-color: #b91c1c;
+      --out-bg: #fef2f2;
+      --warn-color: #92400e;
+      --warn-bg: #fffbeb;
+      --warn-border: #fcd34d;
+      --focus: #2563eb;
+      --radius: 10px;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+      --font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0f172a;
+      --surface: #111827;
+      --surface-alt: #1f2937;
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+      --border: #374151;
+      --border-soft: #1f2937;
+      --accent: #60a5fa;
+      --accent-hover: #93c5fd;
+      --accent-soft: #1e293b;
+      --in-color: #5eead4;
+      --in-bg: #042f2e;
+      --out-color: #fca5a5;
+      --out-bg: #450a0a;
+      --warn-color: #fcd34d;
+      --warn-bg: #451a03;
+      --warn-border: #92400e;
+      --focus: #60a5fa;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .app-shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 100vh;
+    }
+
+    .app-header {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .brand-group {
+      min-width: 0;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .app-subtitle {
+      margin: 2px 0 0;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-alt);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    html[data-theme="dark"] .btn-primary {
+      color: #0f172a;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 12px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .card-title {
+      margin: 0 0 10px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .upload-zone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      text-align: center;
+      background: var(--surface-alt);
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .upload-zone.is-dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .upload-title {
+      margin: 0 0 6px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .upload-desc {
+      margin: 0 0 14px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .upload-actions {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .intro-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .intro-box {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 13px;
+    }
+
+    .intro-box h3 {
+      margin: 0 0 6px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .intro-box p,
+    .intro-box ol {
+      margin: 0;
+      color: var(--text-muted);
+    }
+
+    .intro-box ol {
+      padding-left: 18px;
+    }
+
+    .status-bar {
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-soft);
+      background: var(--surface);
+      font-size: 13px;
+      display: none;
+    }
+
+    .status-bar.is-visible {
+      display: block;
+    }
+
+    .status-bar.is-error {
+      background: var(--out-bg);
+      border-color: var(--out-color);
+      color: var(--out-color);
+    }
+
+    .status-bar.is-warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-color);
+    }
+
+    .status-bar.is-info {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .file-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .file-tab {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .file-tab.is-active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    html[data-theme="dark"] .file-tab.is-active {
+      color: #0f172a;
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr) 340px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+
+    .field-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .field-group label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .input,
+    .select {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    .date-range-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .summary-group {
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 10px;
+      background: var(--surface-alt);
+      margin-bottom: 8px;
+    }
+
+    .summary-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .summary-currency {
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .summary-kv {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      padding: 2px 0;
+    }
+
+    .summary-kv span:last-child {
+      font-family: var(--mono);
+      font-weight: 600;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 680px;
+      font-size: 13px;
+    }
+
+    thead th {
+      text-align: left;
+      padding: 9px 10px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border-soft);
+      vertical-align: top;
+      word-break: break-word;
+    }
+
+    tbody tr {
+      cursor: pointer;
+    }
+
+    tbody tr:hover {
+      background: var(--surface-alt);
+    }
+
+    tbody tr.is-selected {
+      background: var(--accent-soft);
+    }
+
+    .num-col {
+      text-align: right;
+      font-family: var(--mono);
+      white-space: nowrap;
+    }
+
+    .amt-in {
+      color: var(--in-color);
+      font-weight: 700;
+    }
+
+    .amt-out {
+      color: var(--out-color);
+      font-weight: 700;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--surface-alt);
+      border: 1px solid var(--border-soft);
+      margin-right: 4px;
+      margin-top: 2px;
+    }
+
+    .badge-warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-color);
+    }
+
+    .pagination {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .detail-list {
+      margin: 0;
+      display: grid;
+      grid-template-columns: 110px minmax(0, 1fr);
+      gap: 6px 10px;
+      font-size: 12px;
+    }
+
+    .detail-list dt {
+      color: var(--text-muted);
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .detail-list dd {
+      margin: 0;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+
+    .sub-heading {
+      margin: 14px 0 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .split-table {
+      min-width: 0;
+      font-size: 12px;
+    }
+
+    .split-table th,
+    .split-table td {
+      padding: 6px;
+    }
+
+    .promo-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: auto;
+    }
+
+    .promo-card {
+      display: block;
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      color: var(--text);
+      box-shadow: var(--shadow);
+    }
+
+    .promo-card:hover {
+      border-color: var(--accent);
+      text-decoration: none;
+    }
+
+    .promo-card strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .promo-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .promo-title-row strong {
+      margin-bottom: 0;
+    }
+
+    .free-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--in-bg);
+      border: 1px solid var(--in-color);
+      color: var(--in-color);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .promo-text {
+      margin: 0 0 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .app-footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 8px 0 16px;
+    }
+
+    .empty-state {
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    @media (max-width: 1180px) {
+      .workspace-grid {
+        grid-template-columns: 280px minmax(0, 1fr);
+      }
+      .detail-panel-col {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .workspace-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .intro-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .promo-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .app-shell {
+        padding: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand-group">
+        <h1 class="app-title">OFX·QIF 거래내역 뷰어</h1>
+        <p class="app-subtitle">은행 거래내역 OFX/QFX/QIF 파일을 브라우저에서 열고 CSV로 저장합니다.</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="themeToggleBtn" class="btn" aria-label="테마 전환">다크 모드</button>
+        <button type="button" id="resetAllBtn" class="btn">초기화</button>
+      </div>
+    </header>
+
+    <main id="mainContent">
+      <section class="card" aria-label="파일 업로드">
+        <div id="dropZone" class="upload-zone" tabindex="0" role="button" aria-label="OFX, QFX, QIF 파일 선택 또는 드래그앤드롭">
+          <p class="upload-title">OFX · QFX · QIF 파일을 여기에 끌어다 놓으세요</p>
+          <p class="upload-desc">지원 확장자: .ofx, .qfx, .qif, .txt (파일당 최대 20MB · 서버 업로드 0건)</p>
+          <div class="upload-actions">
+            <input id="fileInput" class="sr-only" type="file" multiple accept=".ofx,.qfx,.qif,.txt,text/plain,application/x-ofx,application/x-qfx,application/x-qif">
+            <button type="button" id="selectFileBtn" class="btn btn-primary">파일 선택</button>
+          </div>
+        </div>
+
+        <div id="introSection" class="intro-grid">
+          <div class="intro-box">
+            <h3>지원 형식</h3>
+            <p>OFX 1.x (SGML), OFX 2.x (XML), QFX, QIF (!Type:Bank, Cash, CCard, Invst). 계좌 로그인·결제·송금 기능은 제공하지 않습니다.</p>
+          </div>
+          <div class="intro-box">
+            <h3>개인정보 보호</h3>
+            <p>모든 파싱은 브라우저 메모리에서만 수행되며 서버로 전송되지 않습니다. 계좌번호는 기본 화면과 내보내기에서 마스킹·제외됩니다.</p>
+          </div>
+          <div class="intro-box">
+            <h3>사용 순서</h3>
+            <ol>
+              <li>파일 선택 또는 드래그앤드롭</li>
+              <li>요약·검색·필터로 거래 확인</li>
+              <li>CSV / JSON / HTML로 저장</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <div id="statusBar" class="status-bar" role="status" aria-live="polite" style="margin-top: 12px;"></div><section id="fileTabsSection" class="card" aria-label="불러온 파일 목록" style="display: none; margin-top: 12px;">
+        <div id="fileTabs" class="file-tabs"></div>
+      </section>
+
+      <div id="workspaceSection" class="workspace-grid" style="display: none; margin-top: 12px;">
+        <aside class="panel-stack" aria-label="요약 및 필터">
+          <section class="card">
+            <h2 class="card-title">요약</h2>
+            <div id="summaryContent"></div>
+            <div id="metadataContent" style="margin-top: 10px;"></div>
+          </section>
+
+          <section class="card">
+            <h2 class="card-title">인코딩 및 날짜 해석</h2>
+            <div class="field-group">
+              <label for="encodingSelect">텍스트 인코딩 (재해석)</label>
+              <select id="encodingSelect" class="select">
+                <option value="auto">자동 (UTF-8 우선)</option>
+                <option value="utf-8">UTF-8</option>
+                <option value="windows-1252">Windows-1252</option>
+                <option value="euc-kr">EUC-KR / CP949</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="qifYearPivotSelect">QIF 2자리 연도 해석 기준</label>
+              <select id="qifYearPivotSelect" class="select">
+                <option value="70">00~69 → 2000년대, 70~99 → 1900년대</option>
+                <option value="50">00~49 → 2000년대, 50~99 → 1900년대</option>
+                <option value="0">모두 2000년대</option>
+              </select>
+            </div>
+          </section>
+
+          <section class="card">
+            <h2 class="card-title">검색 · 필터</h2>
+            <div class="field-group">
+              <label for="searchInput">거래처 · 메모 검색</label>
+              <input id="searchInput" class="input" type="search" placeholder="예: 카페, 급여, Amazon">
+            </div>
+            <div class="field-group">
+              <label for="flowFilterSelect">입금 / 출금</label>
+              <select id="flowFilterSelect" class="select">
+                <option value="all">전체</option>
+                <option value="in">입금 (+)</option>
+                <option value="out">출금 (−)</option>
+                <option value="warn">확인 필요만</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="typeFilterSelect">거래 유형</label>
+              <select id="typeFilterSelect" class="select">
+                <option value="all">전체 유형</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="dateFromInput">기간 필터 (시작 ~ 종료)</label>
+              <div class="date-range-row">
+                <input id="dateFromInput" class="input" type="date" aria-label="시작 날짜">
+                <input id="dateToInput" class="input" type="date" aria-label="종료 날짜">
+              </div>
+            </div>
+            <div class="field-group">
+              <label for="sortSelect">정렬</label>
+              <select id="sortSelect" class="select">
+                <option value="date-desc">날짜 최신순</option>
+                <option value="date-asc">날짜 오래된순</option>
+                <option value="amt-desc">금액 내림차순</option>
+                <option value="amt-asc">금액 오름차순</option>
+              </select>
+            </div>
+            <button type="button" id="resetFiltersBtn" class="btn btn-sm" style="width: 100%; margin-top: 4px;">필터 초기화</button>
+          </section>
+        </aside>
+
+        <section class="card" aria-label="거래 내역 목록">
+          <div class="toolbar">
+            <div>
+              <h2 class="card-title" style="margin: 0;">거래 내역 <span id="txCountBadge" class="badge">0건</span></h2>
+            </div>
+            <div class="toolbar-actions">
+              <button type="button" id="exportCsvBtn" class="btn btn-sm">CSV 저장</button>
+              <button type="button" id="exportJsonBtn" class="btn btn-sm">JSON 저장</button>
+              <button type="button" id="exportHtmlBtn" class="btn btn-sm">HTML 저장</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table id="txTable">
+              <thead>
+                <tr>
+                  <th scope="col">날짜</th>
+                  <th scope="col">거래처 / 설명</th>
+                  <th scope="col">유형</th>
+                  <th scope="col" style="text-align: right;">금액</th>
+                  <th scope="col">통화</th>
+                  <th scope="col">상태</th>
+                </tr>
+              </thead>
+              <tbody id="txTableBody"></tbody>
+            </table>
+          </div>
+
+          <div id="tableEmptyState" class="empty-state" style="display: none;"></div>
+
+          <div id="paginationBar" class="pagination" style="display: none;">
+            <span id="paginationInfo"></span>
+            <div class="toolbar-actions">
+              <button type="button" id="prevPageBtn" class="btn btn-sm">이전</button>
+              <button type="button" id="nextPageBtn" class="btn btn-sm">다음</button>
+            </div>
+          </div>
+        </section>
+
+        <aside class="card detail-panel-col" aria-label="선택 거래 상세 정보">
+          <h2 class="card-title">거래 상세</h2>
+          <div id="detailContent" class="empty-state">목록에서 거래 행을 선택하면 상세 정보와 원본 필드를 확인할 수 있습니다.</div>
+        </aside>
+      </div>
+    </main>
+
+    <section class="promo-grid" aria-label="관련 링크">
+      <article class="promo-card">
+        <div class="promo-title-row">
+          <strong>Buy Me a Coffee</strong>
+        </div>
+        <p class="promo-text">이 도구가 도움이 되셨나요? 커피 한 잔으로 응원해 주세요.</p>
+        <a class="btn btn-sm" href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener noreferrer">응원하기</a>
+      </article>
+      <article class="promo-card">
+        <div class="promo-title-row">
+          <strong>돋보기</strong>
+          <span class="free-badge">무료</span>
+        </div>
+        <p class="promo-text">맥에서 파일과 폴더를 빠르게 찾는 무료 검색 앱입니다.</p>
+        <a class="btn btn-sm" href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener noreferrer">무료 받기</a>
+      </article>
+    </section>
+
+    <footer class="app-footer">© K앱박스</footer>
+  </div>
+
+  <script>
+    'use strict';
+
+    const MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024;
+    const PAGE_SIZE = 100;
+    const THEME_STORAGE_KEY = 'kappbox_ofx_theme';
+
+    const appState = {
+      files: [],
+      activeFileId: null,
+      selectedTxId: null,
+      filteredTransactions: [],
+      currentPage: 1,
+      revealAccountNumber: false,
+      qifYearPivot: 70,
+      filters: {
+        search: '',
+        flow: 'all',
+        type: 'all',
+        dateFrom: '',
+        dateTo: '',
+        sort: 'date-desc'
+      }
+    };
+
+    const dom = {
+      themeToggleBtn: document.getElementById('themeToggleBtn'),
+      resetAllBtn: document.getElementById('resetAllBtn'),
+      dropZone: document.getElementById('dropZone'),
+      fileInput: document.getElementById('fileInput'),
+      selectFileBtn: document.getElementById('selectFileBtn'),
+      introSection: document.getElementById('introSection'),
+      statusBar: document.getElementById('statusBar'),
+      fileTabsSection: document.getElementById('fileTabsSection'),
+      fileTabs: document.getElementById('fileTabs'),
+      workspaceSection: document.getElementById('workspaceSection'),
+      summaryContent: document.getElementById('summaryContent'),
+      metadataContent: document.getElementById('metadataContent'),
+      encodingSelect: document.getElementById('encodingSelect'),
+      qifYearPivotSelect: document.getElementById('qifYearPivotSelect'),
+      searchInput: document.getElementById('searchInput'),
+      flowFilterSelect: document.getElementById('flowFilterSelect'),
+      typeFilterSelect: document.getElementById('typeFilterSelect'),
+      dateFromInput: document.getElementById('dateFromInput'),
+      dateToInput: document.getElementById('dateToInput'),
+      sortSelect: document.getElementById('sortSelect'),
+      resetFiltersBtn: document.getElementById('resetFiltersBtn'),
+      txCountBadge: document.getElementById('txCountBadge'),
+      exportCsvBtn: document.getElementById('exportCsvBtn'),
+      exportJsonBtn: document.getElementById('exportJsonBtn'),
+      exportHtmlBtn: document.getElementById('exportHtmlBtn'),
+      txTable: document.getElementById('txTable'),
+      txTableBody: document.getElementById('txTableBody'),
+      tableEmptyState: document.getElementById('tableEmptyState'),
+      paginationBar: document.getElementById('paginationBar'),
+      paginationInfo: document.getElementById('paginationInfo'),
+      prevPageBtn: document.getElementById('prevPageBtn'),
+      nextPageBtn: document.getElementById('nextPageBtn'),
+      detailContent: document.getElementById('detailContent')
+    };
+
+    function trackEvent(eventName, params) {
+      try {
+        if (typeof window.gtag === 'function') {
+          window.gtag('event', eventName, params || {});
+        }
+      } catch (e) {
+        // Ignore analytics errors
+      }
+    }
+
+    function createEl(tag, attrs, text) {
+      const el = document.createElement(tag);
+      if (attrs) {
+        const keys = Object.keys(attrs);
+        for (let i = 0; i < keys.length; i++) {
+          const k = keys[i];
+          if (k === 'className') {
+            el.className = attrs[k];
+          } else if (attrs[k] !== undefined && attrs[k] !== null) {
+            el.setAttribute(k, String(attrs[k]));
+          }
+        }
+      }
+      if (text !== undefined && text !== null) {
+        el.textContent = String(text);
+      }
+      return el;
+    }
+
+    function clearEl(el) {
+      while (el.firstChild) {
+        el.removeChild(el.firstChild);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str === undefined || str === null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function stripUtf8Bom(text) {
+      if (typeof text === 'string' && text.charCodeAt(0) === 0xFEFF) {
+        return text.slice(1);
+      }
+      return text;
+    }
+
+    function sanitizeFileBaseName(name) {
+      const raw = String(name || 'transactions').replace(/\.[^.]+$/, '');
+      const cleaned = raw.replace(/[^a-zA-Z0-9가-힣._-]+/g, '-').replace(/^-+|-+$/g, '');
+      return cleaned || 'transactions';
+    }
+
+    function maskAccountNumber(value) {
+      const s = String(value || '').trim();
+      if (!s) return '';
+      if (s.length <= 4) return '••••';
+      return '•'.repeat(Math.max(4, s.length - 4)) + s.slice(-4);
+    }
+
+    function parseAmountString(raw) {
+      const original = String(raw === undefined || raw === null ? '' : raw).trim();
+      if (!original) {
+        return { valid: false, value: null, scaled: null, scale: 0, original: original, warning: '금액 누락' };
+      }
+      let s = original.replace(/\s+/g, '');
+      let negative = false;
+      if (s.startsWith('(') && s.endsWith(')')) {
+        negative = true;
+        s = s.slice(1, -1);
+      }
+      s = s.replace(/[$€£¥₩원,]/g, '');
+      if (s.startsWith('-')) {
+        negative = !negative;
+        s = s.slice(1);
+      } else if (s.startsWith('+')) {
+        s = s.slice(1);
+      }
+      if (!/^\d+(\.\d+)?$/.test(s)) {
+        return { valid: false, value: null, scaled: null, scale: 0, original: original, warning: '금액 파싱 실패' };
+      }
+      const num = (negative ? -1 : 1) * Number(s);
+      if (!Number.isFinite(num)) {
+        return { valid: false, value: null, scaled: null, scale: 0, original: original, warning: '금액 범위 초과' };
+      }
+      const parts = s.split('.');
+      const scale = parts.length > 1 ? parts[1].length : 0;
+      const intStr = (negative ? '-' : '') + parts[0] + (parts[1] || '');
+      return { valid: true, value: num, scaled: intStr, scale: scale, original: original, warning: null };
+    }
+
+    function formatScaledSum(transactions, predicate) {
+      let maxScale = 2;
+      const validItems = [];
+      for (let i = 0; i < transactions.length; i++) {
+        const tx = transactions[i];
+        if (!tx.amountValid) continue;
+        if (predicate && !predicate(tx)) continue;
+        if (tx.amountScale > maxScale) maxScale = tx.amountScale;
+        validItems.push(tx);
+      }
+      const factor = Math.pow(10, Math.min(maxScale, 6));
+      let totalUnits = 0;
+      for (let i = 0; i < validItems.length; i++) {
+        totalUnits += Math.round(validItems[i].amount * factor);
+      }
+      return totalUnits / factor;
+    }
+
+    function formatNumber(val, fractionDigits) {
+      if (val === null || val === undefined || !Number.isFinite(val)) return '-';
+      const digits = fractionDigits !== undefined ? fractionDigits : 2;
+      return val.toLocaleString('ko-KR', {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: Math.max(digits, 4)
+      });
+    }
+
+    function formatAmountDisplay(tx) {
+      if (!tx.amountValid) {
+        return tx.rawAmount || '확인 필요';
+      }
+      const signPrefix = tx.amount > 0 ? '+' : (tx.amount < 0 ? '−' : '');
+      const absFormatted = Math.abs(tx.amount).toLocaleString('ko-KR', {
+        minimumFractionDigits: Math.min(Math.max(tx.amountScale, 2), 4),
+        maximumFractionDigits: 4
+      });
+      return signPrefix + absFormatted;
+    }
+
+    function parseOfxDate(raw) {
+      const original = String(raw || '').trim();
+      if (!original) {
+        return { valid: false, isoDate: '', display: '', tz: '', original: original, warning: '날짜 누락' };
+      }
+      const m = original.match(/^(\d{4})(\d{2})(\d{2})(?:(\d{2})(\d{2})(\d{2})?(?:\.\d+)?)?(?:\[([^\]]+)\])?/);
+      if (!m) {
+        return { valid: false, isoDate: '', display: original, tz: '', original: original, warning: '날짜 형식 확인 필요' };
+      }
+      const y = Number(m[1]);
+      const mo = Number(m[2]);
+      const d = Number(m[3]);
+      if (mo < 1 || mo > 12 || d < 1 || d > 31) {
+        return { valid: false, isoDate: '', display: original, tz: '', original: original, warning: '유효하지 않은 날짜' };
+      }
+      const isoDate = m[1] + '-' + m[2] + '-' + m[3];
+      const timePart = (m[4] && m[5]) ? (' ' + m[4] + ':' + m[5] + (m[6] ? ':' + m[6] : '')) : '';
+      const tz = m[7] ? m[7] : '';
+      return {
+        valid: true,
+        isoDate: isoDate,
+        display: isoDate + timePart + (tz ? ' [' + tz + ']' : ''),
+        tz: tz,
+        original: original,
+        warning: null
+      };
+    }
+
+    function parseQifDate(raw, pivot) {
+      const original = String(raw || '').trim();
+      if (!original) {
+        return { valid: false, isoDate: '', display: '', original: original, warning: '날짜 누락' };
+      }
+      let m = original.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+      if (m) {
+        const iso = m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0');
+        return { valid: true, isoDate: iso, display: iso, original: original, warning: null };
+      }
+      m = original.match(/^(\d{1,2})[\/\-](\d{1,2})['\/\-](\d{2,4})$/);
+      if (m) {
+        const mo = Number(m[1]);
+        const d = Number(m[2]);
+        let y = Number(m[3]);
+        if (m[3].length === 2) {
+          y = (pivot === 0) ? (2000 + y) : (y < pivot ? 2000 + y : 1900 + y);
+        }
+        if (mo < 1 || mo > 12 || d < 1 || d > 31) {
+          return { valid: false, isoDate: '', display: original, original: original, warning: '유효하지 않은 날짜' };
+        }
+        const iso = String(y).padStart(4, '0') + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+        return { valid: true, isoDate: iso, display: iso, original: original, warning: null };
+      }
+      return { valid: false, isoDate: '', display: original, original: original, warning: '날짜 형식 확인 필요' };
+    }
+
+    function getActiveFile() {
+      for (let i = 0; i < appState.files.length; i++) {
+        if (appState.files[i].id === appState.activeFileId) {
+          return appState.files[i];
+        }
+      }
+      return null;
+    }
+
+    function setStatus(message, type) {
+      if (!message) {
+        dom.statusBar.textContent = '';
+        dom.statusBar.className = 'status-bar';
+        return;
+      }
+      dom.statusBar.textContent = message;
+      dom.statusBar.className = 'status-bar is-visible ' + (type ? 'is-' + type : 'is-info');
+    }function extractTagValueSgml(block, tagName) {
+      const re = new RegExp('<' + tagName + '>\\s*([^<\\r\\n]*)', 'i');
+      const m = block.match(re);
+      return m ? m[1].trim() : '';
+    }
+
+    function extractAllBlocksSgml(text, tagName) {
+      const results = [];
+      const openRe = new RegExp('<' + tagName + '>', 'ig');
+      const closeRe = new RegExp('</' + tagName + '>', 'i');
+      let match;
+      while ((match = openRe.exec(text)) !== null) {
+        const start = match.index + match[0].length;
+        const rest = text.slice(start);
+        const closeMatch = closeRe.exec(rest);
+        if (closeMatch) {
+          results.push(rest.slice(0, closeMatch.index));
+          openRe.lastIndex = start + closeMatch.index + closeMatch[0].length;
+        } else {
+          const nextOpen = new RegExp('<' + tagName + '>', 'i').exec(rest);
+          if (nextOpen) {
+            results.push(rest.slice(0, nextOpen.index));
+            openRe.lastIndex = start + nextOpen.index;
+          } else {
+            results.push(rest);
+            break;
+          }
+        }
+      }
+      return results;
+    }
+
+    function getXmlDirectText(node, localName) {
+      const target = localName.toUpperCase();
+      for (let i = 0; i < node.children.length; i++) {
+        const child = node.children[i];
+        if ((child.localName || child.nodeName).toUpperCase() === target) {
+          return (child.textContent || '').trim();
+        }
+      }
+      return '';
+    }
+
+    function getXmlElementsByLocalName(root, localName) {
+      const target = localName.toUpperCase();
+      const all = root.getElementsByTagName('*');
+      const matched = [];
+      for (let i = 0; i < all.length; i++) {
+        const el = all[i];
+        if ((el.localName || el.nodeName).toUpperCase() === target) {
+          matched.push(el);
+        }
+      }
+      return matched;
+    }
+
+    function buildNormalizedTx(base) {
+      const warnings = Array.isArray(base.warnings) ? base.warnings.slice() : [];
+      if (!base.name && !base.memo) {
+        warnings.push('거래처/메모 누락');
+      }
+      return {
+        id: base.fileId + '-' + base.index,
+        fileId: base.fileId,
+        fileName: base.fileName,
+        index: base.index,
+        dateIso: base.dateIso || '',
+        dateDisplay: base.dateDisplay || base.rawDate || '',
+        rawDate: base.rawDate || '',
+        dateValid: Boolean(base.dateValid),
+        type: base.type || 'UNKNOWN',
+        name: base.name || base.memo || '(설명 없음)',
+        payee: base.payee || '',
+        memo: base.memo || '',
+        amount: base.amountValid ? base.amount : null,
+        amountValid: Boolean(base.amountValid),
+        amountScale: base.amountScale || 0,
+        rawAmount: base.rawAmount || '',
+        currency: base.currency || '',
+        fitid: base.fitid || '',
+        checkNum: base.checkNum || '',
+        refNum: base.refNum || '',
+        sic: base.sic || '',
+        category: base.category || '',
+        cleared: base.cleared || '',
+        address: base.address || '',
+        splits: Array.isArray(base.splits) ? base.splits : [],
+        extraFields: base.extraFields || {},
+        rawFields: base.rawFields || {},
+        warnings: warnings,
+        isDuplicateFitid: false
+      };
+    }
+
+    function markDuplicateFitids(transactions) {
+      const counts = {};
+      for (let i = 0; i < transactions.length; i++) {
+        const fid = transactions[i].fitid;
+        if (fid) {
+          counts[fid] = (counts[fid] || 0) + 1;
+        }
+      }
+      for (let i = 0; i < transactions.length; i++) {
+        const tx = transactions[i];
+        if (tx.fitid && counts[tx.fitid] > 1) {
+          tx.isDuplicateFitid = true;
+          tx.warnings.push('중복 FITID');
+        }
+      }
+    }
+
+    function parseOfxXml(text, fileId, fileName) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(text, 'application/xml');
+      const parseErr = doc.getElementsByTagName('parsererror');
+      if (parseErr && parseErr.length > 0) {
+        return null;
+      }
+      const root = doc.documentElement;
+      if (!root || (root.localName || root.nodeName).toUpperCase() !== 'OFX') {
+        return null;
+      }
+
+      const defaultCurrencyEls = getXmlElementsByLocalName(root, 'CURDEF');
+      const defaultCurrency = defaultCurrencyEls.length > 0 ? (defaultCurrencyEls[0].textContent || '').trim() : '';
+
+      const acctEls = getXmlElementsByLocalName(root, 'ACCTID');
+      const bankEls = getXmlElementsByLocalName(root, 'BANKID');
+      const orgEls = getXmlElementsByLocalName(root, 'ORG');
+      const acctTypeEls = getXmlElementsByLocalName(root, 'ACCTTYPE');
+
+      const ledgerBalEls = getXmlElementsByLocalName(root, 'LEDGERBAL');
+      let ledgerBalance = '';
+      let ledgerDate = '';
+      if (ledgerBalEls.length > 0) {
+        ledgerBalance = getXmlDirectText(ledgerBalEls[0], 'BALAMT');
+        ledgerDate = getXmlDirectText(ledgerBalEls[0], 'DTASOF');
+      }
+
+      const availBalEls = getXmlElementsByLocalName(root, 'AVAILBAL');
+      let availBalance = '';
+      if (availBalEls.length > 0) {
+        availBalance = getXmlDirectText(availBalEls[0], 'BALAMT');
+      }
+
+      const trnEls = getXmlElementsByLocalName(root, 'STMTTRN');
+      const transactions = [];
+      for (let i = 0; i < trnEls.length; i++) {
+        const node = trnEls[i];
+        const rawFields = {};
+        for (let c = 0; c < node.children.length; c++) {
+          const ch = node.children[c];
+          const k = (ch.localName || ch.nodeName).toUpperCase();
+          rawFields[k] = (ch.textContent || '').trim();
+        }
+        const dateInfo = parseOfxDate(rawFields.DTPOSTED || rawFields.DTUSER || '');
+        const amtInfo = parseAmountString(rawFields.TRNAMT || '');
+        const warnings = [];
+        if (dateInfo.warning) warnings.push(dateInfo.warning);
+        if (amtInfo.warning) warnings.push(amtInfo.warning);
+        transactions.push(buildNormalizedTx({
+          fileId: fileId,
+          fileName: fileName,
+          index: i + 1,
+          dateIso: dateInfo.isoDate,
+          dateDisplay: dateInfo.display,
+          rawDate: dateInfo.original,
+          dateValid: dateInfo.valid,
+          type: rawFields.TRNTYPE || 'OTHER',
+          name: rawFields.NAME || rawFields.PAYEE || rawFields.MEMO || '',
+          payee: rawFields.PAYEE || '',
+          memo: rawFields.MEMO || '',
+          amount: amtInfo.value,
+          amountValid: amtInfo.valid,
+          amountScale: amtInfo.scale,
+          rawAmount: amtInfo.original,
+          currency: rawFields.CURRENCY || defaultCurrency || '',
+          fitid: rawFields.FITID || '',
+          checkNum: rawFields.CHECKNUM || '',
+          refNum: rawFields.REFNUM || '',
+          sic: rawFields.SIC || '',
+          rawFields: rawFields,
+          warnings: warnings
+        }));
+      }
+
+      markDuplicateFitids(transactions);
+
+      return {
+        format: 'OFX 2.x (XML)',
+        metadata: {
+          org: orgEls.length ? (orgEls[0].textContent || '').trim() : '',
+          bankId: bankEls.length ? (bankEls[0].textContent || '').trim() : '',
+          acctType: acctTypeEls.length ? (acctTypeEls[0].textContent || '').trim() : '',
+          acctId: acctEls.length ? (acctEls[0].textContent || '').trim() : '',
+          currency: defaultCurrency,
+          ledgerBalance: ledgerBalance,
+          ledgerDate: ledgerDate ? parseOfxDate(ledgerDate).display : '',
+          availBalance: availBalance
+        },
+        transactions: transactions,
+        warnings: transactions.length === 0 ? ['STMTTRN 거래 항목이 없습니다.'] : []
+      };
+    }
+
+    function parseOfxSgml(text, fileId, fileName) {
+      const upper = text.toUpperCase();
+      if (upper.indexOf('<OFX>') === -1 && upper.indexOf('OFXHEADER:') === -1) {
+        return null;
+      }
+
+      const defaultCurrency = extractTagValueSgml(text, 'CURDEF');
+      const acctId = extractTagValueSgml(text, 'ACCTID');
+      const bankId = extractTagValueSgml(text, 'BANKID');
+      const org = extractTagValueSgml(text, 'ORG');
+      const acctType = extractTagValueSgml(text, 'ACCTTYPE');
+
+      const ledgerBlocks = extractAllBlocksSgml(text, 'LEDGERBAL');
+      const ledgerBalance = ledgerBlocks.length ? extractTagValueSgml(ledgerBlocks[0], 'BALAMT') : '';
+      const ledgerDateRaw = ledgerBlocks.length ? extractTagValueSgml(ledgerBlocks[0], 'DTASOF') : '';
+      const availBlocks = extractAllBlocksSgml(text, 'AVAILBAL');
+      const availBalance = availBlocks.length ? extractTagValueSgml(availBlocks[0], 'BALAMT') : '';
+
+      const blocks = extractAllBlocksSgml(text, 'STMTTRN');
+      const transactions = [];
+      const knownTags = ['TRNTYPE', 'DTPOSTED', 'DTUSER', 'TRNAMT', 'FITID', 'NAME', 'PAYEE', 'MEMO', 'CHECKNUM', 'REFNUM', 'SIC', 'CURRENCY'];
+
+      for (let i = 0; i < blocks.length; i++) {
+        const blk = blocks[i];
+        const rawFields = {};
+        for (let t = 0; t < knownTags.length; t++) {
+          const val = extractTagValueSgml(blk, knownTags[t]);
+          if (val) rawFields[knownTags[t]] = val;
+        }
+        const dateInfo = parseOfxDate(rawFields.DTPOSTED || rawFields.DTUSER || '');
+        const amtInfo = parseAmountString(rawFields.TRNAMT || '');
+        const warnings = [];
+        if (dateInfo.warning) warnings.push(dateInfo.warning);
+        if (amtInfo.warning) warnings.push(amtInfo.warning);
+
+        transactions.push(buildNormalizedTx({
+          fileId: fileId,
+          fileName: fileName,
+          index: i + 1,
+          dateIso: dateInfo.isoDate,
+          dateDisplay: dateInfo.display,
+          rawDate: dateInfo.original,
+          dateValid: dateInfo.valid,
+          type: rawFields.TRNTYPE || 'OTHER',
+          name: rawFields.NAME || rawFields.PAYEE || rawFields.MEMO || '',
+          payee: rawFields.PAYEE || '',
+          memo: rawFields.MEMO || '',
+          amount: amtInfo.value,
+          amountValid: amtInfo.valid,
+          amountScale: amtInfo.scale,
+          rawAmount: amtInfo.original,
+          currency: rawFields.CURRENCY || defaultCurrency || '',
+          fitid: rawFields.FITID || '',
+          checkNum: rawFields.CHECKNUM || '',
+          refNum: rawFields.REFNUM || '',
+          sic: rawFields.SIC || '',
+          rawFields: rawFields,
+          warnings: warnings
+        }));
+      }
+
+      markDuplicateFitids(transactions);
+
+      return {
+        format: 'OFX 1.x (SGML)',
+        metadata: {
+          org: org,
+          bankId: bankId,
+          acctType: acctType,
+          acctId: acctId,
+          currency: defaultCurrency,
+          ledgerBalance: ledgerBalance,
+          ledgerDate: ledgerDateRaw ? parseOfxDate(ledgerDateRaw).display : '',
+          availBalance: availBalance
+        },
+        transactions: transactions,
+        warnings: transactions.length === 0 ? ['STMTTRN 거래 항목이 없습니다.'] : []
+      };
+    }
+
+    function parseQif(text, fileId, fileName, yearPivot) {
+      const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+      let currentSection = '';
+      let sawHeader = false;
+      const transactions = [];
+      const fileWarnings = [];
+      const supportedTxSections = { BANK: true, CASH: true, CCARD: true, OTH_A: true, OTH_L: true, INVST: true };
+      let current = null;
+      let currentSplit = null;
+
+      function flushRecord() {
+        if (!current) return;
+        if (currentSplit) {
+          current.splits.push(currentSplit);
+          currentSplit = null;
+        }
+        const dateInfo = parseQifDate(current.rawFields.D || '', yearPivot);
+        const amtRaw = current.rawFields.T !== undefined ? current.rawFields.T : (current.rawFields.U || '');
+        const amtInfo = parseAmountString(amtRaw);
+        const warnings = [];
+        if (dateInfo.warning) warnings.push(dateInfo.warning);
+        if (amtInfo.warning) warnings.push(amtInfo.warning);
+
+        if (current.splits.length > 0 && amtInfo.valid) {
+          let splitSum = 0;
+          let allSplitValid = true;
+          for (let s = 0; s < current.splits.length; s++) {
+            const spAmt = parseAmountString(current.splits[s].amountRaw || '');
+            if (spAmt.valid) {
+              splitSum += spAmt.value;
+            } else {
+              allSplitValid = false;
+            }
+          }
+          if (allSplitValid && Math.abs(splitSum - amtInfo.value) > 0.005) {
+            warnings.push('분할 합계 불일치');
+          }
+        }
+
+        const txType = currentSection || 'QIF';
+        transactions.push(buildNormalizedTx({
+          fileId: fileId,
+          fileName: fileName,
+          index: transactions.length + 1,
+          dateIso: dateInfo.isoDate,
+          dateDisplay: dateInfo.display,
+          rawDate: dateInfo.original,
+          dateValid: dateInfo.valid,
+          type: txType,
+          name: current.rawFields.P || current.rawFields.M || '',
+          payee: current.rawFields.P || '',
+          memo: current.rawFields.M || '',
+          amount: amtInfo.value,
+          amountValid: amtInfo.valid,
+          amountScale: amtInfo.scale,
+          rawAmount: amtInfo.original,
+          currency: '',
+          fitid: '',
+          checkNum: current.rawFields.N || '',
+          category: current.rawFields.L || '',
+          cleared: current.rawFields.C || '',
+          address: current.addressLines.join(' / '),
+          splits: current.splits,
+          extraFields: current.extraFields,
+          rawFields: current.rawFields,
+          warnings: warnings
+        }));
+        current = null;
+      }
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (!line && line !== '0') continue;
+
+        if (line.startsWith('!')) {
+          sawHeader = true;
+          flushRecord();
+          const hdr = line.trim().slice(1);
+          if (/^Type:/i.test(hdr)) {
+            currentSection = hdr.replace(/^Type:/i, '').trim().replace(/\s+/g, '_').toUpperCase();
+            if (currentSection === 'INVST') {
+              fileWarnings.push('!Type:Invst 투자 거래는 기본 필드 위주로 표시되며 추가 필드는 기타 필드에 보존됩니다.');
+            }
+          } else {
+            currentSection = hdr.toUpperCase();
+          }
+          continue;
+        }
+
+        if (line.trim() === '^') {
+          flushRecord();
+          continue;
+        }
+
+        if (currentSection && !supportedTxSections[currentSection]) {
+          continue;
+        }
+
+        if (!current) {
+          current = { rawFields: {}, extraFields: {}, addressLines: [], splits: [] };
+        }
+
+        const code = line.charAt(0);
+        const val = line.slice(1).trim();
+
+        if (code === 'D' || code === 'T' || code === 'U' || code === 'P' || code === 'M' || code === 'N' || code === 'C' || code === 'L') {
+          current.rawFields[code] = val;
+        } else if (code === 'A') {
+          current.addressLines.push(val);
+          current.rawFields.A = current.addressLines.join(' / ');
+        } else if (code === 'S') {
+          if (currentSplit) current.splits.push(currentSplit);
+          currentSplit = { category: val, memo: '', amountRaw: '' };
+        } else if (code === 'E') {
+          if (currentSplit) currentSplit.memo = val;
+          else current.extraFields[code] = val;
+        } else if (code === '$') {
+          if (currentSplit) currentSplit.amountRaw = val;
+          else current.extraFields[code] = val;
+        } else {
+          current.extraFields[code] = current.extraFields[code] ? (current.extraFields[code] + ' | ' + val) : val;
+          current.rawFields[code] = current.extraFields[code];
+        }
+      }
+
+      flushRecord();
+
+      if (!sawHeader && transactions.length === 0) {
+        return null;
+      }
+
+      return {
+        format: 'QIF' + (currentSection ? ' (' + currentSection + ')' : ''),
+        metadata: {
+          org: '',
+          bankId: '',
+          acctType: currentSection || '',
+          acctId: '',
+          currency: '',
+          ledgerBalance: '',
+          ledgerDate: '',
+          availBalance: ''
+        },
+        transactions: transactions,
+        warnings: fileWarnings.concat(transactions.length === 0 ? ['파싱 가능한 QIF 거래 레코드가 없습니다.'] : [])
+      };
+    }
+
+    function parseFinancialText(text, fileId, fileName, ext, yearPivot) {
+      const cleaned = stripUtf8Bom(String(text || '')).trim();
+      if (!cleaned) {
+        return { error: '파일이 비어 있습니다.' };
+      }
+
+      const isQifExt = ext === 'qif';
+      const looksLikeXmlOfx = cleaned.indexOf('<?xml') === 0 || (cleaned.indexOf('<OFX') !== -1 && cleaned.indexOf('</OFX>') !== -1);
+      const looksLikeSgmlOfx = cleaned.toUpperCase().indexOf('OFXHEADER:') !== -1 || cleaned.toUpperCase().indexOf('<OFX>') !== -1;
+      const looksLikeQif = /^!(Type|Account|Option)/im.test(cleaned);
+
+      if (looksLikeXmlOfx) {
+        const xmlRes = parseOfxXml(cleaned, fileId, fileName);
+        if (xmlRes) return xmlRes;
+      }
+
+      if (looksLikeSgmlOfx) {
+        const sgmlRes = parseOfxSgml(cleaned, fileId, fileName);
+        if (sgmlRes) return sgmlRes;
+      }
+
+      if (isQifExt || looksLikeQif) {
+        const qifRes = parseQif(cleaned, fileId, fileName, yearPivot);
+        if (qifRes) return qifRes;
+      }
+
+      if (ext === 'ofx' || ext === 'qfx') {
+        return { error: 'OFX/QFX 구조를 확인할 수 없습니다. 손상되었거나 지원하지 않는 형식입니다.' };
+      }
+
+      return { error: 'OFX, QFX 또는 QIF 형식의 내용을 찾지 못했습니다.' };
+    }
+
+    function csvEscapeCell(value, neutralizeFormula) {
+      let s = String(value === undefined || value === null ? '' : value);
+      if (neutralizeFormula && /^[=+\-@\t\r]/.test(s)) {
+        s = "'" + s;
+      }
+      if (/[",\r\n]/.test(s)) {
+        return '"' + s.replace(/"/g, '""') + '"';
+      }
+      return s;
+    }
+
+    function buildCsvContent(transactions) {
+      const headers = ['날짜', '거래처', '유형', '금액', '통화', '메모', '거래 ID'];
+      const lines = [headers.map(function (h) { return csvEscapeCell(h, false); }).join(',')];
+      for (let i = 0; i < transactions.length; i++) {
+        const tx = transactions[i];
+        const amtStr = tx.amountValid ? String(tx.amount) : '';
+        const row = [
+          csvEscapeCell(tx.dateIso || tx.rawDate, true),
+          csvEscapeCell(tx.name, true),
+          csvEscapeCell(tx.type, true),
+          csvEscapeCell(amtStr, false),
+          csvEscapeCell(tx.currency, true),
+          csvEscapeCell(tx.memo, true),
+          csvEscapeCell(tx.fitid || tx.checkNum || '', true)
+        ];
+        lines.push(row.join(','));
+      }
+      return '\uFEFF' + lines.join('\r\n');
+    }
+
+    function buildJsonContent(fileEntry) {
+      const payload = {
+        format: fileEntry.parsed.format,
+        exportedAt: new Date().toISOString(),
+        transactionCount: fileEntry.parsed.transactions.length,
+        transactions: fileEntry.parsed.transactions.map(function (tx) {
+          return {
+            date: tx.dateIso || tx.rawDate,
+            name: tx.name,
+            type: tx.type,
+            amount: tx.amountValid ? tx.amount : null,
+            currency: tx.currency,
+            memo: tx.memo,
+            id: tx.fitid || tx.checkNum || '',
+            warnings: tx.warnings
+          };
+        })
+      };
+      return JSON.stringify(payload, null, 2);
+    }
+
+    function buildHtmlExportContent(fileEntry) {
+      const rowsHtml = fileEntry.parsed.transactions.map(function (tx) {
+        return '<tr>' +
+          '<td>' + escapeHtml(tx.dateDisplay || tx.rawDate) + '</td>' +
+          '<td>' + escapeHtml(tx.name) + '</td>' +
+          '<td>' + escapeHtml(tx.type) + '</td>' +
+          '<td style="text-align:right">' + escapeHtml(formatAmountDisplay(tx)) + '</td>' +
+          '<td>' + escapeHtml(tx.currency || '-') + '</td>' +
+          '<td>' + escapeHtml(tx.memo) + '</td>' +
+          '</tr>';
+      }).join('');
+      return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>' +
+        escapeHtml(sanitizeFileBaseName(fileEntry.fileName)) +
+        '</title><style>body{font-family:sans-serif;margin:20px;color:#111}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #d1d5db;padding:6px 8px;text-align:left}th{background:#f3f4f6}</style></head><body>' +
+        '<h1>거래내역 (' + escapeHtml(fileEntry.parsed.format) + ')</h1>' +
+        '<table><thead><tr><th>날짜</th><th>거래처</th><th>유형</th><th style="text-align:right">금액</th><th>통화</th><th>메모</th></tr></thead><tbody>' +
+        rowsHtml +
+        '</tbody></table></body></html>';
+    }
+
+    function triggerDownload(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }function decodeBytes(buffer, encoding) {
+      if (encoding === 'auto' || encoding === 'utf-8') {
+        const dec = new TextDecoder('utf-8', { fatal: false });
+        return { text: stripUtf8Bom(dec.decode(buffer)), used: 'utf-8', warning: null };
+      }
+      if (encoding === 'euc-kr') {
+        try {
+          const dec = new TextDecoder('euc-kr', { fatal: false });
+          return { text: dec.decode(buffer), used: 'euc-kr', warning: null };
+        } catch (e) {
+          const fallback = new TextDecoder('utf-8', { fatal: false });
+          return {
+            text: stripUtf8Bom(fallback.decode(buffer)),
+            used: 'utf-8',
+            warning: '이 브라우저는 EUC-KR/CP949 디코딩을 지원하지 않아 UTF-8로 표시했습니다.'
+          };
+        }
+      }
+      try {
+        const dec = new TextDecoder(encoding, { fatal: false });
+        return { text: dec.decode(buffer), used: encoding, warning: null };
+      } catch (e) {
+        const fallback = new TextDecoder('utf-8', { fatal: false });
+        return {
+          text: stripUtf8Bom(fallback.decode(buffer)),
+          used: 'utf-8',
+          warning: encoding + ' 디코딩을 지원하지 않아 UTF-8로 표시했습니다.'
+        };
+      }
+    }
+
+    function parseAndStoreEntry(entry, encoding) {
+      const decoded = decodeBytes(entry.buffer, encoding);
+      const ext = (entry.fileName.split('.').pop() || '').toLowerCase();
+      const parsed = parseFinancialText(decoded.text, entry.id, entry.fileName, ext, appState.qifYearPivot);
+      if (parsed.error) {
+        entry.error = parsed.error;
+        entry.parsed = null;
+        trackEvent('file_parse_error', { reason: 'format_error' });
+        return { ok: false, message: parsed.error };
+      }
+      if (decoded.warning) {
+        parsed.warnings.push(decoded.warning);
+      }
+      entry.encoding = decoded.used;
+      entry.error = null;
+      entry.parsed = parsed;
+      trackEvent('file_parse_success', { tx_count: parsed.transactions.length });
+      return { ok: true, message: null };
+    }
+
+    async function handleSelectedFiles(fileList) {
+      const files = Array.prototype.slice.call(fileList || []);
+      if (files.length === 0) return;
+
+      trackEvent('file_selected', { count: files.length });
+      let lastError = '';
+      let firstLoadedId = null;
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        if (file.size > MAX_FILE_SIZE_BYTES) {
+          lastError = file.name + ': 파일 크기가 20MB 제한을 초과했습니다.';
+          continue;
+        }
+        try {
+          const buffer = await file.arrayBuffer();
+          const entryId = 'f_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 10000);
+          const entry = {
+            id: entryId,
+            fileName: file.name,
+            size: file.size,
+            buffer: buffer,
+            encoding: dom.encodingSelect.value || 'auto',
+            parsed: null,
+            error: null
+          };
+          const res = parseAndStoreEntry(entry, entry.encoding);
+          appState.files.push(entry);
+          if (!firstLoadedId) firstLoadedId = entry.id;
+          if (!res.ok) lastError = file.name + ': ' + res.message;
+        } catch (err) {
+          lastError = file.name + ': 파일을 읽는 중 오류가 발생했습니다.';
+          trackEvent('file_parse_error', { reason: 'read_error' });
+        }
+      }
+
+      if (firstLoadedId && !appState.activeFileId) {
+        appState.activeFileId = firstLoadedId;
+      } else if (firstLoadedId) {
+        appState.activeFileId = firstLoadedId;
+      }
+
+      appState.selectedTxId = null;
+      appState.currentPage = 1;
+      dom.fileInput.value = '';
+      syncWorkspaceVisibility();
+      renderAll();
+
+      if (lastError) {
+        setStatus(lastError, 'warn');
+      } else {
+        setStatus('파일을 불러왔습니다. 모든 데이터는 브라우저 메모리에서만 처리됩니다.', 'info');
+      }
+    }
+
+    function applyFiltersAndSort() {
+      const entry = getActiveFile();
+      if (!entry || !entry.parsed) {
+        appState.filteredTransactions = [];
+        return;
+      }
+      const q = appState.filters.search.trim().toLowerCase();
+      const flow = appState.filters.flow;
+      const type = appState.filters.type;
+      const dateFrom = appState.filters.dateFrom;
+      const dateTo = appState.filters.dateTo;
+      const sort = appState.filters.sort;
+
+      const filtered = entry.parsed.transactions.filter(function (tx) {
+        if (q) {
+          const hay = (tx.name + ' ' + tx.payee + ' ' + tx.memo + ' ' + tx.category + ' ' + tx.fitid).toLowerCase();
+          if (hay.indexOf(q) === -1) return false;
+        }
+        if (flow === 'in' && (!tx.amountValid || tx.amount <= 0)) return false;
+        if (flow === 'out' && (!tx.amountValid || tx.amount >= 0)) return false;
+        if (flow === 'warn' && tx.warnings.length === 0) return false;
+        if (type !== 'all' && tx.type !== type) return false;
+        if (dateFrom && tx.dateIso && tx.dateIso < dateFrom) return false;
+        if (dateTo && tx.dateIso && tx.dateIso > dateTo) return false;
+        return true;
+      });
+
+      filtered.sort(function (a, b) {
+        if (sort === 'date-asc') {
+          return (a.dateIso || '9999-99-99').localeCompare(b.dateIso || '9999-99-99') || (a.index - b.index);
+        }
+        if (sort === 'amt-desc') {
+          const av = a.amountValid ? a.amount : -Infinity;
+          const bv = b.amountValid ? b.amount : -Infinity;
+          return bv - av || (a.index - b.index);
+        }
+        if (sort === 'amt-asc') {
+          const av = a.amountValid ? a.amount : Infinity;
+          const bv = b.amountValid ? b.amount : Infinity;
+          return av - bv || (a.index - b.index);
+        }
+        return (b.dateIso || '0000-00-00').localeCompare(a.dateIso || '0000-00-00') || (a.index - b.index);
+      });
+
+      appState.filteredTransactions = filtered;
+    }
+
+    function syncWorkspaceVisibility() {
+      const hasFiles = appState.files.length > 0;
+      dom.introSection.style.display = hasFiles ? 'none' : 'grid';
+      dom.fileTabsSection.style.display = hasFiles ? 'block' : 'none';
+      dom.workspaceSection.style.display = hasFiles ? 'grid' : 'none';
+    }
+
+    function renderFileTabs() {
+      clearEl(dom.fileTabs);
+      for (let i = 0; i < appState.files.length; i++) {
+        const entry = appState.files[i];
+        const btn = createEl('button', {
+          type: 'button',
+          className: 'file-tab' + (entry.id === appState.activeFileId ? ' is-active' : ''),
+          title: entry.fileName
+        }, entry.fileName + (entry.parsed ? ' (' + entry.parsed.transactions.length + ')' : ' (오류)'));
+        btn.addEventListener('click', function () {
+          appState.activeFileId = entry.id;
+          appState.selectedTxId = null;
+          appState.currentPage = 1;
+          appState.revealAccountNumber = false;
+          renderAll();
+        });
+        dom.fileTabs.appendChild(btn);
+      }
+    }
+
+    function renderTypeFilterOptions() {
+      const entry = getActiveFile();
+      const prev = appState.filters.type;
+      clearEl(dom.typeFilterSelect);
+      dom.typeFilterSelect.appendChild(createEl('option', { value: 'all' }, '전체 유형'));
+      if (!entry || !entry.parsed) return;
+      const seen = {};
+      for (let i = 0; i < entry.parsed.transactions.length; i++) {
+        const t = entry.parsed.transactions[i].type;
+        if (!seen[t]) {
+          seen[t] = true;
+          dom.typeFilterSelect.appendChild(createEl('option', { value: t }, t));
+        }
+      }
+      dom.typeFilterSelect.value = seen[prev] ? prev : 'all';
+      appState.filters.type = dom.typeFilterSelect.value;
+    }
+
+    function renderSummary() {
+      clearEl(dom.summaryContent);
+      clearEl(dom.metadataContent);
+      const entry = getActiveFile();
+      if (!entry) return;
+      if (entry.error || !entry.parsed) {
+        dom.summaryContent.appendChild(createEl('div', { className: 'empty-state' }, entry.error || '파싱 오류'));
+        return;
+      }
+
+      const txs = appState.filteredTransactions;
+      const groups = {};
+      for (let i = 0; i < txs.length; i++) {
+        const cur = txs[i].currency || '통화 미지정';
+        if (!groups[cur]) groups[cur] = [];
+        groups[cur].push(txs[i]);
+      }
+
+      const keys = Object.keys(groups);
+      if (keys.length === 0) {
+        dom.summaryContent.appendChild(createEl('div', { style: 'font-size:12px;color:var(--text-muted);' }, '표시할 거래가 없습니다.'));
+      } else {
+        for (let k = 0; k < keys.length; k++) {
+          const cur = keys[k];
+          const list = groups[cur];
+          const inSum = formatScaledSum(list, function (tx) { return tx.amount > 0; });
+          const outSum = formatScaledSum(list, function (tx) { return tx.amount < 0; });
+          const netSum = formatScaledSum(list, null);
+
+          const box = createEl('div', { className: 'summary-group' });
+          box.appendChild(createEl('div', { className: 'summary-currency' }, cur));
+
+          const addKv = function (label, val) {
+            const row = createEl('div', { className: 'summary-kv' });
+            row.appendChild(createEl('span', null, label));
+            row.appendChild(createEl('span', null, val));
+            box.appendChild(row);
+          };
+
+          addKv('총 거래 수', list.length + '건');
+          addKv('입금 합계 (+)', '+' + formatNumber(inSum));
+          addKv('출금 합계 (−)', formatNumber(outSum));
+          addKv('순변동', (netSum > 0 ? '+' : '') + formatNumber(netSum));
+          dom.summaryContent.appendChild(box);
+        }
+      }
+
+      const meta = entry.parsed.metadata;
+      const dl = createEl('dl', { className: 'detail-list' });
+      const addMeta = function (k, v) {
+        if (!v) return;
+        dl.appendChild(createEl('dt', null, k));
+        dl.appendChild(createEl('dd', null, v));
+      };
+      addMeta('형식', entry.parsed.format);
+      addMeta('인코딩', entry.encoding);
+      addMeta('기관', meta.org);
+      addMeta('은행 코드', meta.bankId);
+      addMeta('계좌 유형', meta.acctType);
+      if (meta.acctId) {
+        dl.appendChild(createEl('dt', null, '계좌번호'));
+        const dd = createEl('dd');
+        dd.appendChild(createEl('span', null, appState.revealAccountNumber ? meta.acctId : maskAccountNumber(meta.acctId)));
+        dd.appendChild(document.createTextNode(' '));
+        const toggleBtn = createEl('button', { type: 'button', className: 'btn btn-sm' }, appState.revealAccountNumber ? '가리기' : '보기');
+        toggleBtn.addEventListener('click', function () {
+          appState.revealAccountNumber = !appState.revealAccountNumber;
+          renderSummary();
+        });
+        dd.appendChild(toggleBtn);
+        dl.appendChild(dd);
+      }
+      addMeta('장부 잔액', meta.ledgerBalance ? (meta.ledgerBalance + (meta.ledgerDate ? ' (' + meta.ledgerDate + ')' : '')) : '');
+      addMeta('가용 잔액', meta.availBalance);
+      dom.metadataContent.appendChild(dl);
+
+      if (entry.parsed.warnings.length > 0) {
+        const wBox = createEl('div', { className: 'status-bar is-visible is-warn', style: 'margin-top:8px;font-size:12px;' }, entry.parsed.warnings.join(' / '));
+        dom.metadataContent.appendChild(wBox);
+      }
+    }
+
+    function renderTable() {
+      clearEl(dom.txTableBody);
+      const entry = getActiveFile();
+      const txs = appState.filteredTransactions;
+      dom.txCountBadge.textContent = txs.length + '건';
+
+      if (!entry || entry.error || !entry.parsed) {
+        dom.txTable.style.display = 'none';
+        dom.paginationBar.style.display = 'none';
+        dom.tableEmptyState.style.display = 'block';
+        dom.tableEmptyState.textContent = entry && entry.error ? entry.error : '파일을 선택해 주세요.';
+        return;
+      }
+
+      if (entry.parsed.transactions.length === 0) {
+        dom.txTable.style.display = 'none';
+        dom.paginationBar.style.display = 'none';
+        dom.tableEmptyState.style.display = 'block';
+        dom.tableEmptyState.textContent = '이 파일에는 거래 내역이 0건입니다.';
+        return;
+      }
+
+      if (txs.length === 0) {
+        dom.txTable.style.display = 'none';
+        dom.paginationBar.style.display = 'none';
+        dom.tableEmptyState.style.display = 'block';
+        dom.tableEmptyState.textContent = '현재 검색·필터 조건에 맞는 거래가 없습니다.';
+        return;
+      }
+
+      dom.txTable.style.display = 'table';
+      dom.tableEmptyState.style.display = 'none';
+
+      const totalPages = Math.max(1, Math.ceil(txs.length / PAGE_SIZE));
+      if (appState.currentPage > totalPages) appState.currentPage = totalPages;
+      const start = (appState.currentPage - 1) * PAGE_SIZE;
+      const slice = txs.slice(start, start + PAGE_SIZE);
+
+      for (let i = 0; i < slice.length; i++) {
+        const tx = slice[i];
+        const tr = createEl('tr', {
+          className: tx.id === appState.selectedTxId ? 'is-selected' : '',
+          tabindex: '0'
+        });
+        tr.appendChild(createEl('td', null, tx.dateDisplay || tx.rawDate || '-'));
+        const nameTd = createEl('td');
+        nameTd.appendChild(createEl('div', { style: 'font-weight:600;' }, tx.name));
+        if (tx.memo && tx.memo !== tx.name) {
+          nameTd.appendChild(createEl('div', { style: 'font-size:12px;color:var(--text-muted);' }, tx.memo));
+        }
+        tr.appendChild(nameTd);
+        tr.appendChild(createEl('td', null, tx.type));
+
+        const amtClass = tx.amountValid ? (tx.amount > 0 ? 'num-col amt-in' : (tx.amount < 0 ? 'num-col amt-out' : 'num-col')) : 'num-col';
+        tr.appendChild(createEl('td', { className: amtClass }, formatAmountDisplay(tx)));
+        tr.appendChild(createEl('td', null, tx.currency || '-'));
+
+        const statusTd = createEl('td');
+        if (tx.warnings.length > 0) {
+          statusTd.appendChild(createEl('span', { className: 'badge badge-warn' }, '확인 필요'));
+        } else {
+          statusTd.appendChild(createEl('span', { className: 'badge' }, '정상'));
+        }
+        tr.appendChild(statusTd);
+
+        const selectRow = function () {
+          appState.selectedTxId = tx.id;
+          renderTable();
+          renderDetail();
+        };
+        tr.addEventListener('click', selectRow);
+        tr.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            selectRow();
+          }
+        });
+
+        dom.txTableBody.appendChild(tr);
+      }
+
+      dom.paginationBar.style.display = totalPages > 1 ? 'flex' : 'none';
+      dom.paginationInfo.textContent = (start + 1) + '–' + (start + slice.length) + ' / ' + txs.length + '건 (페이지 ' + appState.currentPage + ' / ' + totalPages + ')';
+      dom.prevPageBtn.disabled = appState.currentPage <= 1;
+      dom.nextPageBtn.disabled = appState.currentPage >= totalPages;
+    }
+
+    function renderDetail() {
+      clearEl(dom.detailContent);
+      const entry = getActiveFile();
+      if (!entry || !entry.parsed) {
+        dom.detailContent.className = 'empty-state';
+        dom.detailContent.textContent = '표시할 상세 정보가 없습니다.';
+        return;
+      }
+
+      let selected = null;
+      for (let i = 0; i < entry.parsed.transactions.length; i++) {
+        if (entry.parsed.transactions[i].id === appState.selectedTxId) {
+          selected = entry.parsed.transactions[i];
+          break;
+        }
+      }
+
+      if (!selected) {
+        dom.detailContent.className = 'empty-state';
+        dom.detailContent.textContent = '목록에서 거래 행을 선택하면 상세 정보와 원본 필드를 확인할 수 있습니다.';
+        return;
+      }
+
+      dom.detailContent.className = '';
+      if (selected.warnings.length > 0) {
+        dom.detailContent.appendChild(createEl('div', { className: 'status-bar is-visible is-warn', style: 'margin-bottom:10px;font-size:12px;' }, '경고: ' + selected.warnings.join(', ')));
+      }
+
+      const dl = createEl('dl', { className: 'detail-list' });
+      const addField = function (k, v) {
+        if (v === undefined || v === null || v === '') return;
+        dl.appendChild(createEl('dt', null, k));
+        dl.appendChild(createEl('dd', null, String(v)));
+      };
+      addField('원본 파일', selected.fileName);
+      addField('순번', selected.index);
+      addField('날짜', selected.dateDisplay);
+      addField('원문 날짜', selected.rawDate);
+      addField('거래처/설명', selected.name);
+      addField('메모', selected.memo);
+      addField('유형', selected.type);
+      addField('금액', formatAmountDisplay(selected));
+      addField('원문 금액', selected.rawAmount);
+      addField('통화', selected.currency || '미지정');
+      addField('FITID', selected.fitid);
+      addField('번호/수표', selected.checkNum);
+      addField('카테고리', selected.category);
+      addField('조정 상태', selected.cleared);
+      addField('주소', selected.address);
+      dom.detailContent.appendChild(dl);
+
+      if (selected.splits && selected.splits.length > 0) {
+        dom.detailContent.appendChild(createEl('div', { className: 'sub-heading' }, '분할 거래'));
+        const tbl = createEl('table', { className: 'split-table' });
+        const thead = createEl('thead');
+        const htr = createEl('tr');
+        htr.appendChild(createEl('th', null, '카테고리'));
+        htr.appendChild(createEl('th', null, '메모'));
+        htr.appendChild(createEl('th', { style: 'text-align:right' }, '금액'));
+        thead.appendChild(htr);
+        tbl.appendChild(thead);
+        const tbody = createEl('tbody');
+        for (let s = 0; s < selected.splits.length; s++) {
+          const sp = selected.splits[s];
+          const str = createEl('tr');
+          str.appendChild(createEl('td', null, sp.category));
+          str.appendChild(createEl('td', null, sp.memo));
+          str.appendChild(createEl('td', { className: 'num-col' }, sp.amountRaw));
+          tbody.appendChild(str);
+        }
+        tbl.appendChild(tbody);
+        dom.detailContent.appendChild(tbl);
+      }
+
+      const rawKeys = Object.keys(selected.rawFields);
+      if (rawKeys.length > 0) {
+        dom.detailContent.appendChild(createEl('div', { className: 'sub-heading' }, '원본 필드'));
+        const rdl = createEl('dl', { className: 'detail-list' });
+        for (let i = 0; i < rawKeys.length; i++) {
+          rdl.appendChild(createEl('dt', null, rawKeys[i]));
+          rdl.appendChild(createEl('dd', null, selected.rawFields[rawKeys[i]]));
+        }
+        dom.detailContent.appendChild(rdl);
+      }
+    }
+
+    function renderAll() {
+      applyFiltersAndSort();
+      renderFileTabs();
+      renderTypeFilterOptions();
+      renderSummary();
+      renderTable();
+      renderDetail();
+    }
+
+    function updateThemeButtonLabel() {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      dom.themeToggleBtn.textContent = isDark ? '라이트 모드' : '다크 모드';
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const next = isDark ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, next);
+      } catch (e) {
+        // Ignore storage errors
+      }
+      updateThemeButtonLabel();
+    }
+
+    function resetFilters() {
+      appState.filters.search = '';
+      appState.filters.flow = 'all';
+      appState.filters.type = 'all';
+      appState.filters.dateFrom = '';
+      appState.filters.dateTo = '';
+      appState.filters.sort = 'date-desc';
+      dom.searchInput.value = '';
+      dom.flowFilterSelect.value = 'all';
+      dom.typeFilterSelect.value = 'all';
+      dom.dateFromInput.value = '';
+      dom.dateToInput.value = '';
+      dom.sortSelect.value = 'date-desc';
+      appState.currentPage = 1;
+      renderAll();
+    }
+
+    function resetAll() {
+      appState.files = [];
+      appState.activeFileId = null;
+      appState.selectedTxId = null;
+      appState.filteredTransactions = [];
+      appState.currentPage = 1;
+      appState.revealAccountNumber = false;
+      dom.fileInput.value = '';
+      setStatus('', '');
+      resetFilters();
+      syncWorkspaceVisibility();
+    }
+
+    function initEvents() {
+      updateThemeButtonLabel();
+      dom.themeToggleBtn.addEventListener('click', toggleTheme);
+      dom.resetAllBtn.addEventListener('click', resetAll);
+
+      dom.selectFileBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        dom.fileInput.click();
+      });
+      dom.dropZone.addEventListener('click', function () {
+        dom.fileInput.click();
+      });
+      dom.dropZone.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          dom.fileInput.click();
+        }
+      });
+      dom.dropZone.addEventListener('dragover', function (e) {
+        e.preventDefault();
+        dom.dropZone.classList.add('is-dragover');
+      });
+      dom.dropZone.addEventListener('dragleave', function () {
+        dom.dropZone.classList.remove('is-dragover');
+      });
+      dom.dropZone.addEventListener('drop', function (e) {
+        e.preventDefault();
+        dom.dropZone.classList.remove('is-dragover');
+        if (e.dataTransfer && e.dataTransfer.files) {
+          handleSelectedFiles(e.dataTransfer.files);
+        }
+      });
+      dom.fileInput.addEventListener('change', function (e) {
+        handleSelectedFiles(e.target.files);
+      });
+
+      dom.encodingSelect.addEventListener('change', function () {
+        const entry = getActiveFile();
+        if (!entry) return;
+        const res = parseAndStoreEntry(entry, dom.encodingSelect.value);
+        appState.selectedTxId = null;
+        renderAll();
+        if (!res.ok) setStatus(res.message, 'error');
+        else setStatus('선택한 인코딩으로 파일을 다시 해석했습니다.', 'info');
+      });
+
+      dom.qifYearPivotSelect.addEventListener('change', function () {
+        appState.qifYearPivot = Number(dom.qifYearPivotSelect.value);
+        const entry = getActiveFile();
+        if (!entry) return;
+        parseAndStoreEntry(entry, entry.encoding || 'auto');
+        renderAll();
+      });
+
+      dom.searchInput.addEventListener('input', function () {
+        appState.filters.search = dom.searchInput.value;
+        appState.currentPage = 1;
+        renderAll();
+      });
+      dom.flowFilterSelect.addEventListener('change', function () {
+        appState.filters.flow = dom.flowFilterSelect.value;
+        appState.currentPage = 1;
+        renderAll();
+      });
+      dom.typeFilterSelect.addEventListener('change', function () {
+        appState.filters.type = dom.typeFilterSelect.value;
+        appState.currentPage = 1;
+        renderAll();
+      });
+      dom.dateFromInput.addEventListener('change', function () {
+        appState.filters.dateFrom = dom.dateFromInput.value;
+        appState.currentPage = 1;
+        renderAll();
+      });
+      dom.dateToInput.addEventListener('change', function () {
+        appState.filters.dateTo = dom.dateToInput.value;
+        appState.currentPage = 1;
+        renderAll();
+      });
+      dom.sortSelect.addEventListener('change', function () {
+        appState.filters.sort = dom.sortSelect.value;
+        appState.currentPage = 1;
+        renderAll();
+      });
+      dom.resetFiltersBtn.addEventListener('click', resetFilters);
+
+      dom.prevPageBtn.addEventListener('click', function () {
+        if (appState.currentPage > 1) {
+          appState.currentPage -= 1;
+          renderTable();
+        }
+      });
+      dom.nextPageBtn.addEventListener('click', function () {
+        appState.currentPage += 1;
+        renderTable();
+      });
+
+      dom.exportCsvBtn.addEventListener('click', function () {
+        const entry = getActiveFile();
+        if (!entry || !entry.parsed) return;
+        const csv = buildCsvContent(entry.parsed.transactions);
+        triggerDownload(csv, sanitizeFileBaseName(entry.fileName) + '-transactions.csv', 'text/csv;charset=utf-8;');
+        setStatus('CSV 파일을 저장했습니다. (수식 주입 방지 처리 적용, 계좌번호 제외)', 'info');
+      });
+      dom.exportJsonBtn.addEventListener('click', function () {
+        const entry = getActiveFile();
+        if (!entry || !entry.parsed) return;
+        const json = buildJsonContent(entry);
+        triggerDownload(json, sanitizeFileBaseName(entry.fileName) + '-transactions.json', 'application/json;charset=utf-8;');
+        setStatus('JSON 파일을 저장했습니다. (계좌번호·원본 전문 제외)', 'info');
+      });
+      dom.exportHtmlBtn.addEventListener('click', function () {
+        const entry = getActiveFile();
+        if (!entry || !entry.parsed) return;
+        const html = buildHtmlExportContent(entry);
+        triggerDownload(html, sanitizeFileBaseName(entry.fileName) + '-transactions.html', 'text/html;charset=utf-8;');
+        setStatus('정적 HTML 파일을 저장했습니다. (스크립트 제거 및 이스케이프 적용)', 'info');
+      });
+    }
+
+    initEvents();
+  </script>
+</body>
+</html>
