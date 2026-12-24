@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>정중앙 — 눈대중으로 한가운데 맞히기</title>
+<meta name="description" content="눈대중으로 정중앙, 맞힐 수 있어? 도형의 한가운데를 톡 눌러보세요.">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+    background:#10131a;color:#f5f7fb;overflow:hidden;
+    padding:calc(14px + env(safe-area-inset-top,0px)) 18px calc(14px + env(safe-area-inset-bottom,0px));
+    display:flex;flex-direction:column;max-width:520px;margin:0 auto;user-select:none;-webkit-user-select:none;
+  }
+  header{text-align:center;flex:none}
+  h1{margin:0;font-size:34px;letter-spacing:-.02em}
+  h1 .dot{color:#ffd43b}
+  .hook{margin:4px 0 0;font-size:17px;font-weight:700}
+  .sub{margin:2px 0 0;font-size:13px;color:#9aa5b5}
+  .stats{display:flex;gap:8px;margin:14px 0 10px;flex:none}
+  .stat{flex:1;background:#1b202b;border:1px solid #2a3140;border-radius:14px;padding:8px 4px;text-align:center}
+  .stat b{display:block;font-size:20px;line-height:1.15}
+  .stat span{font-size:11px;color:#9aa5b5}
+  #stage{
+    position:relative;flex:1;min-height:0;background:#161b25;border:1px solid #262e3f;border-radius:22px;
+    touch-action:manipulation;cursor:pointer;overflow:hidden;
+  }
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #result{
+    position:absolute;left:0;right:0;top:14px;text-align:center;pointer-events:none;
+    opacity:0;transform:translateY(-6px);transition:opacity .18s,transform .18s;
+  }
+  #result.show{opacity:1;transform:none}
+  #result .big{font-size:40px;font-weight:900;text-shadow:0 2px 14px rgba(0,0,0,.55);line-height:1.1}
+  #result .grade{display:inline-block;margin-top:4px;background:#ffd43b;color:#1a1500;font-weight:800;
+    font-size:15px;padding:3px 14px;border-radius:999px}
+  #hint{position:absolute;left:0;right:0;bottom:16px;text-align:center;color:#8b96a8;font-size:14px;pointer-events:none}
+  .row{display:flex;gap:8px;margin-top:12px;flex:none}
+  button{
+    flex:1;border:0;border-radius:16px;padding:15px 8px;font-size:16px;font-weight:800;cursor:pointer;
+    font-family:inherit;background:#ffd43b;color:#1a1500;
+  }
+  button:active{transform:scale(.98)}
+  #soundBtn{flex:0 0 56px;background:#1b202b;color:#f5f7fb;border:1px solid #2a3140}
+  .foot{flex:none;text-align:center;font-size:11px;color:#67738a;margin:9px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>정중앙<span class="dot">.</span></h1>
+  <p class="hook">눈대중으로 정중앙, 맞힐 수 있어?</p>
+  <p class="sub">도형의 한가운데를 톡 눌러봐. 자(尺) 금지.</p>
+</header>
+
+<div class="stats">
+  <div class="stat"><b id="rounds">0</b><span>판수</span></div>
+  <div class="stat"><b id="best">—</b><span>최고 기록</span></div>
+  <div class="stat"><b id="streak">0</b><span>1cm 안 연속</span></div>
+  <div class="stat"><b id="score">0</b><span>점수</span></div>
+</div>
+
+<div id="stage" role="button" aria-label="도형의 정중앙을 눌러보세요">
+  <canvas id="cv"></canvas>
+  <div id="result"><div class="big" id="distText"></div><span class="grade" id="gradeText"></span></div>
+  <div id="hint">한가운데라고 생각되는 곳을 톡!</div>
+</div>
+
+<div class="row">
+  <button id="shareBtn" type="button">내 기록 공유하기</button>
+  <button id="soundBtn" type="button" aria-label="소리 켜기 끄기">🔊</button>
+</div>
+<p class="foot">거리는 화면 기준 약 mm예요. 기록은 이 기기에만 저장돼요.</p>
+
+<script>
+"use strict";
+const stage = document.getElementById('stage');
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const resultEl = document.getElementById('result');
+const distText = document.getElementById('distText');
+const gradeText = document.getElementById('gradeText');
+const hint = document.getElementById('hint');
+const el = id => document.getElementById(id);
+
+const COLORS = ['#ffd43b','#4dabf7','#ff8787','#69db7c','#b197fc','#ffa94d','#63e6be','#f783ac'];
+const SHAPES = ['rect','ellipse','diamond','hexagon','octagon','plus','star'];
+
+let W = 0, H = 0, shape = null, phase = 'aim'; // aim | reveal
+let rounds = 0, streak = 0, score = 0, revealAt = 0, nextTimer = null, lastShape = '';
+let best = parseFloat(localStorage.getItem('jeongjungang-best') || 'NaN');
+let muted = localStorage.getItem('jeongjungang-muted') === '1';
+el('soundBtn').textContent = muted ? '🔇' : '🔊';
+if (isFinite(best)) el('best').textContent = best.toFixed(1) + 'mm';
+
+function grade(mm){
+  if (mm <= 2)  return '인간 자(尺) 등장';
+  if (mm <= 5)  return '눈이 자네, 자야';
+  if (mm <= 10) return '거의 정중앙!';
+  if (mm <= 20) return '아깝다, 한 끗 차이';
+  if (mm <= 35) return '눈대중 어디 갔어';
+  return '정중앙이랑 절교했네';
+}
+function points(mm){ return Math.max(0, Math.round(100 - mm * 3)); }
+
+function resize(){
+  const r = stage.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = r.width; H = r.height;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (shape) { shape.cx = Math.min(Math.max(shape.cx, shape.w/2 + 8), W - shape.w/2 - 8);
+               shape.cy = Math.min(Math.max(shape.cy, shape.h/2 + 8), H - shape.h/2 - 8); draw(); }
+}
+
+function newShape(){
+  phase = 'aim';
+  resultEl.classList.remove('show');
+  hint.textContent = '한가운데라고 생각되는 곳을 톡!';
+  let type;
+  do { type = SHAPES[Math.floor(Math.random() * SHAPES.length)]; } while (type === lastShape);
+  lastShape = type;
+  const maxW = Math.min(W - 36, 320);
+  const w = maxW * (0.52 + Math.random() * 0.30);
+  const h = Math.min(H - 110, w * (0.55 + Math.random() * 0.45));
+  const rot = (type === 'rect' || type === 'diamond' || type === 'hexagon')
+    ? (Math.random() - 0.5) * 0.7 : 0;
+  // 회전 후 실제 차지 범위만큼만 빼고 중심을 이리저리 옮긴다 (화면 한가운데 고정 방지)
+  const bx = Math.abs(Math.cos(rot)) * w/2 + Math.abs(Math.sin(rot)) * h/2;
+  const by = Math.abs(Math.sin(rot)) * w/2 + Math.abs(Math.cos(rot)) * h/2;
+  const mx = Math.max(0, W/2 - bx - 8), my = Math.max(0, H/2 - by - 8);
+  shape = {
+    type, w, h, rot,
+    cx: W/2 + (Math.random()*2 - 1) * mx,
+    cy: H/2 + (Math.random()*2 - 1) * my,
+    color: COLORS[Math.floor(Math.random() * COLORS.length)]
+  };
+  draw();
+}
+
+function pathShape(s){
+  const {type, w, h} = s, x = -w/2, y = -h/2;
+  ctx.beginPath();
+  if (type === 'rect'){
+    const r = Math.min(26, h/3);
+    ctx.roundRect(x, y, w, h, r);
+  } else if (type === 'ellipse'){
+    ctx.ellipse(0, 0, w/2, h/2, 0, 0, Math.PI * 2);
+  } else if (type === 'diamond'){
+    ctx.moveTo(0, y); ctx.lineTo(w/2, 0); ctx.lineTo(0, h/2); ctx.lineTo(x, 0); ctx.closePath();
+  } else if (type === 'hexagon' || type === 'octagon'){
+    const n = type === 'hexagon' ? 6 : 8;
+    for (let i = 0; i < n; i++){
+      const a = (i / n) * Math.PI * 2 + (n === 8 ? Math.PI/8 : 0);
+      const px = Math.cos(a) * w/2, py = Math.sin(a) * h/2;
+      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.closePath();
+  } else if (type === 'plus'){
+    const t = Math.min(w, h) * 0.34;
+    const pts = [[-t/2,y],[t/2,y],[t/2,-t/2],[w/2,-t/2],[w/2,t/2],[t/2,t/2],
+                 [t/2,h/2],[-t/2,h/2],[-t/2,t/2],[x,t/2],[x,-t/2],[-t/2,-t/2]];
+    pts.forEach(([px,py],i) => i ? ctx.lineTo(px,py) : ctx.moveTo(px,py));
+    ctx.closePath();
+  } else if (type === 'star'){
+    for (let i = 0; i < 10; i++){
+      const a = -Math.PI/2 + i * Math.PI/5;
+      const r = i % 2 ? 0.46 : 1;
+      const px = Math.cos(a) * w/2 * r, py = Math.sin(a) * h/2 * r;
+      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.closePath();
+  }
+}
+
+function draw(tap){
+  ctx.clearRect(0, 0, W, H);
+  if (!shape) return;
+  ctx.save();
+  ctx.translate(shape.cx, shape.cy);
+  ctx.rotate(shape.rot);
+  pathShape(shape);
+  ctx.fillStyle = shape.color;
+  ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 10;
+  ctx.fill();
+  ctx.restore();
+  if (tap){
+    // 탭 지점 → 진짜 정중앙 연결선
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2; ctx.setLineDash([5,5]);
+    ctx.beginPath(); ctx.moveTo(tap.x, tap.y); ctx.lineTo(shape.cx, shape.cy); ctx.stroke();
+    ctx.setLineDash([]);
+    // 진짜 정중앙 십자선
+    ctx.strokeStyle = '#10131a'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(shape.cx - 16, shape.cy); ctx.lineTo(shape.cx + 16, shape.cy);
+    ctx.moveTo(shape.cx, shape.cy - 16); ctx.lineTo(shape.cx, shape.cy + 16);
+    ctx.stroke();
+    ctx.fillStyle = '#10131a';
+    ctx.beginPath(); ctx.arc(shape.cx, shape.cy, 4.5, 0, Math.PI*2); ctx.fill();
+    // 내 탭
+    ctx.fillStyle = '#ff3b30'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(tap.x, tap.y, 9, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+}
+
+let audio = null;
+function beep(mm){
+  if (muted) return;
+  try{
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = mm <= 5 ? 1320 : mm <= 10 ? 990 : mm <= 20 ? 660 : 330;
+    g.gain.setValueAtTime(0.12, audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.18);
+    o.connect(g).connect(audio.destination);
+    o.start(); o.stop(audio.currentTime + 0.2);
+  }catch(e){}
+}
+
+stage.addEventListener('pointerdown', e => {
+  const now = performance.now();
+  if (phase === 'reveal'){
+    if (now - revealAt > 350){ clearTimeout(nextTimer); newShape(); }
+    return;
+  }
+  if (!shape) return;
+  const r = stage.getBoundingClientRect();
+  const tap = { x: e.clientX - r.left, y: e.clientY - r.top };
+  const px = Math.hypot(tap.x - shape.cx, tap.y - shape.cy);
+  const mm = px * 25.4 / 96; // CSS px → 약 mm
+  phase = 'reveal'; revealAt = now;
+  rounds++;
+  streak = mm <= 10 ? streak + 1 : 0;
+  score += points(mm);
+  if (!isFinite(best) || mm < best){
+    best = mm;
+    localStorage.setItem('jeongjungang-best', String(best));
+  }
+  el('rounds').textContent = rounds;
+  el('best').textContent = best.toFixed(1) + 'mm';
+  el('streak').textContent = streak;
+  el('score').textContent = score;
+  distText.textContent = '정중앙에서 ' + mm.toFixed(1) + 'mm';
+  gradeText.textContent = grade(mm) + (streak >= 2 ? ' · ' + streak + '연속!' : '');
+  resultEl.classList.add('show');
+  hint.textContent = '다음 도형이 바로 나와요';
+  draw(tap);
+  beep(mm);
+  if (navigator.vibrate) navigator.vibrate(mm <= 10 ? [30,40,30] : 25);
+  nextTimer = setTimeout(newShape, 1250);
+});
+
+el('soundBtn').addEventListener('click', () => {
+  muted = !muted;
+  localStorage.setItem('jeongjungang-muted', muted ? '1' : '0');
+  el('soundBtn').textContent = muted ? '🔇' : '🔊';
+});
+
+el('shareBtn').addEventListener('click', async () => {
+  const text = isFinite(best)
+    ? '🎯 정중앙에서 ' + best.toFixed(1) + 'mm까지 맞혔어! 너도 눈대중으로 맞힐 수 있어?\nhttps://tha96008.github.io/apps/jeongjungang/'
+    : '🎯 눈대중으로 정중앙, 맞힐 수 있어?\nhttps://tha96008.github.io/apps/jeongjungang/';
+  try{
+    if (navigator.share){ await navigator.share({ title: '정중앙', text }); return; }
+    throw new Error('no share');
+  }catch(e){
+    if (e && e.name === 'AbortError') return;
+    try{
+      await navigator.clipboard.writeText(text);
+      el('shareBtn').textContent = '복사됐어요!';
+      setTimeout(() => el('shareBtn').textContent = '내 기록 공유하기', 1600);
+    }catch(_){}
+  }
+});
+
+window.addEventListener('resize', resize);
+resize();
+newShape();
+</script>
+</body>
+</html>
