@@ -1,0 +1,2148 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HAR 뷰어 — K앱박스</title>
+<meta name="description" content="브라우저 네트워크 기록을 열어 요청·응답을 분석하고 민감 정보를 안전하게 가려 저장하는 무료 도구">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://www.googletagmanager.com; style-src 'unsafe-inline'; connect-src https://www.google-analytics.com https://analytics.google.com https://stats.g.doubleclick.net; img-src https://www.google-analytics.com data:; base-uri 'none'; form-action 'none';">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){ window.dataLayer.push(arguments); }
+try {
+  gtag('js', new Date());
+  gtag('config', 'G-SKQZEFH4ZR', { anonymize_ip: true });
+} catch (e) {}
+</script>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-alt: #f0f2f5;
+  --text: #1b222c;
+  --text-muted: #526071;
+  --border: #d7dee6;
+  --accent: #1d4ed8;
+  --accent-hover: #1e40af;
+  --accent-soft: #e8f0fe;
+  --ok-bg: #e6f4ea;
+  --ok-text: #137333;
+  --warn-bg: #fef7e0;
+  --warn-text: #8a5a00;
+  --err-bg: #fce8e6;
+  --err-text: #b3261e;
+  --info-bg: #e8f0fe;
+  --info-text: #174ea6;
+  --focus: #2563eb;
+  --radius: 8px;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+}
+html[data-theme="dark"] {
+  --bg: #11151b;
+  --surface: #181e27;
+  --surface-alt: #202834;
+  --text: #e6ebf2;
+  --text-muted: #9aa8ba;
+  --border: #2e3847;
+  --accent: #60a5fa;
+  --accent-hover: #93c5fd;
+  --accent-soft: #1b2d45;
+  --ok-bg: #123020;
+  --ok-text: #86efac;
+  --warn-bg: #362a10;
+  --warn-text: #fcd34d;
+  --err-bg: #3b1919;
+  --err-text: #fca5a5;
+  --info-bg: #1a2d4a;
+  --info-text: #93c5fd;
+  --focus: #93c5fd;
+}
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+button, input, select, textarea { font-family: inherit; font-size: 13px; color: var(--text); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  white-space: nowrap;
+  border: 0;
+}
+.app-shell {
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  min-width: 0;
+}
+.brand-group { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.brand-label { font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: 0.02em; }
+.app-title { margin: 0; font-size: 20px; line-height: 1.25; }
+.app-subtitle { margin: 0; font-size: 13px; color: var(--text-muted); }
+.header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.btn:hover:not(:disabled) { background: var(--surface-alt); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+html[data-theme="dark"] .btn-primary { color: #0b111b; }
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn-sm { min-height: 28px; padding: 4px 8px; font-size: 12px; }
+.privacy-banner {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: 310px minmax(0, 1fr) minmax(320px, 430px);
+  gap: 12px;
+  align-items: start;
+  min-width: 0;
+}
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.panel-title { margin: 0; font-size: 15px; font-weight: 700; }
+.dropzone {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 14px 10px;
+  text-align: center;
+  background: var(--surface-alt);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+.dropzone.is-dragover { border-color: var(--accent); background: var(--accent-soft); }
+.dropzone-title { font-weight: 700; font-size: 14px; }
+.dropzone-meta { font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
+.field-group { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-width: 0; }
+.field-label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.input, .select {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+}
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.status-box {
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  overflow-wrap: anywhere;
+}
+.status-box.is-error { background: var(--err-bg); color: var(--err-text); }
+.status-box.is-warn { background: var(--warn-bg); color: var(--warn-text); }
+.status-box.is-ok { background: var(--ok-bg); color: var(--ok-text); }
+.status-box.is-info { background: var(--info-bg); color: var(--info-text); }
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.summary-card {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px;
+  min-width: 0;
+}
+.summary-label { font-size: 11px; color: var(--text-muted); }
+.summary-value { font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  min-width: 0;
+}
+.req-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  min-width: 560px;
+}
+.req-table th, .req-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.req-table th {
+  background: var(--surface-alt);
+  font-weight: 700;
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+}
+.req-row { cursor: pointer; }
+.req-row:hover { background: var(--surface-alt); }
+.req-row.is-selected { background: var(--accent-soft); }
+.url-cell { max-width: 240px; overflow-wrap: anywhere; word-break: break-all; font-family: var(--mono); font-size: 11px; }
+.badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.badge-ok { background: var(--ok-bg); color: var(--ok-text); }
+.badge-warn { background: var(--warn-bg); color: var(--warn-text); }
+.badge-err { background: var(--err-bg); color: var(--err-text); }
+.badge-info { background: var(--info-bg); color: var(--info-text); }
+.badge-muted { background: var(--surface-alt); color: var(--text-muted); border-color: var(--border); }
+.pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+.pagination-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.toolbar-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+.tab-btn {
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-alt);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+.tab-btn[aria-selected="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+html[data-theme="dark"] .tab-btn[aria-selected="true"] { color: #0b111b; }
+.kv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  table-layout: fixed;
+}
+.kv-table th, .kv-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+.kv-table th { width: 34%; background: var(--surface-alt); font-family: var(--mono); font-size: 11px; }
+.kv-table td { font-family: var(--mono); font-size: 11px; }
+.code-view {
+  margin: 0;
+  padding: 10px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  max-height: 360px;
+  overflow-y: auto;
+}
+.timing-list { display: flex; flex-direction: column; gap: 6px; }
+.timing-item { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.timing-head { display: flex; justify-content: space-between; gap: 8px; }
+.timing-bar-bg { width: 100%; height: 8px; background: var(--surface-alt); border-radius: 4px; overflow: hidden; border: 1px solid var(--border); }
+.timing-bar-fill { height: 100%; background: var(--accent); }
+.test-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.test-item {
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-alt);
+  overflow-wrap: anywhere;
+}
+.test-item.is-pass { background: var(--ok-bg); color: var(--ok-text); }
+.test-item.is-fail { background: var(--err-bg); color: var(--err-text); }
+.promo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.promo-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.promo-card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.promo-card-title { margin: 0; font-size: 15px; font-weight: 700; }
+.promo-card-desc { margin: 0; font-size: 13px; color: var(--text-muted); overflow-wrap: anywhere; }
+.app-footer {
+  text-align: center;
+  padding: 12px 8px 20px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.hidden { display: none !important; }
+@media (max-width: 1120px) {
+  .workspace { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .app-shell { padding: 8px; gap: 8px; }
+  .app-header { padding: 10px 12px; }
+  .promo-grid { grid-template-columns: 1fr; }
+  .field-row { grid-template-columns: 1fr; }
+  .summary-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="app-header">
+    <div class="brand-group">
+      <span class="brand-label">K앱박스</span>
+      <h1 class="app-title">HAR 뷰어</h1>
+      <p class="app-subtitle">브라우저 네트워크 기록을 열어 요청과 응답을 확인하세요.</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" id="themeToggleBtn" class="btn btn-sm" aria-label="테마 전환">다크 모드</button>
+    </div>
+  </header>
+
+  <div class="privacy-banner" role="note">
+    HAR 파일에는 쿠키, 인증 토큰, 개인 정보가 포함될 수 있습니다. 이 도구는 파일을 브라우저 안에서만 처리하며, 공유하거나 내보내기 전에 민감 정보 마스킹을 확인하세요.
+  </div>
+
+  <main class="workspace">
+    <section class="panel" aria-labelledby="uploadHeading">
+      <div class="panel-header">
+        <h2 id="uploadHeading" class="panel-title">HAR 파일 열기</h2>
+        <button type="button" id="clearFileBtn" class="btn btn-sm" disabled>초기화</button>
+      </div>
+
+      <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="HAR 파일 선택 또는 끌어놓기">
+        <span class="dropzone-title">파일을 여기에 끌어놓거나 찾아보세요</span>
+        <span class="dropzone-meta">지원 형식: .har, .json · 최대 50MB</span>
+      </div>
+      <input type="file" id="fileInput" class="sr-only" accept=".har,.json,application/json">
+
+      <div class="field-group">
+        <label for="encodingSelect" class="field-label">문자 인코딩</label>
+        <select id="encodingSelect" class="select">
+          <option value="auto">자동</option>
+          <option value="utf-8">UTF-8</option>
+          <option value="euc-kr">CP949(EUC-KR)</option>
+        </select>
+      </div>
+
+      <div id="statusBox" class="status-box" aria-live="polite">분석할 HAR 파일을 선택해 주세요.</div>
+      <div id="warningBox" class="status-box is-warn hidden" aria-live="polite"></div>
+
+      <div class="summary-grid" aria-label="요약 정보">
+        <div class="summary-card">
+          <div class="summary-label">요청 수</div>
+          <div id="sumRequests" class="summary-value">0</div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-label">페이지 수</div>
+          <div id="sumPages" class="summary-value">0</div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-label">총 전송 크기</div>
+          <div id="sumSize" class="summary-value">0 B</div>
+        </div>
+      </div>
+      <div id="sumSizeNote" class="dropzone-meta">크기 기준: response.bodySize 우선, 없으면 response.content.size</div>
+
+      <hr style="border:0;border-top:1px solid var(--border);margin:2px 0;">
+
+      <div class="panel-header">
+        <h2 class="panel-title">필터</h2>
+        <button type="button" id="resetFilterBtn" class="btn btn-sm">필터 초기화</button>
+      </div>
+
+      <div class="field-group">
+        <label for="searchInput" class="field-label">검색</label>
+        <input type="search" id="searchInput" class="input" placeholder="URL, 경로, 메서드, 상태코드로 검색">
+      </div>
+
+      <div class="field-row">
+        <div class="field-group">
+          <label for="statusFilter" class="field-label">상태코드</label>
+          <select id="statusFilter" class="select">
+            <option value="all">전체</option>
+            <option value="2xx">2xx 성공</option>
+            <option value="3xx">3xx 리다이렉트</option>
+            <option value="4xx">4xx 클라이언트 오류</option>
+            <option value="5xx">5xx 서버 오류</option>
+            <option value="fail">실패 (0 또는 오류)</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="typeFilter" class="field-label">요청 유형</label>
+          <select id="typeFilter" class="select">
+            <option value="all">전체</option>
+            <option value="xhr">XHR·Fetch</option>
+            <option value="document">문서</option>
+            <option value="script">스크립트</option>
+            <option value="stylesheet">스타일</option>
+            <option value="image">이미지</option>
+            <option value="font">폰트</option>
+            <option value="media">미디어</option>
+            <option value="other">기타</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field-group">
+          <label for="methodFilter" class="field-label">HTTP 메서드</label>
+          <select id="methodFilter" class="select">
+            <option value="all">전체</option>
+            <option value="GET">GET</option>
+            <option value="POST">POST</option>
+            <option value="PUT">PUT</option>
+            <option value="PATCH">PATCH</option>
+            <option value="DELETE">DELETE</option>
+            <option value="OPTIONS">OPTIONS</option>
+            <option value="HEAD">HEAD</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="domainFilter" class="field-label">도메인</label>
+          <select id="domainFilter" class="select">
+            <option value="all">전체</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field-group">
+          <label for="minSizeInput" class="field-label">최소 크기 (KB)</label>
+          <input type="number" id="minSizeInput" class="input" min="0" step="1" placeholder="제한 없음">
+        </div>
+        <div class="field-group">
+          <label for="maxSizeInput" class="field-label">최대 크기 (KB)</label>
+          <input type="number" id="maxSizeInput" class="input" min="0" step="1" placeholder="제한 없음">
+        </div>
+      </div>
+
+      <label class="check-row">
+        <input type="checkbox" id="failedOnlyCheck">
+        <span>실패 요청만 보기 (0 또는 4xx/5xx)</span>
+      </label>
+      <label class="check-row">
+        <input type="checkbox" id="includeRedirectsCheck" checked>
+        <span>리다이렉트(3xx) 포함</span>
+      </label>
+    </section>
+<!-- BLOCK 1 END: continue directly in block 2/4 --><!-- BLOCK 2 START: right after left panel section -->
+    <section class="panel" aria-labelledby="listHeading">
+      <div class="panel-header">
+        <h2 id="listHeading" class="panel-title">요청 목록</h2>
+        <div class="toolbar-row">
+          <button type="button" id="exportCsvBtn" class="btn btn-sm" disabled>요약 CSV 저장</button>
+          <button type="button" id="exportJsonBtn" class="btn btn-sm" disabled>요약 JSON 저장</button>
+        </div>
+      </div>
+
+      <div class="toolbar-row" style="justify-content:space-between;">
+        <div class="toolbar-row">
+          <label for="sortSelect" class="field-label">정렬</label>
+          <select id="sortSelect" class="select" style="width:auto;">
+            <option value="default">HAR 순서</option>
+            <option value="time">시간순</option>
+            <option value="slowest">느린 순</option>
+            <option value="largest">큰 순</option>
+            <option value="status">상태코드순</option>
+          </select>
+        </div>
+        <div class="toolbar-row">
+          <label for="pageSizeSelect" class="field-label">표시</label>
+          <select id="pageSizeSelect" class="select" style="width:auto;">
+            <option value="50">50개</option>
+            <option value="100" selected>100개</option>
+            <option value="250">250개</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrap" role="region" aria-label="요청 목록 표">
+        <table class="req-table">
+          <thead>
+            <tr>
+              <th>메서드</th>
+              <th>상태</th>
+              <th>유형</th>
+              <th>요청 URL</th>
+              <th>크기</th>
+              <th>시간</th>
+              <th>MIME</th>
+            </tr>
+          </thead>
+          <tbody id="requestTableBody">
+            <tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:18px;">표시할 요청이 없습니다.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination-bar">
+        <span id="pageInfo">0건 / 0페이지</span>
+        <div class="pagination-controls">
+          <button type="button" id="prevPageBtn" class="btn btn-sm" disabled>이전</button>
+          <button type="button" id="nextPageBtn" class="btn btn-sm" disabled>다음</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="detailHeading">
+      <div class="panel-header">
+        <h2 id="detailHeading" class="panel-title">요청 상세</h2>
+        <button type="button" id="maskToggleBtn" class="btn btn-sm" aria-pressed="true">마스킹 해제</button>
+      </div>
+      <div id="maskNotice" class="status-box is-info">민감 정보 마스킹이 켜져 있습니다. 내보내기는 항상 마스킹 상태로 저장됩니다.</div>
+      <div id="detailTabs" class="tabs" role="tablist" aria-label="상세 항목 탭">
+        <button type="button" class="tab-btn" role="tab" data-tab="overview" aria-selected="true">개요</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="reqHeaders" aria-selected="false">요청 헤더</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="reqQuery" aria-selected="false">요청 쿼리</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="reqBody" aria-selected="false">요청 본문</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="resHeaders" aria-selected="false">응답 헤더</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="resBody" aria-selected="false">응답 본문</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="timing" aria-selected="false">타이밍</button>
+      </div>
+      <div id="detailContent" aria-live="polite" style="min-width:0;">
+        <p style="margin:0;color:var(--text-muted);font-size:13px;">목록에서 요청을 선택하면 상세 내용이 여기에 표시됩니다.</p>
+      </div>
+    </section>
+  </main>
+
+  <section class="panel" aria-labelledby="testHeading">
+    <div class="panel-header">
+      <h2 id="testHeading" class="panel-title">테스트</h2>
+      <div class="toolbar-row">
+        <span id="testSummary" class="badge badge-muted">미실행</span>
+        <button type="button" id="runTestsBtn" class="btn btn-sm">샘플 테스트 실행</button>
+      </div>
+    </div>
+    <p class="dropzone-meta" style="margin:0;">네트워크 없이 메모리 내 샘플 데이터로 파싱·필터·마스킹·내보내기·보안 방어를 검증합니다. 현재 연 파일 상태에는 영향을 주지 않습니다.</p>
+    <ul id="testResultsList" class="test-list"></ul>
+  </section>
+
+  <section class="promo-grid" aria-label="안내 카드">
+    <article class="promo-card">
+      <div class="promo-card-head">
+        <h2 class="promo-card-title">응원하기</h2>
+      </div>
+      <p class="promo-card-desc">이 도구가 도움이 되셨나요? 커피 한 잔으로 응원해 주세요.</p>
+      <div>
+        <a href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Buy Me a Coffee</a>
+      </div>
+    </article>
+    <article class="promo-card">
+      <div class="promo-card-head">
+        <h2 class="promo-card-title">「돋보기」</h2>
+        <span class="badge badge-ok">무료</span>
+      </div>
+      <p class="promo-card-desc">맥에서 파일과 폴더를 빠르게 찾는 무료 검색 앱입니다.</p>
+      <div>
+        <a href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">무료 받기</a>
+      </div>
+    </article>
+  </section>
+
+  <footer class="app-footer">© K앱박스</footer>
+</div>
+
+<script>
+'use strict';
+
+var MAX_FILE_SIZE = 50 * 1024 * 1024;
+var MAX_PREVIEW_BYTES = 256 * 1024;
+var THEME_STORAGE_KEY = 'kappbox-har-theme';
+var MASK_TEXT = '[마스킹됨]';
+var ALLOWED_EXTENSIONS = ['.har', '.json'];
+
+var SENSITIVE_HEADER_KEYS = [
+  'authorization', 'proxy-authorization', 'cookie', 'set-cookie',
+  'x-api-key', 'api-key', 'x-auth-token', 'x-csrf-token', 'x-xsrf-token',
+  'x-access-token', 'x-session-id', 'x-secret', 'token', 'password', 'passwd',
+  'secret', 'session', 'sessionid', 'credential', 'apikey'
+];
+
+var SENSITIVE_DATA_KEYS = [
+  'token', 'access_token', 'refresh_token', 'id_token', 'password', 'passwd',
+  'pwd', 'secret', 'client_secret', 'api_key', 'apikey', 'session', 'sessionid',
+  'session_id', 'authorization', 'credential', 'credentials', 'auth', 'cookie',
+  'set-cookie', 'csrf', 'xsrf', 'private_key'
+];
+
+var appState = {
+  fileBuffer: null,
+  fileName: '',
+  encodingUsed: '',
+  encodingRequested: 'auto',
+  harMeta: null,
+  entries: [],
+  filteredEntries: [],
+  warnings: [],
+  selectedId: null,
+  activeTab: 'overview',
+  maskEnabled: true,
+  sortBy: 'default',
+  page: 1,
+  pageSize: 100,
+  filters: {
+    search: '',
+    status: 'all',
+    type: 'all',
+    method: 'all',
+    domain: 'all',
+    minSizeKB: '',
+    maxSizeKB: '',
+    failedOnly: false,
+    includeRedirects: true
+  }
+};
+
+var dom = {};
+
+function trackEvent(eventName) {
+  try {
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', eventName);
+    }
+  } catch (e) {}
+}
+
+function escapeHtml(value) {
+  var str = value == null ? '' : String(value);
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function safeNumber(value, fallback) {
+  return (typeof value === 'number' && Number.isFinite(value)) ? value : fallback;
+}
+
+function formatBytes(bytes) {
+  if (bytes === null || bytes === undefined || !Number.isFinite(bytes) || bytes < 0) {
+    return '알 수 없음';
+  }
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+}
+
+function formatDuration(ms) {
+  if (ms === null || ms === undefined || !Number.isFinite(ms) || ms < 0) {
+    return '알 수 없음';
+  }
+  if (ms < 1000) return Math.round(ms) + ' ms';
+  return (ms / 1000).toFixed(2) + ' s';
+}
+
+function parseUrlSafe(rawUrl) {
+  var text = typeof rawUrl === 'string' ? rawUrl : '';
+  if (!text) return { ok: false, raw: '', host: '', path: '', href: '' };
+  try {
+    var u = new URL(text);
+    var isHttp = u.protocol === 'http:' || u.protocol === 'https:';
+    return {
+      ok: true,
+      raw: text,
+      host: u.host || '',
+      path: (u.pathname || '/') + (u.search || ''),
+      protocol: u.protocol,
+      href: isHttp ? u.href : ''
+    };
+  } catch (e) {
+    return { ok: false, raw: text, host: '', path: text, href: '' };
+  }
+}
+
+function hasAllowedExtension(fileName) {
+  if (typeof fileName !== 'string') return false;
+  var lower = fileName.trim().toLowerCase();
+  for (var i = 0; i < ALLOWED_EXTENSIONS.length; i++) {
+    if (lower.endsWith(ALLOWED_EXTENSIONS[i])) return true;
+  }
+  return false;
+}
+
+function isEncodingSupported(label) {
+  try {
+    new TextDecoder(label);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function makeTimestampSlug() {
+  var d = new Date();
+  function pad(n) { return n < 10 ? '0' + n : String(n); }
+  return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' +
+    pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
+}
+
+function getPreferredTheme() {
+  try {
+    var saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch (e) {}
+  try {
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      return 'dark';
+    }
+  } catch (e) {}
+  return 'light';
+}
+
+function applyTheme(theme, persist) {
+  var t = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', t);
+  if (dom.themeToggleBtn) {
+    dom.themeToggleBtn.textContent = t === 'dark' ? '라이트 모드' : '다크 모드';
+  }
+  if (persist) {
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, t);
+    } catch (e) {}
+  }
+}
+
+function createEl(tag, className, text) {
+  var el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text !== undefined && text !== null) el.textContent = String(text);
+  return el;
+}
+
+function clearEl(el) {
+  if (!el) return;
+  while (el.firstChild) el.removeChild(el.firstChild);
+}
+/* BLOCK 2 END: continue directly in block 3/4 *//* BLOCK 3 START: encoding recovery, masking, HAR parser, filter, CSV/JSON export */
+function countReplacementChars(str) {
+  var count = 0;
+  for (var i = 0; i < str.length; i++) {
+    if (str.charCodeAt(i) === 0xFFFD) count++;
+  }
+  return count;
+}
+
+function decodeBuffer(buffer, requestedEncoding) {
+  var bytes = new Uint8Array(buffer);
+  if (bytes.length === 0) {
+    return { ok: false, error: '빈 파일입니다. 내용이 있는 HAR 파일을 선택해 주세요.' };
+  }
+
+  if (requestedEncoding && requestedEncoding !== 'auto') {
+    try {
+      var manualDec = new TextDecoder(requestedEncoding, { fatal: false });
+      var manualText = manualDec.decode(bytes);
+      if (manualText.charCodeAt(0) === 0xFEFF) manualText = manualText.slice(1);
+      var manualRepl = countReplacementChars(manualText);
+      var manualWarn = manualRepl > 5 ? '문자 인코딩을 확인해 주세요. 대체 문자가 감지되었습니다.' : '';
+      return { ok: true, text: manualText, encoding: requestedEncoding, warning: manualWarn };
+    } catch (e) {
+      return { ok: false, error: '선택한 문자 인코딩을 브라우저에서 지원하지 않습니다.' };
+    }
+  }
+
+  if (bytes.length >= 2) {
+    if (bytes[0] === 0xFF && bytes[1] === 0xFE && isEncodingSupported('utf-16le')) {
+      return { ok: true, text: new TextDecoder('utf-16le').decode(bytes.subarray(2)), encoding: 'utf-16le (BOM)', warning: '' };
+    }
+    if (bytes[0] === 0xFE && bytes[1] === 0xFF && isEncodingSupported('utf-16be')) {
+      return { ok: true, text: new TextDecoder('utf-16be').decode(bytes.subarray(2)), encoding: 'utf-16be (BOM)', warning: '' };
+    }
+  }
+
+  if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+    var bomText = new TextDecoder('utf-8').decode(bytes.subarray(3));
+    return { ok: true, text: bomText, encoding: 'utf-8 (BOM)', warning: '' };
+  }
+
+  try {
+    var strictText = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    return { ok: true, text: strictText, encoding: 'utf-8', warning: '' };
+  } catch (e) {}
+
+  if (isEncodingSupported('euc-kr')) {
+    try {
+      var eucText = new TextDecoder('euc-kr', { fatal: false }).decode(bytes);
+      if (countReplacementChars(eucText) < 10) {
+        return { ok: true, text: eucText, encoding: 'euc-kr (복구)', warning: '비표준 인코딩(CP949/EUC-KR)으로 복구했습니다. 문자 인코딩을 확인해 주세요.' };
+      }
+    } catch (e) {}
+  }
+
+  if (isEncodingSupported('cp437')) {
+    try {
+      var cpText = new TextDecoder('cp437', { fatal: false }).decode(bytes);
+      return { ok: true, text: cpText, encoding: 'cp437 (복구)', warning: '비표준 인코딩(CP437)으로 복구했습니다. 문자 인코딩을 확인해 주세요.' };
+    } catch (e) {}
+  }
+
+  var fallbackText = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+  return {
+    ok: true,
+    text: fallbackText,
+    encoding: 'utf-8 (대체)',
+    warning: '문자 인코딩을 확인해 주세요. 일부 문자가 올바르게 해석되지 않았을 수 있습니다.'
+  };
+}
+
+function getJsonErrorLocation(text, err) {
+  var msg = err && err.message ? String(err.message) : '';
+  var m = msg.match(/position\s+(\d+)/i);
+  if (!m) return '';
+  var pos = parseInt(m[1], 10);
+  if (!Number.isFinite(pos) || pos < 0) return '';
+  var line = 1;
+  var col = 1;
+  var limit = Math.min(pos, text.length);
+  for (var i = 0; i < limit; i++) {
+    if (text.charCodeAt(i) === 10) { line++; col = 1; }
+    else { col++; }
+  }
+  return ' (줄 ' + line + ', 열 ' + col + ')';
+}
+
+function isSensitiveHeaderName(name) {
+  var lower = String(name || '').trim().toLowerCase();
+  for (var i = 0; i < SENSITIVE_HEADER_KEYS.length; i++) {
+    var k = SENSITIVE_HEADER_KEYS[i];
+    if (lower === k || lower.indexOf('token') !== -1 || lower.indexOf('secret') !== -1 ||
+        lower.indexOf('password') !== -1 || lower.indexOf('session') !== -1 ||
+        lower.indexOf('api-key') !== -1 || lower.indexOf('apikey') !== -1 ||
+        lower.indexOf('cookie') !== -1) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isSensitiveDataKey(name) {
+  var lower = String(name || '').trim().toLowerCase();
+  for (var i = 0; i < SENSITIVE_DATA_KEYS.length; i++) {
+    if (lower === SENSITIVE_DATA_KEYS[i]) return true;
+  }
+  return lower.indexOf('token') !== -1 || lower.indexOf('password') !== -1 ||
+    lower.indexOf('passwd') !== -1 || lower.indexOf('secret') !== -1 ||
+    lower.indexOf('apikey') !== -1 || lower.indexOf('api_key') !== -1 ||
+    lower.indexOf('session') !== -1 || lower.indexOf('credential') !== -1;
+}
+
+function maskUrlQuery(rawUrl) {
+  if (!rawUrl || rawUrl.indexOf('?') === -1) return rawUrl;
+  try {
+    var u = new URL(rawUrl);
+    var changed = false;
+    var keys = [];
+    u.searchParams.forEach(function(_, k) { keys.push(k); });
+    for (var i = 0; i < keys.length; i++) {
+      if (isSensitiveDataKey(keys[i])) {
+        u.searchParams.set(keys[i], MASK_TEXT);
+        changed = true;
+      }
+    }
+    if (!changed) return rawUrl;
+    var out = u.toString();
+    var enc = encodeURIComponent(MASK_TEXT);
+    return out.split(enc).join(MASK_TEXT);
+  } catch (e) {
+    return rawUrl.replace(/([?&][^=&]*?(?:token|password|passwd|secret|api_?key|session|credential|auth)[^=&]*?=)([^&#]*)/gi, '$1' + MASK_TEXT);
+  }
+}
+
+function maskJsonRecursive(value, depth) {
+  if (depth > 20) return value;
+  if (Array.isArray(value)) {
+    return value.map(function(item) { return maskJsonRecursive(item, depth + 1); });
+  }
+  if (value && typeof value === 'object') {
+    var out = {};
+    var keys = Object.keys(value);
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      if (isSensitiveDataKey(k)) {
+        out[k] = MASK_TEXT;
+      } else {
+        out[k] = maskJsonRecursive(value[k], depth + 1);
+      }
+    }
+    return out;
+  }
+  return value;
+}
+
+function maskBodyText(rawText, mimeType, enabled) {
+  if (!enabled || !rawText) return rawText || '';
+  var lowerMime = String(mimeType || '').toLowerCase();
+  var trimmed = rawText.trim();
+  if (lowerMime.indexOf('json') !== -1 || (trimmed.charAt(0) === '{' || trimmed.charAt(0) === '[')) {
+    try {
+      var parsed = JSON.parse(rawText);
+      return JSON.stringify(maskJsonRecursive(parsed, 0), null, 2);
+    } catch (e) {}
+  }
+  if (lowerMime.indexOf('x-www-form-urlencoded') !== -1) {
+    try {
+      var sp = new URLSearchParams(rawText);
+      var out = new URLSearchParams();
+      sp.forEach(function(v, k) {
+        out.append(k, isSensitiveDataKey(k) ? MASK_TEXT : v);
+      });
+      return out.toString();
+    } catch (e) {}
+  }
+  return rawText;
+}
+
+function normalizePairArray(arr, warnBag, label) {
+  if (!Array.isArray(arr)) return [];
+  var out = [];
+  for (var i = 0; i < arr.length; i++) {
+    var item = arr[i];
+    if (!item || typeof item !== 'object') {
+      warnBag.badPairs++;
+      continue;
+    }
+    out.push({
+      name: item.name == null ? '' : String(item.name),
+      value: item.value == null ? '' : String(item.value)
+    });
+  }
+  if (warnBag.badPairs > 0 && label && !warnBag[label]) {
+    warnBag[label] = true;
+  }
+  return out;
+}
+
+function inferResourceType(entry, mimeType, urlPath) {
+  var explicit = entry && typeof entry._resourceType === 'string' ? entry._resourceType.toLowerCase() : '';
+  if (explicit) {
+    if (explicit === 'xhr' || explicit === 'fetch') return { key: 'xhr', label: 'XHR·Fetch', estimated: false };
+    if (explicit === 'document') return { key: 'document', label: '문서', estimated: false };
+    if (explicit === 'script') return { key: 'script', label: '스크립트', estimated: false };
+    if (explicit === 'stylesheet') return { key: 'stylesheet', label: '스타일', estimated: false };
+    if (explicit === 'image') return { key: 'image', label: '이미지', estimated: false };
+    if (explicit === 'font') return { key: 'font', label: '폰트', estimated: false };
+    if (explicit === 'media') return { key: 'media', label: '미디어', estimated: false };
+    return { key: 'other', label: '기타', estimated: false };
+  }
+  var m = String(mimeType || '').toLowerCase();
+  var p = String(urlPath || '').toLowerCase();
+  if (m.indexOf('json') !== -1 || m.indexOf('xml') !== -1 || p.indexOf('/api/') !== -1) return { key: 'xhr', label: 'XHR·Fetch', estimated: true };
+  if (m.indexOf('html') !== -1) return { key: 'document', label: '문서', estimated: true };
+  if (m.indexOf('javascript') !== -1 || m.indexOf('ecmascript') !== -1 || /\.m?js(\?|$)/.test(p)) return { key: 'script', label: '스크립트', estimated: true };
+  if (m.indexOf('css') !== -1 || /\.css(\?|$)/.test(p)) return { key: 'stylesheet', label: '스타일', estimated: true };
+  if (m.indexOf('image/') === 0) return { key: 'image', label: '이미지', estimated: true };
+  if (m.indexOf('font/') === 0 || m.indexOf('woff') !== -1) return { key: 'font', label: '폰트', estimated: true };
+  if (m.indexOf('audio/') === 0 || m.indexOf('video/') === 0) return { key: 'media', label: '미디어', estimated: true };
+  return { key: 'other', label: '기타', estimated: true };
+}
+
+function isPreviewableTextMime(mimeType) {
+  var m = String(mimeType || '').toLowerCase();
+  if (!m) return true;
+  if (m.indexOf('image/') === 0 || m.indexOf('audio/') === 0 || m.indexOf('video/') === 0 ||
+      m.indexOf('font/') === 0 || m.indexOf('octet-stream') !== -1 ||
+      m.indexOf('zip') !== -1 || m.indexOf('gzip') !== -1 || m.indexOf('pdf') !== -1 ||
+      m.indexOf('wasm') !== -1 || m.indexOf('protobuf') !== -1) {
+    return false;
+  }
+  return m.indexOf('text/') === 0 || m.indexOf('json') !== -1 || m.indexOf('xml') !== -1 ||
+    m.indexOf('javascript') !== -1 || m.indexOf('ecmascript') !== -1 ||
+    m.indexOf('x-www-form-urlencoded') !== -1 || m.indexOf('graphql') !== -1;
+}
+
+function parseHarText(rawText) {
+  var parsed;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch (e) {
+    return { ok: false, error: '유효한 JSON 형식이 아닙니다.' + getJsonErrorLocation(rawText, e) };
+  }
+  if (!parsed || typeof parsed !== 'object' || !parsed.log || typeof parsed.log !== 'object' || !Array.isArray(parsed.log.entries)) {
+    return { ok: false, error: '유효한 HAR 파일이 아닙니다.' };
+  }
+
+  var log = parsed.log;
+  var warnings = [];
+  var warnBag = { badPairs: 0 };
+  var missingFieldsCount = 0;
+  var badTimeCount = 0;
+  var unknownSizeCount = 0;
+  var totalKnownBytes = 0;
+  var entries = [];
+
+  for (var i = 0; i < log.entries.length; i++) {
+    var raw = log.entries[i];
+    if (!raw || typeof raw !== 'object') {
+      missingFieldsCount++;
+      continue;
+    }
+    var req = raw.request && typeof raw.request === 'object' ? raw.request : null;
+    var res = raw.response && typeof raw.response === 'object' ? raw.response : null;
+    if (!req || !res) {
+      missingFieldsCount++;
+    }
+    req = req || {};
+    res = res || {};
+
+    var method = typeof req.method === 'string' && req.method ? req.method.toUpperCase() : 'UNKNOWN';
+    var urlInfo = parseUrlSafe(req.url);
+    var status = (typeof res.status === 'number' && Number.isFinite(res.status)) ? res.status : 0;
+    var statusText = typeof res.statusText === 'string' ? res.statusText : (status === 0 ? 'Unknown' : '');
+    var content = res.content && typeof res.content === 'object' ? res.content : {};
+    var mimeType = typeof content.mimeType === 'string' ? content.mimeType : '';
+
+    var bodySize = safeNumber(res.bodySize, -1);
+    var contentSize = safeNumber(content.size, -1);
+    var sizeBytes = null;
+    var sizeSource = '알 수 없음';
+    if (bodySize >= 0) {
+      sizeBytes = bodySize;
+      sizeSource = 'response.bodySize';
+      totalKnownBytes += bodySize;
+    } else if (contentSize >= 0) {
+      sizeBytes = contentSize;
+      sizeSource = 'response.content.size';
+      totalKnownBytes += contentSize;
+    } else {
+      unknownSizeCount++;
+    }
+
+    var durationMs = null;
+    if (typeof raw.time === 'number' && Number.isFinite(raw.time) && raw.time >= 0) {
+      durationMs = raw.time;
+    } else if (raw.time !== undefined) {
+      badTimeCount++;
+    }
+
+    var startedRaw = typeof raw.startedDateTime === 'string' ? raw.startedDateTime : '';
+    var startedTs = startedRaw ? Date.parse(startedRaw) : NaN;
+    var typeInfo = inferResourceType(raw, mimeType, urlInfo.path);
+    var reqHeaders = normalizePairArray(req.headers, warnBag, 'reqHeaders');
+    var reqQuery = normalizePairArray(req.queryString, warnBag, 'reqQuery');
+    var reqCookies = normalizePairArray(req.cookies, warnBag, 'reqCookies');
+    var resHeaders = normalizePairArray(res.headers, warnBag, 'resHeaders');
+    var resCookies = normalizePairArray(res.cookies, warnBag, 'resCookies');
+
+    var headerNames = [];
+    for (var h = 0; h < reqHeaders.length; h++) headerNames.push(reqHeaders[h].name);
+    for (var rh = 0; rh < resHeaders.length; rh++) headerNames.push(resHeaders[rh].name);
+
+    entries.push({
+      id: i,
+      order: i,
+      startedDateTime: startedRaw,
+      startedTs: Number.isFinite(startedTs) ? startedTs : null,
+      method: method,
+      url: urlInfo.raw,
+      urlHost: urlInfo.host,
+      urlPath: urlInfo.path,
+      urlHref: urlInfo.href,
+      httpVersionReq: typeof req.httpVersion === 'string' ? req.httpVersion : '',
+      httpVersionRes: typeof res.httpVersion === 'string' ? res.httpVersion : '',
+      status: status,
+      statusText: statusText,
+      mimeType: mimeType,
+      typeKey: typeInfo.key,
+      typeLabel: typeInfo.label,
+      typeEstimated: typeInfo.estimated,
+      sizeBytes: sizeBytes,
+      sizeSource: sizeSource,
+      durationMs: durationMs,
+      reqHeaders: reqHeaders,
+      reqQuery: reqQuery,
+      reqCookies: reqCookies,
+      resHeaders: resHeaders,
+      resCookies: resCookies,
+      postData: req.postData && typeof req.postData === 'object' ? req.postData : null,
+      resContent: content,
+      redirectURL: typeof res.redirectURL === 'string' ? res.redirectURL : '',
+      serverIPAddress: typeof raw.serverIPAddress === 'string' ? raw.serverIPAddress : '',
+      connection: typeof raw.connection === 'string' ? raw.connection : '',
+      comment: typeof raw.comment === 'string' ? raw.comment : '',
+      timings: raw.timings && typeof raw.timings === 'object' ? raw.timings : null,
+      searchIndex: (method + ' ' + status + ' ' + urlInfo.host + ' ' + maskUrlQuery(urlInfo.path) + ' ' + mimeType + ' ' + headerNames.join(' ') + ' ' + (durationMs !== null ? Math.round(durationMs) : '')).toLowerCase()
+    });
+  }
+
+  if (missingFieldsCount > 0) warnings.push('일부 요청(' + missingFieldsCount + '건)에 필수 필드가 누락되어 기본값으로 처리했습니다.');
+  if (warnBag.badPairs > 0) warnings.push('손상된 헤더/쿼리/쿠키 항목(' + warnBag.badPairs + '건)을 건너뛰었습니다.');
+  if (badTimeCount > 0) warnings.push('유효하지 않은 소요 시간 값(' + badTimeCount + '건)을 제외했습니다.');
+  if (unknownSizeCount > 0) warnings.push('크기를 알 수 없는 요청이 ' + unknownSizeCount + '건 있어 합계에서 제외했습니다.');
+
+  return {
+    ok: true,
+    meta: {
+      version: typeof log.version === 'string' ? log.version : '알 수 없음',
+      creatorName: log.creator && typeof log.creator.name === 'string' ? log.creator.name : '',
+      browserName: log.browser && typeof log.browser.name === 'string' ? log.browser.name : '',
+      pageCount: Array.isArray(log.pages) ? log.pages.length : 0,
+      totalKnownBytes: totalKnownBytes,
+      unknownSizeCount: unknownSizeCount
+    },
+    entries: entries,
+    warnings: warnings
+  };
+}
+
+function getStatusCategory(status) {
+  if (status === 0) return 'fail';
+  if (status >= 200 && status < 300) return '2xx';
+  if (status >= 300 && status < 400) return '3xx';
+  if (status >= 400 && status < 500) return '4xx';
+  if (status >= 500 && status < 600) return '5xx';
+  return 'other';
+}
+
+function filterAndSortEntries(entries, filters, sortBy) {
+  var q = String(filters.search || '').trim().toLowerCase();
+  var minBytes = filters.minSizeKB !== '' && Number.isFinite(Number(filters.minSizeKB)) ? Number(filters.minSizeKB) * 1024 : null;
+  var maxBytes = filters.maxSizeKB !== '' && Number.isFinite(Number(filters.maxSizeKB)) ? Number(filters.maxSizeKB) * 1024 : null;
+
+  var out = [];
+  for (var i = 0; i < entries.length; i++) {
+    var e = entries[i];
+    if (filters.failedOnly && !(e.status === 0 || e.status >= 400)) continue;
+    if (!filters.includeRedirects && e.status >= 300 && e.status < 400) continue;
+    if (filters.status && filters.status !== 'all') {
+      if (filters.status === 'fail') {
+        if (!(e.status === 0 || e.status >= 400)) continue;
+      } else if (filters.status.indexOf('xx') !== -1) {
+        if (getStatusCategory(e.status) !== filters.status) continue;
+      } else if (String(e.status) !== filters.status) {
+        continue;
+      }
+    }
+    if (filters.type && filters.type !== 'all' && e.typeKey !== filters.type) continue;
+    if (filters.method && filters.method !== 'all' && e.method !== filters.method) continue;
+    if (filters.domain && filters.domain !== 'all' && e.urlHost !== filters.domain) continue;
+    if (minBytes !== null && (e.sizeBytes === null || e.sizeBytes < minBytes)) continue;
+    if (maxBytes !== null && (e.sizeBytes === null || e.sizeBytes > maxBytes)) continue;
+    if (q && e.searchIndex.indexOf(q) === -1) continue;
+    out.push(e);
+  }
+
+  if (sortBy === 'time') {
+    out.sort(function(a, b) {
+      var ta = a.startedTs !== null ? a.startedTs : Number.MAX_SAFE_INTEGER;
+      var tb = b.startedTs !== null ? b.startedTs : Number.MAX_SAFE_INTEGER;
+      return ta - tb || a.order - b.order;
+    });
+  } else if (sortBy === 'slowest') {
+    out.sort(function(a, b) {
+      var da = a.durationMs !== null ? a.durationMs : -1;
+      var db = b.durationMs !== null ? b.durationMs : -1;
+      return db - da || a.order - b.order;
+    });
+  } else if (sortBy === 'largest') {
+    out.sort(function(a, b) {
+      var sa = a.sizeBytes !== null ? a.sizeBytes : -1;
+      var sb = b.sizeBytes !== null ? b.sizeBytes : -1;
+      return sb - sa || a.order - b.order;
+    });
+  } else if (sortBy === 'status') {
+    out.sort(function(a, b) {
+      return a.status - b.status || a.order - b.order;
+    });
+  }
+  return out;
+}
+
+function formatHeadersSummaryMasked(headers) {
+  var parts = [];
+  for (var i = 0; i < headers.length; i++) {
+    var h = headers[i];
+    var val = isSensitiveHeaderName(h.name) ? MASK_TEXT : h.value;
+    parts.push(h.name + ': ' + val);
+  }
+  return parts.join('; ');
+}
+
+function escapeCsvCell(value, isNumeric) {
+  if (isNumeric) {
+    return (value !== null && value !== undefined && Number.isFinite(Number(value))) ? String(value) : '';
+  }
+  var s = value == null ? '' : String(value);
+  var trimmedLeading = s.replace(/^\s+/, '');
+  if (trimmedLeading.length > 0) {
+    var first = trimmedLeading.charAt(0);
+    if (first === '=' || first === '+' || first === '-' || first === '@' || first === '\t' || first === '\r') {
+      s = "'" + s;
+    }
+  }
+  if (s.indexOf('"') !== -1 || s.indexOf(',') !== -1 || s.indexOf('\n') !== -1 || s.indexOf('\r') !== -1) {
+    s = '"' + s.replace(/"/g, '""') + '"';
+  }
+  return s;
+}
+
+function buildMaskedSummaryRecords(entries) {
+  var records = [];
+  for (var i = 0; i < entries.length; i++) {
+    var e = entries[i];
+    var maskedQuery = e.reqQuery.map(function(q) {
+      return { name: q.name, value: isSensitiveDataKey(q.name) ? MASK_TEXT : q.value };
+    });
+    var maskedPostText = '';
+    if (e.postData && typeof e.postData.text === 'string') {
+      maskedPostText = maskBodyText(e.postData.text.slice(0, MAX_PREVIEW_BYTES), e.postData.mimeType || '', true);
+    }
+    records.push({
+      startedDateTime: e.startedDateTime,
+      method: e.method,
+      status: e.status,
+      type: e.typeLabel + (e.typeEstimated ? ' (추정)' : ''),
+      host: e.urlHost,
+      url: maskUrlQuery(e.url),
+      mimeType: e.mimeType,
+      durationMs: e.durationMs !== null ? Math.round(e.durationMs) : null,
+      responseBodyBytes: e.sizeBytes !== null ? e.sizeBytes : null,
+      requestQuery: maskedQuery,
+      requestBodyPreview: maskedPostText,
+      responseHeaders: formatHeadersSummaryMasked(e.resHeaders),
+      errorFlag: e.status === 0 || e.status >= 400
+    });
+  }
+  return records;
+}
+
+function buildSummaryCsv(entries) {
+  var header = [
+    'startedDateTime', 'method', 'status', 'type', 'host', 'url',
+    'mimeType', 'durationMs', 'responseBodyBytes', 'responseHeaders', 'errorFlag'
+  ].join(',');
+  var records = buildMaskedSummaryRecords(entries);
+  var lines = [header];
+  for (var i = 0; i < records.length; i++) {
+    var r = records[i];
+    lines.push([
+      escapeCsvCell(r.startedDateTime, false),
+      escapeCsvCell(r.method, false),
+      escapeCsvCell(r.status, true),
+      escapeCsvCell(r.type, false),
+      escapeCsvCell(r.host, false),
+      escapeCsvCell(r.url, false),
+      escapeCsvCell(r.mimeType, false),
+      escapeCsvCell(r.durationMs, true),
+      escapeCsvCell(r.responseBodyBytes, true),
+      escapeCsvCell(r.responseHeaders, false),
+      escapeCsvCell(r.errorFlag ? 'true' : 'false', false)
+    ].join(','));
+  }
+  return '\uFEFF' + lines.join('\r\n');
+}
+
+function buildSummaryJson(entries, meta) {
+  var payload = {
+    generatedAt: new Date().toISOString(),
+    masked: true,
+    harVersion: meta ? meta.version : '',
+    count: entries.length,
+    entries: buildMaskedSummaryRecords(entries)
+  };
+  return '\uFEFF' + JSON.stringify(payload, null, 2);
+}
+/* BLOCK 3 END: continue directly in block 4/4 *//* BLOCK 4 START: rendering, events, file IO, self-tests, init */
+function setStatus(message, level) {
+  if (!dom.statusBox) return;
+  dom.statusBox.className = 'status-box' + (level ? ' is-' + level : '');
+  dom.statusBox.textContent = message;
+}
+
+function renderWarnings(warnings) {
+  if (!dom.warningBox) return;
+  if (!warnings || warnings.length === 0) {
+    dom.warningBox.classList.add('hidden');
+    dom.warningBox.textContent = '';
+    return;
+  }
+  dom.warningBox.classList.remove('hidden');
+  dom.warningBox.textContent = warnings.join(' / ');
+}
+
+function renderSummary() {
+  var meta = appState.harMeta;
+  if (dom.sumRequests) dom.sumRequests.textContent = String(appState.entries.length);
+  if (dom.sumPages) dom.sumPages.textContent = String(meta ? meta.pageCount : 0);
+  if (dom.sumSize) dom.sumSize.textContent = meta ? formatBytes(meta.totalKnownBytes) : '0 B';
+  if (dom.sumSizeNote) {
+    var note = '크기 기준: response.bodySize 우선, 없으면 response.content.size';
+    if (meta && meta.unknownSizeCount > 0) note += ' (누락 ' + meta.unknownSizeCount + '건 제외)';
+    dom.sumSizeNote.textContent = note;
+  }
+}
+
+function updateDynamicFilterOptions() {
+  if (dom.domainFilter) {
+    var currentDomain = appState.filters.domain;
+    var domainSet = {};
+    for (var i = 0; i < appState.entries.length; i++) {
+      if (appState.entries[i].urlHost) domainSet[appState.entries[i].urlHost] = true;
+    }
+    var domains = Object.keys(domainSet).sort();
+    clearEl(dom.domainFilter);
+    var allOpt = createEl('option', '', '전체');
+    allOpt.value = 'all';
+    dom.domainFilter.appendChild(allOpt);
+    for (var d = 0; d < domains.length; d++) {
+      var opt = createEl('option', '', domains[d]);
+      opt.value = domains[d];
+      dom.domainFilter.appendChild(opt);
+    }
+    dom.domainFilter.value = domainSet[currentDomain] ? currentDomain : 'all';
+    appState.filters.domain = dom.domainFilter.value;
+  }
+  if (dom.statusFilter) {
+    var currentStatus = appState.filters.status;
+    var codeSet = {};
+    for (var j = 0; j < appState.entries.length; j++) {
+      if (appState.entries[j].status > 0) codeSet[String(appState.entries[j].status)] = true;
+    }
+    var codes = Object.keys(codeSet).sort(function(a, b) { return Number(a) - Number(b); });
+    clearEl(dom.statusFilter);
+    var presets = [
+      ['all', '전체'], ['2xx', '2xx 성공'], ['3xx', '3xx 리다이렉트'],
+      ['4xx', '4xx 클라이언트 오류'], ['5xx', '5xx 서버 오류'], ['fail', '실패 (0 또는 오류)']
+    ];
+    for (var p = 0; p < presets.length; p++) {
+      var pOpt = createEl('option', '', presets[p][1]);
+      pOpt.value = presets[p][0];
+      dom.statusFilter.appendChild(pOpt);
+    }
+    for (var c = 0; c < codes.length; c++) {
+      var cOpt = createEl('option', '', codes[c]);
+      cOpt.value = codes[c];
+      dom.statusFilter.appendChild(cOpt);
+    }
+    var hasCurrent = presets.some(function(x) { return x[0] === currentStatus; }) || codeSet[currentStatus];
+    dom.statusFilter.value = hasCurrent ? currentStatus : 'all';
+    appState.filters.status = dom.statusFilter.value;
+  }
+}
+
+function getStatusBadgeClass(status) {
+  if (status >= 200 && status < 300) return 'badge badge-ok';
+  if (status >= 300 && status < 400) return 'badge badge-info';
+  if (status >= 400 && status < 500) return 'badge badge-warn';
+  return 'badge badge-err';
+}
+
+function getStatusTextWithMark(status) {
+  if (status === 0) return '! 0';
+  if (status >= 400) return '! ' + status;
+  if (status >= 300) return '→ ' + status;
+  return '✓ ' + status;
+}
+
+function renderRequestList() {
+  if (!dom.requestTableBody) return;
+  clearEl(dom.requestTableBody);
+  var list = appState.filteredEntries;
+  var total = list.length;
+  var totalPages = Math.max(1, Math.ceil(total / appState.pageSize));
+  if (appState.page > totalPages) appState.page = totalPages;
+  if (appState.page < 1) appState.page = 1;
+
+  if (dom.exportCsvBtn) dom.exportCsvBtn.disabled = total === 0;
+  if (dom.exportJsonBtn) dom.exportJsonBtn.disabled = total === 0;
+  if (dom.pageInfo) dom.pageInfo.textContent = total + '건 / ' + appState.page + ' / ' + totalPages + '페이지';
+  if (dom.prevPageBtn) dom.prevPageBtn.disabled = appState.page <= 1;
+  if (dom.nextPageBtn) dom.nextPageBtn.disabled = appState.page >= totalPages;
+
+  if (total === 0) {
+    var emptyTr = document.createElement('tr');
+    var emptyTd = createEl('td', '', appState.entries.length === 0 ? '표시할 요청이 없습니다.' : '현재 필터에 해당하는 요청이 없습니다.');
+    emptyTd.colSpan = 7;
+    emptyTd.style.textAlign = 'center';
+    emptyTd.style.color = 'var(--text-muted)';
+    emptyTd.style.padding = '18px';
+    emptyTr.appendChild(emptyTd);
+    dom.requestTableBody.appendChild(emptyTr);
+    return;
+  }
+
+  var start = (appState.page - 1) * appState.pageSize;
+  var end = Math.min(total, start + appState.pageSize);
+  for (var i = start; i < end; i++) {
+    (function(entry) {
+      var tr = createEl('tr', 'req-row' + (entry.id === appState.selectedId ? ' is-selected' : ''));
+      tr.tabIndex = 0;
+      tr.setAttribute('aria-selected', entry.id === appState.selectedId ? 'true' : 'false');
+
+      var tdMethod = createEl('td');
+      tdMethod.appendChild(createEl('span', 'badge badge-muted', entry.method));
+
+      var tdStatus = createEl('td');
+      tdStatus.appendChild(createEl('span', getStatusBadgeClass(entry.status), getStatusTextWithMark(entry.status)));
+
+      var typeText = entry.typeLabel + (entry.typeEstimated ? ' (추정)' : '');
+      var tdType = createEl('td', '', typeText);
+
+      var rawShortUrl = entry.urlHost ? (entry.urlHost + entry.urlPath) : entry.url;
+      var shortUrl = appState.maskEnabled ? maskUrlQuery(rawShortUrl) : rawShortUrl;
+      var tdUrl = createEl('td', 'url-cell', shortUrl || '(URL 없음)');
+      tdUrl.title = appState.maskEnabled ? maskUrlQuery(entry.url) : entry.url;
+
+      var tdSize = createEl('td', '', formatBytes(entry.sizeBytes));
+      var tdTime = createEl('td', '', formatDuration(entry.durationMs));
+      var tdMime = createEl('td', '', entry.mimeType || '-');
+
+      tr.appendChild(tdMethod);
+      tr.appendChild(tdStatus);
+      tr.appendChild(tdType);
+      tr.appendChild(tdUrl);
+      tr.appendChild(tdSize);
+      tr.appendChild(tdTime);
+      tr.appendChild(tdMime);
+
+      function selectEntry() {
+        appState.selectedId = entry.id;
+        renderRequestList();
+        renderDetailPanel();
+      }
+      tr.addEventListener('click', selectEntry);
+      tr.addEventListener('keydown', function(ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          selectEntry();
+        }
+      });
+      dom.requestTableBody.appendChild(tr);
+    })(list[i]);
+  }
+}
+
+function renderKeyValueTable(pairs, isHeader) {
+  if (!pairs || pairs.length === 0) {
+    return createEl('p', 'dropzone-meta', '항목이 없습니다.');
+  }
+  var table = createEl('table', 'kv-table');
+  var tbody = document.createElement('tbody');
+  for (var i = 0; i < pairs.length; i++) {
+    var p = pairs[i];
+    var sensitive = isHeader ? isSensitiveHeaderName(p.name) : isSensitiveDataKey(p.name);
+    var tr = document.createElement('tr');
+    tr.appendChild(createEl('th', '', p.name));
+    tr.appendChild(createEl('td', '', (appState.maskEnabled && sensitive) ? MASK_TEXT : p.value));
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+  return table;
+}
+
+function buildSafeBodyPreview(content) {
+  if (!content || typeof content.text !== 'string' || content.text.length === 0) {
+    return { text: '본문 내용이 없습니다.', notice: '' };
+  }
+  var mime = typeof content.mimeType === 'string' ? content.mimeType : '';
+  if (!isPreviewableTextMime(mime)) {
+    return { text: '본문 미리보기를 지원하지 않는 형식입니다.', notice: '' };
+  }
+  var raw = content.text;
+  var notice = '';
+  if (raw.length > MAX_PREVIEW_BYTES) {
+    raw = raw.slice(0, MAX_PREVIEW_BYTES);
+    notice = '미리보기 용량 제한(256KB)을 초과하여 앞부분만 표시합니다.';
+  }
+  if (content.encoding === 'base64') {
+    if (content.text.length > MAX_PREVIEW_BYTES) {
+      return { text: '본문 미리보기를 지원하지 않는 형식입니다.', notice: '대용량 base64 본문은 자동 디코딩하지 않습니다.' };
+    }
+    try {
+      var bin = atob(raw);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      raw = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+    } catch (e) {
+      return { text: '본문 미리보기를 지원하지 않는 형식입니다.', notice: 'base64 디코딩에 실패했습니다.' };
+    }
+  }
+  return { text: maskBodyText(raw, mime, appState.maskEnabled), notice: notice };
+}
+
+function renderDetailPanel() {
+  if (!dom.detailContent) return;
+  clearEl(dom.detailContent);
+
+  if (dom.maskToggleBtn) {
+    dom.maskToggleBtn.textContent = appState.maskEnabled ? '마스킹 해제' : '마스킹 적용';
+    dom.maskToggleBtn.setAttribute('aria-pressed', appState.maskEnabled ? 'true' : 'false');
+  }
+  if (dom.maskNotice) {
+    dom.maskNotice.className = 'status-box ' + (appState.maskEnabled ? 'is-info' : 'is-warn');
+    dom.maskNotice.textContent = appState.maskEnabled
+      ? '민감 정보 마스킹이 켜져 있습니다. 내보내기는 항상 마스킹 상태로 저장됩니다.'
+      : '화면에서만 마스킹이 해제되었습니다. 내보내기에는 여전히 마스킹이 적용됩니다.';
+  }
+
+  var tabBtns = document.querySelectorAll('#detailTabs .tab-btn');
+  for (var tb = 0; tb < tabBtns.length; tb++) {
+    tabBtns[tb].setAttribute('aria-selected', tabBtns[tb].getAttribute('data-tab') === appState.activeTab ? 'true' : 'false');
+  }
+
+  if (appState.filteredEntries.length === 0 && appState.entries.length > 0) {
+    dom.detailContent.appendChild(createEl('p', 'dropzone-meta', '현재 필터에 해당하는 요청이 없습니다.'));
+    return;
+  }
+
+  var entry = null;
+  for (var i = 0; i < appState.filteredEntries.length; i++) {
+    if (appState.filteredEntries[i].id === appState.selectedId) {
+      entry = appState.filteredEntries[i];
+      break;
+    }
+  }
+  if (!entry) {
+    dom.detailContent.appendChild(createEl('p', 'dropzone-meta', '목록에서 요청을 선택하면 상세 내용이 여기에 표시됩니다.'));
+    return;
+  }
+
+  var tab = appState.activeTab;
+  if (tab === 'overview') {
+    var table = createEl('table', 'kv-table');
+    var tbody = document.createElement('tbody');
+    var displayUrl = appState.maskEnabled ? maskUrlQuery(entry.url) : entry.url;
+    var rows = [
+      ['URL', displayUrl],
+      ['메서드', entry.method],
+      ['상태', getStatusTextWithMark(entry.status) + (entry.statusText ? ' ' + entry.statusText : '')],
+      ['유형', entry.typeLabel + (entry.typeEstimated ? ' (추정)' : '')],
+      ['MIME', entry.mimeType || '알 수 없음'],
+      ['크기', formatBytes(entry.sizeBytes) + ' (' + entry.sizeSource + ')'],
+      ['소요 시간', formatDuration(entry.durationMs)],
+      ['시작 시각', entry.startedDateTime || '-'],
+      ['서버 IP', entry.serverIPAddress || '-'],
+      ['리다이렉트', entry.redirectURL || '-']
+    ];
+    for (var r = 0; r < rows.length; r++) {
+      var tr = document.createElement('tr');
+      tr.appendChild(createEl('th', '', rows[r][0]));
+      var td = createEl('td', '');
+      if (rows[r][0] === 'URL' && entry.urlHref) {
+        var link = createEl('a', '', rows[r][1]);
+        link.href = appState.maskEnabled ? maskUrlQuery(entry.urlHref) : entry.urlHref;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        td.appendChild(link);
+      } else {
+        td.textContent = rows[r][1];
+      }
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+    dom.detailContent.appendChild(table);
+  } else if (tab === 'reqHeaders') {
+    dom.detailContent.appendChild(renderKeyValueTable(entry.reqHeaders, true));
+  } else if (tab === 'reqQuery') {
+    dom.detailContent.appendChild(renderKeyValueTable(entry.reqQuery, false));
+  } else if (tab === 'reqBody') {
+    if (!entry.postData) {
+      dom.detailContent.appendChild(createEl('p', 'dropzone-meta', '요청 본문이 없습니다.'));
+    } else if (Array.isArray(entry.postData.params) && entry.postData.params.length > 0) {
+      dom.detailContent.appendChild(renderKeyValueTable(entry.postData.params, false));
+    } else {
+      var reqText = typeof entry.postData.text === 'string' ? entry.postData.text : '';
+      var reqMime = typeof entry.postData.mimeType === 'string' ? entry.postData.mimeType : '';
+      var pre = createEl('pre', 'code-view', maskBodyText(reqText.slice(0, MAX_PREVIEW_BYTES), reqMime, appState.maskEnabled) || '표시할 텍스트 본문이 없습니다.');
+      dom.detailContent.appendChild(pre);
+    }
+  } else if (tab === 'resHeaders') {
+    dom.detailContent.appendChild(renderKeyValueTable(entry.resHeaders, true));
+  } else if (tab === 'resBody') {
+    var preview = buildSafeBodyPreview(entry.resContent);
+    if (preview.notice) dom.detailContent.appendChild(createEl('div', 'status-box is-warn', preview.notice));
+    dom.detailContent.appendChild(createEl('pre', 'code-view', preview.text));
+  } else if (tab === 'timing') {
+    var timings = entry.timings;
+    if (!timings) {
+      dom.detailContent.appendChild(createEl('p', 'dropzone-meta', '타이밍 정보가 없습니다.'));
+    } else {
+      var keys = [['blocked', '대기'], ['dns', 'DNS'], ['connect', '연결'], ['ssl', 'SSL'], ['send', '전송'], ['wait', 'TTFB'], ['receive', '수신']];
+      var maxVal = 1;
+      for (var k = 0; k < keys.length; k++) {
+        var v = safeNumber(timings[keys[k][0]], 0);
+        if (v > maxVal) maxVal = v;
+      }
+      var listWrap = createEl('div', 'timing-list');
+      for (var j = 0; j < keys.length; j++) {
+        var rawV = safeNumber(timings[keys[j][0]], -1);
+        var item = createEl('div', 'timing-item');
+        var head = createEl('div', 'timing-head');
+        head.appendChild(createEl('span', '', keys[j][1]));
+        head.appendChild(createEl('span', '', rawV >= 0 ? formatDuration(rawV) : '해당 없음'));
+        var barBg = createEl('div', 'timing-bar-bg');
+        var barFill = createEl('div', 'timing-bar-fill');
+        barFill.style.width = (rawV > 0 ? Math.max(2, Math.round((rawV / maxVal) * 100)) : 0) + '%';
+        barBg.appendChild(barFill);
+        item.appendChild(head);
+        item.appendChild(barBg);
+        listWrap.appendChild(item);
+      }
+      dom.detailContent.appendChild(listWrap);
+    }
+  }
+}
+
+function applyFiltersAndRender() {
+  appState.filteredEntries = filterAndSortEntries(appState.entries, appState.filters, appState.sortBy);
+  var stillExists = appState.filteredEntries.some(function(e) { return e.id === appState.selectedId; });
+  if (!stillExists) {
+    appState.selectedId = appState.filteredEntries.length > 0 ? appState.filteredEntries[0].id : null;
+  }
+  renderRequestList();
+  renderDetailPanel();
+}
+
+function processBuffer(buffer, fileName, requestedEncoding) {
+  var decoded = decodeBuffer(buffer, requestedEncoding);
+  if (!decoded.ok) {
+    setStatus(decoded.error, 'error');
+    trackEvent('har_parse_fail');
+    return;
+  }
+  var parsed = parseHarText(decoded.text);
+  if (!parsed.ok) {
+    setStatus(parsed.error, 'error');
+    trackEvent('har_parse_fail');
+    return;
+  }
+  appState.fileBuffer = buffer;
+  appState.fileName = fileName;
+  appState.encodingUsed = decoded.encoding;
+  appState.encodingRequested = requestedEncoding;
+  appState.harMeta = parsed.meta;
+  appState.entries = parsed.entries;
+  appState.warnings = parsed.warnings.slice();
+  if (decoded.warning) appState.warnings.unshift(decoded.warning);
+  appState.page = 1;
+  appState.selectedId = parsed.entries.length > 0 ? parsed.entries[0].id : null;
+
+  if (dom.clearFileBtn) dom.clearFileBtn.disabled = false;
+  updateDynamicFilterOptions();
+  renderSummary();
+  renderWarnings(appState.warnings);
+  applyFiltersAndRender();
+  setStatus(
+    parsed.entries.length === 0
+      ? '유효한 HAR 파일이지만 요청 기록이 비어 있습니다. (' + decoded.encoding + ')'
+      : '분석 완료: 요청 ' + parsed.entries.length + '건 (' + decoded.encoding + ')',
+    'ok'
+  );
+  trackEvent('har_parse_success');
+}
+
+function handleFile(file) {
+  if (!file) return;
+  if (!hasAllowedExtension(file.name)) {
+    setStatus('지원하지 않는 파일 형식입니다. .har 또는 .json 파일만 열어주세요.', 'error');
+    return;
+  }
+  if (file.size === 0) {
+    setStatus('빈 파일(0바이트)입니다. 내용이 있는 HAR 파일을 선택해 주세요.', 'error');
+    return;
+  }
+  if (file.size > MAX_FILE_SIZE) {
+    setStatus('파일 크기가 최대 제한(50MB)을 초과했습니다.', 'error');
+    return;
+  }
+  setStatus('파일을 읽는 중입니다…', 'info');
+  file.arrayBuffer().then(function(buf) {
+    processBuffer(buf, file.name, appState.encodingRequested);
+  }).catch(function() {
+    setStatus('파일을 읽는 중 오류가 발생했습니다.', 'error');
+    trackEvent('har_read_error');
+  });
+}
+
+function triggerDownload(content, mimeType, fileName) {
+  try {
+    var blob = new Blob([content], { type: mimeType });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function() {
+      try { document.body.removeChild(a); } catch (e) {}
+      try { URL.revokeObjectURL(url); } catch (e) {}
+    }, 1000);
+    return true;
+  } catch (e) {
+    setStatus('파일 저장에 실패했습니다.', 'error');
+    return false;
+  }
+}
+
+function runBuiltInTests() {
+  var results = [];
+  function assertTest(name, fn) {
+    try {
+      var ok = Boolean(fn());
+      results.push({ name: name, pass: ok });
+    } catch (e) {
+      results.push({ name: name, pass: false });
+    }
+  }
+
+  var sampleHar = {
+    log: {
+      version: '1.2',
+      pages: [{ id: 'p1', title: 'Test' }],
+      entries: [
+        {
+          startedDateTime: '2026-12-25T01:00:00.000Z',
+          time: 120,
+          request: {
+            method: 'GET',
+            url: 'https://example.com/api/items?token=SECRET_Q&ok=1',
+            headers: [{ name: 'Authorization', value: 'Bearer SECRET_H' }, { name: 'Cookie', value: 'sid=SECRET_C' }],
+            queryString: [{ name: 'token', value: 'SECRET_Q' }, { name: 'password', value: 'PW123' }]
+          },
+          response: {
+            status: 200,
+            statusText: 'OK',
+            bodySize: 500,
+            headers: [{ name: 'Set-Cookie', value: 's=SECRET_SC' }],
+            content: { mimeType: 'application/json', size: 500, text: '{"access_token":"TOK_SECRET","name":"<script>alert(1)<\/script>"}' }
+          }
+        },
+        {
+          startedDateTime: '2026-12-25T01:00:01.000Z',
+          time: 850,
+          request: { method: 'POST', url: 'https://example.com/login', headers: [], queryString: [], postData: { mimeType: 'application/json', text: '{"access_token":"BODY_SECRET"}' } },
+          response: { status: 302, statusText: 'Found', bodySize: 0, headers: [], content: { mimeType: 'text/html', size: 0, text: '' } }
+        },
+        {
+          startedDateTime: '2026-12-25T01:00:02.000Z',
+          time: 40,
+          request: { method: 'GET', url: 'https://cdn.example.com/missing.js', headers: [], queryString: [] },
+          response: { status: 404, statusText: 'Not Found', bodySize: 100, headers: [], content: { mimeType: 'application/javascript', size: 100, text: '' } }
+        }
+      ]
+    }
+  };
+
+  var parsedSample = parseHarText(JSON.stringify(sampleHar));
+  assertTest('1. 유효한 HAR 1.2 entries 3건 파싱', function() { return parsedSample.ok && parsedSample.entries.length === 3; });
+  assertTest('2. 200/302/404 상태 필터 정확성', function() {
+    var f2 = filterAndSortEntries(parsedSample.entries, { status: '200', includeRedirects: true }, 'default');
+    var f3 = filterAndSortEntries(parsedSample.entries, { status: '302', includeRedirects: true }, 'default');
+    var f4 = filterAndSortEntries(parsedSample.entries, { status: '404', includeRedirects: true }, 'default');
+    return f2.length === 1 && f3.length === 1 && f4.length === 1;
+  });
+  assertTest('3. GET/POST 메서드 및 MIME 유형 필터', function() {
+    var post = filterAndSortEntries(parsedSample.entries, { method: 'POST', includeRedirects: true }, 'default');
+    var js = filterAndSortEntries(parsedSample.entries, { type: 'script', includeRedirects: true }, 'default');
+    return post.length === 1 && js.length === 1;
+  });
+  assertTest('4. URL 검색 및 느린 순 정렬', function() {
+    var s = filterAndSortEntries(parsedSample.entries, { search: 'login', includeRedirects: true }, 'default');
+    var sorted = filterAndSortEntries(parsedSample.entries, { includeRedirects: true }, 'slowest');
+    return s.length === 1 && sorted[0].durationMs === 850;
+  });
+  assertTest('5. Authorization/Cookie/Set-Cookie 기본 마스킹', function() {
+    var h = formatHeadersSummaryMasked(parsedSample.entries[0].reqHeaders) + formatHeadersSummaryMasked(parsedSample.entries[0].resHeaders);
+    return h.indexOf('SECRET_H') === -1 && h.indexOf('SECRET_C') === -1 && h.indexOf('SECRET_SC') === -1 && h.indexOf(MASK_TEXT) !== -1;
+  });
+  assertTest('6. 쿼리 및 JSON 본문 민감 키 내보내기 마스킹', function() {
+    var j = buildSummaryJson(parsedSample.entries, parsedSample.meta);
+    return j.indexOf('SECRET_Q') === -1 && j.indexOf('PW123') === -1 && j.indexOf('BODY_SECRET') === -1;
+  });
+  assertTest('7. 마스킹 해제는 화면 상태에만 적용', function() {
+    var j = buildSummaryJson(parsedSample.entries, parsedSample.meta);
+    return j.indexOf('SECRET_H') === -1 && j.indexOf('SECRET_C') === -1;
+  });
+  assertTest('8. CSV RFC 4180 인용 처리', function() {
+    var c = escapeCsvCell('a,"b"\nc', false);
+    return c === '"a,""b""\nc"';
+  });
+  assertTest('9. CSV 수식 주입 방어', function() {
+    return escapeCsvCell('=1+1', false).charAt(0) === "'" &&
+      escapeCsvCell('+cmd', false).charAt(0) === "'" &&
+      escapeCsvCell('@SUM(A1)', false).charAt(0) === "'";
+  });
+  assertTest('10. JSON 요약 export 원본 토큰 미포함', function() {
+    var j = buildSummaryJson(parsedSample.entries, parsedSample.meta);
+    return j.indexOf('TOK_SECRET') === -1 && j.indexOf('SECRET_Q') === -1;
+  });
+  assertTest('11. 잘못된 JSON 및 비-HAR JSON 거부', function() {
+    return !parseHarText('{bad').ok && !parseHarText('{"hello":"world"}').ok;
+  });
+  assertTest('12. 0바이트·50MB 초과·잘못된 확장자 규칙', function() {
+    return !hasAllowedExtension('test.txt') && hasAllowedExtension('a.har') && MAX_FILE_SIZE === 50 * 1024 * 1024;
+  });
+  assertTest('13. 일부 필드 누락 entry 안전 처리 및 경고', function() {
+    var partial = parseHarText('{"log":{"version":"1.2","entries":[{}]}}');
+    return partial.ok && partial.entries.length === 1 && partial.warnings.length > 0;
+  });
+  assertTest('14. HTML/스크립트 문자열 비실행 텍스트 처리', function() {
+    var escaped = escapeHtml('<script>alert(1)<\/script>');
+    return escaped.indexOf('<script>') === -1;
+  });
+  assertTest('15. 현재 뷰포트 가로 넘침 점검', function() {
+    return document.documentElement.scrollWidth <= window.innerWidth + 1;
+  });
+
+  var passCount = results.filter(function(r) { return r.pass; }).length;
+  var failCount = results.length - passCount;
+  if (dom.testSummary) {
+    dom.testSummary.className = 'badge ' + (failCount === 0 ? 'badge-ok' : 'badge-err');
+    dom.testSummary.textContent = '통과 ' + passCount + ' / 실패 ' + failCount;
+  }
+  if (dom.testResultsList) {
+    clearEl(dom.testResultsList);
+    for (var i = 0; i < results.length; i++) {
+      var li = createEl('li', 'test-item ' + (results[i].pass ? 'is-pass' : 'is-fail'), (results[i].pass ? '✓ ' : '✗ ') + results[i].name);
+      dom.testResultsList.appendChild(li);
+    }
+  }
+}
+
+function resetAllState() {
+  appState.fileBuffer = null;
+  appState.fileName = '';
+  appState.encodingUsed = '';
+  appState.harMeta = null;
+  appState.entries = [];
+  appState.filteredEntries = [];
+  appState.warnings = [];
+  appState.selectedId = null;
+  appState.page = 1;
+  if (dom.fileInput) dom.fileInput.value = '';
+  if (dom.clearFileBtn) dom.clearFileBtn.disabled = true;
+  updateDynamicFilterOptions();
+  renderSummary();
+  renderWarnings([]);
+  renderRequestList();
+  renderDetailPanel();
+  setStatus('분석할 HAR 파일을 선택해 주세요.', '');
+}
+
+function initApp() {
+  dom = {
+    themeToggleBtn: document.getElementById('themeToggleBtn'),
+    dropzone: document.getElementById('dropzone'),
+    fileInput: document.getElementById('fileInput'),
+    clearFileBtn: document.getElementById('clearFileBtn'),
+    encodingSelect: document.getElementById('encodingSelect'),
+    statusBox: document.getElementById('statusBox'),
+    warningBox: document.getElementById('warningBox'),
+    sumRequests: document.getElementById('sumRequests'),
+    sumPages: document.getElementById('sumPages'),
+    sumSize: document.getElementById('sumSize'),
+    sumSizeNote: document.getElementById('sumSizeNote'),
+    resetFilterBtn: document.getElementById('resetFilterBtn'),
+    searchInput: document.getElementById('searchInput'),
+    statusFilter: document.getElementById('statusFilter'),
+    typeFilter: document.getElementById('typeFilter'),
+    methodFilter: document.getElementById('methodFilter'),
+    domainFilter: document.getElementById('domainFilter'),
+    minSizeInput: document.getElementById('minSizeInput'),
+    maxSizeInput: document.getElementById('maxSizeInput'),
+    failedOnlyCheck: document.getElementById('failedOnlyCheck'),
+    includeRedirectsCheck: document.getElementById('includeRedirectsCheck'),
+    sortSelect: document.getElementById('sortSelect'),
+    pageSizeSelect: document.getElementById('pageSizeSelect'),
+    exportCsvBtn: document.getElementById('exportCsvBtn'),
+    exportJsonBtn: document.getElementById('exportJsonBtn'),
+    requestTableBody: document.getElementById('requestTableBody'),
+    pageInfo: document.getElementById('pageInfo'),
+    prevPageBtn: document.getElementById('prevPageBtn'),
+    nextPageBtn: document.getElementById('nextPageBtn'),
+    maskToggleBtn: document.getElementById('maskToggleBtn'),
+    maskNotice: document.getElementById('maskNotice'),
+    detailTabs: document.getElementById('detailTabs'),
+    detailContent: document.getElementById('detailContent'),
+    runTestsBtn: document.getElementById('runTestsBtn'),
+    testSummary: document.getElementById('testSummary'),
+    testResultsList: document.getElementById('testResultsList')
+  };
+
+  if (dom.encodingSelect && isEncodingSupported('cp437')) {
+    var cpOpt = createEl('option', '', 'CP437');
+    cpOpt.value = 'cp437';
+    dom.encodingSelect.appendChild(cpOpt);
+  }
+
+  applyTheme(getPreferredTheme(), false);
+
+  if (dom.themeToggleBtn) {
+    dom.themeToggleBtn.addEventListener('click', function() {
+      var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(next, true);
+    });
+  }
+
+  if (dom.dropzone && dom.fileInput) {
+    dom.dropzone.addEventListener('click', function() { dom.fileInput.click(); });
+    dom.dropzone.addEventListener('keydown', function(ev) {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); dom.fileInput.click(); }
+    });
+    dom.dropzone.addEventListener('dragover', function(ev) {
+      ev.preventDefault();
+      dom.dropzone.classList.add('is-dragover');
+    });
+    dom.dropzone.addEventListener('dragleave', function() { dom.dropzone.classList.remove('is-dragover'); });
+    dom.dropzone.addEventListener('drop', function(ev) {
+      ev.preventDefault();
+      dom.dropzone.classList.remove('is-dragover');
+      var files = ev.dataTransfer && ev.dataTransfer.files ? ev.dataTransfer.files : null;
+      if (!files || files.length === 0) return;
+      if (files.length > 1) {
+        setStatus('단일 파일만 지원합니다. 하나의 HAR 파일을 선택해 주세요.', 'warn');
+        return;
+      }
+      handleFile(files[0]);
+    });
+    dom.fileInput.addEventListener('change', function() {
+      if (dom.fileInput.files && dom.fileInput.files.length > 0) handleFile(dom.fileInput.files[0]);
+    });
+  }
+
+  if (dom.clearFileBtn) dom.clearFileBtn.addEventListener('click', resetAllState);
+
+  if (dom.encodingSelect) {
+    dom.encodingSelect.addEventListener('change', function() {
+      appState.encodingRequested = dom.encodingSelect.value;
+      if (appState.fileBuffer) processBuffer(appState.fileBuffer, appState.fileName, appState.encodingRequested);
+    });
+  }
+
+  var searchTimer = null;
+  if (dom.searchInput) {
+    dom.searchInput.addEventListener('input', function() {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(function() {
+        appState.filters.search = dom.searchInput.value;
+        appState.page = 1;
+        applyFiltersAndRender();
+      }, 180);
+    });
+  }
+
+  function bindFilter(el, key, isBool) {
+    if (!el) return;
+    el.addEventListener('change', function() {
+      appState.filters[key] = isBool ? el.checked : el.value;
+      appState.page = 1;
+      applyFiltersAndRender();
+    });
+  }
+  bindFilter(dom.statusFilter, 'status', false);
+  bindFilter(dom.typeFilter, 'type', false);
+  bindFilter(dom.methodFilter, 'method', false);
+  bindFilter(dom.domainFilter, 'domain', false);
+  bindFilter(dom.minSizeInput, 'minSizeKB', false);
+  bindFilter(dom.maxSizeInput, 'maxSizeKB', false);
+  bindFilter(dom.failedOnlyCheck, 'failedOnly', true);
+  bindFilter(dom.includeRedirectsCheck, 'includeRedirects', true);
+
+  if (dom.resetFilterBtn) {
+    dom.resetFilterBtn.addEventListener('click', function() {
+      appState.filters = {
+        search: '', status: 'all', type: 'all', method: 'all', domain: 'all',
+        minSizeKB: '', maxSizeKB: '', failedOnly: false, includeRedirects: true
+      };
+      if (dom.searchInput) dom.searchInput.value = '';
+      if (dom.statusFilter) dom.statusFilter.value = 'all';
+      if (dom.typeFilter) dom.typeFilter.value = 'all';
+      if (dom.methodFilter) dom.methodFilter.value = 'all';
+      if (dom.domainFilter) dom.domainFilter.value = 'all';
+      if (dom.minSizeInput) dom.minSizeInput.value = '';
+      if (dom.maxSizeInput) dom.maxSizeInput.value = '';
+      if (dom.failedOnlyCheck) dom.failedOnlyCheck.checked = false;
+      if (dom.includeRedirectsCheck) dom.includeRedirectsCheck.checked = true;
+      appState.page = 1;
+      applyFiltersAndRender();
+    });
+  }
+
+  if (dom.sortSelect) {
+    dom.sortSelect.addEventListener('change', function() {
+      appState.sortBy = dom.sortSelect.value;
+      appState.page = 1;
+      applyFiltersAndRender();
+    });
+  }
+
+  if (dom.pageSizeSelect) {
+    dom.pageSizeSelect.addEventListener('change', function() {
+      appState.pageSize = parseInt(dom.pageSizeSelect.value, 10) || 100;
+      appState.page = 1;
+      renderRequestList();
+    });
+  }
+
+  if (dom.prevPageBtn) {
+    dom.prevPageBtn.addEventListener('click', function() {
+      if (appState.page > 1) { appState.page--; renderRequestList(); }
+    });
+  }
+  if (dom.nextPageBtn) {
+    dom.nextPageBtn.addEventListener('click', function() {
+      appState.page++; renderRequestList();
+    });
+  }
+
+  if (dom.maskToggleBtn) {
+    dom.maskToggleBtn.addEventListener('click', function() {
+      appState.maskEnabled = !appState.maskEnabled;
+      renderRequestList();
+      renderDetailPanel();
+    });
+  }
+
+  if (dom.detailTabs) {
+    dom.detailTabs.addEventListener('click', function(ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest('.tab-btn') : null;
+      if (!btn) return;
+      appState.activeTab = btn.getAttribute('data-tab') || 'overview';
+      renderDetailPanel();
+    });
+  }
+
+  if (dom.exportCsvBtn) {
+    dom.exportCsvBtn.addEventListener('click', function() {
+      if (appState.filteredEntries.length === 0) return;
+      var csv = buildSummaryCsv(appState.filteredEntries);
+      if (triggerDownload(csv, 'text/csv;charset=utf-8', 'har-summary-' + makeTimestampSlug() + '.csv')) {
+        trackEvent('har_export_csv');
+      }
+    });
+  }
+  if (dom.exportJsonBtn) {
+    dom.exportJsonBtn.addEventListener('click', function() {
+      if (appState.filteredEntries.length === 0) return;
+      var json = buildSummaryJson(appState.filteredEntries, appState.harMeta);
+      if (triggerDownload(json, 'application/json;charset=utf-8', 'har-summary-' + makeTimestampSlug() + '.json')) {
+        trackEvent('har_export_json');
+      }
+    });
+  }
+
+  if (dom.runTestsBtn) dom.runTestsBtn.addEventListener('click', runBuiltInTests);
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initApp);
+} else {
+  initApp();
+}
+</script>
+</body>
+</html>

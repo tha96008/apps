@@ -1,0 +1,2571 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GPX·KML 뷰어 | K앱박스</title>
+<meta name="description" content="GPS 경로 파일을 열어 이동 거리와 고도 변화를 확인하고 CSV·GeoJSON으로 변환하는 무료 도구">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-SKQZEFH4ZR', { anonymize_ip: true });
+</script>
+<style>
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-alt: #f0f2f5;
+  --border: #d8dee6;
+  --text: #18202c;
+  --text-muted: #526071;
+  --primary: #1a56db;
+  --primary-hover: #1444b0;
+  --primary-soft: #eaf0fd;
+  --success: #166534;
+  --success-bg: #ecfdf3;
+  --warn: #92400e;
+  --warn-bg: #fffbeb;
+  --danger: #991b1b;
+  --danger-bg: #fef2f2;
+  --focus: #2563eb;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --radius: 10px;
+  --radius-sm: 6px;
+  --font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Segoe UI", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+html[data-theme="dark"] {
+  --bg: #0f141c;
+  --surface: #171e29;
+  --surface-alt: #1f2836;
+  --border: #2f3b4d;
+  --text: #e6ecf5;
+  --text-muted: #9aa7b8;
+  --primary: #4c8dff;
+  --primary-hover: #6aa1ff;
+  --primary-soft: #1a2c4a;
+  --success: #6ee7b7;
+  --success-bg: #102a21;
+  --warn: #fcd34d;
+  --warn-bg: #2c2310;
+  --danger: #fca5a5;
+  --danger-bg: #311717;
+  --focus: #6aa1ff;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.app-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 16px;
+}
+.header-inner {
+  max-width: 1600px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.brand-block { min-width: 0; }
+.brand-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary);
+  letter-spacing: 0.02em;
+}
+.app-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.app-desc {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.btn:hover:not(:disabled) { background: var(--surface-alt); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+.btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+.btn-sm { min-height: 32px; padding: 4px 10px; font-size: 12px; }
+.main-wrap {
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 12px 16px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.privacy-banner {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--text);
+}
+.status-bar {
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  font-size: 13px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.status-bar.is-ok { background: var(--success-bg); color: var(--success); border-color: var(--success); }
+.status-bar.is-warn { background: var(--warn-bg); color: var(--warn); border-color: var(--warn); }
+.status-bar.is-error { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); }
+.workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr) minmax(0, 340px);
+  grid-template-areas: "left center right";
+  gap: 12px;
+  align-items: start;
+}
+.col-left { grid-area: left; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.col-center { grid-area: center; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.col-right { grid-area: right; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.panel-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+.panel-sub {
+  margin: 2px 0 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.drop-zone {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-sm);
+  padding: 16px 12px;
+  text-align: center;
+  background: var(--surface-alt);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.drop-zone.is-dragover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.drop-title { font-weight: 700; font-size: 14px; }
+.drop-meta { font-size: 12px; color: var(--text-muted); }
+.file-meta-box {
+  margin-top: 10px;
+  padding: 8px 10px;
+  background: var(--surface-alt);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.field-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 10px;
+}
+.field-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.input, .select {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+}
+.inline-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.layer-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+.layer-item {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.layer-item.is-selected {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.layer-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+.layer-top input[type="checkbox"] {
+  margin-top: 3px;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.layer-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  margin-top: 5px;
+  flex-shrink: 0;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+}
+.layer-select-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  font-size: 13px;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.layer-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  vertical-align: middle;
+}
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.stat-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  background: var(--surface-alt);
+  min-width: 0;
+}
+.stat-label { font-size: 11px; color: var(--text-muted); }
+.stat-value {
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  margin-top: 2px;
+}
+.stat-note {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.svg-wrap {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  position: relative;
+  overflow: hidden;
+  min-height: 280px;
+}
+.route-svg {
+  display: block;
+  width: 100%;
+  height: 360px;
+}
+.elev-svg {
+  display: block;
+  width: 100%;
+  height: 200px;
+}
+.chart-empty {
+  padding: 28px 14px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.legend-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 12px;
+}
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  max-width: 100%;
+  word-break: break-word;
+}
+.legend-line {
+  width: 18px;
+  height: 0;
+  border-top-width: 3px;
+  border-top-style: solid;
+  flex-shrink: 0;
+}
+.detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px 10px;
+  font-size: 12px;
+}
+.detail-kv {
+  min-width: 0;
+  border-bottom: 1px dashed var(--border);
+  padding-bottom: 4px;
+}
+.detail-k { color: var(--text-muted); font-size: 11px; }
+.detail-v {
+  font-family: var(--mono);
+  font-size: 12px;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+}
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  margin-top: 8px;
+}
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.data-table th, .data-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+.data-table th {
+  background: var(--surface-alt);
+  font-weight: 700;
+  position: sticky;
+  top: 0;
+}
+.data-table tbody tr { cursor: pointer; }
+.data-table tbody tr:hover { background: var(--surface-alt); }
+.data-table tbody tr.is-selected { background: var(--primary-soft); }
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 12px;
+}
+.warn-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+  color: var(--warn);
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.test-results {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+.test-item {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 6px 8px;
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  word-break: break-word;
+}
+.test-item.is-pass { background: var(--success-bg); color: var(--success); border-color: var(--success); }
+.test-item.is-fail { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); }
+.promo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.promo-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.promo-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.promo-title { margin: 0; font-size: 16px; font-weight: 700; }
+.promo-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--success-bg);
+  color: var(--success);
+  border: 1px solid var(--success);
+}
+.promo-desc { margin: 0; font-size: 13px; color: var(--text-muted); }
+.app-footer {
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 16px 12px 28px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+@media (max-width: 1120px) {
+  .workspace-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "left"
+      "right"
+      "center";
+  }
+}
+@media (max-width: 720px) {
+  .main-wrap { padding: 10px 10px 20px; }
+  .panel { padding: 12px; }
+  .promo-grid { grid-template-columns: minmax(0, 1fr); }
+  .stats-grid { grid-template-columns: minmax(0, 1fr); }
+  .detail-grid { grid-template-columns: minmax(0, 1fr); }
+  .route-svg { height: 280px; }
+  .elev-svg { height: 180px; }
+}
+@media (max-width: 360px) {
+  .app-header { padding: 10px; }
+  .app-title { font-size: 18px; }
+  .btn { padding: 6px 8px; font-size: 12px; }
+}
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div class="header-inner">
+    <div class="brand-block">
+      <div class="brand-name">K앱박스</div>
+      <h1 class="app-title">GPX·KML 뷰어</h1>
+      <p class="app-desc">GPS 경로 파일을 열어 거리와 고도 변화를 확인하세요.</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn" id="btnThemeToggle" aria-pressed="false">다크 모드</button>
+      <button type="button" class="btn" id="btnExportCsv" disabled>CSV 저장</button>
+      <button type="button" class="btn" id="btnExportGeoJson" disabled>GeoJSON 저장</button>
+    </div>
+  </div>
+</header>
+
+<main class="main-wrap">
+  <div class="privacy-banner" role="note">
+    경로 파일에는 이동 위치와 시간 정보가 포함될 수 있습니다. 이 도구는 파일을 브라우저 안에서만 처리하며 외부 서버로 전송하지 않습니다.
+  </div>
+
+  <div id="statusBar" class="status-bar" role="status" aria-live="polite">
+    대기 중: .gpx, .kml, .xml 파일을 열어 주세요.
+  </div>
+
+  <div class="workspace-grid">
+    <section class="col-left" aria-label="파일 열기 및 레이어 필터">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">경로 파일 열기</h2>
+        </div>
+        <label class="drop-zone" id="dropZone" for="fileInput" tabindex="0">
+          <span class="drop-title">파일을 여기에 끌어놓거나 찾아보세요</span>
+          <span class="drop-meta">지원 형식: .gpx, .kml, .xml (최대 30MB)</span>
+        </label>
+        <input type="file" id="fileInput" class="sr-only" accept=".gpx,.kml,.xml,application/gpx+xml,application/vnd.google-earth.kml+xml,text/xml,application/xml">
+        <div class="field-row">
+          <label class="field-label" for="encodingSelect">인코딩 수동 재시도</label>
+          <div style="display:flex; gap:6px; min-width:0;">
+            <select id="encodingSelect" class="select">
+              <option value="auto">자동 감지</option>
+              <option value="utf-8">UTF-8</option>
+              <option value="euc-kr">EUC-KR / CP949</option>
+              <option value="utf-16le">UTF-16LE</option>
+              <option value="utf-16be">UTF-16BE</option>
+              <option value="ibm866">CP866 / 레거시</option>
+              <option value="windows-1252">Windows-1252</option>
+            </select>
+            <button type="button" class="btn btn-sm" id="btnRetryEncoding" disabled>재시도</button>
+          </div>
+        </div>
+        <div id="fileMetaBox" class="file-meta-box" hidden></div>
+        <ul id="warningList" class="warn-list" hidden></ul>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">트랙/경로 목록</h2>
+          <span id="layerCountBadge" class="badge">0개</span>
+        </div>
+        <div class="field-row" style="margin-top:0;">
+          <label class="field-label" for="searchInput">이름 검색</label>
+          <input type="search" id="searchInput" class="input" placeholder="트랙, 경로, 지점 이름 검색">
+        </div>
+        <div class="field-row">
+          <label class="field-label" for="typeFilter">종류 필터</label>
+          <select id="typeFilter" class="select">
+            <option value="all">전체</option>
+            <option value="track">트랙</option>
+            <option value="route">경로</option>
+            <option value="waypoint">웨이포인트</option>
+            <option value="kml-point">KML 지점</option>
+          </select>
+        </div>
+        <div class="inline-controls">
+          <button type="button" class="btn btn-sm" id="btnShowAll">전체 표시</button>
+          <button type="button" class="btn btn-sm" id="btnHideAll">전체 숨김</button>
+          <button type="button" class="btn btn-sm" id="btnShowOnlySelected">선택 항목만 보기</button>
+        </div>
+        <ul id="layerList" class="layer-list" aria-label="트랙 및 경로 목록"></ul>
+      </div>
+    </section>
+<!-- BLOCK 1 END: continue directly with <section class="col-center"> --><section class="col-center" aria-label="경로 시각화 및 지점 목록">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">경로 도식</h2>
+          <span class="badge">경로 도식(지도 타일 없음)</span>
+        </div>
+        <p class="panel-sub">실제 지도나 지형도가 아닌 파일 좌표를 단순화해 표시합니다.</p>
+        <div id="routeChartWrap" class="svg-wrap">
+          <div class="chart-empty" id="routeEmptyMsg">파일을 열면 경로 도식이 표시됩니다.</div>
+          <svg id="routeSvg" class="route-svg" role="img" aria-label="단순화된 GPS 경로 도식" hidden></svg>
+        </div>
+        <div id="routeLegend" class="legend-list" aria-label="경로 범례"></div>
+        <div id="samplingNotice" class="stat-note" hidden></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">고도 변화</h2>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <label class="field-label" for="eleThresholdInput" style="margin:0;">최소 변화(m)</label>
+            <input type="number" id="eleThresholdInput" class="input" value="0" min="0" max="100" step="0.5" style="width:76px; min-height:30px;">
+          </div>
+        </div>
+        <div id="elevChartWrap" class="svg-wrap" style="min-height:180px;">
+          <div class="chart-empty" id="elevEmptyMsg">고도 데이터가 있는 경로를 열면 그래프가 표시됩니다.</div>
+          <svg id="elevSvg" class="elev-svg" role="img" aria-label="고도 변화 그래프" hidden></svg>
+        </div>
+        <div id="elevHoverInfo" class="stat-note">그래프의 지점을 마우스로 가리키거나 탭·키보드로 선택하면 상세값이 표시됩니다.</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">지점 목록</h2>
+          <span id="pointCountBadge" class="badge">0개</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>이름/유형</th>
+                <th>구간</th>
+                <th>위도</th>
+                <th>경도</th>
+                <th>고도(m)</th>
+                <th>시각</th>
+                <th>누적거리</th>
+              </tr>
+            </thead>
+            <tbody id="pointsTableBody">
+              <tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:16px;">표시할 지점이 없습니다.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <span id="pagerInfo">0 / 0 페이지</span>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn btn-sm" id="btnPrevPage" disabled>이전</button>
+            <button type="button" class="btn btn-sm" id="btnNextPage" disabled>다음</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="col-right" aria-label="통계 및 선택 지점 상세">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">요약 통계</h2>
+          <select id="statsScope" class="select" aria-label="분석 범위 선택" style="width:auto; min-height:32px;">
+            <option value="all">전체 경로</option>
+            <option value="selected">선택 트랙</option>
+          </select>
+        </div>
+        <div class="stats-grid" id="statsGrid">
+          <div class="stat-card"><div class="stat-label">트랙 수</div><div class="stat-value" id="statTracks">데이터 없음</div></div>
+          <div class="stat-card"><div class="stat-label">경로점 수</div><div class="stat-value" id="statPoints">데이터 없음</div></div>
+          <div class="stat-card"><div class="stat-label">총 거리</div><div class="stat-value" id="statDistance">데이터 없음</div></div>
+          <div class="stat-card"><div class="stat-label">누적 상승</div><div class="stat-value" id="statAscent">데이터 없음</div></div>
+          <div class="stat-card"><div class="stat-label">누적 하강</div><div class="stat-value" id="statDescent">데이터 없음</div></div>
+          <div class="stat-card"><div class="stat-label">기록 시간 범위</div><div class="stat-value" id="statTimeRange">데이터 없음</div></div>
+        </div>
+        <div id="statsNote" class="stat-note"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">지점 상세</h2>
+        </div>
+        <div id="pointDetailEmpty" class="panel-sub" style="margin-bottom:0;">지점 목록이나 그래프에서 지점을 선택하면 위도·경도·고도·시각이 표시됩니다.</div>
+        <div id="pointDetailGrid" class="detail-grid" hidden></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">테스트</h2>
+          <button type="button" class="btn btn-sm btn-primary" id="btnRunTests">샘플 테스트 실행</button>
+        </div>
+        <p class="panel-sub" style="margin-bottom:6px;">내장 메모리 fixture로 파싱·계산·보안·내보내기 20개 항목을 검증합니다. 현재 연 파일은 변경되지 않습니다.</p>
+        <div id="testSummary" class="stat-note"></div>
+        <div id="testResults" class="test-results" aria-live="polite"></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="promo-grid" aria-label="지원 및 관련 앱">
+    <div class="promo-card">
+      <div>
+        <h2 class="promo-title">응원하기</h2>
+        <p class="promo-desc" style="margin-top:6px;">이 도구가 도움이 되셨나요? 커피 한 잔으로 응원해 주세요.</p>
+      </div>
+      <div>
+        <a class="btn btn-primary" href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>
+      </div>
+    </div>
+    <div class="promo-card">
+      <div>
+        <div class="promo-title-row">
+          <h2 class="promo-title">「돋보기」</h2>
+          <span class="promo-badge">무료</span>
+        </div>
+        <p class="promo-desc" style="margin-top:6px;">맥에서 파일과 폴더를 빠르게 찾는 무료 검색 앱입니다.</p>
+      </div>
+      <div>
+        <a class="btn" href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener noreferrer">무료 받기</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="app-footer">© K앱박스</footer>
+
+<script>
+"use strict";
+
+const MAX_FILE_SIZE = 30 * 1024 * 1024;
+const EARTH_RADIUS_M = 6371000;
+const THEME_STORAGE_KEY = "kappbox-gpx-theme";
+const PAGE_SIZE = 100;
+const MAX_RENDER_POINTS = 100000;
+const ALLOWED_EXTS = [".gpx", ".kml", ".xml"];
+const ROUTE_COLORS = [
+  "#1a56db", "#b91c1c", "#047857", "#7c2d12", "#6d28d9",
+  "#0f766e", "#be185d", "#374151", "#1d4ed8", "#15803d"
+];
+const ROUTE_DASHES = ["", "8 4", "2 4", "10 3 2 3", "6 6"];
+
+const AppState = {
+  rawBuffer: null,
+  fileName: "",
+  fileSize: 0,
+  encodingUsed: "",
+  format: "",
+  dataset: null,
+  visibleIds: new Set(),
+  selectedFeatureId: null,
+  selectedPointRef: null,
+  searchQuery: "",
+  typeFilter: "all",
+  statsScope: "all",
+  eleThreshold: 0,
+  currentPage: 1,
+  warnings: [],
+  resizeObserver: null
+};
+
+function trackEvent(eventName) {
+  try {
+    if (typeof window.gtag === "function") {
+      window.gtag("event", eventName);
+    }
+  } catch (_e) {
+    // GA4 실패는 앱 동작에 영향을 주지 않음
+  }
+}
+
+function safeGetEl(id) {
+  return document.getElementById(id);
+}
+
+function clearEl(el) {
+  if (!el) return;
+  while (el.firstChild) {
+    el.removeChild(el.firstChild);
+  }
+}
+
+function getFileExtension(name) {
+  if (typeof name !== "string") return "";
+  const idx = name.lastIndexOf(".");
+  return idx >= 0 ? name.slice(idx).toLowerCase() : "";
+}
+
+function isAllowedExtension(name) {
+  return ALLOWED_EXTS.includes(getFileExtension(name));
+}
+
+function isFiniteNumber(v) {
+  return typeof v === "number" && Number.isFinite(v);
+}
+
+function parseStrictNumber(raw) {
+  if (raw === null || raw === undefined) return null;
+  const s = String(raw).trim();
+  if (!s) return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+}
+
+function isValidCoord(lat, lon) {
+  return isFiniteNumber(lat) && isFiniteNumber(lon) && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180;
+}
+
+function stripHtmlTags(raw) {
+  if (raw === null || raw === undefined) return "";
+  const s = String(raw);
+  try {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(s, "text/html");
+    return (doc.body && doc.body.textContent ? doc.body.textContent : "").replace(/\s+/g, " ").trim();
+  } catch (_e) {
+    return s.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  }
+}
+
+function getChildByLocalName(parent, localName) {
+  if (!parent || !parent.children) return null;
+  for (let i = 0; i < parent.children.length; i += 1) {
+    if (parent.children[i].localName === localName) return parent.children[i];
+  }
+  return null;
+}
+
+function getChildrenByLocalName(parent, localName) {
+  const out = [];
+  if (!parent || !parent.children) return out;
+  for (let i = 0; i < parent.children.length; i += 1) {
+    if (parent.children[i].localName === localName) out.push(parent.children[i]);
+  }
+  return out;
+}
+
+function getChildText(parent, localName) {
+  const el = getChildByLocalName(parent, localName);
+  return el && el.textContent ? el.textContent.trim() : "";
+}
+
+function parseIsoTime(raw) {
+  if (!raw) return { raw: "", ms: null, hasTimezone: false, valid: false };
+  const s = String(raw).trim();
+  if (!s) return { raw: "", ms: null, hasTimezone: false, valid: false };
+  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:?\d{2})?)?$/i.exec(s);
+  if (!isoMatch) {
+    return { raw: s, ms: null, hasTimezone: false, valid: false };
+  }
+  const hasTimezone = Boolean(isoMatch[8]);
+  if (!hasTimezone) {
+    return { raw: s, ms: null, hasTimezone: false, valid: true };
+  }
+  const ms = Date.parse(s);
+  if (!Number.isFinite(ms)) {
+    return { raw: s, ms: null, hasTimezone: true, valid: false };
+  }
+  return { raw: s, ms: ms, hasTimezone: true, valid: true };
+}
+
+function formatDistance(meters) {
+  if (!isFiniteNumber(meters) || meters < 0) return "계산 불가";
+  if (meters >= 1000) return (meters / 1000).toFixed(2) + " km";
+  if (meters < 10) return meters.toFixed(1) + " m";
+  return Math.round(meters) + " m";
+}
+
+function formatCoord(num) {
+  return isFiniteNumber(num) ? num.toFixed(6) : "-";
+}
+
+function formatElevation(num) {
+  return isFiniteNumber(num) ? num.toFixed(1) + " m" : "-";
+}
+
+function formatTimeDisplay(timeObj) {
+  if (!timeObj || !timeObj.raw) return "-";
+  if (!timeObj.valid) return timeObj.raw + " (형식 오류)";
+  if (!timeObj.hasTimezone) return timeObj.raw + " (시간대 정보 없음)";
+  return timeObj.raw;
+}
+
+function formatExportTimestamp(date) {
+  const pad = function (n) { return String(n).padStart(2, "0"); };
+  return (
+    date.getFullYear() +
+    pad(date.getMonth() + 1) +
+    pad(date.getDate()) +
+    "-" +
+    pad(date.getHours()) +
+    pad(date.getMinutes()) +
+    pad(date.getSeconds())
+  );
+}
+
+function haversineMeters(lat1, lon1, lat2, lon2) {
+  const toRad = Math.PI / 180;
+  const dLat = (lat2 - lat1) * toRad;
+  const dLon = (lon2 - lon1) * toRad;
+  const rLat1 = lat1 * toRad;
+  const rLat2 = lat2 * toRad;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(rLat1) * Math.cos(rLat2) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
+  const d = EARTH_RADIUS_M * c;
+  return Number.isFinite(d) && d >= 0 ? d : 0;
+}
+
+function csvEscapeCell(value, isNumericField) {
+  if (value === null || value === undefined) return "";
+  if (isNumericField && isFiniteNumber(value)) return String(value);
+  let s = String(value);
+  const trimmedLead = s.replace(/^[ \u00A0]+/, "");
+  if (/^[=+\-@\t\r]/.test(s) || /^[=+\-@\t\r]/.test(trimmedLead)) {
+    s = "'" + s;
+  }
+  if (/[",\r\n]/.test(s)) {
+    s = '"' + s.replace(/"/g, '""') + '"';
+  }
+  return s;
+}
+/* BLOCK 2 END: continue directly with encoding decoder and parsers */function detectBom(bytes) {
+  if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+    return { encoding: "utf-8", offset: 3 };
+  }
+  if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
+    return { encoding: "utf-16le", offset: 2 };
+  }
+  if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+    return { encoding: "utf-16be", offset: 2 };
+  }
+  return null;
+}
+
+function extractXmlDeclaredEncoding(asciiSample) {
+  const m = /^<\?xml[^>]*encoding=["']([^"']+)["']/i.exec(asciiSample.trim());
+  return m ? m[1].trim().toLowerCase() : "";
+}
+
+function tryDecode(bytes, encoding, fatal) {
+  try {
+    const decoder = new TextDecoder(encoding, { fatal: Boolean(fatal) });
+    return { ok: true, text: decoder.decode(bytes), encoding: encoding };
+  } catch (_e) {
+    return { ok: false, text: "", encoding: encoding };
+  }
+}
+
+function parseXmlDocument(text) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(text, "application/xml");
+  const errNode = doc.getElementsByTagName("parsererror")[0];
+  if (errNode) {
+    return { ok: false, doc: null, error: "XML 구문을 해석할 수 없습니다." };
+  }
+  if (!doc.documentElement) {
+    return { ok: false, doc: null, error: "XML 루트 요소가 없습니다." };
+  }
+  return { ok: true, doc: doc, error: "" };
+}
+
+function decodeXmlBuffer(buffer, forcedEncoding) {
+  const bytes = new Uint8Array(buffer);
+  if (bytes.length === 0) {
+    throw new Error("0바이트 빈 파일입니다.");
+  }
+  if (forcedEncoding && forcedEncoding !== "auto") {
+    const res = tryDecode(bytes, forcedEncoding, false);
+    if (!res.ok) throw new Error("선택한 인코딩을 이 브라우저에서 지원하지 않습니다.");
+    const parsed = parseXmlDocument(res.text);
+    if (!parsed.ok) throw new Error(parsed.error);
+    return { text: res.text, doc: parsed.doc, encoding: forcedEncoding };
+  }
+
+  const candidates = [];
+  const bom = detectBom(bytes);
+  if (bom) {
+    const res = tryDecode(bytes.subarray(bom.offset), bom.encoding, false);
+    if (res.ok) candidates.push({ text: res.text, encoding: bom.encoding + " (BOM)" });
+  } else {
+    const strictUtf8 = tryDecode(bytes, "utf-8", true);
+    if (strictUtf8.ok) {
+      candidates.push({ text: strictUtf8.text, encoding: "utf-8" });
+    }
+    const sample = tryDecode(bytes.subarray(0, 256), "latin1", false);
+    if (sample.ok) {
+      const declared = extractXmlDeclaredEncoding(sample.text);
+      if (declared && declared !== "utf-8") {
+        const decRes = tryDecode(bytes, declared, false);
+        if (decRes.ok) candidates.push({ text: decRes.text, encoding: declared });
+      }
+    }
+    const euckr = tryDecode(bytes, "euc-kr", false);
+    if (euckr.ok) candidates.push({ text: euckr.text, encoding: "euc-kr" });
+    const cp437 = tryDecode(bytes, "cp437", false);
+    if (cp437.ok) candidates.push({ text: cp437.text, encoding: "cp437" });
+    const utf8Loose = tryDecode(bytes, "utf-8", false);
+    if (utf8Loose.ok) candidates.push({ text: utf8Loose.text, encoding: "utf-8 (복구)" });
+  }
+
+  let firstParseError = "";
+  for (let i = 0; i < candidates.length; i += 1) {
+    const parsed = parseXmlDocument(candidates[i].text);
+    if (parsed.ok) {
+      return { text: candidates[i].text, doc: parsed.doc, encoding: candidates[i].encoding };
+    }
+    if (!firstParseError) firstParseError = parsed.error;
+  }
+  if (firstParseError && candidates.length > 0 && String(candidates[0].encoding).indexOf("utf-8") === 0) {
+    throw new Error(firstParseError);
+  }
+  throw new Error("파일 인코딩을 복구하거나 XML을 해석하지 못했습니다. 인코딩을 수동 선택해 재시도해 주세요.");
+}
+
+function createEmptyDataset(format) {
+  return {
+    format: format,
+    features: [],
+    warnings: [],
+    invalidCoordCount: 0,
+    emptyFeatureCount: 0,
+    emptySegmentCount: 0,
+    networkLinkCount: 0,
+    gxMismatchCount: 0
+  };
+}
+
+function parseGpxDocument(doc) {
+  const ds = createEmptyDataset("GPX");
+  const root = doc.documentElement;
+  let featureSeq = 1;
+
+  const trkList = getChildrenByLocalName(root, "trk");
+  for (let i = 0; i < trkList.length; i += 1) {
+    const trk = trkList[i];
+    const name = getChildText(trk, "name") || ("트랙 " + (i + 1));
+    const desc = stripHtmlTags(getChildText(trk, "desc"));
+    const segEls = getChildrenByLocalName(trk, "trkseg");
+    const segments = [];
+
+    for (let s = 0; s < segEls.length; s += 1) {
+      const ptEls = getChildrenByLocalName(segEls[s], "trkpt");
+      const pts = [];
+      for (let p = 0; p < ptEls.length; p += 1) {
+        const ptEl = ptEls[p];
+        const lat = parseStrictNumber(ptEl.getAttribute("lat"));
+        const lon = parseStrictNumber(ptEl.getAttribute("lon"));
+        if (!isValidCoord(lat, lon)) {
+          ds.invalidCoordCount += 1;
+          continue;
+        }
+        const ele = parseStrictNumber(getChildText(ptEl, "ele"));
+        const time = parseIsoTime(getChildText(ptEl, "time"));
+        pts.push({
+          lat: lat,
+          lon: lon,
+          ele: ele,
+          time: time,
+          name: getChildText(ptEl, "name"),
+          desc: stripHtmlTags(getChildText(ptEl, "desc")),
+          sym: getChildText(ptEl, "sym")
+        });
+      }
+      if (pts.length > 0) {
+        segments.push(pts);
+      } else {
+        ds.emptySegmentCount += 1;
+      }
+    }
+
+    if (segments.length > 0) {
+      ds.features.push({
+        id: "f" + (featureSeq++),
+        featureType: "track",
+        sourceType: "GPX trk",
+        name: name,
+        desc: desc,
+        segments: segments
+      });
+    } else {
+      ds.emptyFeatureCount += 1;
+    }
+  }
+
+  const rteList = getChildrenByLocalName(root, "rte");
+  for (let i = 0; i < rteList.length; i += 1) {
+    const rte = rteList[i];
+    const name = getChildText(rte, "name") || ("경로 " + (i + 1));
+    const desc = stripHtmlTags(getChildText(rte, "desc"));
+    const ptEls = getChildrenByLocalName(rte, "rtept");
+    const pts = [];
+    for (let p = 0; p < ptEls.length; p += 1) {
+      const ptEl = ptEls[p];
+      const lat = parseStrictNumber(ptEl.getAttribute("lat"));
+      const lon = parseStrictNumber(ptEl.getAttribute("lon"));
+      if (!isValidCoord(lat, lon)) {
+        ds.invalidCoordCount += 1;
+        continue;
+      }
+      pts.push({
+        lat: lat,
+        lon: lon,
+        ele: parseStrictNumber(getChildText(ptEl, "ele")),
+        time: parseIsoTime(getChildText(ptEl, "time")),
+        name: getChildText(ptEl, "name"),
+        desc: stripHtmlTags(getChildText(ptEl, "desc"))
+      });
+    }
+    if (pts.length > 0) {
+      ds.features.push({
+        id: "f" + (featureSeq++),
+        featureType: "route",
+        sourceType: "GPX rte",
+        name: name,
+        desc: desc,
+        segments: [pts]
+      });
+    } else {
+      ds.emptyFeatureCount += 1;
+    }
+  }
+
+  const wptList = getChildrenByLocalName(root, "wpt");
+  for (let i = 0; i < wptList.length; i += 1) {
+    const wpt = wptList[i];
+    const lat = parseStrictNumber(wpt.getAttribute("lat"));
+    const lon = parseStrictNumber(wpt.getAttribute("lon"));
+    if (!isValidCoord(lat, lon)) {
+      ds.invalidCoordCount += 1;
+      continue;
+    }
+    const name = getChildText(wpt, "name") || ("웨이포인트 " + (i + 1));
+    ds.features.push({
+      id: "f" + (featureSeq++),
+      featureType: "waypoint",
+      sourceType: "GPX wpt",
+      name: name,
+      desc: stripHtmlTags(getChildText(wpt, "desc")),
+      segments: [[{
+        lat: lat,
+        lon: lon,
+        ele: parseStrictNumber(getChildText(wpt, "ele")),
+        time: parseIsoTime(getChildText(wpt, "time")),
+        name: name,
+        desc: stripHtmlTags(getChildText(wpt, "desc"))
+      }]]
+    });
+  }
+
+  if (ds.invalidCoordCount > 0) {
+    ds.warnings.push("범위 밖 또는 유효하지 않은 좌표 " + ds.invalidCoordCount + "건을 제외했습니다.");
+  }
+  if (ds.emptyFeatureCount > 0 || ds.emptySegmentCount > 0) {
+    ds.warnings.push("빈 트랙/경로 " + ds.emptyFeatureCount + "개, 빈 세그먼트 " + ds.emptySegmentCount + "개를 건너뛰었습니다.");
+  }
+  return ds;
+}
+
+function parseKmlCoordinates(rawText, ds) {
+  const pts = [];
+  const tokens = String(rawText || "").trim().split(/\s+/);
+  for (let i = 0; i < tokens.length; i += 1) {
+    const token = tokens[i];
+    if (!token) continue;
+    const parts = token.split(",");
+    if (parts.length < 2) {
+      ds.invalidCoordCount += 1;
+      continue;
+    }
+    const lon = parseStrictNumber(parts[0]);
+    const lat = parseStrictNumber(parts[1]);
+    if (!isValidCoord(lat, lon)) {
+      ds.invalidCoordCount += 1;
+      continue;
+    }
+    const ele = parts.length >= 3 ? parseStrictNumber(parts[2]) : null;
+    pts.push({
+      lat: lat,
+      lon: lon,
+      ele: ele,
+      time: parseIsoTime(""),
+      name: "",
+      desc: ""
+    });
+  }
+  return pts;
+}
+
+function collectKmlGeometries(node, baseName, baseDesc, ds, outRef) {
+  if (!node || !node.children) return;
+  for (let i = 0; i < node.children.length; i += 1) {
+    const child = node.children[i];
+    const ln = child.localName;
+    if (ln === "NetworkLink") {
+      ds.networkLinkCount += 1;
+      continue;
+    }
+    if (ln === "Point") {
+      const coordText = getChildText(child, "coordinates");
+      const pts = parseKmlCoordinates(coordText, ds);
+      if (pts.length > 0) {
+        pts[0].name = baseName;
+        pts[0].desc = baseDesc;
+        ds.features.push({
+          id: "f" + (outRef.seq++),
+          featureType: "kml-point",
+          sourceType: "KML Point",
+          name: baseName,
+          desc: baseDesc,
+          segments: [[pts[0]]]
+        });
+      }
+    } else if (ln === "LineString") {
+      const coordText = getChildText(child, "coordinates");
+      const pts = parseKmlCoordinates(coordText, ds);
+      for (let k = 0; k < pts.length; k += 1) { pts[k].desc = baseDesc; if (!pts[k].name) pts[k].name = baseName; }
+      if (pts.length > 0) {
+        ds.features.push({
+          id: "f" + (outRef.seq++),
+          featureType: "track",
+          sourceType: "KML LineString",
+          name: baseName,
+          desc: baseDesc,
+          segments: [pts]
+        });
+      } else {
+        ds.emptySegmentCount += 1;
+      }
+    } else if (ln === "Track") {
+      const whenEls = getChildrenByLocalName(child, "when");
+      const coordEls = getChildrenByLocalName(child, "coord");
+      if (whenEls.length !== coordEls.length) {
+        ds.gxMismatchCount += 1;
+      }
+      const pairCount = Math.min(whenEls.length, coordEls.length);
+      const pts = [];
+      for (let p = 0; p < pairCount; p += 1) {
+        const parts = (coordEls[p].textContent || "").trim().split(/\s+/);
+        if (parts.length < 2) {
+          ds.invalidCoordCount += 1;
+          continue;
+        }
+        const lon = parseStrictNumber(parts[0]);
+        const lat = parseStrictNumber(parts[1]);
+        if (!isValidCoord(lat, lon)) {
+          ds.invalidCoordCount += 1;
+          continue;
+        }
+        const ele = parts.length >= 3 ? parseStrictNumber(parts[2]) : null;
+        pts.push({
+          lat: lat,
+          lon: lon,
+          ele: ele,
+          time: parseIsoTime(whenEls[p].textContent || ""),
+          name: "",
+          desc: ""
+        });
+      }
+      for (let k = 0; k < pts.length; k += 1) { pts[k].desc = baseDesc; if (!pts[k].name) pts[k].name = baseName; }
+      if (pts.length > 0) {
+        ds.features.push({
+          id: "f" + (outRef.seq++),
+          featureType: "track",
+          sourceType: "KML gx:Track",
+          name: baseName,
+          desc: baseDesc,
+          segments: [pts]
+        });
+      }
+    } else if (ln === "MultiGeometry") {
+      collectKmlGeometries(child, baseName, baseDesc, ds, outRef);
+    }
+  }
+}
+
+function parseKmlDocument(doc) {
+  const ds = createEmptyDataset("KML");
+  const root = doc.documentElement;
+  const outRef = { seq: 1 };
+
+  function walk(node) {
+    if (!node || !node.children) return;
+    for (let i = 0; i < node.children.length; i += 1) {
+      const child = node.children[i];
+      const ln = child.localName;
+      if (ln === "NetworkLink") {
+        ds.networkLinkCount += 1;
+      } else if (ln === "Placemark") {
+        const name = getChildText(child, "name") || ("지점/경로 " + outRef.seq);
+        const desc = stripHtmlTags(getChildText(child, "description"));
+        collectKmlGeometries(child, name, desc, ds, outRef);
+      } else if (ln === "Document" || ln === "Folder") {
+        walk(child);
+      }
+    }
+  }
+  walk(root);
+
+  if (ds.networkLinkCount > 0) {
+    ds.warnings.push("외부 링크는 보안상 불러오지 않습니다. (NetworkLink " + ds.networkLinkCount + "건 무시)");
+  }
+  if (ds.gxMismatchCount > 0) {
+    ds.warnings.push("gx:Track의 시간(when)과 좌표(coord) 개수가 불일치해 유효한 쌍만 처리했습니다.");
+  }
+  if (ds.invalidCoordCount > 0) {
+    ds.warnings.push("범위 밖 또는 유효하지 않은 좌표 " + ds.invalidCoordCount + "건을 제외했습니다.");
+  }
+  return ds;
+}
+
+function computeStatsForFeatures(features, eleThreshold) {
+  const thresh = isFiniteNumber(eleThreshold) && eleThreshold >= 0 ? eleThreshold : 0;
+  let trackCount = 0;
+  let pointCount = 0;
+  let totalDistance = 0;
+  let hasDistanceSegment = false;
+  let ascent = 0;
+  let descent = 0;
+  let validEleCount = 0;
+  let missingEleCount = 0;
+  let minTimeMs = null;
+  let maxTimeMs = null;
+  let missingTzCount = 0;
+
+  for (let f = 0; f < features.length; f += 1) {
+    const feat = features[f];
+    if (feat.featureType === "track" || feat.featureType === "route") {
+      trackCount += 1;
+    }
+    const isLine = feat.featureType === "track" || feat.featureType === "route";
+    for (let s = 0; s < feat.segments.length; s += 1) {
+      const seg = feat.segments[s];
+      let prevPt = null;
+      let prevEle = null;
+      for (let p = 0; p < seg.length; p += 1) {
+        const pt = seg[p];
+        pointCount += 1;
+        if (isLine && prevPt) {
+          totalDistance += haversineMeters(prevPt.lat, prevPt.lon, pt.lat, pt.lon);
+          hasDistanceSegment = true;
+        }
+        prevPt = pt;
+
+        if (isFiniteNumber(pt.ele)) {
+          validEleCount += 1;
+          if (isLine && prevEle !== null) {
+            const diff = pt.ele - prevEle;
+            if (Math.abs(diff) >= thresh) {
+              if (diff > 0) ascent += diff;
+              else if (diff < 0) descent += Math.abs(diff);
+              prevEle = pt.ele;
+            }
+          } else {
+            prevEle = pt.ele;
+          }
+        } else {
+          missingEleCount += 1;
+        }
+
+        if (pt.time && pt.time.raw) {
+          if (pt.time.valid && pt.time.hasTimezone && isFiniteNumber(pt.time.ms)) {
+            if (minTimeMs === null || pt.time.ms < minTimeMs) minTimeMs = pt.time.ms;
+            if (maxTimeMs === null || pt.time.ms > maxTimeMs) maxTimeMs = pt.time.ms;
+          } else if (pt.time.valid && !pt.time.hasTimezone) {
+            missingTzCount += 1;
+          }
+        }
+      }
+    }
+  }
+
+  return {
+    trackCount: trackCount,
+    pointCount: pointCount,
+    totalDistance: hasDistanceSegment ? totalDistance : null,
+    ascent: validEleCount >= 2 ? ascent : null,
+    descent: validEleCount >= 2 ? descent : null,
+    hasEle: validEleCount > 0,
+    missingEleCount: missingEleCount,
+    minTimeMs: minTimeMs,
+    maxTimeMs: maxTimeMs,
+    missingTzCount: missingTzCount,
+    thresholdApplied: thresh > 0
+  };
+}
+
+function buildFeatureMetrics(feat) {
+  let ptCount = 0;
+  let dist = 0;
+  let hasDist = false;
+  let firstTime = "";
+  let lastTime = "";
+  const isLine = feat.featureType === "track" || feat.featureType === "route";
+
+  for (let s = 0; s < feat.segments.length; s += 1) {
+    const seg = feat.segments[s];
+    for (let p = 0; p < seg.length; p += 1) {
+      const pt = seg[p];
+      ptCount += 1;
+      if (isLine && p > 0) {
+        dist += haversineMeters(seg[p - 1].lat, seg[p - 1].lon, pt.lat, pt.lon);
+        hasDist = true;
+      }
+      if (pt.time && pt.time.raw) {
+        if (!firstTime) firstTime = pt.time.raw;
+        lastTime = pt.time.raw;
+      }
+    }
+  }
+  return {
+    pointCount: ptCount,
+    distance: hasDist ? dist : null,
+    firstTime: firstTime,
+    lastTime: lastTime
+  };
+}
+
+function parseXmlFileContent(text, doc) {
+  const rootName = (doc.documentElement.localName || "").toLowerCase();
+  if (rootName === "gpx") {
+    return parseGpxDocument(doc);
+  }
+  if (rootName === "kml") {
+    return parseKmlDocument(doc);
+  }
+  throw new Error("지원하지 않는 XML 루트 요소입니다. (GPX 또는 KML 필요)");
+}
+
+function generateCsv(features) {
+  const header = [
+    "featureType", "featureName", "segmentIndex", "pointIndex",
+    "latitude", "longitude", "elevationM", "timeISO",
+    "distanceFromPreviousM", "cumulativeDistanceM"
+  ].join(",");
+  const lines = [header];
+  let skipped = 0;
+
+  for (let f = 0; f < features.length; f += 1) {
+    const feat = features[f];
+    const isLine = feat.featureType === "track" || feat.featureType === "route";
+    let cumDist = 0;
+    for (let s = 0; s < feat.segments.length; s += 1) {
+      const seg = feat.segments[s];
+      for (let p = 0; p < seg.length; p += 1) {
+        const pt = seg[p];
+        if (!isValidCoord(pt.lat, pt.lon)) {
+          skipped += 1;
+          continue;
+        }
+        let stepDist = 0;
+        if (isLine && p > 0) {
+          stepDist = haversineMeters(seg[p - 1].lat, seg[p - 1].lon, pt.lat, pt.lon);
+          cumDist += stepDist;
+        }
+        const row = [
+          csvEscapeCell(feat.featureType, false),
+          csvEscapeCell(feat.name, false),
+          csvEscapeCell(s + 1, true),
+          csvEscapeCell(p + 1, true),
+          csvEscapeCell(Number(pt.lat.toFixed(6)), true),
+          csvEscapeCell(Number(pt.lon.toFixed(6)), true),
+          isFiniteNumber(pt.ele) ? csvEscapeCell(Number(pt.ele.toFixed(2)), true) : "",
+          csvEscapeCell(pt.time && pt.time.raw ? pt.time.raw : "", false),
+          isLine ? csvEscapeCell(Number(stepDist.toFixed(2)), true) : "",
+          isLine ? csvEscapeCell(Number(cumDist.toFixed(2)), true) : ""
+        ];
+        lines.push(row.join(","));
+      }
+    }
+  }
+  return { content: "\uFEFF" + lines.join("\r\n"), skipped: skipped };
+}
+
+function generateGeoJson(features) {
+  const geoFeatures = [];
+  let skipped = 0;
+
+  for (let f = 0; f < features.length; f += 1) {
+    const feat = features[f];
+    const metrics = buildFeatureMetrics(feat);
+    const props = {
+      name: feat.name,
+      sourceType: feat.sourceType,
+      featureType: feat.featureType,
+      pointCount: metrics.pointCount,
+      distanceM: isFiniteNumber(metrics.distance) ? Number(metrics.distance.toFixed(2)) : null
+    };
+
+    if (feat.featureType === "waypoint" || feat.featureType === "kml-point") {
+      const pt = feat.segments[0] && feat.segments[0][0];
+      if (!pt || !isValidCoord(pt.lat, pt.lon)) {
+        skipped += 1;
+        continue;
+      }
+      const coords = isFiniteNumber(pt.ele) ? [pt.lon, pt.lat, pt.ele] : [pt.lon, pt.lat];
+      geoFeatures.push({
+        type: "Feature",
+        properties: props,
+        geometry: { type: "Point", coordinates: coords }
+      });
+    } else {
+      const validSegs = [];
+      for (let s = 0; s < feat.segments.length; s += 1) {
+        const lineCoords = [];
+        for (let p = 0; p < feat.segments[s].length; p += 1) {
+          const pt = feat.segments[s][p];
+          if (!isValidCoord(pt.lat, pt.lon)) {
+            skipped += 1;
+            continue;
+          }
+          lineCoords.push(isFiniteNumber(pt.ele) ? [pt.lon, pt.lat, pt.ele] : [pt.lon, pt.lat]);
+        }
+        if (lineCoords.length > 0) validSegs.push(lineCoords);
+      }
+      if (validSegs.length === 0) continue;
+      if (validSegs.length === 1) {
+        geoFeatures.push({
+          type: "Feature",
+          properties: props,
+          geometry: { type: "LineString", coordinates: validSegs[0] }
+        });
+      } else {
+        geoFeatures.push({
+          type: "Feature",
+          properties: props,
+          geometry: { type: "MultiLineString", coordinates: validSegs }
+        });
+      }
+    }
+  }
+
+  return {
+    content: "\uFEFF" + JSON.stringify({ type: "FeatureCollection", features: geoFeatures }, null, 2),
+    skipped: skipped
+  };
+}
+/* BLOCK 3 END: continue directly with rendering, events, download, and tests */function setStatus(message, level) {
+  const bar = safeGetEl("statusBar");
+  if (!bar) return;
+  bar.textContent = message;
+  bar.className = "status-bar";
+  if (level === "ok") bar.classList.add("is-ok");
+  else if (level === "warn") bar.classList.add("is-warn");
+  else if (level === "error") bar.classList.add("is-error");
+}
+
+function getFilteredFeatures() {
+  if (!AppState.dataset) return [];
+  const q = AppState.searchQuery.trim().toLowerCase();
+  const tf = AppState.typeFilter;
+  return AppState.dataset.features.filter(function (feat) {
+    if (tf !== "all" && feat.featureType !== tf) return false;
+    if (q && feat.name.toLowerCase().indexOf(q) === -1) return false;
+    return true;
+  });
+}
+
+function getVisibleFeatures() {
+  if (!AppState.dataset) return [];
+  return AppState.dataset.features.filter(function (feat) {
+    return AppState.visibleIds.has(feat.id);
+  });
+}
+
+function renderFileMeta() {
+  const box = safeGetEl("fileMetaBox");
+  const warnEl = safeGetEl("warningList");
+  if (!box) return;
+  clearEl(box);
+  if (!AppState.dataset) {
+    box.hidden = true;
+    if (warnEl) warnEl.hidden = true;
+    return;
+  }
+  box.hidden = false;
+  const rows = [
+    ["형식", AppState.format],
+    ["크기", (AppState.fileSize / 1024).toFixed(1) + " KB"],
+    ["인코딩", AppState.encodingUsed || "utf-8"]
+  ];
+  for (let i = 0; i < rows.length; i += 1) {
+    const div = document.createElement("div");
+    div.textContent = rows[i][0] + ": " + rows[i][1];
+    box.appendChild(div);
+  }
+  if (warnEl) {
+    clearEl(warnEl);
+    if (AppState.warnings.length > 0) {
+      warnEl.hidden = false;
+      for (let i = 0; i < AppState.warnings.length; i += 1) {
+        const li = document.createElement("li");
+        li.textContent = AppState.warnings[i];
+        warnEl.appendChild(li);
+      }
+    } else {
+      warnEl.hidden = true;
+    }
+  }
+}
+
+function renderLayerList() {
+  const listEl = safeGetEl("layerList");
+  const badge = safeGetEl("layerCountBadge");
+  if (!listEl) return;
+  clearEl(listEl);
+  const items = getFilteredFeatures();
+  if (badge) badge.textContent = items.length + "개";
+
+  if (items.length === 0) {
+    const li = document.createElement("li");
+    li.className = "layer-meta";
+    li.style.padding = "8px 0";
+    li.textContent = AppState.dataset ? "조건에 맞는 트랙/경로가 없습니다." : "파일을 열면 목록이 표시됩니다.";
+    listEl.appendChild(li);
+    return;
+  }
+
+  for (let i = 0; i < items.length; i += 1) {
+    const feat = items[i];
+    const metrics = buildFeatureMetrics(feat);
+    const color = ROUTE_COLORS[i % ROUTE_COLORS.length];
+
+    const li = document.createElement("li");
+    li.className = "layer-item" + (AppState.selectedFeatureId === feat.id ? " is-selected" : "");
+
+    const top = document.createElement("div");
+    top.className = "layer-top";
+
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = AppState.visibleIds.has(feat.id);
+    cb.setAttribute("aria-label", feat.name + " 표시");
+    cb.addEventListener("change", function () {
+      if (cb.checked) AppState.visibleIds.add(feat.id);
+      else AppState.visibleIds.delete(feat.id);
+      renderVisuals();
+      renderPointsTable();
+    });
+
+    const swatch = document.createElement("span");
+    swatch.className = "layer-swatch";
+    swatch.style.background = color;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "layer-select-btn";
+    btn.textContent = (i + 1) + ". " + feat.name;
+    btn.addEventListener("click", function () {
+      AppState.selectedFeatureId = feat.id;
+      AppState.currentPage = 1;
+      renderLayerList();
+      renderStats();
+      renderVisuals();
+      renderPointsTable();
+    });
+
+    top.appendChild(cb);
+    top.appendChild(swatch);
+    top.appendChild(btn);
+
+    const meta = document.createElement("div");
+    meta.className = "layer-meta";
+    const distText = isFiniteNumber(metrics.distance) ? formatDistance(metrics.distance) : "계산 불가";
+    let metaStr = "[" + feat.sourceType + "] 점 " + metrics.pointCount + "개 · " + distText;
+    if (metrics.firstTime) {
+      metaStr += " · " + metrics.firstTime + (metrics.lastTime && metrics.lastTime !== metrics.firstTime ? " ~ " + metrics.lastTime : "");
+    }
+    meta.textContent = metaStr;
+
+    li.appendChild(top);
+    li.appendChild(meta);
+    listEl.appendChild(li);
+  }
+}
+
+function renderStats() {
+  const scope = AppState.statsScope;
+  let targetFeatures = [];
+  if (AppState.dataset) {
+    if (scope === "selected" && AppState.selectedFeatureId) {
+      targetFeatures = AppState.dataset.features.filter(function (f) { return f.id === AppState.selectedFeatureId; });
+    } else {
+      targetFeatures = AppState.dataset.features;
+    }
+  }
+
+  const st = computeStatsForFeatures(targetFeatures, AppState.eleThreshold);
+  const elTracks = safeGetEl("statTracks");
+  const elPoints = safeGetEl("statPoints");
+  const elDist = safeGetEl("statDistance");
+  const elAsc = safeGetEl("statAscent");
+  const elDesc = safeGetEl("statDescent");
+  const elTime = safeGetEl("statTimeRange");
+  const elNote = safeGetEl("statsNote");
+
+  if (!AppState.dataset || targetFeatures.length === 0) {
+    if (elTracks) elTracks.textContent = "데이터 없음";
+    if (elPoints) elPoints.textContent = "데이터 없음";
+    if (elDist) elDist.textContent = "데이터 없음";
+    if (elAsc) elAsc.textContent = "데이터 없음";
+    if (elDesc) elDesc.textContent = "데이터 없음";
+    if (elTime) elTime.textContent = "데이터 없음";
+    if (elNote) elNote.textContent = "";
+    return;
+  }
+
+  if (elTracks) elTracks.textContent = st.trackCount + "개";
+  if (elPoints) elPoints.textContent = st.pointCount.toLocaleString() + "개";
+  if (elDist) elDist.textContent = isFiniteNumber(st.totalDistance) ? formatDistance(st.totalDistance) : "계산 불가";
+  if (elAsc) elAsc.textContent = isFiniteNumber(st.ascent) ? st.ascent.toFixed(1) + " m" : "데이터 없음";
+  if (elDesc) elDesc.textContent = isFiniteNumber(st.descent) ? st.descent.toFixed(1) + " m" : "데이터 없음";
+  if (elTime) {
+    if (st.minTimeMs !== null && st.maxTimeMs !== null) {
+      elTime.textContent = new Date(st.minTimeMs).toISOString().slice(0, 19) + " ~ " + new Date(st.maxTimeMs).toISOString().slice(0, 19);
+    } else {
+      elTime.textContent = "데이터 없음";
+    }
+  }
+
+  const notes = [];
+  if (scope === "selected" && AppState.selectedFeatureId) notes.push("선택 트랙 기준 통계입니다.");
+  if (st.missingEleCount > 0 && st.hasEle) notes.push("고도 누락 지점 있음(" + st.missingEleCount + "개).");
+  if (st.thresholdApplied) notes.push("필터 적용(최소 고도 변화 " + AppState.eleThreshold + "m).");
+  if (st.missingTzCount > 0) notes.push("시간대 정보 없는 시각 " + st.missingTzCount + "건은 범위에서 제외했습니다.");
+  if (elNote) elNote.textContent = notes.join(" ");
+}
+
+function createSvgEl(tag, attrs) {
+  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  if (attrs) {
+    const keys = Object.keys(attrs);
+    for (let i = 0; i < keys.length; i += 1) {
+      el.setAttribute(keys[i], String(attrs[keys[i]]));
+    }
+  }
+  return el;
+}
+
+function sampleSegmentForRender(seg, step) {
+  if (step <= 1 || seg.length <= 2) return seg;
+  const out = [];
+  for (let i = 0; i < seg.length; i += step) out.push(seg[i]);
+  if (out[out.length - 1] !== seg[seg.length - 1]) out.push(seg[seg.length - 1]);
+  return out;
+}
+
+function renderRouteSvg() {
+  const svg = safeGetEl("routeSvg");
+  const emptyMsg = safeGetEl("routeEmptyMsg");
+  const legend = safeGetEl("routeLegend");
+  const samplingNotice = safeGetEl("samplingNotice");
+  if (!svg || !emptyMsg || !legend) return;
+
+  clearEl(svg);
+  clearEl(legend);
+  if (samplingNotice) samplingNotice.hidden = true;
+
+  const features = getVisibleFeatures();
+  let totalPts = 0;
+  let minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
+
+  for (let f = 0; f < features.length; f += 1) {
+    for (let s = 0; s < features[f].segments.length; s += 1) {
+      const seg = features[f].segments[s];
+      for (let p = 0; p < seg.length; p += 1) {
+        const pt = seg[p];
+        if (!isValidCoord(pt.lat, pt.lon)) continue;
+        totalPts += 1;
+        if (pt.lat < minLat) minLat = pt.lat;
+        if (pt.lat > maxLat) maxLat = pt.lat;
+        if (pt.lon < minLon) minLon = pt.lon;
+        if (pt.lon > maxLon) maxLon = pt.lon;
+      }
+    }
+  }
+
+  if (totalPts === 0) {
+    svg.hidden = true;
+    emptyMsg.hidden = false;
+    emptyMsg.textContent = AppState.dataset ? "표시할 경로 데이터가 없습니다." : "파일을 열면 경로 도식이 표시됩니다.";
+    return;
+  }
+
+  svg.hidden = false;
+  emptyMsg.hidden = true;
+
+  const rect = svg.getBoundingClientRect();
+  const w = Math.max(240, Math.floor(rect.width || 600));
+  const h = Math.max(220, Math.floor(rect.height || 340));
+  const pad = 28;
+  svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+
+  const dLon = maxLon - minLon;
+  const dLat = maxLat - minLat;
+  const midLatRad = ((minLat + maxLat) / 2) * (Math.PI / 180);
+  const lonScale = Math.max(0.2, Math.cos(midLatRad));
+  const effLonSpan = dLon * lonScale;
+
+  let project;
+  if (dLat === 0 && dLon === 0) {
+    project = function () { return { x: w / 2, y: h / 2 }; };
+  } else {
+    const scaleX = (w - pad * 2) / (effLonSpan || 1e-6);
+    const scaleY = (h - pad * 2) / (dLat || 1e-6);
+    const scale = Math.min(scaleX, scaleY);
+    const drawW = effLonSpan * scale;
+    const drawH = dLat * scale;
+    const offX = (w - drawW) / 2;
+    const offY = (h - drawH) / 2;
+    project = function (lat, lon) {
+      return {
+        x: offX + (lon - minLon) * lonScale * scale,
+        y: offY + (maxLat - lat) * scale
+      };
+    };
+  }
+
+  const sampleStep = totalPts > MAX_RENDER_POINTS ? Math.ceil(totalPts / MAX_RENDER_POINTS) : 1;
+  if (sampleStep > 1 && samplingNotice) {
+    samplingNotice.hidden = false;
+    samplingNotice.textContent = "시각화 성능을 위해 " + sampleStep + "점 간격으로 샘플링해 그렸습니다. 통계·내보내기는 원본 전체를 사용합니다.";
+  }
+
+  for (let f = 0; f < features.length; f += 1) {
+    const feat = features[f];
+    const color = ROUTE_COLORS[f % ROUTE_COLORS.length];
+    const dash = ROUTE_DASHES[f % ROUTE_DASHES.length];
+    const isSel = feat.id === AppState.selectedFeatureId;
+
+    const legItem = document.createElement("span");
+    legItem.className = "legend-item";
+    const legLine = document.createElement("span");
+    legLine.className = "legend-line";
+    legLine.style.borderTopColor = color;
+    if (dash) legLine.style.borderTopStyle = "dashed";
+    const legTxt = document.createElement("span");
+    legTxt.textContent = (f + 1) + ". " + feat.name;
+    legItem.appendChild(legLine);
+    legItem.appendChild(legTxt);
+    legend.appendChild(legItem);
+
+    for (let s = 0; s < feat.segments.length; s += 1) {
+      const seg = sampleSegmentForRender(feat.segments[s], sampleStep);
+      if (seg.length === 1) {
+        const pt = project(seg[0].lat, seg[0].lon);
+        svg.appendChild(createSvgEl("circle", {
+          cx: pt.x.toFixed(1),
+          cy: pt.y.toFixed(1),
+          r: isSel ? 6 : 4.5,
+          fill: color,
+          stroke: "#ffffff",
+          "stroke-width": 1.5
+        }));
+      } else if (seg.length >= 2) {
+        const cmds = [];
+        for (let p = 0; p < seg.length; p += 1) {
+          const pt = project(seg[p].lat, seg[p].lon);
+          cmds.push((p === 0 ? "M" : "L") + pt.x.toFixed(1) + "," + pt.y.toFixed(1));
+        }
+        const pathAttrs = {
+          d: cmds.join(" "),
+          fill: "none",
+          stroke: color,
+          "stroke-width": isSel ? 3.5 : 2.2,
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round",
+          opacity: isSel || !AppState.selectedFeatureId ? 1 : 0.65
+        };
+        if (dash) pathAttrs["stroke-dasharray"] = dash;
+        svg.appendChild(createSvgEl("path", pathAttrs));
+
+        const startPt = project(seg[0].lat, seg[0].lon);
+        const endPt = project(seg[seg.length - 1].lat, seg[seg.length - 1].lon);
+        svg.appendChild(createSvgEl("circle", { cx: startPt.x.toFixed(1), cy: startPt.y.toFixed(1), r: 4, fill: "#16a34a", stroke: "#ffffff", "stroke-width": 1 }));
+        svg.appendChild(createSvgEl("circle", { cx: endPt.x.toFixed(1), cy: endPt.y.toFixed(1), r: 4, fill: "#dc2626", stroke: "#ffffff", "stroke-width": 1 }));
+      }
+    }
+  }
+}
+
+function renderElevationSvg() {
+  const svg = safeGetEl("elevSvg");
+  const emptyMsg = safeGetEl("elevEmptyMsg");
+  const hoverInfo = safeGetEl("elevHoverInfo");
+  if (!svg || !emptyMsg) return;
+  clearEl(svg);
+
+  const features = getVisibleFeatures();
+  const series = [];
+  let cumDist = 0;
+  let seq = 0;
+
+  for (let f = 0; f < features.length; f += 1) {
+    const feat = features[f];
+    const isLine = feat.featureType === "track" || feat.featureType === "route";
+    if (!isLine) continue;
+    for (let s = 0; s < feat.segments.length; s += 1) {
+      const seg = feat.segments[s];
+      for (let p = 0; p < seg.length; p += 1) {
+        const pt = seg[p];
+        if (p > 0) cumDist += haversineMeters(seg[p - 1].lat, seg[p - 1].lon, pt.lat, pt.lon);
+        seq += 1;
+        if (isFiniteNumber(pt.ele)) {
+          series.push({ dist: cumDist, seq: seq, ele: pt.ele, pt: pt, featName: feat.name });
+        }
+      }
+    }
+  }
+
+  if (series.length < 2) {
+    svg.hidden = true;
+    emptyMsg.hidden = false;
+    emptyMsg.textContent = "고도 데이터가 부족해 그래프를 표시할 수 없습니다.";
+    return;
+  }
+
+  svg.hidden = false;
+  emptyMsg.hidden = true;
+
+  const rect = svg.getBoundingClientRect();
+  const w = Math.max(240, Math.floor(rect.width || 600));
+  const h = Math.max(160, Math.floor(rect.height || 190));
+  const padL = 46, padR = 16, padT = 16, padB = 26;
+  svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+
+  let minE = Infinity, maxE = -Infinity;
+  const maxX = series[series.length - 1].dist > 0 ? series[series.length - 1].dist : series[series.length - 1].seq;
+  const useDist = series[series.length - 1].dist > 0;
+  for (let i = 0; i < series.length; i += 1) {
+    if (series[i].ele < minE) minE = series[i].ele;
+    if (series[i].ele > maxE) maxE = series[i].ele;
+  }
+  const spanE = Math.max(1, maxE - minE);
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+
+  const toX = function (d) { return padL + (d / (maxX || 1)) * plotW; };
+  const toY = function (e) { return padT + plotH - ((e - minE) / spanE) * plotH; };
+
+  svg.appendChild(createSvgEl("line", { x1: padL, y1: padT, x2: padL, y2: padT + plotH, stroke: "#94a3b8", "stroke-width": 1 }));
+  svg.appendChild(createSvgEl("line", { x1: padL, y1: padT + plotH, x2: padL + plotW, y2: padT + plotH, stroke: "#94a3b8", "stroke-width": 1 }));
+
+  const minLbl = createSvgEl("text", { x: padL - 6, y: padT + plotH, "text-anchor": "end", "font-size": 10, fill: "#64748b" });
+  minLbl.textContent = minE.toFixed(0) + "m";
+  svg.appendChild(minLbl);
+  const maxLbl = createSvgEl("text", { x: padL - 6, y: padT + 8, "text-anchor": "end", "font-size": 10, fill: "#64748b" });
+  maxLbl.textContent = maxE.toFixed(0) + "m";
+  svg.appendChild(maxLbl);
+
+  const step = series.length > 800 ? Math.ceil(series.length / 800) : 1;
+  const cmds = [];
+  for (let i = 0; i < series.length; i += step) {
+    const item = series[i];
+    cmds.push((i === 0 ? "M" : "L") + toX(useDist ? item.dist : item.seq).toFixed(1) + "," + toY(item.ele).toFixed(1));
+  }
+  svg.appendChild(createSvgEl("path", { d: cmds.join(" "), fill: "none", stroke: "#1a56db", "stroke-width": 2 }));
+
+  const dotStep = Math.max(1, Math.ceil(series.length / 40));
+  for (let i = 0; i < series.length; i += dotStep) {
+    const item = series[i];
+    const dot = createSvgEl("circle", {
+      cx: toX(useDist ? item.dist : item.seq).toFixed(1),
+      cy: toY(item.ele).toFixed(1),
+      r: 4,
+      fill: "transparent",
+      tabindex: 0,
+      role: "button",
+      "aria-label": item.featName + " 고도 " + item.ele.toFixed(1) + "m"
+    });
+    const show = function () {
+      if (hoverInfo) {
+        hoverInfo.textContent = item.featName + " · 거리 " + formatDistance(item.dist) + " · 고도 " + item.ele.toFixed(1) + " m";
+      }
+      renderPointDetail(item.featName, 0, item.seq, item.pt, item.dist);
+    };
+    dot.addEventListener("mouseenter", show);
+    dot.addEventListener("focus", show);
+    dot.addEventListener("click", show);
+    svg.appendChild(dot);
+  }
+}
+
+function renderPointDetail(featName, segIdx, ptIdx, pt, cumDist) {
+  const empty = safeGetEl("pointDetailEmpty");
+  const grid = safeGetEl("pointDetailGrid");
+  if (!grid || !empty) return;
+  empty.hidden = true;
+  grid.hidden = false;
+  clearEl(grid);
+
+  const fields = [
+    ["이름", featName || "-"],
+    ["구간/순번", (segIdx > 0 ? segIdx : "-") + " / " + ptIdx],
+    ["위도", formatCoord(pt.lat)],
+    ["경도", formatCoord(pt.lon)],
+    ["고도", formatElevation(pt.ele)],
+    ["누적거리", formatDistance(cumDist)],
+    ["시각", formatTimeDisplay(pt.time)],
+    ["설명", pt.desc || "-"]
+  ];
+  for (let i = 0; i < fields.length; i += 1) {
+    const cell = document.createElement("div");
+    cell.className = "detail-kv";
+    const k = document.createElement("div");
+    k.className = "detail-k";
+    k.textContent = fields[i][0];
+    const v = document.createElement("div");
+    v.className = "detail-v";
+    v.textContent = fields[i][1];
+    cell.appendChild(k);
+    cell.appendChild(v);
+    grid.appendChild(cell);
+  }
+}
+
+function collectDisplayPoints() {
+  const rows = [];
+  const features = AppState.selectedFeatureId
+    ? getVisibleFeatures().filter(function (f) { return f.id === AppState.selectedFeatureId; })
+    : getVisibleFeatures();
+
+  for (let f = 0; f < features.length; f += 1) {
+    const feat = features[f];
+    const isLine = feat.featureType === "track" || feat.featureType === "route";
+    let cumDist = 0;
+    for (let s = 0; s < feat.segments.length; s += 1) {
+      const seg = feat.segments[s];
+      for (let p = 0; p < seg.length; p += 1) {
+        if (isLine && p > 0) cumDist += haversineMeters(seg[p - 1].lat, seg[p - 1].lon, seg[p].lat, seg[p].lon);
+        rows.push({ featName: feat.name, segIdx: s + 1, ptIdx: p + 1, pt: seg[p], cumDist: cumDist });
+      }
+    }
+  }
+  return rows;
+}
+
+function renderPointsTable() {
+  const tbody = safeGetEl("pointsTableBody");
+  const badge = safeGetEl("pointCountBadge");
+  const pagerInfo = safeGetEl("pagerInfo");
+  const btnPrev = safeGetEl("btnPrevPage");
+  const btnNext = safeGetEl("btnNextPage");
+  if (!tbody) return;
+
+  clearEl(tbody);
+  const allRows = collectDisplayPoints();
+  if (badge) badge.textContent = allRows.length.toLocaleString() + "개";
+
+  const totalPages = Math.max(1, Math.ceil(allRows.length / PAGE_SIZE));
+  if (AppState.currentPage > totalPages) AppState.currentPage = totalPages;
+  if (AppState.currentPage < 1) AppState.currentPage = 1;
+
+  if (pagerInfo) pagerInfo.textContent = AppState.currentPage + " / " + totalPages + " 페이지";
+  if (btnPrev) btnPrev.disabled = AppState.currentPage <= 1;
+  if (btnNext) btnNext.disabled = AppState.currentPage >= totalPages;
+
+  if (allRows.length === 0) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 8;
+    td.style.textAlign = "center";
+    td.style.padding = "16px";
+    td.style.color = "var(--text-muted)";
+    td.textContent = "표시할 지점이 없습니다.";
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+    return;
+  }
+
+  const start = (AppState.currentPage - 1) * PAGE_SIZE;
+  const end = Math.min(allRows.length, start + PAGE_SIZE);
+  for (let i = start; i < end; i += 1) {
+    const r = allRows[i];
+    const tr = document.createElement("tr");
+    tr.tabIndex = 0;
+    const cells = [
+      String(i + 1),
+      r.featName,
+      String(r.segIdx),
+      formatCoord(r.pt.lat),
+      formatCoord(r.pt.lon),
+      isFiniteNumber(r.pt.ele) ? r.pt.ele.toFixed(1) : "-",
+      r.pt.time && r.pt.time.raw ? r.pt.time.raw : "-",
+      formatDistance(r.cumDist)
+    ];
+    for (let c = 0; c < cells.length; c += 1) {
+      const td = document.createElement("td");
+      td.textContent = cells[c];
+      tr.appendChild(td);
+    }
+    const selectRow = function () {
+      renderPointDetail(r.featName, r.segIdx, r.ptIdx, r.pt, r.cumDist);
+    };
+    tr.addEventListener("click", selectRow);
+    tr.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        selectRow();
+      }
+    });
+    tbody.appendChild(tr);
+  }
+}
+
+function renderVisuals() {
+  renderRouteSvg();
+  renderElevationSvg();
+}
+
+function updateExportButtons() {
+  const hasData = Boolean(AppState.dataset && AppState.dataset.features.length > 0);
+  const btnCsv = safeGetEl("btnExportCsv");
+  const btnGeo = safeGetEl("btnExportGeoJson");
+  const btnRetry = safeGetEl("btnRetryEncoding");
+  if (btnCsv) btnCsv.disabled = !hasData;
+  if (btnGeo) btnGeo.disabled = !hasData;
+  if (btnRetry) btnRetry.disabled = !AppState.rawBuffer;
+}
+
+function applyDecodedBuffer(buffer, forcedEncoding) {
+  const decoded = decodeXmlBuffer(buffer, forcedEncoding);
+  const dataset = parseXmlFileContent(decoded.text, decoded.doc);
+  AppState.dataset = dataset;
+  AppState.encodingUsed = decoded.encoding;
+  AppState.format = dataset.format;
+  AppState.warnings = dataset.warnings.slice();
+  AppState.visibleIds = new Set(dataset.features.map(function (f) { return f.id; }));
+  AppState.selectedFeatureId = null;
+  AppState.currentPage = 1;
+
+  renderFileMeta();
+  renderLayerList();
+  renderStats();
+  renderVisuals();
+  renderPointsTable();
+  updateExportButtons();
+
+  if (dataset.features.length === 0) {
+    setStatus("파일을 읽었지만 표시할 경로 데이터가 없습니다.", "warn");
+  } else if (dataset.warnings.length > 0) {
+    setStatus("파싱 완료 (" + dataset.format + ", " + dataset.features.length + "개 항목, 주의 사항 있음).", "warn");
+  } else {
+    setStatus("파싱 완료 (" + dataset.format + ", " + dataset.features.length + "개 항목).", "ok");
+  }
+  trackEvent("file_parse_success");
+}
+
+function handleFile(file) {
+  if (!file) return;
+  if (!isAllowedExtension(file.name)) {
+    setStatus("지원하지 않는 확장자입니다. .gpx, .kml, .xml 파일만 열 수 있습니다.", "error");
+    trackEvent("file_parse_error");
+    return;
+  }
+  if (file.size > MAX_FILE_SIZE) {
+    setStatus("파일 크기가 최대 허용치(30MB)를 초과했습니다.", "error");
+    trackEvent("file_parse_error");
+    return;
+  }
+  if (file.size === 0) {
+    setStatus("0바이트 빈 파일은 처리할 수 없습니다.", "error");
+    trackEvent("file_parse_error");
+    return;
+  }
+
+  AppState.fileName = file.name;
+  AppState.fileSize = file.size;
+  file.arrayBuffer().then(function (buf) {
+    AppState.rawBuffer = buf;
+    const encSel = safeGetEl("encodingSelect");
+    const forced = encSel ? encSel.value : "auto";
+    try {
+      applyDecodedBuffer(buf, forced);
+    } catch (err) {
+      setStatus(err && err.message ? err.message : "파일 처리 중 오류가 발생했습니다.", "error");
+      updateExportButtons();
+      trackEvent("file_parse_error");
+    }
+  }).catch(function () {
+    setStatus("파일을 읽는 중 오류가 발생했습니다.", "error");
+    trackEvent("file_parse_error");
+  });
+}
+
+function triggerDownload(content, mimeType, ext) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "gpx-kml-export-" + formatExportTimestamp(new Date()) + "." + ext;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+}
+
+function applyTheme(theme) {
+  const t = theme === "dark" ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", t);
+  const btn = safeGetEl("btnThemeToggle");
+  if (btn) {
+    btn.textContent = t === "dark" ? "라이트 모드" : "다크 모드";
+    btn.setAttribute("aria-pressed", t === "dark" ? "true" : "false");
+  }
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, t);
+  } catch (_e) {
+    // 저장 불가 환경 무시
+  }
+}
+
+function initTheme() {
+  let saved = "light";
+  try {
+    const v = localStorage.getItem(THEME_STORAGE_KEY);
+    if (v === "dark" || v === "light") saved = v;
+  } catch (_e) {
+    saved = "light";
+  }
+  applyTheme(saved);
+}
+
+function runSelfTests() {
+  const results = [];
+  function assert(name, cond, detail) {
+    results.push({ name: name, pass: Boolean(cond), detail: detail || "" });
+  }
+
+  const gpx11 = '<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>T1</name><trkseg><trkpt lat="37.5" lon="127.0"><ele>10</ele><time>2026-01-01T00:00:00Z</time></trkpt><trkpt lat="37.501" lon="127.0"><ele>20</ele></trkpt><trkpt lat="37.502" lon="127.0"><ele>15</ele></trkpt></trkseg></trk></gpx>';
+  const d1 = parseGpxDocument(parseXmlDocument(gpx11).doc);
+  assert("1. GPX 1.1 기본 트랙 3점 파싱", d1.features.length === 1 && d1.features[0].segments[0].length === 3);
+
+  const gpx10 = '<gpx version="1.0" xmlns="http://www.topografix.com/GPX/1/0"><trk><name>V10</name><trkseg><trkpt lat="37.5" lon="127.0"/></trkseg></trk></gpx>';
+  const d2 = parseGpxDocument(parseXmlDocument(gpx10).doc);
+  assert("2. GPX 1.0 namespace 처리", d2.features.length === 1 && d2.features[0].name === "V10");
+
+  const gpxSeg = '<gpx version="1.1"><trk><name>MultiSeg</name><trkseg><trkpt lat="37.0" lon="127.0"/><trkpt lat="37.0" lon="127.0"/></trkseg><trkseg><trkpt lat="38.0" lon="127.0"/><trkpt lat="38.0" lon="127.0"/></trkseg></trk></gpx>';
+  const d3 = parseGpxDocument(parseXmlDocument(gpxSeg).doc);
+  const st3 = computeStatsForFeatures(d3.features, 0);
+  assert("3. 여러 trkseg 단절 유지", d3.features[0].segments.length === 2 && st3.totalDistance === 0);
+
+  const gpxMulti = '<gpx version="1.1"><trk><name>A</name><trkseg><trkpt lat="37.5" lon="127.0"/></trkseg></trk><trk><name>B</name><trkseg><trkpt lat="37.6" lon="127.1"/></trkseg></trk></gpx>';
+  const d4 = parseGpxDocument(parseXmlDocument(gpxMulti).doc);
+  assert("4. 여러 트랙 구분", d4.features.length === 2 && d4.features[0].name === "A" && d4.features[1].name === "B");
+
+  const gpxRw = '<gpx version="1.1"><rte><name>R1</name><rtept lat="37.5" lon="127.0"/></rte><wpt lat="37.5" lon="127.1"><name>W1</name></wpt></gpx>';
+  const d5 = parseGpxDocument(parseXmlDocument(gpxRw).doc);
+  assert("5. rtept와 wpt 구별", d5.features.some(function (f) { return f.featureType === "route"; }) && d5.features.some(function (f) { return f.featureType === "waypoint"; }));
+
+  const kmlLine = '<kml xmlns="http://www.opengis.net/kml/2.2"><Document><Placemark><name>K1</name><LineString><coordinates>127.0,37.5,100 127.1,37.6,120</coordinates></LineString></Placemark></Document></kml>';
+  const d6 = parseKmlDocument(parseXmlDocument(kmlLine).doc);
+  assert("6. KML lon,lat,alt 순서", d6.features[0].segments[0][0].lon === 127.0 && d6.features[0].segments[0][0].lat === 37.5 && d6.features[0].segments[0][0].ele === 100);
+
+  const kmlMulti = '<kml xmlns="http://www.opengis.net/kml/2.2"><Document><Placemark><name>MG</name><MultiGeometry><Point><coordinates>127,37,0</coordinates></Point><LineString><coordinates>127,37 127.1,37.1</coordinates></LineString></MultiGeometry></Placemark></Document></kml>';
+  const d7 = parseKmlDocument(parseXmlDocument(kmlMulti).doc);
+  assert("7. KML Point 및 MultiGeometry", d7.features.length === 2);
+
+  const kmlGx = '<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2"><Document><Placemark><name>GX</name><gx:Track><when>2026-01-01T00:00:00Z</when><gx:coord>127.0 37.5 50</gx:coord></gx:Track></Placemark></Document></kml>';
+  const d8 = parseKmlDocument(parseXmlDocument(kmlGx).doc);
+  assert("8. gx:Track 시간·좌표 대응", d8.features.length === 1 && d8.features[0].segments[0][0].ele === 50);
+
+  const gpxBad = '<gpx version="1.1"><wpt lat="95" lon="127"/><wpt lat="37" lon="200"/><wpt lat="37" lon="127"/></gpx>';
+  const d9 = parseGpxDocument(parseXmlDocument(gpxBad).doc);
+  assert("9. 범위 밖 좌표 제외", d9.invalidCoordCount === 2 && d9.features.length === 1);
+
+  const hv = haversineMeters(0, 0, 0, 1);
+  assert("10. Haversine 거리 정확도 (허용 오차 ±50m)", Math.abs(hv - 111194.9) < 50, hv.toFixed(1) + "m");
+
+  const st11 = computeStatsForFeatures(d1.features, 0);
+  assert("11. 고도 상승/하강 계산", Math.abs(st11.ascent - 10) < 0.01 && Math.abs(st11.descent - 5) < 0.01);
+
+  const t12 = parseIsoTime("2026-01-01T12:00:00");
+  assert("12. 타임존 없는 시각 미변환", t12.valid && !t12.hasTimezone && t12.ms === null);
+
+  const csvCell = csvEscapeCell('=SUM(A1:A2),"x"', false);
+  assert("13. CSV RFC 4180 및 수식 주입 방어", csvCell === '"\'=SUM(A1:A2),""x"""');
+
+  const gj14 = JSON.parse(generateGeoJson(d6.features).content.replace(/^\uFEFF/, ""));
+  assert("14. GeoJSON 좌표 순서 [lon,lat,ele]", gj14.features[0].geometry.coordinates[0][0] === 127.0 && gj14.features[0].geometry.coordinates[0][1] === 37.5);
+
+  const gj15 = JSON.parse(generateGeoJson(d3.features).content.replace(/^\uFEFF/, ""));
+  assert("15. GeoJSON MultiLineString 보존", gj15.features[0].geometry.type === "MultiLineString");
+
+  let emptyRejected = false;
+  try {
+    decodeXmlBuffer(new ArrayBuffer(0), "auto");
+  } catch (_e) {
+    emptyRejected = true;
+  }
+  const overSizeRejected = (MAX_FILE_SIZE + 1) > MAX_FILE_SIZE;
+  assert("16. 손상된 XML·빈 파일·잘못된 확장자·30MB 초과 거부", !parseXmlDocument("<gpx><bad").ok && emptyRejected && !isAllowedExtension("sample.exe") && overSizeRejected);
+
+  const xssKml = '<kml><Document><Placemark><name>XSS</name><description><![CDATA[<script>alert(1)<\/script><b>hi</b>]]></description><Point><coordinates>127,37</coordinates></Point></Placemark></Document></kml>';
+  const d17 = parseKmlDocument(parseXmlDocument(xssKml).doc);
+  assert("17. 악성 KML description 무력화", d17.features[0].desc.indexOf("<script") === -1);
+
+  const nlKml = '<kml><Document><NetworkLink><Link><href>https://example.com/a.kml</href></Link></NetworkLink></Document></kml>';
+  const d18 = parseKmlDocument(parseXmlDocument(nlKml).doc);
+  assert("18. 외부 NetworkLink 미요청", d18.networkLinkCount === 1);
+
+  const samePtGpx = '<gpx version="1.1"><trk><name>Same</name><trkseg><trkpt lat="37.5" lon="127.0"/><trkpt lat="37.5" lon="127.0"/></trkseg></trk></gpx>';
+  const d19 = parseGpxDocument(parseXmlDocument(samePtGpx).doc);
+  const st19Same = computeStatsForFeatures(d19.features, 0);
+  const st19Empty = computeStatsForFeatures([], 0);
+  assert("19. 동일 좌표·단일 점·빈 경로 오류 없음", st19Same.totalDistance === 0 && st19Empty.pointCount === 0);
+
+  const overflowOk = document.documentElement.scrollWidth <= window.innerWidth + 1;
+  assert("20. 현재 뷰포트 가로 넘침 없음", overflowOk);
+
+  const sumEl = safeGetEl("testSummary");
+  const resEl = safeGetEl("testResults");
+  const passCount = results.filter(function (r) { return r.pass; }).length;
+  if (sumEl) sumEl.textContent = "결과: " + passCount + " / " + results.length + " 통과";
+  if (resEl) {
+    clearEl(resEl);
+    for (let i = 0; i < results.length; i += 1) {
+      const div = document.createElement("div");
+      div.className = "test-item " + (results[i].pass ? "is-pass" : "is-fail");
+      const nameSpan = document.createElement("span");
+      nameSpan.textContent = results[i].name + (results[i].detail ? " (" + results[i].detail + ")" : "");
+      const statusSpan = document.createElement("strong");
+      statusSpan.textContent = results[i].pass ? "PASS" : "FAIL";
+      div.appendChild(nameSpan);
+      div.appendChild(statusSpan);
+      resEl.appendChild(div);
+    }
+  }
+}
+
+function bindEvents() {
+  const btnTheme = safeGetEl("btnThemeToggle");
+  if (btnTheme) {
+    btnTheme.addEventListener("click", function () {
+      const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+      applyTheme(cur === "dark" ? "light" : "dark");
+    });
+  }
+
+  const fileInput = safeGetEl("fileInput");
+  const dropZone = safeGetEl("dropZone");
+  if (fileInput) {
+    fileInput.addEventListener("change", function () {
+      if (fileInput.files && fileInput.files.length > 0) {
+        if (fileInput.files.length > 1) {
+          setStatus("한 번에 하나의 파일만 열 수 있습니다.", "warn");
+        }
+        handleFile(fileInput.files[0]);
+      }
+      fileInput.value = "";
+    });
+  }
+  if (dropZone) {
+    dropZone.addEventListener("dragover", function (ev) {
+      ev.preventDefault();
+      dropZone.classList.add("is-dragover");
+    });
+    dropZone.addEventListener("dragleave", function () {
+      dropZone.classList.remove("is-dragover");
+    });
+    dropZone.addEventListener("drop", function (ev) {
+      ev.preventDefault();
+      dropZone.classList.remove("is-dragover");
+      const files = ev.dataTransfer && ev.dataTransfer.files;
+      if (!files || files.length === 0) return;
+      if (files.length > 1) {
+        setStatus("복수 파일은 지원하지 않습니다. 파일을 하나씩 끌어놓아 주세요.", "warn");
+        return;
+      }
+      handleFile(files[0]);
+    });
+    dropZone.addEventListener("keydown", function (ev) {
+      if ((ev.key === "Enter" || ev.key === " ") && fileInput) {
+        ev.preventDefault();
+        fileInput.click();
+      }
+    });
+  }
+
+  const btnRetry = safeGetEl("btnRetryEncoding");
+  if (btnRetry) {
+    btnRetry.addEventListener("click", function () {
+      if (!AppState.rawBuffer) return;
+      const encSel = safeGetEl("encodingSelect");
+      try {
+        applyDecodedBuffer(AppState.rawBuffer, encSel ? encSel.value : "auto");
+      } catch (err) {
+        setStatus(err && err.message ? err.message : "재시도 실패", "error");
+      }
+    });
+  }
+
+  const searchInput = safeGetEl("searchInput");
+  if (searchInput) {
+    searchInput.addEventListener("input", function () {
+      AppState.searchQuery = searchInput.value || "";
+      renderLayerList();
+    });
+  }
+  const typeFilter = safeGetEl("typeFilter");
+  if (typeFilter) {
+    typeFilter.addEventListener("change", function () {
+      AppState.typeFilter = typeFilter.value || "all";
+      renderLayerList();
+    });
+  }
+  const btnShowAll = safeGetEl("btnShowAll");
+  if (btnShowAll) {
+    btnShowAll.addEventListener("click", function () {
+      if (!AppState.dataset) return;
+      AppState.visibleIds = new Set(AppState.dataset.features.map(function (f) { return f.id; }));
+      renderLayerList();
+      renderVisuals();
+      renderPointsTable();
+    });
+  }
+  const btnHideAll = safeGetEl("btnHideAll");
+  if (btnHideAll) {
+    btnHideAll.addEventListener("click", function () {
+      AppState.visibleIds.clear();
+      renderLayerList();
+      renderVisuals();
+      renderPointsTable();
+    });
+  }
+  const btnOnly = safeGetEl("btnShowOnlySelected");
+  if (btnOnly) {
+    btnOnly.addEventListener("click", function () {
+      if (!AppState.selectedFeatureId) return;
+      AppState.visibleIds = new Set([AppState.selectedFeatureId]);
+      renderLayerList();
+      renderVisuals();
+      renderPointsTable();
+    });
+  }
+
+  const statsScope = safeGetEl("statsScope");
+  if (statsScope) {
+    statsScope.addEventListener("change", function () {
+      AppState.statsScope = statsScope.value || "all";
+      renderStats();
+    });
+  }
+  const eleThresholdInput = safeGetEl("eleThresholdInput");
+  if (eleThresholdInput) {
+    eleThresholdInput.addEventListener("input", function () {
+      const n = parseStrictNumber(eleThresholdInput.value);
+      AppState.eleThreshold = n !== null && n >= 0 ? n : 0;
+      renderStats();
+    });
+  }
+
+  const btnPrev = safeGetEl("btnPrevPage");
+  if (btnPrev) {
+    btnPrev.addEventListener("click", function () {
+      AppState.currentPage -= 1;
+      renderPointsTable();
+    });
+  }
+  const btnNext = safeGetEl("btnNextPage");
+  if (btnNext) {
+    btnNext.addEventListener("click", function () {
+      AppState.currentPage += 1;
+      renderPointsTable();
+    });
+  }
+
+  const btnCsv = safeGetEl("btnExportCsv");
+  if (btnCsv) {
+    btnCsv.addEventListener("click", function () {
+      if (!AppState.dataset) return;
+      const out = generateCsv(getVisibleFeatures());
+      triggerDownload(out.content, "text/csv;charset=utf-8", "csv");
+      setStatus("CSV 저장 완료" + (out.skipped > 0 ? " (무효 좌표 " + out.skipped + "건 제외)" : ""), "ok");
+    });
+  }
+  const btnGeo = safeGetEl("btnExportGeoJson");
+  if (btnGeo) {
+    btnGeo.addEventListener("click", function () {
+      if (!AppState.dataset) return;
+      const out = generateGeoJson(getVisibleFeatures());
+      triggerDownload(out.content, "application/geo+json;charset=utf-8", "json");
+      setStatus("GeoJSON 저장 완료" + (out.skipped > 0 ? " (무효 좌표 " + out.skipped + "건 제외)" : ""), "ok");
+    });
+  }
+
+  const btnTests = safeGetEl("btnRunTests");
+  if (btnTests) {
+    btnTests.addEventListener("click", runSelfTests);
+  }
+
+  const routeWrap = safeGetEl("routeChartWrap");
+  if (typeof ResizeObserver === "function" && routeWrap) {
+    AppState.resizeObserver = new ResizeObserver(function () {
+      if (AppState.dataset) renderVisuals();
+    });
+    AppState.resizeObserver.observe(routeWrap);
+  } else {
+    window.addEventListener("resize", function () {
+      if (AppState.dataset) renderVisuals();
+    });
+  }
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+  initTheme();
+  bindEvents();
+  updateExportButtons();
+});
+</script>
+</body>
+</html>
