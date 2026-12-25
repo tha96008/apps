@@ -1,0 +1,3697 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>로그 뷰어 — K앱박스</title>
+  <meta name="description" content="JSONL·NDJSON·일반 로그 파일을 브라우저에서 검색하고 필터링하는 무료 도구">
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-SKQZEFH4ZR', { anonymize_ip: true });
+  </script>
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --surface-2: #f0f3f7;
+      --border: #d8dee6;
+      --text: #1c2430;
+      --text-muted: #5a6577;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --row-hover: #f3f6fb;
+      --row-selected: #e0edff;
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+      --lvl-error-bg: #fef2f2;
+      --lvl-error-fg: #b91c1c;
+      --lvl-error-bd: #fecaca;
+      --lvl-warn-bg: #fffbeb;
+      --lvl-warn-fg: #b45309;
+      --lvl-warn-bd: #fde68a;
+      --lvl-info-bg: #eff6ff;
+      --lvl-info-fg: #1d4ed8;
+      --lvl-info-bd: #bfdbfe;
+      --lvl-debug-bg: #f3f4f6;
+      --lvl-debug-fg: #374151;
+      --lvl-debug-bd: #d1d5db;
+      --lvl-trace-bg: #f5f3ff;
+      --lvl-trace-fg: #6d28d9;
+      --lvl-trace-bd: #ddd6fe;
+      --lvl-unknown-bg: #f8fafc;
+      --lvl-unknown-fg: #475569;
+      --lvl-unknown-bd: #cbd5e1;
+      --ok-bg: #ecfdf5;
+      --ok-fg: #047857;
+      --ok-bd: #a7f3d0;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f141c;
+      --surface: #171e29;
+      --surface-2: #1f2837;
+      --border: #2c384a;
+      --text: #e6edf5;
+      --text-muted: #9aa7b8;
+      --accent: #60a5fa;
+      --accent-hover: #3b82f6;
+      --accent-soft: #17253d;
+      --danger: #f87171;
+      --danger-hover: #ef4444;
+      --row-hover: #1d2635;
+      --row-selected: #1c3152;
+      --shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+
+      --lvl-error-bg: #35161a;
+      --lvl-error-fg: #fca5a5;
+      --lvl-error-bd: #7f1d1d;
+      --lvl-warn-bg: #33240f;
+      --lvl-warn-fg: #fcd34d;
+      --lvl-warn-bd: #78350f;
+      --lvl-info-bg: #152540;
+      --lvl-info-fg: #93c5fd;
+      --lvl-info-bd: #1e3a8a;
+      --lvl-debug-bg: #1f2937;
+      --lvl-debug-fg: #d1d5db;
+      --lvl-debug-bd: #4b5563;
+      --lvl-trace-bg: #261b3d;
+      --lvl-trace-fg: #c4b5fd;
+      --lvl-trace-bd: #5b21b6;
+      --lvl-unknown-bg: #1e293b;
+      --lvl-unknown-fg: #cbd5e1;
+      --lvl-unknown-bd: #475569;
+      --ok-bg: #112e25;
+      --ok-fg: #6ee7b7;
+      --ok-bd: #065f46;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+    main { flex: 1; padding: 14px 0 28px; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    /* Header */
+    .site-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+      flex-wrap: wrap;
+    }
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .title-group h1 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.25;
+    }
+    .title-group p {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.12s ease, border-color 0.12s ease, transform 0.06s ease;
+    }
+    .btn:hover:not(:disabled) {
+      background: var(--surface-2);
+      border-color: var(--accent);
+    }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    .btn-danger {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #ffffff;
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: var(--danger-hover);
+      border-color: var(--danger-hover);
+    }
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
+
+    /* Privacy Strip */
+    .privacy-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .privacy-strip strong { color: var(--text); }
+
+    /* Empty State & Dropzone */
+    .empty-state {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 24px;
+    }
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      background: var(--bg);
+      padding: 36px 20px;
+      text-align: center;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .dropzone.drag-over {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .dropzone-icon {
+      width: 44px;
+      height: 44px;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+    .dropzone h2 { margin: 0 0 6px; font-size: 17px; }
+    .dropzone p { margin: 0 0 14px; color: var(--text-muted); font-size: 13.5px; }
+    .dropzone-actions { margin-bottom: 14px; }
+    .format-pills {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .guide-card {
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+    }
+    .guide-card h3 { margin: 0 0 4px; font-size: 14px; }
+    .guide-card p { margin: 0; font-size: 12.5px; color: var(--text-muted); }
+
+    /* Progress & Notices */
+    .progress-banner {
+      display: none;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--accent);
+      background: var(--accent-soft);
+    }
+    .progress-banner.active { display: flex; }
+    .progress-track {
+      flex: 1;
+      min-width: 140px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.1s linear;
+    }
+
+    .notice-bar {
+      display: none;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+    .notice-bar.active { display: flex; }
+    .notice-bar.warn {
+      background: var(--lvl-warn-bg);
+      border-color: var(--lvl-warn-bd);
+      color: var(--lvl-warn-fg);
+    }
+    .notice-bar.error {
+      background: var(--lvl-error-bg);
+      border-color: var(--lvl-error-bd);
+      color: var(--lvl-error-fg);
+    }
+    .notice-bar.info {
+      background: var(--lvl-info-bg);
+      border-color: var(--lvl-info-bd);
+      color: var(--lvl-info-fg);
+    }
+    .notice-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    /* Workspace */
+    .workspace { display: none; }
+    .workspace.active { display: block; }
+
+    /* File Tabs */
+    .file-tabs-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .file-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      max-width: 100%;
+      padding-bottom: 2px;
+    }
+    .file-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12.5px;
+      max-width: 240px;
+    }
+    .file-tab.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    .file-tab-btn {
+      background: none;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 180px;
+      text-align: left;
+    }
+    .file-tab-close {
+      background: none;
+      border: 0;
+      cursor: pointer;
+      padding: 0 3px;
+      border-radius: 4px;
+      color: var(--text-muted);
+      line-height: 1;
+    }
+    .file-tab-close:hover {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+    .workspace-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Summary Cards */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .summary-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      text-align: left;
+      min-width: 0;
+    }
+    button.summary-card {
+      cursor: pointer;
+      width: 100%;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+    button.summary-card:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .summary-label {
+      display: block;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+    .summary-value {
+      display: block;
+      font-size: 15px;
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .summary-sub {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Format & Interpretation Bar */
+    .interpret-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 8px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 12px;
+      font-size: 12.5px;
+    }
+    .interpret-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* 3-Column Main Grid (1440px) */
+    .mobile-panel-toggles {
+      display: none;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr) 360px;
+      gap: 12px;
+      align-items: start;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .panel-header h2 {
+      margin: 0;
+      font-size: 14px;
+    }
+    .panel-body { padding: 12px; }
+
+    /* Filter Panel */
+    .filter-group {
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .filter-group:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+    .filter-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+    .input, .select {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      font-size: 12.5px;
+    }
+    .input:focus, .select:focus {
+      border-color: var(--accent);
+    }
+    .inline-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px;
+    }
+    .level-check {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 6px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 11.5px;
+      cursor: pointer;
+      background: var(--bg);
+    }
+    .service-list {
+      max-height: 130px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px;
+      background: var(--bg);
+      margin-top: 6px;
+    }
+    .help-text {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin: 5px 0 0;
+    }
+    .error-text {
+      font-size: 11.5px;
+      color: var(--lvl-error-fg);
+      margin: 4px 0 0;
+    }
+
+    /* Center Log Table & Virtual Scroller */
+    .list-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 12px;
+    }
+    .list-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .sort-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .sort-controls .select {
+      width: auto;
+      padding: 4px 6px;
+      font-size: 12px;
+    }
+    .table-scroll-x {
+      width: 100%;
+      overflow-x: auto;
+    }
+    .log-table-header {
+      display: grid;
+      grid-template-columns: 64px 145px 80px 100px minmax(200px, 1fr) 74px;
+      gap: 8px;
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      min-width: 680px;
+    }
+    .virtual-viewport {
+      position: relative;
+      height: 560px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      min-width: 680px;
+      background: var(--surface);
+    }
+    .virtual-spacer {
+      position: relative;
+      width: 100%;
+    }
+    .virtual-items {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+    }
+    .log-row {
+      display: grid;
+      grid-template-columns: 64px 145px 80px 100px minmax(200px, 1fr) 74px;
+      gap: 8px;
+      align-items: center;
+      height: 40px;
+      padding: 0 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      cursor: pointer;
+      width: 100%;
+      background: transparent;
+      border-left: 3px solid transparent;
+      text-align: left;
+    }
+    .log-row:hover { background: var(--row-hover); }
+    .log-row.selected {
+      background: var(--row-selected);
+      border-left-color: var(--accent);
+    }
+    .log-row.row-error {
+      border-left-color: var(--lvl-error-bd);
+    }
+    .cell-clip {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+    .mono { font-family: var(--font-mono); font-size: 12px; }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .badge-ERROR { background: var(--lvl-error-bg); color: var(--lvl-error-fg); border-color: var(--lvl-error-bd); }
+    .badge-WARN { background: var(--lvl-warn-bg); color: var(--lvl-warn-fg); border-color: var(--lvl-warn-bd); }
+    .badge-INFO { background: var(--lvl-info-bg); color: var(--lvl-info-fg); border-color: var(--lvl-info-bd); }
+    .badge-DEBUG { background: var(--lvl-debug-bg); color: var(--lvl-debug-fg); border-color: var(--lvl-debug-bd); }
+    .badge-TRACE { background: var(--lvl-trace-bg); color: var(--lvl-trace-fg); border-color: var(--lvl-trace-bd); }
+    .badge-UNKNOWN { background: var(--lvl-unknown-bg); color: var(--lvl-unknown-fg); border-color: var(--lvl-unknown-bd); }
+    .badge-ok { background: var(--ok-bg); color: var(--ok-fg); border-color: var(--ok-bd); }
+    .badge-err { background: var(--lvl-error-bg); color: var(--lvl-error-fg); border-color: var(--lvl-error-bd); }
+
+    .empty-results {
+      display: none;
+      padding: 48px 20px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+    .empty-results.active { display: block; }
+
+    /* Detail Panel */
+    .detail-tabs {
+      display: flex;
+      gap: 4px;
+      padding: 8px 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .detail-tab {
+      padding: 7px 10px;
+      border: 1px solid transparent;
+      border-bottom: 0;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      background: transparent;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .detail-tab.active {
+      background: var(--bg);
+      border-color: var(--border);
+      color: var(--text);
+      margin-bottom: -1px;
+    }
+    .detail-content {
+      padding: 12px;
+      max-height: 540px;
+      overflow-y: auto;
+    }
+    .detail-meta-grid {
+      display: grid;
+      grid-template-columns: 90px minmax(0, 1fr);
+      gap: 5px 8px;
+      font-size: 12px;
+      padding: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 10px;
+    }
+    .detail-meta-k { color: var(--text-muted); font-weight: 600; }
+    .detail-meta-v { word-break: break-word; }
+
+    .raw-pre {
+      margin: 8px 0 0;
+      padding: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      overflow-x: auto;
+      white-space: pre;
+      max-height: 360px;
+    }
+    .raw-pre.wrap {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* JSON Tree */
+    .tree-node {
+      margin-left: 14px;
+      border-left: 1px dashed var(--border);
+      padding-left: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+    .tree-root { margin-left: 0; border-left: 0; padding-left: 0; }
+    .tree-toggle {
+      background: none;
+      border: 0;
+      cursor: pointer;
+      padding: 1px 4px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--accent);
+    }
+    .tree-key { color: var(--accent); font-weight: 600; }
+    .tree-str { color: var(--ok-fg); }
+    .tree-num { color: var(--lvl-warn-fg); }
+    .tree-bool { color: var(--lvl-trace-fg); }
+    .tree-null { color: var(--text-muted); font-style: italic; }
+
+    /* Flattened KV Table */
+    .kv-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .kv-table th, .kv-table td {
+      border: 1px solid var(--border);
+      padding: 5px 7px;
+      text-align: left;
+      vertical-align: top;
+      word-break: break-word;
+    }
+    .kv-table th {
+      background: var(--surface-2);
+      font-weight: 600;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 60;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+      width: 100%;
+      max-width: 640px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-header h2 { margin: 0; font-size: 16px; }
+    .modal-body {
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .form-section {
+      margin-bottom: 14px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+    }
+    .form-section h3 {
+      margin: 0 0 8px;
+      font-size: 13.5px;
+    }
+    .radio-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Test Results */
+    .test-summary {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+    .test-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .test-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      background: var(--bg);
+    }
+    .qa-details {
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      background: var(--bg);
+    }
+    .qa-details summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+    .qa-details ul { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; }
+
+    /* Bottom Standard Cards (2 cards) */
+    .bottom-cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 28px;
+    }
+    .promo-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 16px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .promo-icon {
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .promo-card h2 {
+      margin: 0 0 4px;
+      font-size: 15px;
+    }
+    .promo-card p {
+      margin: 0 0 10px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .promo-card p:last-child { margin-bottom: 0; }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 16px 0;
+      margin-top: 20px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1180px) {
+      .summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .main-grid { grid-template-columns: 250px minmax(0, 1fr); }
+      .detail-panel { grid-column: 1 / -1; }
+    }
+    @media (max-width: 768px) {
+      .guide-grid { grid-template-columns: 1fr; }
+      .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .mobile-panel-toggles { display: flex; flex-wrap: wrap; }
+      .main-grid { grid-template-columns: 1fr; }
+      .filter-panel.mobile-collapsed,
+      .detail-panel.mobile-collapsed { display: none; }
+      .bottom-cards { grid-template-columns: 1fr; }
+      .virtual-viewport { height: 420px; }
+    }
+    @media (max-width: 390px) {
+      .container { padding: 0 10px; }
+      .header-inner { padding: 10px 0; }
+      .title-group h1 { font-size: 16px; }
+      .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      .btn { padding: 6px 9px; font-size: 12px; }
+      .empty-state { padding: 16px 12px; }
+      .dropzone { padding: 24px 12px; }
+    }
+  </style>
+</head><body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-block">
+        <span class="brand-badge">K앱박스</span>
+        <div class="title-group">
+          <h1>로그 뷰어</h1>
+          <p>JSONL·NDJSON·일반 로그를 열어 검색하고 필요한 행만 내보냅니다.</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="btnRunTests" class="btn">테스트 실행</button>
+        <button type="button" id="btnThemeToggle" class="btn" aria-pressed="false">테마 전환</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="privacy-strip" role="note">
+      <span><strong>로컬 처리 안내:</strong> 파일 내용은 이 브라우저 안에서 처리하며 서버로 전송하지 않습니다.</span>
+      <span>지원 형식: .jsonl, .ndjson, .log, .txt (일반 텍스트 로그의 날짜와 레벨은 패턴에 따라 추정됩니다)</span>
+    </div>
+
+    <div id="liveRegion" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+    <input type="file" id="fileInput" class="sr-only" accept=".jsonl,.ndjson,.log,.txt,text/plain,application/json" multiple aria-label="로그 파일 선택">
+
+    <section id="progressBanner" class="progress-banner" aria-live="polite">
+      <div id="progressText" class="mono">파일을 읽는 중...</div>
+      <div class="progress-track" aria-hidden="true">
+        <div id="progressBar" class="progress-bar"></div>
+      </div>
+      <button type="button" id="btnCancelLoad" class="btn btn-danger btn-sm">작업 취소</button>
+    </section>
+
+    <div id="noticeBar" class="notice-bar" role="status">
+      <div id="noticeMessage"></div>
+      <div id="noticeActions" class="notice-actions"></div>
+    </div>
+
+    <!-- 파일 열기 전 초기 화면 -->
+    <section id="emptyState" class="empty-state" aria-label="파일 열기 안내">
+      <div id="dropzone" class="dropzone" tabindex="0" role="region" aria-label="로그 파일 드롭 영역">
+        <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="8" y1="13" x2="16" y2="13"/>
+          <line x1="8" y1="17" x2="13" y2="17"/>
+        </svg>
+        <h2>로그 파일을 이 브라우저에서 열기</h2>
+        <p>파일을 여기에 끌어다 놓거나 아래 버튼으로 선택하세요. 파일은 기기 안에서 처리됩니다.</p>
+        <div class="dropzone-actions">
+          <button type="button" id="btnPickFileEmpty" class="btn btn-primary">파일 선택</button>
+        </div>
+        <div class="format-pills" aria-label="지원 파일 형식">
+          <span class="pill">.jsonl (한 줄당 JSON)</span>
+          <span class="pill">.ndjson (줄바꿈 구분 JSON)</span>
+          <span class="pill">.log (일반 로그)</span>
+          <span class="pill">.txt (텍스트 로그)</span>
+        </div>
+        <p class="help-text">권장 크기: 100MB 이하 (실제 한계는 브라우저 메모리와 기기 환경에 따라 다릅니다)</p>
+      </div>
+
+      <div class="guide-grid">
+        <div class="guide-card">
+          <h3>1. 파일 선택</h3>
+          <p>단일 또는 여러 로그 파일을 한 번에 열 수 있습니다. 각 파일은 별도 탭으로 분리되어 섞이지 않습니다.</p>
+        </div>
+        <div class="guide-card">
+          <h3>2. 자동 분석</h3>
+          <p>확장자가 아니라 내용을 검사해 JSONL과 일반 로그를 판별하며, 필요 시 해석 방식을 직접 바꿀 수 있습니다.</p>
+        </div>
+        <div class="guide-card">
+          <h3>3. 검색·필터·내보내기</h3>
+          <p>키워드, 레벨, 시간 범위, 서비스로 행을 좁히고 CSV·JSON·JSONL·TXT로 내려받을 수 있습니다.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 파일을 연 뒤 작업 화면 -->
+    <section id="workspace" class="workspace" aria-label="로그 분석 작업 영역">
+      <div class="file-tabs-bar">
+        <div id="fileTabs" class="file-tabs" role="tablist" aria-label="열린 파일 목록"></div>
+        <div class="workspace-toolbar">
+          <button type="button" id="btnOpenAnother" class="btn btn-primary btn-sm">파일 선택</button>
+          <button type="button" id="btnResetFiltersTop" class="btn btn-sm">필터 초기화</button>
+          <button type="button" id="btnExportCsv" class="btn btn-sm">CSV 내보내기</button>
+          <button type="button" id="btnExportJson" class="btn btn-sm">JSON 내보내기</button>
+          <button type="button" id="btnExportTxt" class="btn btn-sm">TXT 내보내기</button>
+        </div>
+      </div>
+
+      <!-- 상단 요약 카드 -->
+      <div class="summary-grid" aria-label="파일 요약">
+        <div class="summary-card">
+          <span class="summary-label">파일명</span>
+          <span id="sumFileName" class="summary-value">-</span>
+          <span id="sumEncoding" class="summary-sub">UTF-8</span>
+        </div>
+        <button type="button" id="sumCardTotal" class="summary-card" title="전체 행 보기">
+          <span class="summary-label">총 행 수 (클릭: 전체)</span>
+          <span id="sumTotalLines" class="summary-value">0</span>
+          <span id="sumEmptyLines" class="summary-sub">빈 줄 0</span>
+        </button>
+        <button type="button" id="sumCardOk" class="summary-card" title="파싱 성공 행만 보기">
+          <span class="summary-label">JSON 파싱 성공</span>
+          <span id="sumOkLines" class="summary-value">0</span>
+          <span id="sumOkRate" class="summary-sub">-</span>
+        </button>
+        <button type="button" id="sumCardErr" class="summary-card" title="파싱 오류 행만 보기">
+          <span class="summary-label">오류 행 수</span>
+          <span id="sumErrLines" class="summary-value">0</span>
+          <span id="sumErrHint" class="summary-sub">원문 보존됨</span>
+        </button>
+        <div class="summary-card">
+          <span class="summary-label">감지 형식</span>
+          <span id="sumFormat" class="summary-value">-</span>
+          <span id="sumConfidence" class="summary-sub">-</span>
+        </div>
+        <div class="summary-card">
+          <span class="summary-label">파일 크기</span>
+          <span id="sumFileSize" class="summary-value">-</span>
+          <span id="sumLimitInfo" class="summary-sub">전체 로드</span>
+        </div>
+      </div>
+
+      <!-- 해석 옵션 바 -->
+      <div class="interpret-bar">
+        <div class="interpret-group">
+          <span id="interpretStatus" class="mono"></span>
+          <button type="button" id="btnModeJsonl" class="btn btn-sm">JSONL로 다시 해석</button>
+          <button type="button" id="btnModePlain" class="btn btn-sm">일반 로그로 보기</button>
+        </div>
+        <div class="interpret-group">
+          <label for="selectMessageKey" class="check-label">메시지 키:</label>
+          <select id="selectMessageKey" class="select" style="width:auto;padding:3px 6px;">
+            <option value="__auto__">자동 (message, msg 등)</option>
+          </select>
+          <label for="selectTsUnit" class="check-label">숫자 시간 단위:</label>
+          <select id="selectTsUnit" class="select" style="width:auto;padding:3px 6px;">
+            <option value="auto">자동 추정</option>
+            <option value="ms">밀리초 (ms)</option>
+            <option value="s">초 (s)</option>
+          </select>
+          <button type="button" id="btnReopenEncoding" class="btn btn-sm">인코딩 변경</button>
+        </div>
+      </div>
+
+      <!-- 모바일 패널 접기/펼치기 버튼 -->
+      <div class="mobile-panel-toggles">
+        <button type="button" id="btnToggleFilterMobile" class="btn btn-sm" aria-expanded="false">필터 열기</button>
+        <button type="button" id="btnToggleDetailMobile" class="btn btn-sm" aria-expanded="false">상세 패널 열기</button>
+      </div>
+
+      <!-- 3열 작업 영역 -->
+      <div class="main-grid">
+        <!-- 좌측: 필터 패널 -->
+        <aside id="filterPanel" class="panel filter-panel mobile-collapsed" aria-label="검색 및 필터">
+          <div class="panel-header">
+            <h2>검색 · 필터 <span id="activeFilterBadge" class="badge badge-INFO">0개 적용</span></h2>
+            <button type="button" id="btnResetFilters" class="btn btn-sm">필터 초기화</button>
+          </div>
+          <div class="panel-body">
+            <div class="filter-group">
+              <label for="searchInput" class="filter-label">텍스트 검색</label>
+              <input type="search" id="searchInput" class="input" placeholder="검색어 입력..." autocomplete="off">
+              <div class="inline-row">
+                <label for="searchTarget" class="sr-only">검색 대상</label>
+                <select id="searchTarget" class="select" style="width:auto;flex:1;">
+                  <option value="raw">원문 전체</option>
+                  <option value="message">메시지만</option>
+                  <option value="kv">키·값 전체</option>
+                </select>
+              </div>
+              <div class="inline-row">
+                <label class="check-label"><input type="checkbox" id="chkCaseSensitive"> 대소문자 구분</label>
+                <label class="check-label"><input type="checkbox" id="chkRegex"> 정규식</label>
+              </div>
+              <p id="regexError" class="error-text" hidden></p>
+              <p id="regexHint" class="help-text" hidden>정규식은 최대 120자로 제한됩니다. 복잡한 역추적 패턴은 느려질 수 있습니다.</p>
+            </div>
+
+            <div class="filter-group">
+              <span class="filter-label">로그 레벨 (다중 선택 OR)</span>
+              <div class="level-grid" id="levelFilterGrid">
+                <label class="level-check"><input type="checkbox" value="ERROR" checked> <span class="badge badge-ERROR">ERROR</span></label>
+                <label class="level-check"><input type="checkbox" value="WARN" checked> <span class="badge badge-WARN">WARN</span></label>
+                <label class="level-check"><input type="checkbox" value="INFO" checked> <span class="badge badge-INFO">INFO</span></label>
+                <label class="level-check"><input type="checkbox" value="DEBUG" checked> <span class="badge badge-DEBUG">DEBUG</span></label>
+                <label class="level-check"><input type="checkbox" value="TRACE" checked> <span class="badge badge-TRACE">TRACE</span></label>
+                <label class="level-check"><input type="checkbox" value="UNKNOWN" checked> <span class="badge badge-UNKNOWN">UNKNOWN</span></label>
+              </div>
+            </div>
+
+            <div class="filter-group">
+              <span class="filter-label">시간 범위 (로컬 기준)</span>
+              <label for="timeStart" class="help-text">시작 시간</label>
+              <input type="datetime-local" id="timeStart" class="input" step="1">
+              <label for="timeEnd" class="help-text" style="display:block;margin-top:6px;">종료 시간</label>
+              <input type="datetime-local" id="timeEnd" class="input" step="1">
+              <div class="inline-row">
+                <label class="check-label"><input type="checkbox" id="chkIncludeUnknownTime" checked> 시간 미확인 행 포함</label>
+              </div>
+              <p id="timeRangeError" class="error-text" hidden></p>
+            </div>
+
+            <div class="filter-group">
+              <label for="serviceSearch" class="filter-label">서비스 / 모듈</label>
+              <input type="search" id="serviceSearch" class="input" placeholder="서비스 목록 검색..." autocomplete="off">
+              <div id="serviceList" class="service-list" role="group" aria-label="서비스 필터 목록">
+                <p class="help-text">감지된 서비스 값이 없습니다.</p>
+              </div>
+            </div>
+
+            <div class="filter-group">
+              <label for="parseStatusFilter" class="filter-label">파싱 상태 · 행 옵션</label>
+              <select id="parseStatusFilter" class="select">
+                <option value="all">전체 행</option>
+                <option value="ok">파싱 성공 행만</option>
+                <option value="error">파싱 오류 행만</option>
+              </select>
+              <div class="inline-row">
+                <label class="check-label"><input type="checkbox" id="chkExcludeEmptyMsg"> 빈 메시지 제외</label>
+                <label class="check-label"><input type="checkbox" id="chkShowEmptyLines"> 빈 줄 표시</label>
+              </div>
+              <p class="help-text">서로 다른 필터 조건은 AND로 결합되며, 같은 항목의 다중 선택은 OR로 적용됩니다.</p>
+            </div>
+          </div>
+        </aside>
+
+        <!-- 중앙: 로그 목록 -->
+        <section class="panel" aria-label="로그 행 목록">
+          <div class="list-controls">
+            <div class="list-meta">
+              <strong id="resultCountText">0건</strong>
+              <span id="visibleRangeText" class="mono">표시 0-0</span>
+            </div>
+            <div class="sort-controls">
+              <label for="sortBy" class="sr-only">정렬 기준</label>
+              <select id="sortBy" class="select">
+                <option value="original">원본 순서</option>
+                <option value="time">시간순</option>
+              </select>
+              <label for="sortDir" class="sr-only">정렬 방향</label>
+              <select id="sortDir" class="select">
+                <option value="asc">오름차순</option>
+                <option value="desc">내림차순</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-scroll-x">
+            <div class="log-table-header" role="row">
+              <span>순번/행</span>
+              <span>시간</span>
+              <span>레벨</span>
+              <span>서비스</span>
+              <span>메시지</span>
+              <span>상태</span>
+            </div>
+            <div id="virtualViewport" class="virtual-viewport" tabindex="0" role="listbox" aria-label="필터된 로그 목록">
+              <div id="virtualSpacer" class="virtual-spacer">
+                <div id="virtualItems" class="virtual-items"></div>
+              </div>
+              <div id="emptyResults" class="empty-results">
+                <p><strong>일치하는 행이 없습니다.</strong></p>
+                <p class="help-text">원본 행은 삭제되지 않았습니다. 필터 조건을 완화하거나 초기화해 보세요.</p>
+                <button type="button" id="btnResetFromEmpty" class="btn btn-sm" style="margin-top:10px;">필터 초기화</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 우측: 선택 행 상세 패널 -->
+        <aside id="detailPanel" class="panel detail-panel mobile-collapsed" aria-label="선택 행 상세 정보">
+          <div class="panel-header">
+            <h2 id="detailTitle">선택 행 상세</h2>
+            <button type="button" id="btnCopyRaw" class="btn btn-sm" disabled>원문 복사</button>
+          </div>
+          <div class="detail-tabs" role="tablist" aria-label="상세 보기 탭">
+            <button type="button" class="detail-tab active" role="tab" aria-selected="true" data-tab="raw">원문</button>
+            <button type="button" class="detail-tab" role="tab" aria-selected="false" data-tab="tree">JSON 트리</button>
+            <button type="button" class="detail-tab" role="tab" aria-selected="false" data-tab="flat">평탄화 키-값</button>
+          </div>
+          <div id="detailContent" class="detail-content">
+            <p class="help-text">목록에서 행을 선택하면 원문, JSON 구조, 평탄화된 키-값 표를 확인할 수 있습니다.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 하단 표준 카드 2장 -->
+    <section class="bottom-cards" aria-label="안내 카드">
+      <article class="promo-card">
+        <div class="promo-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M18 8h1a4 4 0 0 1 0 8h-1"/>
+            <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/>
+            <line x1="6" y1="1" x2="6" y2="4"/>
+            <line x1="10" y1="1" x2="10" y2="4"/>
+            <line x1="14" y1="1" x2="14" y2="4"/>
+          </svg>
+        </div>
+        <div>
+          <h2>응원하기</h2>
+          <p>이 도구가 도움이 되셨나요? 커피 한 잔으로 응원해 주세요.</p>
+          <a class="btn btn-sm btn-primary" href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>
+        </div>
+      </article>
+
+      <article class="promo-card">
+        <div class="promo-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="11" cy="11" r="7"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+        </div>
+        <div>
+          <h2>「돋보기」 <span class="badge badge-ok">무료</span></h2>
+          <p>맥에서 파일과 폴더를 빠르게 찾는 무료 검색 앱입니다.</p>
+          <a class="btn btn-sm btn-primary" href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener noreferrer">무료 받기</a>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>© K앱박스</span>
+      <span>파일 내용은 이 브라우저 안에서 처리하며 서버로 전송하지 않습니다.</span>
+    </div>
+  </footer>
+
+  <!-- 내보내기 모달 -->
+  <div id="exportModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="exportModalTitle">내보내기</h2>
+        <button type="button" class="btn btn-sm" data-close-modal="exportModalBackdrop" aria-label="닫기">닫기</button>
+      </div>
+      <div class="modal-body" id="exportModalBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn" data-close-modal="exportModalBackdrop">취소</button>
+        <button type="button" id="btnConfirmExport" class="btn btn-primary">다운로드</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 내장 테스트 및 수동 QA 모달 -->
+  <div id="testModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="testModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="testModalTitle">내장 자동 테스트 결과</h2>
+        <button type="button" class="btn btn-sm" data-close-modal="testModalBackdrop" aria-label="닫기">닫기</button>
+      </div>
+      <div class="modal-body">
+        <div id="testSummary" class="test-summary">테스트를 실행하는 중...</div>
+        <ul id="testList" class="test-list"></ul>
+        <details class="qa-details">
+          <summary>수동 QA 체크리스트</summary>
+          <ul>
+            <li>1440px 데스크톱에서 3열 작업 화면이 답답하지 않게 표시되는지 확인</li>
+            <li>390px 모바일에서 가로 스크롤이 생기지 않고 필터/상세 접기가 동작하는지 확인</li>
+            <li>라이트/다크 모드 전환 및 새로고침 후 테마 유지 확인</li>
+            <li>키보드(Tab, Enter, Escape)만으로 파일 선택·필터·모달 닫기 가능 확인</li>
+            <li>파일 선택 및 드래그앤드롭으로 다중 파일 열기/탭 전환/닫기 확인</li>
+            <li>빈 파일, 손상된 JSONL, 100MB 초과 파일 경고 및 오류 메시지 확인</li>
+            <li>CSV/JSON/JSONL/TXT 다운로드 및 Excel 한글(BOM)·수식 안전 처리 확인</li>
+            <li>네트워크 탭에서 파일명·내용·검색어가 외부로 전송되지 않는지 확인</li>
+            <li>개발자 도구 콘솔에 오류 및 불필요한 경고가 없는지 확인</li>
+          </ul>
+        </details>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btnRerunTests" class="btn">다시 실행</button>
+        <button type="button" class="btn btn-primary" data-close-modal="testModalBackdrop">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 대용량/인코딩 확인 모달 -->
+  <div id="dialogModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="dialogModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="dialogModalTitle">안내</h2>
+        <button type="button" class="btn btn-sm" data-close-modal="dialogModalBackdrop" aria-label="닫기">닫기</button>
+      </div>
+      <div class="modal-body" id="dialogModalBody"></div>
+      <div class="modal-footer" id="dialogModalFooter"></div>
+    </div>
+  </div><script>
+    (function () {
+      'use strict';
+
+      /* ================= 상수 및 설정 ================= */
+      const MAX_RECOMMENDED_BYTES = 100 * 1024 * 1024; // 100MB
+      const LIMITED_MODE_BYTES = 20 * 1024 * 1024; // 제한 모드 20MB
+      const LIMITED_MODE_LINES = 50000;
+      const CHUNK_BYTES = 2 * 1024 * 1024; // 2MB 청크
+      const PARSE_BATCH_SIZE = 2000;
+      const ROW_HEIGHT = 40;
+      const VIRTUAL_BUFFER = 10;
+      const MAX_FLATTEN_DEPTH = 12;
+      const MAX_FLATTEN_KEYS_PER_ROW = 400;
+      const MAX_CSV_COLUMNS = 250;
+      const MAX_TREE_DEPTH = 10;
+      const MAX_TREE_NODES = 600;
+      const MAX_MSG_PREVIEW = 240;
+      const MAX_REGEX_LEN = 120;
+      const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
+
+      const LEVELS = ['ERROR', 'WARN', 'INFO', 'DEBUG', 'TRACE', 'UNKNOWN'];
+      const MESSAGE_KEYS = ['message', 'msg', 'event', 'description', 'log', 'error'];
+      const LEVEL_KEYS = ['level', 'severity', 'log_level', 'lvl'];
+      const TIME_KEYS = ['timestamp', 'time', 'datetime', '@timestamp', 'date', 'ts', 'created_at', 'createdat'];
+      const SERVICE_KEYS = ['service', 'app', 'module', 'logger', 'component'];
+
+      /* ================= 앱 상태 ================= */
+      const state = {
+        files: [], // 각 파일 독립 상태
+        activeFileId: null,
+        nextFileSeq: 1,
+        loading: false,
+        cancelToken: null,
+        debounceTimer: null,
+        detailTab: 'raw',
+        rawWrap: true,
+        lastFocusedBeforeModal: null,
+        exportKind: 'csv'
+      };
+
+      /* ================= DOM 참조 ================= */
+      const $ = (id) => document.getElementById(id);
+      const dom = {
+        fileInput: $('fileInput'),
+        dropzone: $('dropzone'),
+        emptyState: $('emptyState'),
+        workspace: $('workspace'),
+        liveRegion: $('liveRegion'),
+        progressBanner: $('progressBanner'),
+        progressText: $('progressText'),
+        progressBar: $('progressBar'),
+        btnCancelLoad: $('btnCancelLoad'),
+        noticeBar: $('noticeBar'),
+        noticeMessage: $('noticeMessage'),
+        noticeActions: $('noticeActions'),
+        fileTabs: $('fileTabs'),
+        sumFileName: $('sumFileName'),
+        sumEncoding: $('sumEncoding'),
+        sumTotalLines: $('sumTotalLines'),
+        sumEmptyLines: $('sumEmptyLines'),
+        sumOkLines: $('sumOkLines'),
+        sumOkRate: $('sumOkRate'),
+        sumErrLines: $('sumErrLines'),
+        sumFormat: $('sumFormat'),
+        sumConfidence: $('sumConfidence'),
+        sumFileSize: $('sumFileSize'),
+        sumLimitInfo: $('sumLimitInfo'),
+        interpretStatus: $('interpretStatus'),
+        selectMessageKey: $('selectMessageKey'),
+        selectTsUnit: $('selectTsUnit'),
+        filterPanel: $('filterPanel'),
+        detailPanel: $('detailPanel'),
+        activeFilterBadge: $('activeFilterBadge'),
+        searchInput: $('searchInput'),
+        searchTarget: $('searchTarget'),
+        chkCaseSensitive: $('chkCaseSensitive'),
+        chkRegex: $('chkRegex'),
+        regexError: $('regexError'),
+        regexHint: $('regexHint'),
+        levelFilterGrid: $('levelFilterGrid'),
+        timeStart: $('timeStart'),
+        timeEnd: $('timeEnd'),
+        chkIncludeUnknownTime: $('chkIncludeUnknownTime'),
+        timeRangeError: $('timeRangeError'),
+        serviceSearch: $('serviceSearch'),
+        serviceList: $('serviceList'),
+        parseStatusFilter: $('parseStatusFilter'),
+        chkExcludeEmptyMsg: $('chkExcludeEmptyMsg'),
+        chkShowEmptyLines: $('chkShowEmptyLines'),
+        resultCountText: $('resultCountText'),
+        visibleRangeText: $('visibleRangeText'),
+        sortBy: $('sortBy'),
+        sortDir: $('sortDir'),
+        virtualViewport: $('virtualViewport'),
+        virtualSpacer: $('virtualSpacer'),
+        virtualItems: $('virtualItems'),
+        emptyResults: $('emptyResults'),
+        detailTitle: $('detailTitle'),
+        detailContent: $('detailContent'),
+        btnCopyRaw: $('btnCopyRaw'),
+        btnExportCsv: $('btnExportCsv'),
+        btnExportJson: $('btnExportJson'),
+        btnExportTxt: $('btnExportTxt'),
+        btnThemeToggle: $('btnThemeToggle'),
+        exportModalBackdrop: $('exportModalBackdrop'),
+        exportModalTitle: $('exportModalTitle'),
+        exportModalBody: $('exportModalBody'),
+        btnConfirmExport: $('btnConfirmExport'),
+        testModalBackdrop: $('testModalBackdrop'),
+        testSummary: $('testSummary'),
+        testList: $('testList'),
+        dialogModalBackdrop: $('dialogModalBackdrop'),
+        dialogModalTitle: $('dialogModalTitle'),
+        dialogModalBody: $('dialogModalBody'),
+        dialogModalFooter: $('dialogModalFooter')
+      };
+
+      /* ================= 유틸리티 ================= */
+      function trackEvent(eventName, params) {
+        try {
+          if (typeof window.gtag === 'function') {
+            window.gtag('event', eventName, params || {});
+          }
+        } catch (_) {
+          // GA4 차단 시 무시
+        }
+      }
+
+      function announce(msg) {
+        dom.liveRegion.textContent = '';
+        window.setTimeout(() => { dom.liveRegion.textContent = msg; }, 20);
+      }
+
+      function safeStorageGet(key) {
+        try { return window.localStorage.getItem(key); } catch (_) { return null; }
+      }
+
+      function safeStorageSet(key, val) {
+        try { window.localStorage.setItem(key, val); } catch (_) { /* 저장 불가 환경 무시 */ }
+      }
+
+      function formatBytes(bytes) {
+        if (!Number.isFinite(bytes) || bytes < 0) return '0 B';
+        if (bytes < 1024) return bytes + ' B';
+        const units = ['KB', 'MB', 'GB'];
+        let v = bytes / 1024;
+        let idx = 0;
+        while (v >= 1024 && idx < units.length - 1) {
+          v /= 1024;
+          idx++;
+        }
+        return v.toFixed(v >= 100 ? 0 : 1) + ' ' + units[idx];
+      }
+
+      function sanitizeFilename(name) {
+        const base = String(name || 'log').split(/[\\/]/).pop() || 'log';
+        const dotIdx = base.lastIndexOf('.');
+        const stem = dotIdx > 0 ? base.slice(0, dotIdx) : base;
+        const cleaned = stem.replace(/[^a-zA-Z0-9가-힣._-]/g, '_').replace(/_+/g, '_').slice(0, 80);
+        return cleaned || 'log_export';
+      }
+
+      function yieldToMain() {
+        return new Promise((resolve) => window.setTimeout(resolve, 0));
+      }
+
+      function clearNode(el) {
+        while (el.firstChild) el.removeChild(el.firstChild);
+      }
+
+      function createEl(tag, attrs, text) {
+        const el = document.createElement(tag);
+        if (attrs) {
+          Object.keys(attrs).forEach((k) => {
+            if (k === 'className') el.className = attrs[k];
+            else if (k === 'dataset') Object.assign(el.dataset, attrs[k]);
+            else if (attrs[k] !== undefined && attrs[k] !== null) el.setAttribute(k, String(attrs[k]));
+          });
+        }
+        if (text !== undefined && text !== null) el.textContent = String(text);
+        return el;
+      }
+
+      function supportsEncoding(label) {
+        try {
+          new TextDecoder(label);
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function showNotice(type, message, actions) {
+        dom.noticeBar.className = 'notice-bar active ' + (type || 'info');
+        dom.noticeMessage.textContent = message;
+        clearNode(dom.noticeActions);
+        if (Array.isArray(actions)) {
+          actions.forEach((act) => {
+            const btn = createEl('button', { type: 'button', className: 'btn btn-sm' }, act.label);
+            btn.addEventListener('click', act.onClick);
+            dom.noticeActions.appendChild(btn);
+          });
+        }
+        const closeBtn = createEl('button', { type: 'button', className: 'btn btn-sm', 'aria-label': '알림 닫기' }, '닫기');
+        closeBtn.addEventListener('click', hideNotice);
+        dom.noticeActions.appendChild(closeBtn);
+      }
+
+      function hideNotice() {
+        dom.noticeBar.className = 'notice-bar';
+        dom.noticeMessage.textContent = '';
+        clearNode(dom.noticeActions);
+      }
+
+      /* ================= 테마 ================= */
+      function initTheme() {
+        const saved = safeStorageGet('kappbox_log_viewer_theme');
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = (saved === 'dark' || saved === 'light') ? saved : (prefersDark ? 'dark' : 'light');
+        applyTheme(theme, false);
+      }
+
+      function applyTheme(theme, save) {
+        document.documentElement.setAttribute('data-theme', theme);
+        dom.btnThemeToggle.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
+        dom.btnThemeToggle.textContent = theme === 'dark' ? '라이트 모드' : '다크 모드';
+        if (save) {
+          safeStorageSet('kappbox_log_viewer_theme', theme);
+          trackEvent('theme_change', { theme: theme });
+        }
+      }
+
+      /* ================= 줄 분리 & BOM 처리 ================= */
+      function splitLinesPreserve(text) {
+        if (!text) return { lines: [], hadBom: false, emptyKind: 'empty' };
+        let hadBom = false;
+        let body = text;
+        if (body.charCodeAt(0) === 0xFEFF) {
+          hadBom = true;
+          body = body.slice(1);
+        }
+        if (body.length === 0) {
+          return { lines: [], hadBom: hadBom, emptyKind: hadBom ? 'bom_only' : 'empty' };
+        }
+        // CRLF, LF, 단독 CR 지원
+        const rawLines = body.split(/\r\n|\n|\r/);
+        // 파일 끝 단일 개행으로 인한 가짜 빈 행 제거
+        if (rawLines.length > 0 && rawLines[rawLines.length - 1] === '' && /(\r\n|\n|\r)$/.test(body)) {
+          rawLines.pop();
+        }
+        const hasNonEmpty = rawLines.some((l) => l.trim().length > 0);
+        return {
+          lines: rawLines,
+          hadBom: hadBom,
+          emptyKind: hasNonEmpty ? 'ok' : 'blank_only'
+        };
+      }
+
+      /* ================= 레벨 / 시간 / 서비스 / 메시지 추출 ================= */
+      function normalizeLevel(raw) {
+        if (raw === null || raw === undefined) return 'UNKNOWN';
+        const s = String(raw).trim().toUpperCase();
+        if (!s) return 'UNKNOWN';
+        if (/^(ERR|ERROR|FATAL|CRIT|CRITICAL|EMERG|ALERT|SEVERE|PANIC)$/.test(s)) return 'ERROR';
+        if (/^(WARN|WARNING|WRN)$/.test(s)) return 'WARN';
+        if (/^(INFO|INFORMATION|INF|NOTICE)$/.test(s)) return 'INFO';
+        if (/^(DEBUG|DBG)$/.test(s)) return 'DEBUG';
+        if (/^(TRACE|TRC|VERBOSE|SILLY|FINEST)$/.test(s)) return 'TRACE';
+        return 'UNKNOWN';
+      }
+
+      function findKeyCaseInsensitive(obj, candidates) {
+        if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null;
+        const keys = Object.keys(obj);
+        const lowerMap = new Map();
+        for (let i = 0; i < keys.length; i++) {
+          const lk = keys[i].toLowerCase();
+          if (!lowerMap.has(lk)) lowerMap.set(lk, keys[i]);
+        }
+        for (let i = 0; i < candidates.length; i++) {
+          const found = lowerMap.get(candidates[i].toLowerCase());
+          if (found !== undefined && obj[found] !== undefined && obj[found] !== null && obj[found] !== '') {
+            return found;
+          }
+        }
+        return null;
+      }
+
+      function parseTimestampValue(val, numericUnitMode) {
+        if (val === null || val === undefined || val === '') {
+          return { raw: '', ms: null, uncertain: false, note: '' };
+        }
+        if (typeof val === 'number' && Number.isFinite(val)) {
+          const raw = String(val);
+          if (numericUnitMode === 'ms') {
+            return { raw, ms: Math.trunc(val), uncertain: false, note: '밀리초 지정' };
+          }
+          if (numericUnitMode === 's') {
+            return { raw, ms: Math.trunc(val * 1000), uncertain: false, note: '초 지정' };
+          }
+          // 자동 추정: 1e11~1e14 -> ms, 1e9~1e11 -> s
+          const abs = Math.abs(val);
+          if (abs >= 1e11 && abs < 1e15) {
+            return { raw, ms: Math.trunc(val), uncertain: true, note: '밀리초(추정)' };
+          }
+          if (abs >= 1e9 && abs < 1e11) {
+            return { raw, ms: Math.trunc(val * 1000), uncertain: true, note: '초(추정)' };
+          }
+          return { raw, ms: null, uncertain: true, note: '숫자 시간 단위 불확실' };
+        }
+        const s = String(val).trim();
+        if (!s) return { raw: '', ms: null, uncertain: false, note: '' };
+        // 숫자 문자열
+        if (/^\d+(\.\d+)?$/.test(s)) {
+          return parseTimestampValue(Number(s), numericUnitMode);
+        }
+        // ISO 8601 우선 파싱
+        const isoRe = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,6}))?)?(Z|[+-]\d{2}:?\d{2})?$/;
+        const m = isoRe.exec(s);
+        if (m) {
+          const hasTz = Boolean(m[8]);
+          const normalized = m[1] + '-' + m[2] + '-' + m[3] + 'T' + m[4] + ':' + m[5] + ':' + (m[6] || '00') +
+            (m[7] ? '.' + m[7].slice(0, 3).padEnd(3, '0') : '') + (m[8] || '');
+          const ms = Date.parse(normalized);
+          if (Number.isFinite(ms)) {
+            return {
+              raw: s,
+              ms,
+              uncertain: !hasTz,
+              note: hasTz ? 'ISO 8601(시간대 포함)' : '시간대 없음(로컬 기준 해석)'
+            };
+          }
+        }
+        // YYYY/MM/DD HH:MM:SS
+        const slashRe = /^(\d{4})\/(\d{2})\/(\d{2})[ ](\d{2}):(\d{2}):(\d{2})$/;
+        const sm = slashRe.exec(s);
+        if (sm) {
+          const ms = new Date(Number(sm[1]), Number(sm[2]) - 1, Number(sm[3]), Number(sm[4]), Number(sm[5]), Number(sm[6])).getTime();
+          if (Number.isFinite(ms)) {
+            return { raw: s, ms, uncertain: true, note: '시간대 없음(로컬 기준 추정)' };
+          }
+        }
+        return { raw: s, ms: null, uncertain: true, note: '날짜 형식 미확인(원문 유지)' };
+      }
+
+      function formatLocalTime(ms) {
+        if (!Number.isFinite(ms)) return '';
+        const d = new Date(ms);
+        const pad = (n, len) => String(n).padStart(len || 2, '0');
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' +
+          pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+      }
+
+      function summarizeValue(v, maxLen) {
+        const limit = maxLen || MAX_MSG_PREVIEW;
+        let s;
+        if (v === null) s = 'null';
+        else if (v === undefined) s = '';
+        else if (typeof v === 'string') s = v;
+        else {
+          try { s = JSON.stringify(v); } catch (_) { s = String(v); }
+        }
+        if (s.length > limit) return s.slice(0, limit) + '…';
+        return s;
+      }
+
+      /* ================= 자동 형식 판별 ================= */
+      function detectFormat(lines, fileName) {
+        const ext = (String(fileName || '').split('.').pop() || '').toLowerCase();
+        const sample = [];
+        for (let i = 0; i < lines.length && sample.length < 40; i++) {
+          const t = lines[i].trim();
+          if (t) sample.push(t);
+        }
+        if (sample.length === 0) {
+          return { format: 'plain', confidence: 0, jsonRate: 0, objectRate: 0, multiLineJson: false, extMismatch: false };
+        }
+        let jsonOk = 0;
+        let objOk = 0;
+        for (let i = 0; i < sample.length; i++) {
+          try {
+            const p = JSON.parse(sample[i]);
+            jsonOk++;
+            if (p !== null && typeof p === 'object' && !Array.isArray(p)) objOk++;
+          } catch (_) { /* ignore */ }
+        }
+        const jsonRate = jsonOk / sample.length;
+        const objectRate = objOk / sample.length;
+        // 다중 행 JSON 감지: 첫 줄이 "{" 또는 "["만 있고 jsonOk가 매우 낮으며 전체 합쳤을 때 JSON인 경우
+        let multiLineJson = false;
+        if (jsonRate < 0.2 && (sample[0] === '{' || sample[0] === '[')) {
+          const joined = sample.join('\n');
+          if (joined.length < 50000) {
+            try { JSON.parse(joined); multiLineJson = true; } catch (_) {
+              if (/^\s*[\{\[]\s*$/.test(sample[0]) && sample.some((s) => /"\w+"\s*:/.test(s))) {
+                multiLineJson = true;
+              }
+            }
+          }
+        }
+        const format = (jsonRate >= 0.5 && !multiLineJson) ? 'jsonl' : 'plain';
+        const confidence = format === 'jsonl' ? Math.round(jsonRate * 100) : Math.round((1 - jsonRate) * 100);
+        const extSaysJsonl = (ext === 'jsonl' || ext === 'ndjson');
+        const extMismatch = (extSaysJsonl && format !== 'jsonl') || (!extSaysJsonl && (ext === 'log' || ext === 'txt') && format === 'jsonl');
+        return { format, confidence, jsonRate, objectRate, multiLineJson, extMismatch };
+      }
+
+      /* ================= 일반 로그 패턴 추정 ================= */
+      const PLAIN_TIME_RE = /(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:?\d{2})?|\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2}|[A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})/;
+      const PLAIN_LEVEL_RE = /(?:\[|\b)(ERROR|FATAL|CRIT|CRITICAL|WARN|WARNING|INFO|DEBUG|TRACE)(?:\]|\b)/i;
+
+      function parseSingleLine(raw, index, mode, options) {
+        const lineNumber = index + 1;
+        const trimmed = raw.trim();
+        if (!trimmed) {
+          return {
+            index, lineNumber, raw, isEmpty: true, isJson: false, jsonType: 'empty',
+            parsed: null, parseError: '', timeRaw: '', timeMs: null, timeUncertain: false, timeNote: '',
+            level: 'UNKNOWN', levelRaw: '', service: '', message: '', messageFull: ''
+          };
+        }
+
+        if (mode === 'jsonl') {
+          try {
+            const parsed = JSON.parse(trimmed);
+            let jsonType = typeof parsed;
+            if (parsed === null) jsonType = 'null';
+            else if (Array.isArray(parsed)) jsonType = 'array';
+
+            let timeInfo = { raw: '', ms: null, uncertain: false, note: '' };
+            let level = 'UNKNOWN';
+            let levelRaw = '';
+            let service = '';
+            let messageFull = '';
+
+            if (jsonType === 'object') {
+              const tKey = findKeyCaseInsensitive(parsed, TIME_KEYS);
+              if (tKey) timeInfo = parseTimestampValue(parsed[tKey], options.tsUnit);
+
+              const lKey = findKeyCaseInsensitive(parsed, LEVEL_KEYS);
+              if (lKey) {
+                levelRaw = String(parsed[lKey]);
+                level = normalizeLevel(levelRaw);
+              }
+
+              const sKey = findKeyCaseInsensitive(parsed, SERVICE_KEYS);
+              if (sKey) service = String(parsed[sKey]);
+
+              let mKey = null;
+              if (options.messageKey && options.messageKey !== '__auto__' && Object.prototype.hasOwnProperty.call(parsed, options.messageKey)) {
+                mKey = options.messageKey;
+              } else {
+                mKey = findKeyCaseInsensitive(parsed, MESSAGE_KEYS);
+              }
+              if (mKey !== null) {
+                const mv = parsed[mKey];
+                messageFull = typeof mv === 'string' ? mv : summarizeValue(mv, 10000);
+              } else {
+                messageFull = trimmed;
+              }
+              // 레벨 키가 없으면 메시지에서 보조 탐지
+              if (level === 'UNKNOWN' && messageFull) {
+                const lm = PLAIN_LEVEL_RE.exec(messageFull);
+                if (lm) { levelRaw = lm[1]; level = normalizeLevel(lm[1]); }
+              }
+            } else {
+              messageFull = summarizeValue(parsed, 10000);
+            }
+
+            return {
+              index, lineNumber, raw, isEmpty: false, isJson: true, jsonType,
+              parsed, parseError: '',
+              timeRaw: timeInfo.raw, timeMs: timeInfo.ms, timeUncertain: timeInfo.uncertain, timeNote: timeInfo.note,
+              level, levelRaw, service,
+              message: summarizeValue(messageFull, MAX_MSG_PREVIEW),
+              messageFull
+            };
+          } catch (_) {
+            // JSON 파싱 실패 행 보존
+            const lm = PLAIN_LEVEL_RE.exec(trimmed);
+            return {
+              index, lineNumber, raw, isEmpty: false, isJson: false, jsonType: 'error',
+              parsed: null, parseError: 'JSON 형식 오류 (' + lineNumber + '행)',
+              timeRaw: '', timeMs: null, timeUncertain: false, timeNote: '',
+              level: lm ? normalizeLevel(lm[1]) : 'UNKNOWN', levelRaw: lm ? lm[1] : '',
+              service: '', message: summarizeValue(trimmed, MAX_MSG_PREVIEW), messageFull: trimmed
+            };
+          }
+        }
+
+        // 일반 텍스트 로그 모드
+        let timeInfo = { raw: '', ms: null, uncertain: true, note: '' };
+        const tm = PLAIN_TIME_RE.exec(trimmed);
+        if (tm) {
+          timeInfo = parseTimestampValue(tm[1], options.tsUnit);
+          if (!timeInfo.note) timeInfo.note = '패턴 추정';
+        }
+        const lm = PLAIN_LEVEL_RE.exec(trimmed);
+        const levelRaw = lm ? lm[1] : '';
+        const level = lm ? normalizeLevel(lm[1]) : 'UNKNOWN';
+
+        return {
+          index, lineNumber, raw, isEmpty: false, isJson: false, jsonType: 'plain',
+          parsed: null, parseError: '',
+          timeRaw: timeInfo.raw, timeMs: timeInfo.ms, timeUncertain: timeInfo.uncertain, timeNote: timeInfo.note,
+          level, levelRaw, service: '',
+          message: summarizeValue(trimmed, MAX_MSG_PREVIEW), messageFull: trimmed
+        };
+      }
+
+      /* ================= JSON 키 평탄화 ================= */
+      function formatPathSegment(parentPath, key) {
+        const strKey = String(key);
+        const needsBracket = strKey === '' || /[.[\]"'\s~\\]/.test(strKey) || /^\d+$/.test(strKey);
+        if (needsBracket) {
+          const escaped = strKey.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+          return parentPath ? (parentPath + '["' + escaped + '"]') : ('["' + escaped + '"]');
+        }
+        return parentPath ? (parentPath + '.' + strKey) : strKey;
+      }
+
+      function flattenObject(value, options) {
+        const maxDepth = (options && options.maxDepth) || MAX_FLATTEN_DEPTH;
+        const maxKeys = (options && options.maxKeys) || MAX_FLATTEN_KEYS_PER_ROW;
+        const result = {};
+        let keyCount = 0;
+        let truncated = false;
+        const seen = new WeakSet();
+
+        function walk(val, path, depth) {
+          if (keyCount >= maxKeys) { truncated = true; return; }
+          if (val === null || typeof val !== 'object') {
+            const k = path || '$value';
+            result[k] = val;
+            keyCount++;
+            return;
+          }
+          if (seen.has(val)) {
+            result[path || '$value'] = '[Circular]';
+            keyCount++;
+            return;
+          }
+          if (depth >= maxDepth) {
+            result[path || '$value'] = summarizeValue(val, 500) + ' (깊이 제한)';
+            keyCount++;
+            truncated = true;
+            return;
+          }
+          seen.add(val);
+          if (Array.isArray(val)) {
+            if (val.length === 0) {
+              result[path || '$value'] = '[]';
+              keyCount++;
+            } else {
+              for (let i = 0; i < val.length; i++) {
+                if (keyCount >= maxKeys) { truncated = true; break; }
+                walk(val[i], (path || '') + '[' + i + ']', depth + 1);
+              }
+            }
+          } else {
+            const keys = Object.keys(val);
+            if (keys.length === 0) {
+              result[path || '$value'] = '{}';
+              keyCount++;
+            } else {
+              for (let i = 0; i < keys.length; i++) {
+                if (keyCount >= maxKeys) { truncated = true; break; }
+                walk(val[keys[i]], formatPathSegment(path, keys[i]), depth + 1);
+              }
+            }
+          }
+          seen.delete(val);
+        }
+
+        walk(value, '', 0);
+        return { map: result, truncated };
+      }
+
+      /* ================= 전체 텍스트 파싱 (동기/배치 공용) ================= */
+      function parseLogTextSync(text, fileName, forcedMode, options) {
+        const opts = Object.assign({ messageKey: '__auto__', tsUnit: 'auto' }, options || {});
+        const split = splitLinesPreserve(text);
+        const detected = detectFormat(split.lines, fileName);
+        const mode = forcedMode || detected.format;
+        const records = new Array(split.lines.length);
+        const services = new Set();
+        const topKeys = new Set();
+        let okCount = 0;
+        let errCount = 0;
+        let emptyCount = 0;
+
+        for (let i = 0; i < split.lines.length; i++) {
+          const rec = parseSingleLine(split.lines[i], i, mode, opts);
+          records[i] = rec;
+          if (rec.isEmpty) emptyCount++;
+          else if (rec.isJson) {
+            okCount++;
+            if (rec.service) services.add(rec.service);
+            if (rec.jsonType === 'object' && topKeys.size < 80) {
+              const ks = Object.keys(rec.parsed);
+              for (let j = 0; j < ks.length && topKeys.size < 80; j++) topKeys.add(ks[j]);
+            }
+          } else if (rec.jsonType === 'error') {
+            errCount++;
+          }
+        }
+        return {
+          records,
+          detected,
+          mode,
+          hadBom: split.hadBom,
+          emptyKind: split.emptyKind,
+          stats: { total: records.length, ok: okCount, err: errCount, empty: emptyCount },
+          services: Array.from(services).sort(),
+          topKeys: Array.from(topKeys)
+        };
+      }
+
+      /* ================= 필터 & 정렬 엔진 ================= */
+      function createDefaultFilters() {
+        return {
+          query: '',
+          target: 'raw',
+          caseSensitive: false,
+          useRegex: false,
+          levels: new Set(LEVELS),
+          timeStartMs: null,
+          timeEndMs: null,
+          timeStartRaw: '',
+          timeEndRaw: '',
+          includeUnknownTime: true,
+          services: new Set(), // 비어 있으면 전체 허용
+          parseStatus: 'all',
+          excludeEmptyMsg: false,
+          showEmptyLines: false,
+          sortBy: 'original',
+          sortDir: 'asc'
+        };
+      }
+
+      function applyFilters(records, filters) {
+        const matchedIndices = [];
+        let regex = null;
+        let regexErr = '';
+
+        if (filters.query && filters.useRegex) {
+          if (filters.query.length > MAX_REGEX_LEN) {
+            regexErr = '정규식은 최대 ' + MAX_REGEX_LEN + '자까지 지원합니다.';
+          } else {
+            try {
+              regex = new RegExp(filters.query, filters.caseSensitive ? '' : 'i');
+            } catch (_) {
+              regexErr = '잘못된 정규식입니다. 문법을 확인해 주세요.';
+            }
+          }
+        }
+
+        const qLower = (!filters.caseSensitive && filters.query) ? filters.query.toLowerCase() : filters.query;
+        const hasTimeFilter = (filters.timeStartMs !== null || filters.timeEndMs !== null);
+        const hasServiceFilter = filters.services && filters.services.size > 0;
+
+        for (let i = 0; i < records.length; i++) {
+          const r = records[i];
+          if (r.isEmpty && !filters.showEmptyLines) continue;
+          if (filters.excludeEmptyMsg && !r.messageFull.trim()) continue;
+
+          if (filters.parseStatus === 'ok' && !r.isJson) continue;
+          if (filters.parseStatus === 'error' && r.jsonType !== 'error') continue;
+
+          if (!r.isEmpty && filters.levels && !filters.levels.has(r.level)) continue;
+
+          if (hasServiceFilter) {
+            if (!r.service || !filters.services.has(r.service)) continue;
+          }
+
+          if (hasTimeFilter) {
+            if (r.timeMs === null) {
+              if (!filters.includeUnknownTime) continue;
+            } else {
+              if (filters.timeStartMs !== null && r.timeMs < filters.timeStartMs) continue;
+              if (filters.timeEndMs !== null && r.timeMs > filters.timeEndMs) continue;
+            }
+          }
+
+          if (filters.query && !regexErr) {
+            let haystack = r.raw;
+            if (filters.target === 'message') haystack = r.messageFull;
+            else if (filters.target === 'kv' && r.isJson && r.jsonType === 'object') {
+              const flat = flattenObject(r.parsed, { maxDepth: 6, maxKeys: 150 }).map;
+              haystack = Object.keys(flat).map((k) => k + ':' + String(flat[k])).join(' ');
+            }
+            if (regex) {
+              if (!regex.test(haystack)) continue;
+            } else if (filters.caseSensitive) {
+              if (haystack.indexOf(filters.query) === -1) continue;
+            } else {
+              if (haystack.toLowerCase().indexOf(qLower) === -1) continue;
+            }
+          }
+
+          matchedIndices.push(i);
+        }
+
+        // 정렬 (원본 배열을 변경하지 않고 인덱스 배열만 정렬)
+        if (filters.sortBy === 'original') {
+          if (filters.sortDir === 'desc') matchedIndices.reverse();
+        } else if (filters.sortBy === 'time') {
+          const dir = filters.sortDir === 'desc' ? -1 : 1;
+          matchedIndices.sort((a, b) => {
+            const ta = records[a].timeMs;
+            const tb = records[b].timeMs;
+            if (ta === null && tb === null) return records[a].index - records[b].index;
+            if (ta === null) return 1; // 시간 미확인 행은 뒤로
+            if (tb === null) return -1;
+            if (ta !== tb) return (ta - tb) * dir;
+            return records[a].index - records[b].index;
+          });
+        }
+
+        return { indices: matchedIndices, regexErr };
+      }
+
+      function countActiveFilters(filters) {
+        let count = 0;
+        if (filters.query) count++;
+        if (filters.levels.size < LEVELS.length) count++;
+        if (filters.timeStartMs !== null || filters.timeEndMs !== null) count++;
+        if (filters.services.size > 0) count++;
+        if (filters.parseStatus !== 'all') count++;
+        if (filters.excludeEmptyMsg) count++;
+        if (filters.showEmptyLines) count++;
+        return count;
+      }
+
+      /* ================= 내보내기 생성 함수 (CSV / JSON / JSONL / TXT) ================= */
+      function neutralizeCsvFormula(str) {
+        if (FORMULA_PREFIX_RE.test(str)) {
+          return "'" + str;
+        }
+        return str;
+      }
+
+      function escapeCsvField(val, safeFormula) {
+        if (val === null || val === undefined) return '';
+        let s = String(val);
+        if (safeFormula) s = neutralizeCsvFormula(s);
+        if (/[",\r\n]/.test(s)) {
+          return '"' + s.replace(/"/g, '""') + '"';
+        }
+        return s;
+      }
+
+      function generateCsv(records, indices, options) {
+        const opts = Object.assign({
+          bom: true,
+          safeFormula: true,
+          includeRaw: false,
+          maxColumns: MAX_CSV_COLUMNS
+        }, options || {});
+
+        const baseCols = ['lineNumber', 'timestamp', 'level', 'service', 'message', 'parseStatus'];
+        const dynamicCols = [];
+        const dynamicSet = new Set();
+        let columnsTruncated = false;
+
+        // 1패스: 평탄화 키 수집 (첫 등장 순서 유지)
+        const flatCache = new Array(indices.length);
+        for (let i = 0; i < indices.length; i++) {
+          const r = records[indices[i]];
+          if (r.isJson && r.jsonType === 'object') {
+            const flat = flattenObject(r.parsed, { maxDepth: MAX_FLATTEN_DEPTH, maxKeys: MAX_FLATTEN_KEYS_PER_ROW }).map;
+            flatCache[i] = flat;
+            const ks = Object.keys(flat);
+            for (let j = 0; j < ks.length; j++) {
+              if (!dynamicSet.has(ks[j])) {
+                if (dynamicCols.length < opts.maxColumns) {
+                  dynamicSet.add(ks[j]);
+                  dynamicCols.push(ks[j]);
+                } else {
+                  columnsTruncated = true;
+                }
+              }
+            }
+          } else {
+            flatCache[i] = null;
+          }
+        }
+
+        const headers = baseCols.concat(dynamicCols);
+        if (opts.includeRaw) headers.push('raw');
+
+        const lines = [];
+        lines.push(headers.map((h) => escapeCsvField(h, false)).join(','));
+
+        for (let i = 0; i < indices.length; i++) {
+          const r = records[indices[i]];
+          const flat = flatCache[i];
+          const row = [
+            r.lineNumber,
+            r.timeRaw || '',
+            r.level,
+            r.service || '',
+            r.messageFull || '',
+            r.jsonType === 'error' ? 'PARSE_ERROR' : (r.isJson ? 'JSON_OK' : 'PLAIN')
+          ];
+          for (let j = 0; j < dynamicCols.length; j++) {
+            const col = dynamicCols[j];
+            if (flat && Object.prototype.hasOwnProperty.call(flat, col)) {
+              const v = flat[col];
+              row.push(v === null ? 'null' : v);
+            } else {
+              row.push('');
+            }
+          }
+          if (opts.includeRaw) row.push(r.raw);
+          lines.push(row.map((cell) => escapeCsvField(cell, opts.safeFormula)).join(','));
+        }
+
+        const content = (opts.bom ? '\uFEFF' : '') + lines.join('\r\n');
+        return { content, rowCount: indices.length, colCount: headers.length, columnsTruncated };
+      }
+
+      function generateJsonExport(records, indices, mode) {
+        if (mode === 'json_values') {
+          const arr = [];
+          for (let i = 0; i < indices.length; i++) {
+            const r = records[indices[i]];
+            if (r.isJson) arr.push(r.parsed);
+          }
+          return { content: JSON.stringify(arr, null, 2), count: arr.length, ext: 'json', mime: 'application/json;charset=utf-8' };
+        }
+        if (mode === 'json_diagnostic') {
+          const arr = indices.map((idx) => {
+            const r = records[idx];
+            return {
+              lineNumber: r.lineNumber,
+              raw: r.raw,
+              parsed: r.isJson ? r.parsed : null,
+              parseError: r.parseError || null
+            };
+          });
+          return { content: JSON.stringify(arr, null, 2), count: arr.length, ext: 'json', mime: 'application/json;charset=utf-8' };
+        }
+        if (mode === 'jsonl_reserialized') {
+          const lines = [];
+          for (let i = 0; i < indices.length; i++) {
+            const r = records[indices[i]];
+            if (r.isJson) lines.push(JSON.stringify(r.parsed));
+          }
+          return { content: lines.join('\n'), count: lines.length, ext: 'jsonl', mime: 'application/x-ndjson;charset=utf-8' };
+        }
+        // jsonl_raw
+        const lines = indices.map((idx) => records[idx].raw);
+        return { content: lines.join('\n'), count: lines.length, ext: 'jsonl', mime: 'application/x-ndjson;charset=utf-8' };
+      }
+
+      function generateTxtExport(records, indices) {
+        const lines = indices.map((idx) => records[idx].raw);
+        return { content: lines.join('\n'), count: lines.length, ext: 'txt', mime: 'text/plain;charset=utf-8' };
+      }
+
+      function triggerDownload(content, filename, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }/* ================= 파일 청크 읽기 & 비동기 파싱 ================= */
+      async function readBlobWithEncoding(file, maxBytes, encoding, cancelToken, onProgress) {
+        const totalBytes = Math.min(file.size, maxBytes);
+        const decoder = new TextDecoder(encoding, { fatal: encoding === 'utf-8', ignoreBOM: true });
+        let offset = 0;
+        const chunks = [];
+
+        while (offset < totalBytes) {
+          if (cancelToken.cancelled) throw new Error('CANCELLED');
+          const end = Math.min(offset + CHUNK_BYTES, totalBytes);
+          const slice = file.slice(offset, end);
+          const buf = await slice.arrayBuffer();
+          const isLast = end >= totalBytes;
+          chunks.push(decoder.decode(buf, { stream: !isLast }));
+          offset = end;
+          if (onProgress) onProgress(Math.round((offset / Math.max(1, totalBytes)) * 45), '파일 읽는 중 (' + formatBytes(offset) + ' / ' + formatBytes(totalBytes) + ')');
+          await yieldToMain();
+        }
+        return chunks.join('');
+      }
+
+      async function parseLinesAsync(rawLines, fileName, forcedMode, options, cancelToken, onProgress, maxLines) {
+        const limit = maxLines ? Math.min(rawLines.length, maxLines) : rawLines.length;
+        const detected = detectFormat(rawLines, fileName);
+        const mode = forcedMode || detected.format;
+        const records = new Array(limit);
+        const services = new Set();
+        const topKeys = new Set();
+        let okCount = 0;
+        let errCount = 0;
+        let emptyCount = 0;
+
+        for (let i = 0; i < limit; i += PARSE_BATCH_SIZE) {
+          if (cancelToken.cancelled) throw new Error('CANCELLED');
+          const end = Math.min(i + PARSE_BATCH_SIZE, limit);
+          for (let j = i; j < end; j++) {
+            const rec = parseSingleLine(rawLines[j], j, mode, options);
+            records[j] = rec;
+            if (rec.isEmpty) emptyCount++;
+            else if (rec.isJson) {
+              okCount++;
+              if (rec.service) services.add(rec.service);
+              if (rec.jsonType === 'object' && topKeys.size < 80) {
+                const ks = Object.keys(rec.parsed);
+                for (let k = 0; k < ks.length && topKeys.size < 80; k++) topKeys.add(ks[k]);
+              }
+            } else if (rec.jsonType === 'error') {
+              errCount++;
+            }
+          }
+          if (onProgress) {
+            const pct = 45 + Math.round((end / Math.max(1, limit)) * 55);
+            onProgress(pct, '행 분석 중 (' + end.toLocaleString() + ' / ' + limit.toLocaleString() + ')');
+          }
+          await yieldToMain();
+        }
+
+        return {
+          records,
+          detected,
+          mode,
+          stats: { total: records.length, ok: okCount, err: errCount, empty: emptyCount },
+          services: Array.from(services).sort(),
+          topKeys: Array.from(topKeys),
+          truncatedByLines: rawLines.length > limit
+        };
+      }
+
+      function setProgress(active, pct, text) {
+        dom.progressBanner.classList.toggle('active', active);
+        if (active) {
+          dom.progressBar.style.width = Math.max(0, Math.min(100, pct)) + '%';
+          dom.progressText.textContent = text || '처리 중...';
+        }
+      }
+
+      /* ================= 모달 관리 ================= */
+      function openModal(backdropEl) {
+        state.lastFocusedBeforeModal = document.activeElement;
+        backdropEl.classList.add('open');
+        const firstFocusable = backdropEl.querySelector('button, input, select, textarea, [tabindex]:not([tabindex="-1"])');
+        if (firstFocusable) firstFocusable.focus();
+      }
+
+      function closeModal(backdropEl) {
+        backdropEl.classList.remove('open');
+        if (state.lastFocusedBeforeModal && typeof state.lastFocusedBeforeModal.focus === 'function') {
+          state.lastFocusedBeforeModal.focus();
+        }
+        state.lastFocusedBeforeModal = null;
+      }
+
+      function showLargeFileDialog(file) {
+        return new Promise((resolve) => {
+          dom.dialogModalTitle.textContent = '대용량 파일 안내';
+          clearNode(dom.dialogModalBody);
+          clearNode(dom.dialogModalFooter);
+
+          dom.dialogModalBody.appendChild(createEl('p', null,
+            '선택한 파일 크기가 ' + formatBytes(file.size) + '입니다. 기본 권장 크기(100MB)를 초과하여 전체 분석 시 브라우저 메모리가 부족해질 수 있습니다.'));
+          dom.dialogModalBody.appendChild(createEl('p', { className: 'help-text' },
+            '제한 모드는 앞부분 20MB(최대 50,000행)만 안전하게 불러옵니다.'));
+
+          const btnCancel = createEl('button', { type: 'button', className: 'btn' }, '취소');
+          const btnLimit = createEl('button', { type: 'button', className: 'btn btn-primary' }, '제한 모드로 열기');
+          const btnFull = createEl('button', { type: 'button', className: 'btn' }, '전체 계속 진행');
+
+          const finish = (choice) => { closeModal(dom.dialogModalBackdrop); resolve(choice); };
+          btnCancel.addEventListener('click', () => finish('cancel'));
+          btnLimit.addEventListener('click', () => finish('limited'));
+          btnFull.addEventListener('click', () => finish('full'));
+
+          dom.dialogModalFooter.append(btnCancel, btnFull, btnLimit);
+          openModal(dom.dialogModalBackdrop);
+        });
+      }
+
+      function showEncodingDialog(fileObj) {
+        dom.dialogModalTitle.textContent = '문자 인코딩 선택';
+        clearNode(dom.dialogModalBody);
+        clearNode(dom.dialogModalFooter);
+
+        const eucSupported = supportsEncoding('euc-kr');
+        dom.dialogModalBody.appendChild(createEl('p', null,
+          'UTF-8 디코딩에 실패했거나 한글이 깨져 보인다면 다른 인코딩으로 다시 읽을 수 있습니다.'));
+
+        const select = createEl('select', { className: 'select', id: 'modalEncodingSelect', 'aria-label': '인코딩 선택' });
+        select.appendChild(createEl('option', { value: 'utf-8' }, 'UTF-8 (기본)'));
+        if (eucSupported) {
+          select.appendChild(createEl('option', { value: 'euc-kr' }, 'EUC-KR / CP949 (브라우저 지원)'));
+        }
+        select.value = fileObj.encoding || 'utf-8';
+        dom.dialogModalBody.appendChild(select);
+
+        if (!eucSupported) {
+          dom.dialogModalBody.appendChild(createEl('p', { className: 'error-text' },
+            '현재 브라우저의 TextDecoder가 CP949/EUC-KR을 지원하지 않습니다. 편집기에서 파일을 UTF-8로 다시 저장한 뒤 열어 주세요.'));
+        } else {
+          dom.dialogModalBody.appendChild(createEl('p', { className: 'help-text' },
+            '외부 인코딩 라이브러리를 쓰지 않으므로 브라우저가 지원하는 인코딩만 사용할 수 있습니다.'));
+        }
+
+        const btnCancel = createEl('button', { type: 'button', className: 'btn' }, '취소');
+        const btnApply = createEl('button', { type: 'button', className: 'btn btn-primary' }, '이 인코딩으로 다시 열기');
+        btnCancel.addEventListener('click', () => closeModal(dom.dialogModalBackdrop));
+        btnApply.addEventListener('click', () => {
+          const chosen = select.value;
+          closeModal(dom.dialogModalBackdrop);
+          reloadFileWithOptions(fileObj, { encoding: chosen });
+        });
+        dom.dialogModalFooter.append(btnCancel, btnApply);
+        openModal(dom.dialogModalBackdrop);
+      }
+
+      /* ================= 파일 열기 흐름 ================= */
+      function getActiveFile() {
+        return state.files.find((f) => f.id === state.activeFileId) || null;
+      }
+
+      function makeUniqueDisplayName(name) {
+        const base = String(name || 'untitled').split(/[\\/]/).pop() || 'untitled';
+        const existing = state.files.filter((f) => f.rawName === base).length;
+        return existing === 0 ? base : base + ' (' + (existing + 1) + ')';
+      }
+
+      async function handleFileList(fileList) {
+        if (!fileList || fileList.length === 0) return;
+        if (state.loading) {
+          showNotice('warn', '이미 파일을 분석 중입니다. 현재 작업을 취소하거나 완료될 때까지 기다려 주세요.');
+          return;
+        }
+        hideNotice();
+
+        const filesArr = Array.from(fileList);
+        for (let i = 0; i < filesArr.length; i++) {
+          const file = filesArr[i];
+          let maxBytes = file.size;
+          let maxLines = null;
+          let isLimited = false;
+
+          if (file.size > MAX_RECOMMENDED_BYTES) {
+            const choice = await showLargeFileDialog(file);
+            if (choice === 'cancel') continue;
+            if (choice === 'limited') {
+              maxBytes = LIMITED_MODE_BYTES;
+              maxLines = LIMITED_MODE_LINES;
+              isLimited = true;
+            }
+          }
+
+          await loadSingleFile(file, { encoding: 'utf-8', maxBytes, maxLines, isLimited });
+        }
+      }
+
+      async function loadSingleFile(file, opts) {
+        const cancelToken = { cancelled: false };
+        state.loading = true;
+        state.cancelToken = cancelToken;
+        setProgress(true, 5, '파일 준비 중...');
+
+        try {
+          let text;
+          let encodingUsed = opts.encoding || 'utf-8';
+          try {
+            text = await readBlobWithEncoding(file, opts.maxBytes, encodingUsed, cancelToken, (pct, msg) => setProgress(true, pct, msg));
+          } catch (err) {
+            if (err && err.message === 'CANCELLED') throw err;
+            // UTF-8 엄격 디코딩 실패 시 안내
+            const eucOk = supportsEncoding('euc-kr');
+            const fallbackMsg = eucOk
+              ? 'UTF-8로 파일을 읽지 못했습니다. 인코딩이 EUC-KR/CP949일 수 있습니다. 인코딩을 변경해 다시 열 수 있습니다.'
+              : 'UTF-8로 파일을 읽지 못했습니다. 현재 브라우저는 CP949/EUC-KR을 지원하지 않으므로 UTF-8로 변환해 다시 열어 주세요.';
+            // 손실 허용으로 읽지 않고 중단 후 선택 제공
+            setProgress(false);
+            state.loading = false;
+            state.cancelToken = null;
+            const actions = eucOk ? [{
+              label: 'EUC-KR/CP949로 다시 열기',
+              onClick: () => {
+                hideNotice();
+                loadSingleFile(file, Object.assign({}, opts, { encoding: 'euc-kr' }));
+              }
+            }] : [];
+            showNotice('error', fallbackMsg, actions);
+            return;
+          }
+
+          const split = splitLinesPreserve(text);
+          const parseOpts = { messageKey: '__auto__', tsUnit: 'auto' };
+          const parsed = await parseLinesAsync(split.lines, file.name, null, parseOpts, cancelToken, (pct, msg) => setProgress(true, pct, msg), opts.maxLines);
+
+          if (cancelToken.cancelled) throw new Error('CANCELLED');
+
+          const fileObj = {
+            id: 'f_' + (state.nextFileSeq++),
+            fileRef: file,
+            rawName: file.name,
+            displayName: makeUniqueDisplayName(file.name),
+            size: file.size,
+            encoding: encodingUsed,
+            isLimited: Boolean(opts.isLimited || parsed.truncatedByLines),
+            maxBytes: opts.maxBytes,
+            maxLines: opts.maxLines,
+            hadBom: split.hadBom,
+            emptyKind: split.emptyKind,
+            rawLines: split.lines,
+            detected: parsed.detected,
+            mode: parsed.mode,
+            parseOpts,
+            records: parsed.records,
+            stats: parsed.stats,
+            services: parsed.services,
+            topKeys: parsed.topKeys,
+            filters: createDefaultFilters(),
+            filteredIndices: [],
+            selectedOrigIndex: null
+          };
+
+          const res = applyFilters(fileObj.records, fileObj.filters);
+          fileObj.filteredIndices = res.indices;
+          if (fileObj.filteredIndices.length > 0) {
+            fileObj.selectedOrigIndex = fileObj.filteredIndices[0];
+          }
+
+          state.files.push(fileObj);
+          state.activeFileId = fileObj.id;
+
+          setProgress(false);
+          state.loading = false;
+          state.cancelToken = null;
+
+          renderAll();
+          postLoadNotices(fileObj);
+          trackEvent('file_open_success', { format_category: fileObj.mode });
+          announce('파일 분석이 완료되었습니다. 총 ' + fileObj.stats.total + '행입니다.');
+        } catch (err) {
+          setProgress(false);
+          state.loading = false;
+          state.cancelToken = null;
+          if (err && err.message === 'CANCELLED') {
+            showNotice('info', '파일 분석 작업을 취소했습니다. 부분 결과는 반영되지 않았습니다.');
+          } else {
+            showNotice('error', '파일을 읽지 못했습니다. 브라우저 접근 오류 또는 메모리 부족일 수 있습니다. 파일을 다시 선택해 주세요.');
+          }
+        }
+      }
+
+      async function reloadFileWithOptions(fileObj, changes) {
+        if (!fileObj || state.loading) return;
+        const cancelToken = { cancelled: false };
+        state.loading = true;
+        state.cancelToken = cancelToken;
+        setProgress(true, 10, '다시 해석 중...');
+
+        try {
+          let lines = fileObj.rawLines;
+          let encoding = fileObj.encoding;
+          if (changes.encoding && changes.encoding !== fileObj.encoding && fileObj.fileRef) {
+            encoding = changes.encoding;
+            const text = await readBlobWithEncoding(fileObj.fileRef, fileObj.maxBytes || fileObj.size, encoding, cancelToken, (p, m) => setProgress(true, p, m));
+            const split = splitLinesPreserve(text);
+            lines = split.lines;
+            fileObj.rawLines = lines;
+            fileObj.hadBom = split.hadBom;
+            fileObj.emptyKind = split.emptyKind;
+            fileObj.encoding = encoding;
+          }
+
+          const newMode = changes.mode || fileObj.mode;
+          const newParseOpts = Object.assign({}, fileObj.parseOpts, changes.parseOpts || {});
+          const parsed = await parseLinesAsync(lines, fileObj.rawName, newMode, newParseOpts, cancelToken, (p, m) => setProgress(true, p, m), fileObj.maxLines);
+
+          if (cancelToken.cancelled) throw new Error('CANCELLED');
+
+          fileObj.mode = parsed.mode;
+          fileObj.parseOpts = newParseOpts;
+          fileObj.records = parsed.records;
+          fileObj.stats = parsed.stats;
+          fileObj.services = parsed.services;
+          fileObj.topKeys = parsed.topKeys;
+
+          const res = applyFilters(fileObj.records, fileObj.filters);
+          fileObj.filteredIndices = res.indices;
+          fileObj.selectedOrigIndex = fileObj.filteredIndices.length > 0 ? fileObj.filteredIndices[0] : null;
+
+          setProgress(false);
+          state.loading = false;
+          state.cancelToken = null;
+          renderAll();
+          announce('재해석이 완료되었습니다.');
+        } catch (err) {
+          setProgress(false);
+          state.loading = false;
+          state.cancelToken = null;
+          if (err && err.message === 'CANCELLED') {
+            showNotice('info', '재해석 작업을 취소했습니다.');
+          } else {
+            showNotice('error', '다시 해석하는 중 오류가 발생했습니다. 인코딩이나 파일 상태를 확인해 주세요.');
+          }
+        }
+      }
+
+      function postLoadNotices(fileObj) {
+        if (fileObj.emptyKind === 'empty') {
+          showNotice('warn', '빈 파일입니다. 표시할 로그 행이 없습니다.');
+          return;
+        }
+        if (fileObj.emptyKind === 'bom_only') {
+          showNotice('warn', 'UTF-8 BOM만 포함된 파일입니다. 실제 로그 내용이 없습니다.');
+          return;
+        }
+        if (fileObj.emptyKind === 'blank_only') {
+          showNotice('warn', '빈 줄만 포함된 파일입니다. 좌측 필터에서 "빈 줄 표시"를 켜면 확인할 수 있습니다.');
+          return;
+        }
+        if (fileObj.detected.multiLineJson) {
+          showNotice('info', '여러 줄에 걸친 JSON 구조로 감지되어 일반 로그로 열었습니다. 한 줄당 하나의 JSON 객체인 JSONL 형식과 다릅니다.');
+          return;
+        }
+        if (fileObj.detected.extMismatch) {
+          showNotice('info', '파일 확장자와 실제 내용이 달라 내용 기준으로 "' + (fileObj.mode === 'jsonl' ? 'JSONL' : '일반 로그') + '"로 열었습니다. 상단 버튼으로 해석 방식을 바꿀 수 있습니다.');
+          return;
+        }
+        if (fileObj.isLimited) {
+          showNotice('warn', '대용량 제한 모드로 열려 일부 행만 표시됩니다.');
+        }
+      }
+
+      /* ================= 렌더링 ================= */
+      function renderAll() {
+        const active = getActiveFile();
+        if (!active) {
+          dom.emptyState.style.display = 'block';
+          dom.workspace.classList.remove('active');
+          renderFileTabs();
+          dom.btnExportCsv.disabled = true;
+          dom.btnExportJson.disabled = true;
+          dom.btnExportTxt.disabled = true;
+          return;
+        }
+
+        dom.emptyState.style.display = 'none';
+        dom.workspace.classList.add('active');
+
+        renderFileTabs();
+        renderSummary(active);
+        renderInterpretBar(active);
+        syncFilterControlsFromState(active);
+        renderServiceFilterList(active);
+        renderVirtualList(active, true);
+        renderDetailPanel(active);
+      }
+
+      function renderFileTabs() {
+        clearNode(dom.fileTabs);
+        state.files.forEach((f) => {
+          const isActive = f.id === state.activeFileId;
+          const wrap = createEl('div', { className: 'file-tab' + (isActive ? ' active' : ''), role: 'presentation' });
+          const tabBtn = createEl('button', {
+            type: 'button',
+            className: 'file-tab-btn',
+            role: 'tab',
+            'aria-selected': isActive ? 'true' : 'false',
+            title: f.displayName
+          }, f.displayName);
+          tabBtn.addEventListener('click', () => {
+            if (state.activeFileId !== f.id) {
+              state.activeFileId = f.id;
+              hideNotice();
+              renderAll();
+            }
+          });
+          const closeBtn = createEl('button', {
+            type: 'button',
+            className: 'file-tab-close',
+            'aria-label': f.displayName + ' 닫기'
+          }, '×');
+          closeBtn.addEventListener('click', () => closeFileTab(f.id));
+          wrap.append(tabBtn, closeBtn);
+          dom.fileTabs.appendChild(wrap);
+        });
+      }
+
+      function closeFileTab(fileId) {
+        const idx = state.files.findIndex((f) => f.id === fileId);
+        if (idx === -1) return;
+        // 메모리 참조 해제
+        const removed = state.files.splice(idx, 1)[0];
+        removed.records = [];
+        removed.rawLines = [];
+        removed.filteredIndices = [];
+        removed.fileRef = null;
+
+        if (state.activeFileId === fileId) {
+          state.activeFileId = state.files.length > 0 ? state.files[Math.max(0, idx - 1)].id : null;
+        }
+        hideNotice();
+        renderAll();
+      }
+
+      function renderSummary(f) {
+        dom.sumFileName.textContent = f.displayName;
+        dom.sumFileName.title = f.displayName;
+        dom.sumEncoding.textContent = f.encoding.toUpperCase() + (f.hadBom ? ' (BOM 제거됨)' : '');
+        dom.sumTotalLines.textContent = f.stats.total.toLocaleString();
+        dom.sumEmptyLines.textContent = '빈 줄 ' + f.stats.empty.toLocaleString();
+        dom.sumOkLines.textContent = f.stats.ok.toLocaleString();
+        const nonEmpty = Math.max(1, f.stats.total - f.stats.empty);
+        dom.sumOkRate.textContent = f.mode === 'jsonl' ? Math.round((f.stats.ok / nonEmpty) * 100) + '% 성공' : '일반 로그 모드';
+        dom.sumErrLines.textContent = f.stats.err.toLocaleString();
+        dom.sumFormat.textContent = f.mode === 'jsonl' ? 'JSONL/NDJSON' : '일반 로그';
+        dom.sumConfidence.textContent = '자동 판별 신뢰도 ' + f.detected.confidence + '%';
+        dom.sumFileSize.textContent = formatBytes(f.size);
+        dom.sumLimitInfo.textContent = f.isLimited ? '제한 모드' : '전체 로드';
+      }
+
+      function renderInterpretBar(f) {
+        dom.interpretStatus.textContent = '현재 해석: ' + (f.mode === 'jsonl' ? 'JSONL/NDJSON' : '일반 텍스트 로그');
+        clearNode(dom.selectMessageKey);
+        dom.selectMessageKey.appendChild(createEl('option', { value: '__auto__' }, '자동 (message, msg 등)'));
+        f.topKeys.forEach((k) => {
+          dom.selectMessageKey.appendChild(createEl('option', { value: k }, k));
+        });
+        dom.selectMessageKey.value = f.parseOpts.messageKey || '__auto__';
+        dom.selectMessageKey.disabled = f.mode !== 'jsonl';
+        dom.selectTsUnit.value = f.parseOpts.tsUnit || 'auto';
+      }
+
+      function syncFilterControlsFromState(f) {
+        const flt = f.filters;
+        dom.searchInput.value = flt.query;
+        dom.searchTarget.value = flt.target;
+        dom.chkCaseSensitive.checked = flt.caseSensitive;
+        dom.chkRegex.checked = flt.useRegex;
+        dom.regexHint.hidden = !flt.useRegex;
+        dom.timeStart.value = flt.timeStartRaw;
+        dom.timeEnd.value = flt.timeEndRaw;
+        dom.chkIncludeUnknownTime.checked = flt.includeUnknownTime;
+        dom.parseStatusFilter.value = flt.parseStatus;
+        dom.chkExcludeEmptyMsg.checked = flt.excludeEmptyMsg;
+        dom.chkShowEmptyLines.checked = flt.showEmptyLines;
+        dom.sortBy.value = flt.sortBy;
+        dom.sortDir.value = flt.sortDir;
+
+        const cbs = dom.levelFilterGrid.querySelectorAll('input[type="checkbox"]');
+        cbs.forEach((cb) => { cb.checked = flt.levels.has(cb.value); });
+
+        const activeCount = countActiveFilters(flt);
+        dom.activeFilterBadge.textContent = activeCount + '개 적용';
+      }
+
+      function renderServiceFilterList(f) {
+        clearNode(dom.serviceList);
+        const q = (dom.serviceSearch.value || '').trim().toLowerCase();
+        const filtered = q ? f.services.filter((s) => s.toLowerCase().includes(q)) : f.services;
+
+        if (f.services.length === 0) {
+          dom.serviceList.appendChild(createEl('p', { className: 'help-text' }, '데이터에서 감지된 서비스/모듈 값이 없습니다.'));
+          return;
+        }
+        if (filtered.length === 0) {
+          dom.serviceList.appendChild(createEl('p', { className: 'help-text' }, '검색어와 일치하는 서비스가 없습니다.'));
+          return;
+        }
+        filtered.slice(0, 120).forEach((svc) => {
+          const label = createEl('label', { className: 'check-label', style: 'display:flex;margin-bottom:4px;' });
+          const cb = createEl('input', { type: 'checkbox', value: svc });
+          cb.checked = f.filters.services.has(svc);
+          cb.addEventListener('change', () => {
+            if (cb.checked) f.filters.services.add(svc);
+            else f.filters.services.delete(svc);
+            recomputeAndRenderList();
+          });
+          label.append(cb, createEl('span', { className: 'cell-clip', title: svc }, svc));
+          dom.serviceList.appendChild(label);
+        });
+      }
+
+      function recomputeAndRenderList() {
+        const f = getActiveFile();
+        if (!f) return;
+
+        // 시간 범위 검증
+        const sVal = dom.timeStart.value;
+        const eVal = dom.timeEnd.value;
+        const sMs = sVal ? Date.parse(sVal) : null;
+        const eMs = eVal ? Date.parse(eVal) : null;
+        if (sMs !== null && eMs !== null && sMs > eMs) {
+          dom.timeRangeError.textContent = '시작 시간이 종료 시간보다 늦습니다. 시간 범위를 확인해 주세요.';
+          dom.timeRangeError.hidden = false;
+          return;
+        }
+        dom.timeRangeError.hidden = true;
+        f.filters.timeStartRaw = sVal;
+        f.filters.timeEndRaw = eVal;
+        f.filters.timeStartMs = Number.isFinite(sMs) ? sMs : null;
+        f.filters.timeEndMs = Number.isFinite(eMs) ? eMs : null;
+
+        const res = applyFilters(f.records, f.filters);
+        f.filteredIndices = res.indices;
+        if (res.regexErr) {
+          dom.regexError.textContent = res.regexErr;
+          dom.regexError.hidden = false;
+        } else {
+          dom.regexError.hidden = true;
+        }
+
+        const activeCount = countActiveFilters(f.filters);
+        dom.activeFilterBadge.textContent = activeCount + '개 적용';
+        renderVirtualList(f, true);
+        renderDetailPanel(f);
+      }
+
+      function getVisibleWindowIndices(f) {
+        const total = f.filteredIndices.length;
+        const scrollTop = dom.virtualViewport.scrollTop;
+        const viewHeight = dom.virtualViewport.clientHeight || 560;
+        const start = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - VIRTUAL_BUFFER);
+        const end = Math.min(total, Math.ceil((scrollTop + viewHeight) / ROW_HEIGHT) + VIRTUAL_BUFFER);
+        return { start, end, total };
+      }
+
+      function renderVirtualList(f, resetScroll) {
+        if (resetScroll) dom.virtualViewport.scrollTop = 0;
+        const total = f.filteredIndices.length;
+        dom.resultCountText.textContent = total.toLocaleString() + '건 / 전체 ' + f.stats.total.toLocaleString() + '행';
+
+        const noRows = total === 0;
+        dom.emptyResults.classList.toggle('active', noRows);
+        dom.btnExportCsv.disabled = noRows;
+        dom.btnExportJson.disabled = noRows || f.mode !== 'jsonl';
+        dom.btnExportTxt.disabled = noRows;
+
+        dom.virtualSpacer.style.height = (total * ROW_HEIGHT) + 'px';
+        clearNode(dom.virtualItems);
+
+        if (noRows) {
+          dom.visibleRangeText.textContent = '표시 0-0';
+          return;
+        }
+
+        const { start, end } = getVisibleWindowIndices(f);
+        dom.virtualItems.style.transform = 'translateY(' + (start * ROW_HEIGHT) + 'px)';
+        const visibleFirst = Math.min(total, Math.floor(dom.virtualViewport.scrollTop / ROW_HEIGHT) + 1);
+        const visibleLast = Math.min(total, Math.ceil((dom.virtualViewport.scrollTop + (dom.virtualViewport.clientHeight || 560)) / ROW_HEIGHT));
+        dom.visibleRangeText.textContent = '표시 ' + visibleFirst.toLocaleString() + '-' + visibleLast.toLocaleString();
+
+        const frag = document.createDocumentFragment();
+        for (let pos = start; pos < end; pos++) {
+          const origIdx = f.filteredIndices[pos];
+          const r = f.records[origIdx];
+          const isSel = f.selectedOrigIndex === origIdx;
+
+          const rowBtn = createEl('button', {
+            type: 'button',
+            role: 'option',
+            'aria-selected': isSel ? 'true' : 'false',
+            className: 'log-row' + (isSel ? ' selected' : '') + (r.jsonType === 'error' ? ' row-error' : '')
+          });
+          rowBtn.addEventListener('click', () => {
+            f.selectedOrigIndex = origIdx;
+            renderVirtualList(f, false);
+            renderDetailPanel(f);
+          });
+
+          const cIdx = createEl('span', { className: 'cell-clip mono', title: '결과 ' + (pos + 1) + ' / 원본 ' + r.lineNumber + '행' }, (pos + 1) + ' #' + r.lineNumber);
+          const timeDisplay = r.timeMs !== null ? formatLocalTime(r.timeMs) : (r.timeRaw || '-');
+          const cTime = createEl('span', { className: 'cell-clip mono', title: r.timeRaw ? (r.timeRaw + (r.timeNote ? ' (' + r.timeNote + ')' : '')) : '시간 미확인' }, timeDisplay);
+          const cLvl = createEl('span', null);
+          cLvl.appendChild(createEl('span', { className: 'badge badge-' + r.level }, r.level));
+          const cSvc = createEl('span', { className: 'cell-clip', title: r.service || '-' }, r.service || '-');
+          const cMsg = createEl('span', { className: 'cell-clip mono', title: r.message }, r.isEmpty ? '(빈 줄)' : r.message);
+          const cStatus = createEl('span', null);
+          if (r.jsonType === 'error') {
+            cStatus.appendChild(createEl('span', { className: 'badge badge-err' }, '오류'));
+          } else if (r.isJson) {
+            cStatus.appendChild(createEl('span', { className: 'badge badge-ok' }, r.jsonType === 'object' ? 'JSON' : r.jsonType));
+          } else {
+            cStatus.appendChild(createEl('span', { className: 'badge badge-UNKNOWN' }, r.isEmpty ? '빈줄' : '텍스트'));
+          }
+
+          rowBtn.append(cIdx, cTime, cLvl, cSvc, cMsg, cStatus);
+          frag.appendChild(rowBtn);
+        }
+        dom.virtualItems.appendChild(frag);
+      }
+
+      /* ================= 선택 행 상세 패널 ================= */
+      function renderDetailPanel(f) {
+        clearNode(dom.detailContent);
+        if (!f || f.selectedOrigIndex === null || !f.records[f.selectedOrigIndex]) {
+          dom.detailTitle.textContent = '선택 행 상세';
+          dom.btnCopyRaw.disabled = true;
+          dom.detailContent.appendChild(createEl('p', { className: 'help-text' }, '목록에서 행을 선택하면 상세 정보를 표시합니다.'));
+          return;
+        }
+        const r = f.records[f.selectedOrigIndex];
+        dom.detailTitle.textContent = '원본 #' + r.lineNumber + '행 상세';
+        dom.btnCopyRaw.disabled = false;
+
+        // 메타 요약
+        const meta = createEl('div', { className: 'detail-meta-grid' });
+        const addMeta = (k, v) => {
+          meta.append(createEl('span', { className: 'detail-meta-k' }, k), createEl('span', { className: 'detail-meta-v mono' }, v));
+        };
+        addMeta('행 번호', String(r.lineNumber));
+        addMeta('상태', r.parseError ? r.parseError : (r.isJson ? 'JSON (' + r.jsonType + ')' : '일반 텍스트'));
+        addMeta('레벨', r.level + (r.levelRaw && r.levelRaw.toUpperCase() !== r.level ? ' (원본: ' + r.levelRaw + ')' : ''));
+        addMeta('시간 원문', r.timeRaw || '미확인');
+        if (r.timeMs !== null) {
+          addMeta('로컬 시간', formatLocalTime(r.timeMs) + (r.timeNote ? ' · ' + r.timeNote : ''));
+        }
+        if (r.service) addMeta('서비스', r.service);
+        dom.detailContent.appendChild(meta);
+
+        if (state.detailTab === 'raw') {
+          const wrapRow = createEl('div', { className: 'inline-row' });
+          const wrapLabel = createEl('label', { className: 'check-label' });
+          const wrapChk = createEl('input', { type: 'checkbox' });
+          wrapChk.checked = state.rawWrap;
+          wrapChk.addEventListener('change', () => {
+            state.rawWrap = wrapChk.checked;
+            pre.classList.toggle('wrap', state.rawWrap);
+          });
+          wrapLabel.append(wrapChk, createEl('span', null, '긴 줄 자동 줄바꿈'));
+          wrapRow.appendChild(wrapLabel);
+          const pre = createEl('pre', { className: 'raw-pre' + (state.rawWrap ? ' wrap' : '') }, r.raw || '(빈 줄)');
+          dom.detailContent.append(wrapRow, pre);
+        } else if (state.detailTab === 'tree') {
+          if (!r.isJson) {
+            dom.detailContent.appendChild(createEl('p', { className: 'help-text' },
+              r.parseError ? 'JSON 파싱에 실패한 행입니다. 원문 탭에서 내용을 확인하세요.' : '일반 텍스트 로그 행입니다. JSON 트리를 표시할 수 없습니다.'));
+            return;
+          }
+          const counter = { nodes: 0 };
+          const treeEl = buildJsonTreeNode(r.parsed, null, 0, new WeakSet(), counter);
+          treeEl.classList.add('tree-root');
+          dom.detailContent.appendChild(treeEl);
+          if (counter.nodes >= MAX_TREE_NODES) {
+            dom.detailContent.appendChild(createEl('p', { className: 'help-text' }, '노드 수가 많아 일부만 표시했습니다(최대 ' + MAX_TREE_NODES + '개).'));
+          }
+        } else {
+          if (!r.isJson) {
+            dom.detailContent.appendChild(createEl('p', { className: 'help-text' }, 'JSON으로 파싱된 행만 평탄화 키-값 표를 제공합니다.'));
+            return;
+          }
+          const flat = flattenObject(r.parsed, { maxDepth: MAX_FLATTEN_DEPTH, maxKeys: MAX_FLATTEN_KEYS_PER_ROW });
+          dom.detailContent.appendChild(createEl('p', { className: 'help-text', style: 'margin-bottom:8px;' },
+            '중첩 객체는 점(.), 배열은 [인덱스], 특수문자·빈 키는 ["키"] 형식으로 표기합니다.'));
+          const table = createEl('table', { className: 'kv-table' });
+          const thead = createEl('thead');
+          const trH = createEl('tr');
+          trH.append(createEl('th', null, '평탄화 키'), createEl('th', null, '값'));
+          thead.appendChild(trH);
+          const tbody = createEl('tbody');
+          Object.keys(flat.map).forEach((k) => {
+            const tr = createEl('tr');
+            tr.append(createEl('td', { className: 'mono' }, k), createEl('td', { className: 'mono' }, flat.map[k] === null ? 'null' : String(flat.map[k])));
+            tbody.appendChild(tr);
+          });
+          table.append(thead, tbody);
+          dom.detailContent.appendChild(table);
+          if (flat.truncated) {
+            dom.detailContent.appendChild(createEl('p', { className: 'help-text' }, '깊이 또는 키 개수 제한으로 일부 항목이 축약되었습니다.'));
+          }
+        }
+      }
+
+      function buildJsonTreeNode(val, keyName, depth, seen, counter) {
+        const container = createEl('div', { className: 'tree-node' });
+        if (counter.nodes >= MAX_TREE_NODES) return container;
+        counter.nodes++;
+
+        const line = createEl('div');
+        const isObj = val !== null && typeof val === 'object';
+
+        if (!isObj) {
+          if (keyName !== null) {
+            line.appendChild(createEl('span', { className: 'tree-key' }, keyName + ': '));
+          }
+          if (typeof val === 'string') {
+            if (val.length > 160) {
+              const span = createEl('span', { className: 'tree-str' }, '"' + val.slice(0, 160) + '…"');
+              const btn = createEl('button', { type: 'button', className: 'tree-toggle' }, '[전체 보기]');
+              let expanded = false;
+              btn.addEventListener('click', () => {
+                expanded = !expanded;
+                span.textContent = expanded ? ('"' + val + '"') : ('"' + val.slice(0, 160) + '…"');
+                btn.textContent = expanded ? '[접기]' : '[전체 보기]';
+              });
+              line.append(span, btn);
+            } else {
+              line.appendChild(createEl('span', { className: 'tree-str' }, '"' + val + '"'));
+            }
+          } else if (typeof val === 'number') {
+            line.appendChild(createEl('span', { className: 'tree-num' }, String(val)));
+          } else if (typeof val === 'boolean') {
+            line.appendChild(createEl('span', { className: 'tree-bool' }, String(val)));
+          } else {
+            line.appendChild(createEl('span', { className: 'tree-null' }, 'null'));
+          }
+          container.appendChild(line);
+          return container;
+        }
+
+        if (seen.has(val) || depth >= MAX_TREE_DEPTH) {
+          if (keyName !== null) line.appendChild(createEl('span', { className: 'tree-key' }, keyName + ': '));
+          line.appendChild(createEl('span', { className: 'tree-null' }, seen.has(val) ? '[Circular]' : '[깊이 제한 초과]'));
+          container.appendChild(line);
+          return container;
+        }
+
+        const isArr = Array.isArray(val);
+        const entries = isArr ? val.map((v, i) => ['[' + i + ']', v]) : Object.keys(val).map((k) => [k, val[k]]);
+        let isOpen = depth < 2;
+
+        const toggleBtn = createEl('button', { type: 'button', className: 'tree-toggle', 'aria-expanded': isOpen ? 'true' : 'false' }, isOpen ? '▾' : '▸');
+        line.appendChild(toggleBtn);
+        if (keyName !== null) line.appendChild(createEl('span', { className: 'tree-key' }, keyName + ': '));
+        line.appendChild(createEl('span', { className: 'tree-null' }, isArr ? ('Array(' + entries.length + ')') : ('Object{' + entries.length + '}')));
+        container.appendChild(line);
+
+        const childrenBox = createEl('div');
+        childrenBox.hidden = !isOpen;
+        let renderedChildren = false;
+
+        const renderChildren = () => {
+          if (renderedChildren) return;
+          renderedChildren = true;
+          seen.add(val);
+          for (let i = 0; i < entries.length; i++) {
+            if (counter.nodes >= MAX_TREE_NODES) break;
+            childrenBox.appendChild(buildJsonTreeNode(entries[i][1], entries[i][0], depth + 1, seen, counter));
+          }
+          seen.delete(val);
+        };
+
+        if (isOpen) renderChildren();
+        toggleBtn.addEventListener('click', () => {
+          isOpen = !isOpen;
+          toggleBtn.textContent = isOpen ? '▾' : '▸';
+          toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+          if (isOpen) renderChildren();
+          childrenBox.hidden = !isOpen;
+        });
+
+        container.appendChild(childrenBox);
+        return container;
+      }
+
+      /* ================= 클립보드 복사 ================= */
+      async function copySelectedRaw() {
+        const f = getActiveFile();
+        if (!f || f.selectedOrigIndex === null) return;
+        const text = f.records[f.selectedOrigIndex].raw;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            showNotice('info', '선택한 행의 원문을 클립보드에 복사했습니다.');
+            return;
+          }
+          throw new Error('NO_CLIPBOARD');
+        } catch (_) {
+          // 수동 복사 대안 제공
+          dom.dialogModalTitle.textContent = '수동 복사 안내';
+          clearNode(dom.dialogModalBody);
+          clearNode(dom.dialogModalFooter);
+          dom.dialogModalBody.appendChild(createEl('p', null, '브라우저에서 자동 복사가 거부되었습니다. 아래 텍스트를 직접 선택해 복사(Ctrl+C / Cmd+C)해 주세요.'));
+          const ta = createEl('textarea', { className: 'input mono', rows: '6', readonly: 'readonly' });
+          ta.value = text;
+          dom.dialogModalBody.appendChild(ta);
+          const closeBtn = createEl('button', { type: 'button', className: 'btn btn-primary' }, '닫기');
+          closeBtn.addEventListener('click', () => closeModal(dom.dialogModalBackdrop));
+          dom.dialogModalFooter.appendChild(closeBtn);
+          openModal(dom.dialogModalBackdrop);
+          ta.select();
+        }
+      }
+
+      /* ================= 내보내기 모달 ================= */
+      function openExportModal(kind) {
+        const f = getActiveFile();
+        if (!f || f.filteredIndices.length === 0) {
+          showNotice('warn', '내보낼 행이 없습니다. 필터 조건을 확인해 주세요.');
+          return;
+        }
+        state.exportKind = kind;
+        clearNode(dom.exportModalBody);
+
+        const win = getVisibleWindowIndices(f);
+        const visibleCount = Math.max(0, win.end - win.start);
+
+        if (kind === 'csv') {
+          dom.exportModalTitle.textContent = 'CSV 내보내기';
+          const secScope = createEl('div', { className: 'form-section' });
+          secScope.appendChild(createEl('h3', null, '내보내기 범위'));
+          const rStack = createEl('div', { className: 'radio-stack' });
+          rStack.innerHTML = ''; // 안전: 빈 문자열만
+          const mkRadio = (name, val, text, checked) => {
+            const l = createEl('label', { className: 'check-label' });
+            const inp = createEl('input', { type: 'radio', name, value: val });
+            inp.checked = checked;
+            l.append(inp, createEl('span', null, text));
+            return l;
+          };
+          rStack.append(
+            mkRadio('csvScope', 'all', '현재 필터 결과 전체 (' + f.filteredIndices.length.toLocaleString() + '행)', true),
+            mkRadio('csvScope', 'visible', '현재 화면에 표시된 행 (' + visibleCount.toLocaleString() + '행)', false)
+          );
+          secScope.appendChild(rStack);
+
+          const secOpt = createEl('div', { className: 'form-section' });
+          secOpt.appendChild(createEl('h3', null, 'CSV 형식 및 보안 옵션'));
+          const optStack = createEl('div', { className: 'radio-stack' });
+          const mkChk = (id, text, checked) => {
+            const l = createEl('label', { className: 'check-label' });
+            const inp = createEl('input', { type: 'checkbox', id });
+            inp.checked = checked;
+            l.append(inp, createEl('span', null, text));
+            return l;
+          };
+          optStack.append(
+            mkChk('expCsvBom', 'UTF-8 BOM 포함 (Excel 한글 깨짐 방지)', true),
+            mkChk('expCsvSafe', '스프레드시트 수식 안전 처리 (=, +, -, @ 앞에 작은따옴표 추가)', true),
+            mkChk('expCsvRaw', '원문(raw) 컬럼 포함 (파일 크기가 커질 수 있음)', false)
+          );
+          secOpt.append(optStack, createEl('p', { className: 'help-text' },
+            '수식 안전 처리를 끄면 원본 값 그대로 저장됩니다. 원문 컬럼을 포함하면 전체 로그 본문이 CSV에 복제됩니다.'));
+          dom.exportModalBody.append(secScope, secOpt);
+        } else if (kind === 'json') {
+          dom.exportModalTitle.textContent = 'JSON / JSONL 내보내기';
+          const secMode = createEl('div', { className: 'form-section' });
+          secMode.appendChild(createEl('h3', null, '저장 형식 선택 (대상: 필터 결과 ' + f.filteredIndices.length.toLocaleString() + '행)'));
+          const rStack = createEl('div', { className: 'radio-stack' });
+          const mkRadio = (val, text, checked) => {
+            const l = createEl('label', { className: 'check-label' });
+            const inp = createEl('input', { type: 'radio', name: 'jsonMode', value: val });
+            inp.checked = checked;
+            l.append(inp, createEl('span', null, text));
+            return l;
+          };
+          rStack.append(
+            mkRadio('json_values', 'JSON 배열 — 파싱 성공 행만 (.json)', true),
+            mkRadio('json_diagnostic', 'JSON 배열 — 진단 모드 {lineNumber, raw, parsed, parseError} (.json)', false),
+            mkRadio('jsonl_raw', 'JSONL — 필터된 원본 줄 그대로 (.jsonl)', false),
+            mkRadio('jsonl_reserialized', 'JSONL — 파싱 성공 행을 JSON.stringify로 재직렬화 (.jsonl)', false)
+          );
+          secMode.appendChild(rStack);
+          dom.exportModalBody.appendChild(secMode);
+        } else {
+          dom.exportModalTitle.textContent = '원문 TXT 내보내기';
+          const sec = createEl('div', { className: 'form-section' });
+          sec.appendChild(createEl('h3', null, '내보내기 요약'));
+          sec.appendChild(createEl('p', null, '현재 필터 결과 ' + f.filteredIndices.length.toLocaleString() + '행의 원문을 줄바꿈(LF)으로 연결해 .txt 파일로 저장합니다.'));
+          dom.exportModalBody.appendChild(sec);
+        }
+
+        openModal(dom.exportModalBackdrop);
+      }
+
+      function executeExport() {
+        const f = getActiveFile();
+        if (!f || f.filteredIndices.length === 0) return;
+        const baseName = sanitizeFilename(f.rawName);
+
+        if (state.exportKind === 'csv') {
+          const scopeEl = dom.exportModalBody.querySelector('input[name="csvScope"]:checked');
+          const scope = scopeEl ? scopeEl.value : 'all';
+          let targetIndices = f.filteredIndices;
+          if (scope === 'visible') {
+            const win = getVisibleWindowIndices(f);
+            targetIndices = f.filteredIndices.slice(win.start, win.end);
+          }
+          const bom = $('expCsvBom').checked;
+          const safeFormula = $('expCsvSafe').checked;
+          const includeRaw = $('expCsvRaw').checked;
+          const res = generateCsv(f.records, targetIndices, { bom, safeFormula, includeRaw });
+          triggerDownload(res.content, baseName + '_filtered.csv', 'text/csv;charset=utf-8');
+          trackEvent('export_csv', { safe_formula: safeFormula ? 1 : 0 });
+          closeModal(dom.exportModalBackdrop);
+          if (res.columnsTruncated) {
+            showNotice('info', 'CSV 내보내기가 완료되었습니다. 평탄화 키가 많아 최대 ' + MAX_CSV_COLUMNS + '개 동적 열까지만 포함했습니다.');
+          } else {
+            showNotice('info', 'CSV 파일(' + res.rowCount.toLocaleString() + '행)을 다운로드했습니다.');
+          }
+        } else if (state.exportKind === 'json') {
+          const modeEl = dom.exportModalBody.querySelector('input[name="jsonMode"]:checked');
+          const mode = modeEl ? modeEl.value : 'json_values';
+          const res = generateJsonExport(f.records, f.filteredIndices, mode);
+          triggerDownload(res.content, baseName + '_filtered.' + res.ext, res.mime);
+          trackEvent('export_json', { export_mode: mode });
+          closeModal(dom.exportModalBackdrop);
+          showNotice('info', res.ext.toUpperCase() + ' 파일(' + res.count.toLocaleString() + '건)을 다운로드했습니다.');
+        } else {
+          const res = generateTxtExport(f.records, f.filteredIndices);
+          triggerDownload(res.content, baseName + '_filtered.txt', res.mime);
+          trackEvent('export_txt', {});
+          closeModal(dom.exportModalBackdrop);
+          showNotice('info', 'TXT 파일(' + res.count.toLocaleString() + '행)을 다운로드했습니다.');
+        }
+      }
+
+      /* ================= 내장 자동 테스트 (14개) ================= */
+      function runBuiltInTests() {
+        const results = [];
+        function test(name, fn) {
+          try {
+            fn();
+            results.push({ name, pass: true, reason: '' });
+          } catch (err) {
+            results.push({ name, pass: false, reason: err && err.message ? err.message : String(err) });
+          }
+        }
+        function assertEqual(actual, expected, msg) {
+          if (actual !== expected) {
+            throw new Error((msg || '불일치') + ' (예상: ' + JSON.stringify(expected) + ', 실제: ' + JSON.stringify(actual) + ')');
+          }
+        }
+        function assertTrue(cond, msg) {
+          if (!cond) throw new Error(msg || '조건 불만족');
+        }
+
+        // 1. 기본 JSONL 객체 3행
+        test('1. 기본 JSONL 3행 파싱 (timestamp, level, message)', () => {
+          const sample = [
+            '{"timestamp":"2026-12-26T01:00:00Z","level":"INFO","message":"서버 시작"}',
+            '{"timestamp":"2026-12-26T01:01:00Z","level":"WARN","message":"지연 감지"}',
+            '{"timestamp":"2026-12-26T01:02:00Z","level":"ERROR","message":"연결 실패"}'
+          ].join('\n');
+          const res = parseLogTextSync(sample, 'basic.jsonl');
+          assertEqual(res.mode, 'jsonl', '형식 판별');
+          assertEqual(res.stats.ok, 3, '성공 행 수');
+          assertEqual(res.records[2].level, 'ERROR', '레벨 추출');
+          assertEqual(res.records[0].message, '서버 시작', '메시지 추출');
+        });
+
+        // 2. 중첩 객체·배열 평탄화 및 특수문자 키 충돌 방지
+        test('2. 중첩 객체·배열 및 특수문자 키 평탄화', () => {
+          const obj = { user: { name: 'Kim' }, items: [{ sku: 'A1' }], 'user.name': 'LiteralDot', '': 'EmptyKey' };
+          const flat = flattenObject(obj).map;
+          assertEqual(flat['user.name'], 'Kim', '중첩 객체 경로');
+          assertEqual(flat['items[0].sku'], 'A1', '배열 내부 객체 경로');
+          assertEqual(flat['["user.name"]'], 'LiteralDot', '점 포함 키 충돌 방지');
+          assertEqual(flat['[""]'], 'EmptyKey', '빈 문자열 키 보존');
+        });
+
+        // 3. 한글 메시지 및 이모지 UTF-8 보존
+        test('3. 한글 메시지와 이모지 UTF-8 보존', () => {
+          const sample = '\uFEFF{"level":"INFO","message":"결제 완료 🎉 한글 테스트"}';
+          const res = parseLogTextSync(sample, 'utf8.jsonl');
+          assertTrue(res.hadBom, 'BOM 감지');
+          assertEqual(res.records[0].message, '결제 완료 🎉 한글 테스트', 'UTF-8 보존');
+        });
+
+        // 4. 레벨 필터 (ERROR/WARN/INFO/DEBUG 및 대소문자 키/별칭)
+        test('4. 레벨 필터 및 별칭/대문자 키 정규화', () => {
+          const sample = [
+            '{"LEVEL":"fatal","message":"m1"}',
+            '{"severity":"warning","message":"m2"}',
+            '{"level":"info","message":"m3"}',
+            '{"lvl":"dbg","message":"m4"}'
+          ].join('\n');
+          const res = parseLogTextSync(sample, 'lvl.jsonl');
+          const flt = createDefaultFilters();
+          flt.levels = new Set(['ERROR', 'WARN']);
+          const out = applyFilters(res.records, flt);
+          assertEqual(out.indices.length, 2, 'ERROR+WARN 필터 수');
+          assertEqual(res.records[out.indices[0]].level, 'ERROR', 'fatal->ERROR');
+          assertEqual(res.records[out.indices[1]].level, 'WARN', 'warning->WARN');
+        });
+
+        // 5. ISO timestamp 시간 범위 필터 + 숫자 타임스탬프
+        test('5. ISO timestamp 시간 범위 필터 및 숫자 시간 단위 추정', () => {
+          const sample = [
+            '{"timestamp":"2026-12-26T01:00:00Z","message":"a"}',
+            '{"timestamp":"2026-12-26T02:00:00Z","message":"b"}',
+            '{"timestamp":1766718000,"message":"c"}'
+          ].join('\n');
+          const res = parseLogTextSync(sample, 'time.jsonl');
+          assertTrue(res.records[2].timeMs !== null && res.records[2].timeUncertain, '초 단위 숫자 시간 추정');
+          const flt = createDefaultFilters();
+          flt.timeStartMs = Date.parse('2026-12-26T01:30:00Z');
+          flt.timeEndMs = Date.parse('2026-12-26T02:30:00Z');
+          flt.includeUnknownTime = false;
+          const out = applyFilters(res.records, flt);
+          assertEqual(out.indices.length, 1, '시간 범위 일치 행 수');
+          assertEqual(res.records[out.indices[0]].message, 'b', '범위 내 행 확인');
+        });
+
+        // 6. 잘못된 JSON 행 1개 오류 보존 + 나머지 정상 표시
+        test('6. 손상된 JSON 행 오류 분리 및 정상 행 유지', () => {
+          const sample = '{"level":"INFO","message":"ok1"}\n{broken json\n{"level":"ERROR","message":"ok2"}';
+          const res = parseLogTextSync(sample, 'broken.jsonl');
+          assertEqual(res.stats.ok, 2, '성공 행');
+          assertEqual(res.stats.err, 1, '오류 행');
+          assertEqual(res.records[1].jsonType, 'error', '2행 오류 분류');
+          assertTrue(res.records[1].raw.includes('{broken'), '원문 보존');
+        });
+
+        // 7. 빈 파일, BOM만 있는 파일, 빈 줄 처리
+        test('7. 빈 파일·BOM 전용·빈 줄 처리', () => {
+          assertEqual(parseLogTextSync('', 'empty.log').emptyKind, 'empty', '빈 파일');
+          assertEqual(parseLogTextSync('\uFEFF', 'bom.log').emptyKind, 'bom_only', 'BOM 전용');
+          assertEqual(parseLogTextSync('\n  \n\r\n', 'blank.log').emptyKind, 'blank_only', '빈 줄만');
+          const withTrailing = parseLogTextSync('{"a":1}\n', 'trail.jsonl');
+          assertEqual(withTrailing.stats.total, 1, '끝 개행으로 가짜 행 미생성');
+        });
+
+        // 8. 일반 텍스트 로그 자동 판별 및 날짜/레벨 추정
+        test('8. 일반 텍스트 로그 자동 판별 및 날짜/레벨 추정', () => {
+          const sample = '2026-12-26 10:15:30 [ERROR] Database connection timeout\n2026-12-26 10:15:31 [INFO] Retry scheduled';
+          const res = parseLogTextSync(sample, 'server.log');
+          assertEqual(res.mode, 'plain', '일반 로그 판별');
+          assertEqual(res.records[0].level, 'ERROR', '레벨 추정');
+          assertTrue(res.records[0].timeMs !== null, '날짜 추정');
+        });
+
+        // 9. CSV 쉼표, 큰따옴표, 줄바꿈 이스케이프
+        test('9. CSV RFC 4180 이스케이프 (쉼표·따옴표·줄바꿈·한글)', () => {
+          const sample = JSON.stringify({ message: '안녕, "로그"\n줄바꿈' });
+          const res = parseLogTextSync(sample, 'csv.jsonl');
+          const csv = generateCsv(res.records, [0], { bom: false, safeFormula: true });
+          assertTrue(csv.content.includes('"안녕, ""로그""\n줄바꿈"'), 'RFC 4180 이스케이프 확인');
+        });
+
+        // 10. CSV 수식 접두 문자 안전 처리 vs 원본 보존
+        test('10. CSV 수식 접두 문자(=, +, -, @) 안전 처리', () => {
+          const sample = '{"message":"=SUM(A1:A2)"}\n{"message":"+123"}';
+          const res = parseLogTextSync(sample, 'formula.jsonl');
+          const safeCsv = generateCsv(res.records, [0, 1], { bom: false, safeFormula: true });
+          const rawCsv = generateCsv(res.records, [0, 1], { bom: false, safeFormula: false });
+          assertTrue(safeCsv.content.includes("'=SUM(A1:A2)"), '안전 처리 접두사');
+          assertTrue(!rawCsv.content.includes("'=SUM(A1:A2)") && rawCsv.content.includes('=SUM(A1:A2)'), '원본 모드 유지');
+        });
+
+        // 11. JSON 배열 및 JSONL 직렬화 내보내기
+        test('11. JSON 배열 및 JSONL 내보내기 직렬화', () => {
+          const sample = '{"a":1}\n{bad}\n{"a":2}';
+          const res = parseLogTextSync(sample, 'exp.jsonl');
+          const arrExp = generateJsonExport(res.records, [0, 1, 2], 'json_values');
+          const diagExp = generateJsonExport(res.records, [0, 1, 2], 'json_diagnostic');
+          const jsonlExp = generateJsonExport(res.records, [0, 1, 2], 'jsonl_raw');
+          assertEqual(JSON.parse(arrExp.content).length, 2, '파싱 성공만 JSON 배열');
+          assertEqual(JSON.parse(diagExp.content).length, 3, '진단 모드 전체 행');
+          assertEqual(jsonlExp.content.split('\n').length, 3, 'JSONL 원문 줄 수');
+        });
+
+        // 12. 특수 HTML 문자열 실행 방지 (textContent 검증)
+        test('12. HTML/스크립트 문자열 텍스트 안전 렌더링', () => {
+          const payload = '<img src=x onerror="window.__xss=1"><script>alert(1)<\/script>';
+          const cell = createEl('span', null, payload);
+          assertEqual(cell.children.length, 0, '자식 HTML 요소 미생성');
+          assertEqual(cell.textContent, payload, '원문 텍스트 그대로 표시');
+        });
+
+        // 13. 깊은 객체 및 긴 메시지 제한 로직
+        test('13. 깊은 객체 및 긴 메시지 제한 방어', () => {
+          let deep = { leaf: 'end' };
+          for (let i = 0; i < 20; i++) deep = { nested: deep };
+          const flat = flattenObject(deep, { maxDepth: 6, maxKeys: 50 });
+          assertTrue(flat.truncated, '깊이 제한 작동');
+          const longMsg = 'A'.repeat(1000);
+          const summary = summarizeValue(longMsg, MAX_MSG_PREVIEW);
+          assertEqual(summary.length, MAX_MSG_PREVIEW + 1, '긴 메시지 요약 길이');
+        });
+
+        // 14. 여러 행의 서로 다른 키가 일관된 CSV 열로 정렬
+        test('14. 행별 다른 키의 일관된 CSV 열 정렬', () => {
+          const sample = '{"a":1,"b":2}\n{"b":20,"c":30}';
+          const res = parseLogTextSync(sample, 'cols.jsonl');
+          const csv = generateCsv(res.records, [0, 1], { bom: false, safeFormula: true });
+          const lines = csv.content.split('\r\n');
+          assertTrue(lines[0].endsWith(',a,b,c'), '헤더 일관 순서');
+          assertTrue(lines[1].endsWith(',1,2,'), '1행 누락 키 빈 셀');
+          assertTrue(lines[2].endsWith(',,20,30'), '2행 누락 키 빈 셀');
+        });
+
+        // 결과 렌더링
+        const passed = results.filter((r) => r.pass).length;
+        dom.testSummary.textContent = '총 ' + results.length + '개 테스트 중 ' + passed + '개 통과 / ' + (results.length - passed) + '개 실패';
+        clearNode(dom.testList);
+        results.forEach((r) => {
+          const li = createEl('li', { className: 'test-item' });
+          const left = createEl('div');
+          left.appendChild(createEl('div', null, r.name));
+          if (!r.pass && r.reason) {
+            left.appendChild(createEl('div', { className: 'error-text' }, r.reason));
+          }
+          const badge = createEl('span', { className: 'badge ' + (r.pass ? 'badge-ok' : 'badge-err') }, r.pass ? '통과' : '실패');
+          li.append(left, badge);
+          dom.testList.appendChild(li);
+        });
+
+        trackEvent('run_tests', { passed_count: passed, total_count: results.length });
+        openModal(dom.testModalBackdrop);
+      }
+
+      /* ================= 이벤트 바인딩 ================= */
+      function resetCurrentFilters() {
+        const f = getActiveFile();
+        if (!f) return;
+        f.filters = createDefaultFilters();
+        dom.serviceSearch.value = '';
+        dom.timeRangeError.hidden = true;
+        dom.regexError.hidden = true;
+        syncFilterControlsFromState(f);
+        renderServiceFilterList(f);
+        recomputeAndRenderList();
+        announce('필터를 초기화했습니다.');
+      }
+
+      function bindEvents() {
+        // 테마
+        dom.btnThemeToggle.addEventListener('click', () => {
+          const cur = document.documentElement.getAttribute('data-theme');
+          applyTheme(cur === 'dark' ? 'light' : 'dark', true);
+        });
+
+        // 파일 선택
+        const triggerPick = () => { dom.fileInput.value = ''; dom.fileInput.click(); };
+        $('btnPickFileEmpty').addEventListener('click', triggerPick);
+        $('btnOpenAnother').addEventListener('click', triggerPick);
+        dom.fileInput.addEventListener('change', (e) => {
+          if (e.target.files && e.target.files.length > 0) handleFileList(e.target.files);
+        });
+
+        // 드래그앤드롭
+        ['dragenter', 'dragover'].forEach((ev) => {
+          dom.dropzone.addEventListener(ev, (e) => {
+            e.preventDefault();
+            dom.dropzone.classList.add('drag-over');
+          });
+        });
+        ['dragleave', 'drop'].forEach((ev) => {
+          dom.dropzone.addEventListener(ev, (e) => {
+            e.preventDefault();
+            dom.dropzone.classList.remove('drag-over');
+          });
+        });
+        dom.dropzone.addEventListener('drop', (e) => {
+          if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            handleFileList(e.dataTransfer.files);
+          }
+        });
+        dom.dropzone.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            triggerPick();
+          }
+        });
+
+        // 작업 취소
+        dom.btnCancelLoad.addEventListener('click', () => {
+          if (state.cancelToken) state.cancelToken.cancelled = true;
+        });
+
+        // 요약 카드 클릭 필터
+        $('sumCardTotal').addEventListener('click', () => {
+          const f = getActiveFile();
+          if (!f) return;
+          f.filters.parseStatus = 'all';
+          dom.parseStatusFilter.value = 'all';
+          recomputeAndRenderList();
+        });
+        $('sumCardOk').addEventListener('click', () => {
+          const f = getActiveFile();
+          if (!f) return;
+          f.filters.parseStatus = 'ok';
+          dom.parseStatusFilter.value = 'ok';
+          recomputeAndRenderList();
+        });
+        $('sumCardErr').addEventListener('click', () => {
+          const f = getActiveFile();
+          if (!f) return;
+          f.filters.parseStatus = 'error';
+          dom.parseStatusFilter.value = 'error';
+          recomputeAndRenderList();
+        });
+
+        // 해석 방식 변경
+        $('btnModeJsonl').addEventListener('click', () => {
+          const f = getActiveFile();
+          if (f && f.mode !== 'jsonl') reloadFileWithOptions(f, { mode: 'jsonl' });
+        });
+        $('btnModePlain').addEventListener('click', () => {
+          const f = getActiveFile();
+          if (f && f.mode !== 'plain') reloadFileWithOptions(f, { mode: 'plain' });
+        });
+        dom.selectMessageKey.addEventListener('change', () => {
+          const f = getActiveFile();
+          if (f) reloadFileWithOptions(f, { parseOpts: { messageKey: dom.selectMessageKey.value } });
+        });
+        dom.selectTsUnit.addEventListener('change', () => {
+          const f = getActiveFile();
+          if (f) reloadFileWithOptions(f, { parseOpts: { tsUnit: dom.selectTsUnit.value } });
+        });
+        $('btnReopenEncoding').addEventListener('click', () => {
+          const f = getActiveFile();
+          if (f) showEncodingDialog(f);
+        });
+
+        // 필터 입력 (검색 디바운스)
+        dom.searchInput.addEventListener('input', () => {
+          const f = getActiveFile();
+          if (!f) return;
+          f.filters.query = dom.searchInput.value;
+          if (state.debounceTimer) window.clearTimeout(state.debounceTimer);
+          state.debounceTimer = window.setTimeout(recomputeAndRenderList, 160);
+        });
+        dom.searchTarget.addEventListener('change', () => {
+          const f = getActiveFile();
+          if (!f) return;
+          f.filters.target = dom.searchTarget.value;
+          recomputeAndRenderList();
+        });
+        dom.chkCaseSensitive.addEventListener('change', () => {
+          const f = getActiveFile();
+          if (!f) return;
+          f.filters.caseSensitive = dom.chkCaseSensitive.checked;
+          recomputeAndRenderList();
+        });
+        dom.chkRegex.addEventListener('change', () => {
+          const f = getActiveFile();
+          if (!f) return;
+          f.filters.useRegex = dom.chkRegex.checked;
+          dom.regexHint.hidden = !f.filters.useRegex;
+          recomputeAndRenderList();
+        });
+
+        dom.levelFilterGrid.addEventListener('change', (e) => {
+          const f = getActiveFile();
+          if (!f || !e.target || e.target.type !== 'checkbox') return;
+          if (e.target.checked) f.filters.levels.add(e.target.value);
+          else f.filters.levels.delete(e.target.value);
+          recomputeAndRenderList();
+        });
+
+        dom.timeStart.addEventListener('change', recomputeAndRenderList);
+        dom.timeEnd.addEventListener('change', recomputeAndRenderList);
+        dom.chkIncludeUnknownTime.addEventListener('change', () => {
+          const f = getActiveFile();
+          if (!f) return;
+          f.filters.includeUnknownTime = dom.chkIncludeUnknownTime.checked;
+          recomputeAndRenderList();
+        });
+
+        dom.serviceSearch.addEventListener('input', () => {
+          const f = getActiveFile();
+          if (f) renderServiceFilterList(f);
+        });
+
+        dom.parseStatusFilter.addEventListener('change', () => {
+          const f = getActiveFile();
+          if (!f) return;
+          f.filters.parseStatus = dom.parseStatusFilter.value;
+          recomputeAndRenderList();
+        });
+        dom.chkExcludeEmptyMsg.addEventListener('change', () => {
+          const f = getActiveFile();
+          if (!f) return;
+          f.filters.excludeEmptyMsg = dom.chkExcludeEmptyMsg.checked;
+          recomputeAndRenderList();
+        });
+        dom.chkShowEmptyLines.addEventListener('change', () => {
+          const f = getActiveFile();
+          if (!f) return;
+          f.filters.showEmptyLines = dom.chkShowEmptyLines.checked;
+          recomputeAndRenderList();
+        });
+
+        // 정렬
+        dom.sortBy.addEventListener('change', () => {
+          const f = getActiveFile();
+          if (!f) return;
+          f.filters.sortBy = dom.sortBy.value;
+          recomputeAndRenderList();
+        });
+        dom.sortDir.addEventListener('change', () => {
+          const f = getActiveFile();
+          if (!f) return;
+          f.filters.sortDir = dom.sortDir.value;
+          recomputeAndRenderList();
+        });
+
+        // 필터 초기화
+        $('btnResetFilters').addEventListener('click', resetCurrentFilters);
+        $('btnResetFiltersTop').addEventListener('click', resetCurrentFilters);
+        $('btnResetFromEmpty').addEventListener('click', resetCurrentFilters);
+
+        // 가상 스크롤
+        dom.virtualViewport.addEventListener('scroll', () => {
+          const f = getActiveFile();
+          if (f) renderVirtualList(f, false);
+        });
+
+        // 상세 패널 탭
+        document.querySelectorAll('.detail-tab').forEach((tabBtn) => {
+          tabBtn.addEventListener('click', () => {
+            state.detailTab = tabBtn.dataset.tab;
+            document.querySelectorAll('.detail-tab').forEach((b) => {
+              const active = b === tabBtn;
+              b.classList.toggle('active', active);
+              b.setAttribute('aria-selected', active ? 'true' : 'false');
+            });
+            const f = getActiveFile();
+            if (f) renderDetailPanel(f);
+          });
+        });
+
+        dom.btnCopyRaw.addEventListener('click', copySelectedRaw);
+
+        // 모바일 패널 토글
+        $('btnToggleFilterMobile').addEventListener('click', (e) => {
+          const collapsed = dom.filterPanel.classList.toggle('mobile-collapsed');
+          e.currentTarget.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+          e.currentTarget.textContent = collapsed ? '필터 열기' : '필터 닫기';
+        });
+        $('btnToggleDetailMobile').addEventListener('click', (e) => {
+          const collapsed = dom.detailPanel.classList.toggle('mobile-collapsed');
+          e.currentTarget.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+          e.currentTarget.textContent = collapsed ? '상세 패널 열기' : '상세 패널 닫기';
+        });
+
+        // 내보내기
+        dom.btnExportCsv.addEventListener('click', () => openExportModal('csv'));
+        dom.btnExportJson.addEventListener('click', () => openExportModal('json'));
+        dom.btnExportTxt.addEventListener('click', () => openExportModal('txt'));
+        dom.btnConfirmExport.addEventListener('click', executeExport);
+
+        // 테스트 실행
+        $('btnRunTests').addEventListener('click', runBuiltInTests);
+        $('btnRerunTests').addEventListener('click', runBuiltInTests);
+
+        // 모달 닫기 (버튼 / 배경 클릭 / Escape)
+        document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const target = $(btn.getAttribute('data-close-modal'));
+            if (target) closeModal(target);
+          });
+        });
+        [dom.exportModalBackdrop, dom.testModalBackdrop, dom.dialogModalBackdrop].forEach((bd) => {
+          bd.addEventListener('click', (e) => {
+            if (e.target === bd) closeModal(bd);
+          });
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            [dom.exportModalBackdrop, dom.testModalBackdrop, dom.dialogModalBackdrop].forEach((bd) => {
+              if (bd.classList.contains('open')) closeModal(bd);
+            });
+          }
+        });
+
+        window.addEventListener('beforeunload', () => {
+          if (state.debounceTimer) window.clearTimeout(state.debounceTimer);
+          if (state.cancelToken) state.cancelToken.cancelled = true;
+        });
+      }
+
+      /* ================= 초기화 ================= */
+      initTheme();
+      bindEvents();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

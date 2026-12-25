@@ -1,0 +1,3174 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ODS 뷰어 — K앱박스</title>
+  <meta name="description" content="LibreOffice와 공공기관에서 사용하는 ODS 스프레드시트를 브라우저에서 열어보고 CSV로 저장하는 무료 도구">
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-SKQZEFH4ZR', { anonymize_ip: true });
+  </script>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-2: #f0f2f6;
+      --surface-hover: #e9edf4;
+      --border: #d8dee6;
+      --border-strong: #b8c2cf;
+      --text: #161b22;
+      --text-muted: #57606a;
+      --accent: #1f6feb;
+      --accent-hover: #1558c0;
+      --accent-soft: #e7f0ff;
+      --danger: #cf222e;
+      --danger-soft: #ffebe9;
+      --warn: #9a6700;
+      --warn-soft: #fff8c5;
+      --success: #1a7f37;
+      --success-soft: #dafbe1;
+      --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --focus: 0 0 0 3px rgba(31, 111, 235, 0.35);
+      --grid-header-bg: #eef1f5;
+      --grid-selected-bg: #dbeafe;
+      --grid-selected-border: #1f6feb;
+      --grid-match-bg: #fef08a;
+      --grid-merged-bg: #f8fafc;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-2: #21262d;
+      --surface-hover: #2b313a;
+      --border: #30363d;
+      --border-strong: #484f58;
+      --text: #e6edf3;
+      --text-muted: #8b949e;
+      --accent: #58a6ff;
+      --accent-hover: #79b8ff;
+      --accent-soft: rgba(88, 166, 255, 0.16);
+      --danger: #f85149;
+      --danger-soft: rgba(248, 81, 73, 0.16);
+      --warn: #d29922;
+      --warn-soft: rgba(210, 153, 34, 0.18);
+      --success: #3fb950;
+      --success-soft: rgba(63, 185, 80, 0.16);
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+      --grid-header-bg: #1c2128;
+      --grid-selected-bg: rgba(88, 166, 255, 0.22);
+      --grid-selected-border: #58a6ff;
+      --grid-match-bg: rgba(210, 153, 34, 0.35);
+      --grid-merged-bg: #1a2029;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.5;
+      min-height: 100%;
+      overflow-x: hidden;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: none;
+      box-shadow: var(--focus);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .app-shell {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 16px 20px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Header */
+    .app-header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .brand-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      letter-spacing: -0.01em;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .app-subtitle {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.05s;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 13px;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+
+    /* Banners */
+    .banner {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      font-size: 14px;
+    }
+
+    .banner-info { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+    .banner-warn { background: var(--warn-soft); border-color: var(--warn); color: var(--text); }
+    .banner-error { background: var(--danger-soft); border-color: var(--danger); color: var(--text); }
+    .banner-success { background: var(--success-soft); border-color: var(--success); color: var(--text); }
+
+    .banner-content {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .banner-title { font-weight: 700; }
+    .banner-actions { display: flex; gap: 8px; flex-shrink: 0; align-items: center; }
+
+    .hidden { display: none !important; }
+
+    /* Welcome / Dropzone */
+    .welcome-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface-2);
+      padding: 36px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .dropzone.drag-over {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .dropzone-icon {
+      width: 48px;
+      height: 48px;
+      color: var(--accent);
+    }
+
+    .dropzone-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .dropzone-desc {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text-muted);
+      max-width: 540px;
+    }
+
+    .privacy-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .info-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+    }
+
+    .info-box h3 {
+      margin: 0 0 6px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .info-box p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Progress Bar / Processing State */
+    .processing-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      text-align: center;
+    }
+
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Workspace */
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .summary-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow);
+    }
+
+    .summary-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .meta-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      max-width: 280px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .meta-chip strong { font-weight: 700; }
+
+    .summary-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* 3-Column Layout for Desktop 1440px */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr) 290px;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .panel-body {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Sheet List */
+    .sheet-filter-input {
+      width: 100%;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 13px;
+    }
+
+    .sheet-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 380px;
+      overflow-y: auto;
+    }
+
+    .sheet-item-btn {
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    .sheet-item-btn:hover {
+      background: var(--surface-hover);
+    }
+
+    .sheet-item-btn[aria-selected="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .sheet-item-name {
+      font-size: 13px;
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sheet-item-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .file-meta-list {
+      margin: 0;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 4px 10px;
+      font-size: 12px;
+    }
+
+    .file-meta-list dt { color: var(--text-muted); }
+    .file-meta-list dd { margin: 0; font-weight: 600; word-break: break-all; }
+
+    /* Center Grid Panel */
+    .toolbar {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface);
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .input-sm {
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 13px;
+    }
+
+    .address-input { width: 92px; font-family: var(--mono); text-transform: uppercase; }
+    .search-input { width: 190px; }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .search-status-bar {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+
+    .search-results-list {
+      max-height: 150px;
+      overflow-y: auto;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      list-style: none;
+      margin: 0;
+      padding: 4px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .search-result-btn {
+      width: 100%;
+      text-align: left;
+      padding: 5px 8px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .search-result-btn:hover { background: var(--surface-hover); }
+    .search-result-btn.active { background: var(--accent-soft); border-color: var(--accent); }
+    .search-result-loc { font-family: var(--mono); font-weight: 700; color: var(--accent); flex-shrink: 0; }
+    .search-result-val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Spreadsheet Table */
+    .grid-container {
+      width: 100%;
+      overflow: auto;
+      max-height: 540px;
+      position: relative;
+      background: var(--surface);
+    }
+
+    .sheet-table {
+      border-collapse: separate;
+      border-spacing: 0;
+      width: max-content;
+      min-width: 100%;
+      font-size: 13px;
+    }
+
+    .sheet-table th, .sheet-table td {
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 5px 8px;
+      vertical-align: middle;
+    }
+
+    .sheet-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      background: var(--grid-header-bg);
+      font-weight: 700;
+      text-align: center;
+      color: var(--text-muted);
+      min-width: 96px;
+      max-width: 240px;
+      user-select: none;
+    }
+
+    .sheet-table thead th.corner-th {
+      left: 0;
+      z-index: 4;
+      min-width: 48px;
+      width: 48px;
+    }
+
+    .sheet-table tbody th.row-th {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: var(--grid-header-bg);
+      font-weight: 600;
+      text-align: right;
+      color: var(--text-muted);
+      min-width: 48px;
+      width: 48px;
+      font-family: var(--mono);
+      font-size: 12px;
+      user-select: none;
+    }
+
+    .sheet-table th.active-header {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .sheet-table td.grid-cell {
+      max-width: 240px;
+      min-width: 96px;
+      height: 30px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: cell;
+      background: var(--surface);
+    }
+
+    .sheet-table td.grid-cell.num-cell {
+      text-align: right;
+      font-family: var(--mono);
+    }
+
+    .sheet-table td.grid-cell.merged-start {
+      background: var(--grid-merged-bg);
+      white-space: normal;
+      word-break: break-word;
+    }
+
+    .sheet-table td.grid-cell.search-match {
+      background: var(--grid-match-bg);
+    }
+
+    .sheet-table td.grid-cell.selected-cell {
+      background: var(--grid-selected-bg);
+      outline: 2px solid var(--grid-selected-border);
+      outline-offset: -2px;
+    }
+
+    .empty-sheet-notice {
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .pagination-bar {
+      padding: 8px 12px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Cell Detail Panel */
+    .detail-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .detail-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .detail-value {
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .detail-value.mono { font-family: var(--mono); font-size: 12px; }
+
+    .badge-type {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    /* Mobile Panel Toggles */
+    .mobile-toggles {
+      display: none;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-dialog {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-title { margin: 0; font-size: 16px; font-weight: 700; }
+
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .form-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-row label { font-size: 13px; font-weight: 600; }
+
+    .export-preview-box {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .all-sheets-export-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .all-sheets-export-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+    }
+
+    /* Built-in Test & QA Section */
+    .qa-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .qa-summary {
+      padding: 12px 16px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .qa-body {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .test-results-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .test-item {
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .test-item.pass { border-left: 4px solid var(--success); background: var(--success-soft); }
+    .test-item.fail { border-left: 4px solid var(--danger); background: var(--danger-soft); }
+
+    .test-item-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 700;
+    }
+
+    .qa-checklist {
+      margin: 0;
+      padding-left: 20px;
+      font-size: 13px;
+      color: var(--text-muted);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px 16px;
+    }
+
+    /* Bottom Standard 2 Cards */
+    .bottom-cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 8px;
+    }
+
+    .promo-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px 20px;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      text-decoration: none;
+      color: inherit;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    a.promo-card:hover {
+      border-color: var(--accent);
+      background: var(--surface-2);
+    }
+
+    .promo-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .promo-text h2 {
+      margin: 0 0 4px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .promo-text p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .promo-badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      vertical-align: middle;
+    }
+
+    .promo-action {
+      margin-top: 10px;
+    }
+
+    /* Footer */
+    .app-footer {
+      text-align: center;
+      padding: 12px 8px 4px;
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* Responsive: Tablet & Mobile */
+    @media (max-width: 1120px) {
+      .workspace-grid {
+        grid-template-columns: 220px minmax(0, 1fr);
+      }
+      .detail-panel {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .app-shell { padding: 10px 10px 24px; gap: 12px; }
+      .app-header { padding: 12px 14px; }
+      .info-grid { grid-template-columns: 1fr; }
+      .mobile-toggles { display: flex; }
+      .workspace-grid { grid-template-columns: minmax(0, 1fr); }
+      .left-panel.mobile-collapsed,
+      .detail-panel.mobile-collapsed { display: none; }
+      .test-results-list, .qa-checklist, .bottom-cards { grid-template-columns: 1fr; }
+      .search-input { width: 140px; }
+    }
+
+    @media (max-width: 380px) {
+      .app-title { font-size: 18px; }
+      .btn { padding: 7px 10px; font-size: 13px; }
+      .search-input { width: 120px; }
+      .address-input { width: 76px; }
+    }
+  </style>
+</head><body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand-group">
+        <div class="brand-top">
+          <span class="brand-badge">K앱박스</span>
+          <h1 class="app-title">ODS 뷰어</h1>
+        </div>
+        <p class="app-subtitle">ODS 스프레드시트를 열어 시트를 확인하고 CSV로 저장합니다.</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="btnToggleQa" class="btn btn-sm" aria-expanded="false" aria-controls="qaSection">
+          내장 테스트
+        </button>
+        <button type="button" id="btnTheme" class="btn btn-sm" aria-label="라이트 및 다크 테마 전환">
+          <span id="themeIcon" aria-hidden="true">🌙</span>
+          <span id="themeLabel">다크 모드</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="liveRegion" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+    <div id="cdnBanner" class="banner banner-warn hidden" role="alert">
+      <div class="banner-content">
+        <div class="banner-title" id="cdnBannerTitle">ZIP 읽기 라이브러리 로딩 중</div>
+        <div id="cdnBannerText">JSZip 3.10.1을 불러오는 중입니다. 잠시만 기다려 주세요.</div>
+      </div>
+      <div class="banner-actions">
+        <button type="button" id="btnRetryCdn" class="btn btn-sm hidden">다시 시도</button>
+      </div>
+    </div>
+
+    <div id="errorBanner" class="banner banner-error hidden" role="alert">
+      <div class="banner-content">
+        <div class="banner-title" id="errorTitle">파일을 열 수 없습니다</div>
+        <div id="errorMessage"></div>
+      </div>
+      <div class="banner-actions">
+        <button type="button" id="btnErrorRetry" class="btn btn-sm">다시 파일 선택</button>
+        <button type="button" id="btnErrorClose" class="btn btn-sm btn-ghost" aria-label="오류 메시지 닫기">닫기</button>
+      </div>
+    </div>
+
+    <div id="warningBanner" class="banner banner-warn hidden" role="status">
+      <div class="banner-content">
+        <div class="banner-title">해석 제한 안내</div>
+        <div id="warningMessage"></div>
+      </div>
+      <div class="banner-actions">
+        <button type="button" id="btnWarningClose" class="btn btn-sm btn-ghost" aria-label="안내 닫기">닫기</button>
+      </div>
+    </div>
+
+    <main id="mainContent">
+      <input type="file" id="fileInput" accept=".ods,application/vnd.oasis.opendocument.spreadsheet" class="sr-only" aria-label="ODS 파일 선택">
+
+      <section id="welcomeView" class="welcome-card" aria-label="파일 선택 화면">
+        <div id="dropzone" class="dropzone" tabindex="0" role="region" aria-label="ODS 파일 드롭 영역">
+          <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="8" y1="13" x2="16" y2="13"/>
+            <line x1="8" y1="17" x2="16" y2="17"/>
+          </svg>
+          <h2 class="dropzone-title">파일을 여기에 놓거나 선택하세요</h2>
+          <p class="dropzone-desc">
+            ODS는 ZIP 압축 컨테이너 안에 XML 시트 데이터를 담는 개방형 스프레드시트 형식입니다.
+            권장 파일 크기는 50MB 이하입니다.
+          </p>
+          <button type="button" id="btnSelectFile" class="btn btn-primary" disabled>
+            ODS 파일 선택
+          </button>
+          <div class="privacy-pill">
+            <span aria-hidden="true">🔒</span>
+            <span>파일은 브라우저 안에서 처리되며 서버로 전송되지 않습니다</span>
+          </div>
+        </div>
+
+        <div class="info-grid">
+          <div class="info-box">
+            <h3>지원하는 항목</h3>
+            <p>여러 시트 탐색, 텍스트·숫자·날짜·통화·백분율·불리언 값, 반복 행/열, 병합 셀, 저장된 수식 캐시 값 확인, CSV/TSV 내보내기</p>
+          </div>
+          <div class="info-box">
+            <h3>지원하지 않는 항목</h3>
+            <p>수식 재계산, 암호화된 ODS, 차트, 피벗 테이블, 매크로, 외부 데이터 연결, 복잡한 조건부 서식 및 임베디드 객체</p>
+          </div>
+          <div class="info-box">
+            <h3>로컬 안전 처리</h3>
+            <p>이 브라우저에서 열기만 수행하며 원본 파일을 수정하거나 서버로 전송하지 않습니다. 내보내기는 별도 파일로 저장됩니다.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="processingView" class="processing-card hidden" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <strong id="processingStage">압축 파일 확인</strong>
+        <span id="processingDetail" class="app-subtitle">파일은 기기 안에서 처리됩니다.</span>
+      </section>
+
+      <section id="workspaceView" class="workspace hidden" aria-label="ODS 작업 화면">
+        <div class="summary-bar">
+          <div class="summary-meta">
+            <span class="meta-chip" id="chipFileName" title=""></span>
+            <span class="meta-chip" id="chipFileSize"></span>
+            <span class="meta-chip" id="chipSheetCount"></span>
+            <span class="meta-chip" id="chipCurrentSheet"></span>
+            <span class="meta-chip" id="chipSheetDim"></span>
+            <span class="meta-chip" id="chipSelectedAddr">선택: A1</span>
+          </div>
+          <div class="summary-actions">
+            <button type="button" id="btnOpenAnother" class="btn btn-sm">다른 파일 열기</button>
+            <button type="button" id="btnOpenExport" class="btn btn-sm btn-primary">CSV / TSV 내보내기</button>
+          </div>
+        </div>
+
+        <div class="mobile-toggles">
+          <button type="button" id="btnMobileSheets" class="btn btn-sm" aria-expanded="false">시트 목록</button>
+          <button type="button" id="btnMobileDetail" class="btn btn-sm" aria-expanded="false">셀 상세</button>
+        </div>
+
+        <div class="workspace-grid">
+          <aside id="leftPanel" class="panel left-panel mobile-collapsed" aria-label="시트 목록 및 파일 정보">
+            <div class="panel-header">
+              <h2 class="panel-title">시트 목록</h2>
+              <span id="sheetCountBadge" class="badge-type">0</span>
+            </div>
+            <div class="panel-body">
+              <label for="sheetFilterInput" class="sr-only">시트 이름 검색</label>
+              <input type="search" id="sheetFilterInput" class="sheet-filter-input" placeholder="시트 이름 필터...">
+              <ul id="sheetList" class="sheet-list" role="tablist" aria-label="시트 선택"></ul>
+              <hr style="border:0;border-top:1px solid var(--border);margin:4px 0;">
+              <div>
+                <div class="detail-label" style="margin-bottom:6px;">파일 정보</div>
+                <dl class="file-meta-list" id="fileMetaList"></dl>
+              </div>
+              <div class="privacy-pill" style="font-size:12px;justify-content:center;">
+                파일은 브라우저 안에서 처리됩니다
+              </div>
+            </div>
+          </aside>
+
+          <section class="panel" aria-label="스프레드시트그리드">
+            <div class="toolbar">
+              <div class="toolbar-group">
+                <label for="addressInput" class="sr-only">셀 주소 이동</label>
+                <input type="text" id="addressInput" class="input-sm address-input" placeholder="예: A1" aria-label="셀 주소 입력">
+                <button type="button" id="btnGoAddress" class="btn btn-sm">이동</button>
+                <span id="addressError" class="app-subtitle" style="color:var(--danger);" role="alert"></span>
+              </div>
+              <div class="toolbar-group">
+                <label for="searchInput" class="sr-only">셀 검색</label>
+                <input type="search" id="searchInput" class="input-sm search-input" placeholder="셀 값 검색..." aria-label="셀 값 검색">
+                <label for="searchScope" class="sr-only">검색 범위</label>
+                <select id="searchScope" class="input-sm" aria-label="검색 범위">
+                  <option value="current">현재 시트</option>
+                  <option value="all">전체 시트</option>
+                </select>
+                <label class="checkbox-label">
+                  <input type="checkbox" id="searchCase"> 대소문자 구분
+                </label>
+                <label class="checkbox-label">
+                  <input type="checkbox" id="searchIncludeEmpty"> 빈 셀 포함
+                </label>
+                <button type="button" id="btnSearchClear" class="btn btn-sm btn-ghost hidden">지우기</button>
+              </div>
+            </div>
+
+            <div id="searchStatusBar" class="search-status-bar hidden">
+              <span id="searchStatusText">검색 결과 0건</span>
+              <div class="toolbar-group">
+                <button type="button" id="btnSearchPrev" class="btn btn-sm" disabled>이전</button>
+                <button type="button" id="btnSearchNext" class="btn btn-sm" disabled>다음</button>
+              </div>
+            </div>
+            <ul id="searchResultsList" class="search-results-list hidden" aria-label="검색 결과 목록"></ul>
+
+            <div id="gridContainer" class="grid-container" tabindex="0" role="region" aria-label="스프레드시트 표">
+              <table id="sheetTable" class="sheet-table" role="grid">
+                <thead id="sheetThead"></thead>
+                <tbody id="sheetTbody"></tbody>
+              </table>
+              <div id="emptySheetNotice" class="empty-sheet-notice hidden">
+                이 시트는 비어 있습니다.
+              </div>
+            </div>
+
+            <div id="paginationBar" class="pagination-bar">
+              <span id="pageInfoText">표시 범위: 0행</span>
+              <div class="toolbar-group">
+                <label for="pageSizeSelect" class="sr-only">페이지당 행 수</label>
+                <select id="pageSizeSelect" class="input-sm" aria-label="페이지당 행 수">
+                  <option value="100" selected>100행씩 보기</option>
+                  <option value="250">250행씩 보기</option>
+                  <option value="500">500행씩 보기</option>
+                </select>
+                <button type="button" id="btnPrevPage" class="btn btn-sm" disabled>이전 페이지</button>
+                <button type="button" id="btnNextPage" class="btn btn-sm" disabled>다음 페이지</button>
+              </div>
+            </div>
+          </section>
+
+          <aside id="detailPanel" class="panel detail-panel mobile-collapsed" aria-label="선택한 셀 상세 정보">
+            <div class="panel-header">
+              <h2 class="panel-title">셀 상세</h2>
+              <span id="detailAddr" class="badge-type" style="font-family:var(--mono);">A1</span>
+            </div>
+            <div class="panel-body">
+              <div class="detail-field">
+                <span class="detail-label">유형</span>
+                <div><span id="detailType" class="badge-type">빈 셀</span></div>
+              </div>
+              <div class="detail-field">
+                <span class="detail-label">표시 값</span>
+                <div id="detailDisplay" class="detail-value">없음</div>
+              </div>
+              <div class="detail-field">
+                <span class="detail-label">원시 값</span>
+                <div id="detailRaw" class="detail-value mono">없음</div>
+              </div>
+              <div class="detail-field">
+                <span class="detail-label">수식</span>
+                <div id="detailFormula" class="detail-value mono">없음</div>
+              </div>
+              <div class="detail-field">
+                <span class="detail-label">참고</span>
+                <div id="detailNote" class="detail-value">셀을 선택하면 상세 정보가 표시됩니다.</div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="qaSection" class="qa-section hidden" aria-label="내장 테스트 및 수동 QA">
+        <div class="qa-summary">
+          <div>
+            <strong>내장 단위 테스트 (18개 항목)</strong>
+            <span id="testSummaryText" class="app-subtitle" style="margin-left:8px;">실행 전</span>
+          </div>
+          <button type="button" id="btnRunTests" class="btn btn-sm btn-primary">테스트 실행</button>
+        </div>
+        <div class="qa-body">
+          <p class="app-subtitle" style="margin:0;">
+            핵심 XML 파서, 좌표 변환, 검색, CSV 생성 함수를 브라우저 안에서 직접 실행해 검증합니다.
+            실제 ODS ZIP 파일 읽기는 사용자가 보유한 .ods 파일로 수동 확인해 주세요.
+          </p>
+          <ul id="testResultsList" class="test-results-list" aria-live="polite"></ul>
+          <div>
+            <div class="detail-label" style="margin-bottom:6px;">수동 QA 체크리스트</div>
+            <ul class="qa-checklist">
+              <li>1440px 데스크톱 3열 레이아웃 및 390px/320px 모바일 가로 스크롤 없음 확인</li>
+              <li>라이트/다크 모드 전환 및 새로고침 후 테마 유지 확인</li>
+              <li>LibreOffice·공공기관 ODS 파일 열기(한글 시트명, 반복 행, 병합 셀, 수식 캐시)</li>
+              <li>키보드 방향키 이동, 셀 주소 이동, 모달 Escape 닫기 확인</li>
+              <li>JSZip CDN 차단 상태에서 오류 안내 및 내장 테스트 동작 확인</li>
+              <li>CSV 다운로드 후 스프레드시트에서 한글·쉼표·줄바꿈 보존 및 네트워크 비전송 확인</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <section class="bottom-cards" aria-label="안내 카드">
+      <div class="promo-card">
+        <div class="promo-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 8h1a4 4 0 0 1 0 8h-1"/>
+            <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/>
+            <line x1="6" y1="1" x2="6" y2="4"/>
+            <line x1="10" y1="1" x2="10" y2="4"/>
+            <line x1="14" y1="1" x2="14" y2="4"/>
+          </svg>
+        </div>
+        <div class="promo-text">
+          <h2>응원하기</h2>
+          <p>이 도구가 도움이 되셨나요? 커피 한 잔으로 응원해 주세요.</p>
+          <div class="promo-action">
+            <a class="btn btn-sm btn-primary" href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="promo-card">
+        <div class="promo-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+        </div>
+        <div class="promo-text">
+          <h2>「돋보기」<span class="promo-badge">무료</span></h2>
+          <p>맥에서 파일과 폴더를 빠르게 찾는 무료 검색 앱입니다.</p>
+          <div class="promo-action">
+            <a class="btn btn-sm btn-primary" href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener noreferrer">무료 받기</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      <div>© K앱박스</div>
+      <div>모든 ODS 파일은 브라우저 메모리 안에서만 처리되며 외부 서버로 전송되지 않습니다.</div>
+    </footer>
+  </div>
+
+  <!-- CSV / TSV Export Modal -->
+  <div id="exportModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="exportModalTitle" class="modal-title">CSV / TSV 내보내기</h2>
+        <button type="button" id="btnCloseExportModal" class="btn btn-sm btn-ghost" aria-label="내보내기 창 닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <label for="exportFormat">형식</label>
+          <select id="exportFormat" class="input-sm">
+            <option value="csv">CSV (쉼표 구분, RFC 4180)</option>
+            <option value="tsv">TSV (탭 구분 텍스트 — 셀 내부 탭·줄바꿈은 공백 치환)</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="exportValueMode">셀 값 기준</label>
+          <select id="exportValueMode" class="input-sm">
+            <option value="display">표시 값 (화면에 보이는 텍스트)</option>
+            <option value="raw">원시 값 (ISO 날짜·숫자 원시 값 우선)</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="exportFormulaMode">수식 셀 처리</label>
+          <select id="exportFormulaMode" class="input-sm">
+            <option value="cached">저장된 계산 결과(캐시) 내보내기 (없으면 빈 값)</option>
+            <option value="formula">수식 원문 내보내기</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label class="checkbox-label">
+            <input type="checkbox" id="exportBom" checked>
+            UTF-8 BOM 포함 (Excel 한글 깨짐 방지)
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="exportFormulaSafe" checked>
+            문자열 수식 삽입 안전 처리 (=, +, -, @ 시작 문자열 앞에 작은따옴표 추가, 숫자 음수는 유지)
+          </label>
+        </div>
+        <div id="exportPreviewBox" class="export-preview-box"></div>
+        <div class="form-row">
+          <label>모든 시트 개별 다운로드</label>
+          <div id="allSheetsExportList" class="all-sheets-export-list"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btnCancelExportModal" class="btn btn-sm">닫기</button>
+        <button type="button" id="btnDownloadCurrentSheet" class="btn btn-sm btn-primary">현재 시트 다운로드</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Large File / XML Confirmation Modal -->
+  <div id="largeFileModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="largeFileModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="largeFileModalTitle" class="modal-title">대용량 파일 확인</h2>
+      </div>
+      <div class="modal-body">
+        <p id="largeFileModalText" style="margin:0;font-size:14px;"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btnLargeFileCancel" class="btn btn-sm">취소</button>
+        <button type="button" id="btnLargeFileProceed" class="btn btn-sm btn-primary">계속 열기</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';const LIMITS = {
+      FILE_WARN_BYTES: 50 * 1024 * 1024,
+      XML_WARN_BYTES: 20 * 1024 * 1024,
+      XML_HARD_BYTES: 80 * 1024 * 1024,
+      MAX_ZIP_ENTRIES: 5000,
+      MAX_ROWS_PER_SHEET: 50000,
+      MAX_COLS_PER_SHEET: 500,
+      MAX_SINGLE_ROW_REPEAT: 5000,
+      MAX_SINGLE_COL_REPEAT: 500,
+      MAX_TEXT_S_REPEAT: 200,
+      MAX_SEARCH_RESULTS: 500,
+      MAX_CELL_GRID_DISPLAY: 200,
+      JSZIP_TIMEOUT_MS: 12000
+    };
+
+    const JSZIP_CDN_URL = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
+
+    const state = {
+      jszipReady: false,
+      jszipLoading: false,
+      fileName: '',
+      fileSize: 0,
+      docTitle: '',
+      sheets: [],
+      warnings: [],
+      currentSheetIndex: 0,
+      selectedRow: 0,
+      selectedCol: 0,
+      page: 0,
+      pageSize: 100,
+      search: {
+        query: '',
+        scope: 'current',
+        caseSensitive: false,
+        includeEmpty: false,
+        results: [],
+        truncated: false,
+        activeIndex: -1
+      },
+      sheetFilter: '',
+      lastFocusedBeforeModal: null,
+      largeFileResolver: null
+    };
+
+    function sendGaEvent(eventName, params) {
+      try {
+        if (typeof window.gtag === 'function') {
+          window.gtag('event', eventName, params || {});
+        }
+      } catch (_) {}
+    }
+
+    function announce(msg) {
+      const el = document.getElementById('liveRegion');
+      if (!el) return;
+      el.textContent = '';
+      setTimeout(function () { el.textContent = msg; }, 20);
+    }
+
+    function formatBytes(bytes) {
+      if (!Number.isFinite(bytes) || bytes < 0) return '0 B';
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function sanitizeFilename(name) {
+      return String(name || 'sheet')
+        .replace(/[\\/:*?"<>|\x00-\x1f]/g, '_')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 80) || 'sheet';
+    }
+
+    function colIndexToLetter(index) {
+      let n = index + 1;
+      let str = '';
+      while (n > 0) {
+        const rem = (n - 1) % 26;
+        str = String.fromCharCode(65 + rem) + str;
+        n = Math.floor((n - 1) / 26);
+      }
+      return str;
+    }
+
+    function letterToColIndex(letters) {
+      const s = String(letters || '').toUpperCase();
+      if (!/^[A-Z]+$/.test(s)) return -1;
+      let n = 0;
+      for (let i = 0; i < s.length; i++) {
+        n = n * 26 + (s.charCodeAt(i) - 64);
+      }
+      return n - 1;
+    }
+
+    function formatCellAddress(rowIdx, colIdx) {
+      return colIndexToLetter(colIdx) + String(rowIdx + 1);
+    }
+
+    function parseCellAddress(input, maxRows, maxCols) {
+      const cleaned = String(input || '').trim().toUpperCase();
+      if (!cleaned) return { ok: false, error: '셀 주소를 입력하세요. (예: A1)' };
+      const m = cleaned.match(/^\$?([A-Z]{1,4})\$?([1-9]\d{0,6})$/);
+      if (!m) {
+        return { ok: false, error: '올바른 셀 주소 형식이 아닙니다. (예: A1, AA10)' };
+      }
+      const col = letterToColIndex(m[1]);
+      const row = parseInt(m[2], 10) - 1;
+      if (col < 0 || row < 0) {
+        return { ok: false, error: '유효하지 않은 행 또는 열 번호입니다.' };
+      }
+      if (typeof maxRows === 'number' && maxRows > 0 && row >= maxRows) {
+        return { ok: false, error: '행 번호가 시트 범위(' + maxRows + '행)를 벗어났습니다.' };
+      }
+      if (typeof maxCols === 'number' && maxCols > 0 && col >= maxCols) {
+        return { ok: false, error: '열 문자가 시트 범위(' + colIndexToLetter(maxCols - 1) + '열)를 벗어났습니다.' };
+      }
+      return { ok: true, row: row, col: col, address: formatCellAddress(row, col) };
+    }
+
+    /* JSZip 3.10.1 Loader */
+    function loadJsZip() {
+      if (window.JSZip) {
+        state.jszipReady = true;
+        updateCdnBanner('ready');
+        return;
+      }
+      if (state.jszipLoading) return;
+      state.jszipLoading = true;
+      updateCdnBanner('loading');
+
+      const existing = document.getElementById('jszipScriptTag');
+      if (existing) existing.remove();
+
+      let settled = false;
+      const timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        state.jszipLoading = false;
+        state.jszipReady = false;
+        updateCdnBanner('error', 'JSZip 3.10.1 로딩 시간이 초과되었습니다. 네트워크 연결을 확인한 뒤 다시 시도해 주세요.');
+      }, LIMITS.JSZIP_TIMEOUT_MS);
+
+      const script = document.createElement('script');
+      script.id = 'jszipScriptTag';
+      script.src = JSZIP_CDN_URL;
+      script.async = true;
+      script.onload = function () {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        state.jszipLoading = false;
+        if (window.JSZip) {
+          state.jszipReady = true;
+          updateCdnBanner('ready');
+        } else {
+          state.jszipReady = false;
+          updateCdnBanner('error', 'JSZip 스크립트가 로드되었지만 초기화되지 않았습니다.');
+        }
+      };
+      script.onerror = function () {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        state.jszipLoading = false;
+        state.jszipReady = false;
+        updateCdnBanner('error', 'JSZip 3.10.1 라이브러리를 불러오지 못했습니다. 오프라인 상태이거나 CDN이 차단되었을 수 있습니다. 내장 테스트는 계속 이용할 수 있습니다.');
+      };
+      document.head.appendChild(script);
+    }
+
+    function updateCdnBanner(status, message) {
+      const banner = document.getElementById('cdnBanner');
+      const title = document.getElementById('cdnBannerTitle');
+      const text = document.getElementById('cdnBannerText');
+      const retryBtn = document.getElementById('btnRetryCdn');
+      const selectBtn = document.getElementById('btnSelectFile');
+
+      if (status === 'ready') {
+        banner.classList.add('hidden');
+        selectBtn.disabled = false;
+      } else if (status === 'loading') {
+        banner.classList.remove('hidden', 'banner-error');
+        banner.classList.add('banner-warn');
+        title.textContent = 'ZIP 읽기 라이브러리 로딩 중';
+        text.textContent = 'JSZip 3.10.1을 불러오는 중입니다. 잠시만 기다려 주세요.';
+        retryBtn.classList.add('hidden');
+        selectBtn.disabled = true;
+      } else {
+        banner.classList.remove('hidden', 'banner-warn');
+        banner.classList.add('banner-error');
+        title.textContent = 'ZIP 읽기 라이브러리 로딩 실패';
+        text.textContent = message || 'JSZip 3.10.1을 불러오지 못했습니다.';
+        retryBtn.classList.remove('hidden');
+        selectBtn.disabled = true;
+      }
+    }
+
+    /* XML Helpers (Namespace-aware via localName) */
+    function getAttrLocal(el, localName) {
+      if (!el || !el.attributes) return null;
+      for (let i = 0; i < el.attributes.length; i++) {
+        const attr = el.attributes[i];
+        if (attr.localName === localName) return attr.value;
+      }
+      return null;
+    }
+
+    function getChildElementsByLocal(parent, localName) {
+      const res = [];
+      if (!parent || !parent.childNodes) return res;
+      for (let i = 0; i < parent.childNodes.length; i++) {
+        const node = parent.childNodes[i];
+        if (node.nodeType === 1 && node.localName === localName) {
+          res.push(node);
+        }
+      }
+      return res;
+    }
+
+    function findFirstElementByLocal(root, localName) {
+      if (!root) return null;
+      const all = root.getElementsByTagName('*');
+      for (let i = 0; i < all.length; i++) {
+        if (all[i].localName === localName) return all[i];
+      }
+      return null;
+    }
+
+    function extractInlineText(node) {
+      let out = '';
+      for (let i = 0; i < node.childNodes.length; i++) {
+        const child = node.childNodes[i];
+        if (child.nodeType === 3 || child.nodeType === 4) {
+          out += child.nodeValue || '';
+        } else if (child.nodeType === 1) {
+          const ln = child.localName;
+          if (ln === 's') {
+            const cAttr = getAttrLocal(child, 'c');
+            let count = cAttr ? parseInt(cAttr, 10) : 1;
+            if (!Number.isFinite(count) || count < 1) count = 1;
+            if (count > LIMITS.MAX_TEXT_S_REPEAT) count = LIMITS.MAX_TEXT_S_REPEAT;
+            out += ' '.repeat(count);
+          } else if (ln === 'tab') {
+            out += '\t';
+          } else if (ln === 'line-break') {
+            out += '\n';
+          } else if (ln === 'span' || ln === 'a') {
+            out += extractInlineText(child);
+          } else {
+            out += extractInlineText(child);
+          }
+        }
+      }
+      return out;
+    }
+
+    function extractCellText(cellEl) {
+      const paragraphs = [];
+      for (let i = 0; i < cellEl.childNodes.length; i++) {
+        const child = cellEl.childNodes[i];
+        if (child.nodeType === 1 && child.localName === 'p') {
+          paragraphs.push(extractInlineText(child));
+        }
+      }
+      return paragraphs.join('\n');
+    }
+
+    function parseSafePositiveInt(val, defaultVal, maxVal, warnings, label) {
+      if (val === null || val === undefined || val === '') return defaultVal;
+      const n = parseInt(val, 10);
+      if (!Number.isFinite(n) || n < 1) {
+        if (warnings) warnings.push(label + ' 값이 비정상적이어서 1로 처리했습니다.');
+        return 1;
+      }
+      if (n > maxVal) {
+        if (warnings) warnings.push(label + ' 수(' + n + ')가 상한(' + maxVal + ')을 초과해 일부만 확장했습니다.');
+        return maxVal;
+      }
+      return n;
+    }
+
+    function parseCellNode(cellEl, warnings) {
+      const valueType = getAttrLocal(cellEl, 'value-type') || '';
+      const formula = getAttrLocal(cellEl, 'formula') || '';
+      const rawFloat = getAttrLocal(cellEl, 'value');
+      const rawString = getAttrLocal(cellEl, 'string-value');
+      const rawDate = getAttrLocal(cellEl, 'date-value');
+      const rawTime = getAttrLocal(cellEl, 'time-value');
+      const rawBool = getAttrLocal(cellEl, 'boolean-value');
+      const currency = getAttrLocal(cellEl, 'currency') || '';
+
+      const textContent = extractCellText(cellEl);
+      let display = textContent;
+      let raw = '';
+      let type = valueType || (textContent !== '' ? 'string' : 'empty');
+
+      if (valueType === 'float') {
+        raw = rawFloat !== null ? rawFloat : textContent;
+        if (display === '' && raw !== '') display = raw;
+      } else if (valueType === 'currency') {
+        raw = rawFloat !== null ? rawFloat : textContent;
+        if (display === '' && raw !== '') display = currency ? (currency + ' ' + raw) : raw;
+      } else if (valueType === 'percentage') {
+        raw = rawFloat !== null ? rawFloat : textContent;
+        if (display === '' && raw !== '') display = raw;
+      } else if (valueType === 'date') {
+        raw = rawDate !== null ? rawDate : textContent;
+        if (display === '' && raw !== '') display = raw;
+      } else if (valueType === 'time') {
+        raw = rawTime !== null ? rawTime : textContent;
+        if (display === '' && raw !== '') display = raw;
+      } else if (valueType === 'boolean') {
+        raw = rawBool !== null ? rawBool : textContent;
+        if (display === '') {
+          if (raw === 'true') display = '참';
+          else if (raw === 'false') display = '거짓';
+          else display = raw;
+        }
+      } else if (valueType === 'string') {
+        raw = rawString !== null ? rawString : textContent;
+        if (display === '' && rawString !== null) display = rawString;
+      } else {
+        raw = textContent;
+      }
+
+      let hasCachedResult = true;
+      if (formula && display === '' && raw === '') {
+        hasCachedResult = false;
+        display = '계산 결과 없음';
+      }
+
+      const rowSpan = parseSafePositiveInt(getAttrLocal(cellEl, 'number-rows-spanned'), 1, 500, warnings, '병합 행');
+      const colSpan = parseSafePositiveInt(getAttrLocal(cellEl, 'number-columns-spanned'), 1, 200, warnings, '병합 열');
+
+      const isEmpty = !formula && display === '' && raw === '' && rowSpan === 1 && colSpan === 1;
+
+      return {
+        type: isEmpty ? 'empty' : type,
+        display: display,
+        raw: raw,
+        formula: formula,
+        currency: currency,
+        hasCachedResult: hasCachedResult,
+        rowSpan: rowSpan,
+        colSpan: colSpan,
+        covered: false,
+        isEmpty: isEmpty
+      };
+    }
+
+    function parseOdsXml(xmlText) {
+      if (typeof xmlText !== 'string' || !xmlText.trim()) {
+        throw new Error('content.xml 내용이 비어 있습니다.');
+      }
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(xmlText, 'application/xml');
+      const parseErr = doc.getElementsByTagName('parsererror')[0];
+      if (parseErr) {
+        throw new Error('XML 구문 오류가 감지되었습니다. 손상된 ODS 파일일 수 있습니다.');
+      }
+
+      const warnings = [];
+      const unsupportedFound = [];
+      const unsupportedTags = ['object', 'chart', 'data-pilot-table', 'frame', 'script'];
+      const allElems = doc.getElementsByTagName('*');
+      for (let i = 0; i < allElems.length; i++) {
+        const ln = allElems[i].localName;
+        if (unsupportedTags.indexOf(ln) !== -1 && unsupportedFound.indexOf(ln) === -1) {
+          unsupportedFound.push(ln);
+        }
+      }
+      if (unsupportedFound.length > 0) {
+        warnings.push('지원하지 않는 요소(' + unsupportedFound.join(', ') + ')가 포함되어 있어 표 데이터만 표시합니다.');
+      }
+
+      const spreadsheetEl = findFirstElementByLocal(doc, 'spreadsheet');
+      if (!spreadsheetEl) {
+        throw new Error('ODS 스프레드시트 구조(office:spreadsheet)를 찾을 수 없습니다.');
+      }
+
+      const tableEls = getChildElementsByLocal(spreadsheetEl, 'table');
+      const sheets = [];
+
+      for (let t = 0; t < tableEls.length; t++) {
+        const tableEl = tableEls[t];
+        const sheetName = getAttrLocal(tableEl, 'name') || ('시트 ' + (t + 1));
+        const rowEls = [];
+
+        for (let i = 0; i < tableEl.childNodes.length; i++) {
+          const child = tableEl.childNodes[i];
+          if (child.nodeType !== 1) continue;
+          if (child.localName === 'table-row') {
+            rowEls.push(child);
+          } else if (child.localName === 'table-header-rows' || child.localName === 'table-row-group') {
+            const nested = getChildElementsByLocal(child, 'table-row');
+            for (let k = 0; k < nested.length; k++) rowEls.push(nested[k]);
+          }
+        }
+
+        const rows = [];
+        let maxColUsed = 0;
+        let lastNonEmptyRow = -1;
+        let rowTruncated = false;
+
+        for (let r = 0; r < rowEls.length; r++) {
+          if (rows.length >= LIMITS.MAX_ROWS_PER_SHEET) {
+            rowTruncated = true;
+            break;
+          }
+          const rowEl = rowEls[r];
+          const rowRepeat = parseSafePositiveInt(
+            getAttrLocal(rowEl, 'number-rows-repeated'),
+            1,
+            LIMITS.MAX_SINGLE_ROW_REPEAT,
+            warnings,
+            '반복 행'
+          );
+
+          const parsedRowCells = [];
+          let colIdx = 0;
+          let rowHasContent = false;
+
+          for (let c = 0; c < rowEl.childNodes.length; c++) {
+            const cNode = rowEl.childNodes[c];
+            if (cNode.nodeType !== 1) continue;
+            const ln = cNode.localName;
+            if (ln !== 'table-cell' && ln !== 'covered-table-cell') continue;
+
+            const colRepeat = parseSafePositiveInt(
+              getAttrLocal(cNode, 'number-columns-repeated'),
+              1,
+              LIMITS.MAX_SINGLE_COL_REPEAT,
+              warnings,
+              '반복 셀'
+            );
+
+            if (ln === 'covered-table-cell') {
+              for (let k = 0; k < colRepeat && colIdx < LIMITS.MAX_COLS_PER_SHEET; k++) {
+                parsedRowCells[colIdx] = {
+                  type: 'empty', display: '', raw: '', formula: '', currency: '',
+                  hasCachedResult: true, rowSpan: 1, colSpan: 1, covered: true, isEmpty: true
+                };
+                colIdx++;
+              }
+              continue;
+            }
+
+            const cellData = parseCellNode(cNode, warnings);
+            const isTrailingEmptyRepeat = cellData.isEmpty && colRepeat > 50 && c === rowEl.childNodes.length - 1;
+            const effectiveRepeat = isTrailingEmptyRepeat ? 0 : colRepeat;
+
+            for (let k = 0; k < effectiveRepeat && colIdx < LIMITS.MAX_COLS_PER_SHEET; k++) {
+              if (!cellData.isEmpty) {
+                parsedRowCells[colIdx] = k === 0 ? cellData : Object.assign({}, cellData, { rowSpan: 1, colSpan: 1 });
+                rowHasContent = true;
+                if (colIdx + 1 > maxColUsed) maxColUsed = colIdx + 1;
+              }
+              colIdx++;
+            }
+          }
+
+          const isTrailingEmptyRowRepeat = !rowHasContent && rowRepeat > 50 && r === rowEls.length - 1;
+          const effectiveRowRepeat = isTrailingEmptyRowRepeat ? 0 : rowRepeat;
+
+          for (let rr = 0; rr < effectiveRowRepeat; rr++) {
+            if (rows.length >= LIMITS.MAX_ROWS_PER_SHEET) {
+              rowTruncated = true;
+              break;
+            }
+            const clonedRow = rowHasContent ? parsedRowCells.slice() : [];
+            rows.push(clonedRow);
+            if (rowHasContent) {
+              lastNonEmptyRow = rows.length - 1;
+            }
+          }
+        }
+
+        if (rowTruncated) {
+          warnings.push('시트 "' + sheetName + '"의 행 수가 상한(' + LIMITS.MAX_ROWS_PER_SHEET + '행)을 초과해 일부만 읽었습니다.');
+        }
+
+        const trimmedRowCount = lastNonEmptyRow + 1;
+        const trimmedRows = rows.slice(0, trimmedRowCount);
+
+        // Apply merged cell coverage map
+        for (let r = 0; r < trimmedRows.length; r++) {
+          const row = trimmedRows[r];
+          for (let c = 0; c < row.length; c++) {
+            const cell = row[c];
+            if (!cell || cell.covered) continue;
+            if (cell.rowSpan > 1 || cell.colSpan > 1) {
+              const endR = Math.min(trimmedRows.length, r + cell.rowSpan);
+              const endC = Math.min(LIMITS.MAX_COLS_PER_SHEET, c + cell.colSpan);
+              if (endC > maxColUsed) maxColUsed = endC;
+              for (let mr = r; mr < endR; mr++) {
+                if (!trimmedRows[mr]) trimmedRows[mr] = [];
+                for (let mc = c; mc < endC; mc++) {
+                  if (mr === r && mc === c) continue;
+                  trimmedRows[mr][mc] = {
+                    type: 'empty', display: '', raw: '', formula: '', currency: '',
+                    hasCachedResult: true, rowSpan: 1, colSpan: 1, covered: true,
+                    mergeParent: { row: r, col: c }, isEmpty: true
+                  };
+                }
+              }
+            }
+          }
+        }
+
+        sheets.push({
+          name: sheetName,
+          rows: trimmedRows,
+          rowCount: trimmedRows.length,
+          colCount: maxColUsed
+        });
+      }
+
+      return {
+        sheets: sheets,
+        warnings: Array.from(new Set(warnings))
+      };
+    }
+
+    function parseMetaTitle(metaXml) {
+      try {
+        const doc = new DOMParser().parseFromString(metaXml, 'application/xml');
+        if (doc.getElementsByTagName('parsererror')[0]) return '';
+        const titleEl = findFirstElementByLocal(doc, 'title');
+        return titleEl ? (titleEl.textContent || '').trim() : '';
+      } catch (_) {
+        return '';
+      }
+    }
+
+    /* Search Engine */
+    function runSearch(sheets, currentSheetIndex, options) {
+      const q = String(options.query || '');
+      if (!q) return { results: [], truncated: false };
+      const needle = options.caseSensitive ? q : q.toLowerCase();
+      const results = [];
+      let truncated = false;
+
+      const sheetIndices = options.scope === 'all'
+        ? sheets.map(function (_, idx) { return idx; })
+        : [currentSheetIndex];
+
+      for (let si = 0; si < sheetIndices.length; si++) {
+        const sIdx = sheetIndices[si];
+        const sheet = sheets[sIdx];
+        if (!sheet) continue;
+        for (let r = 0; r < sheet.rowCount; r++) {
+          const row = sheet.rows[r] || [];
+          const colsToCheck = options.includeEmpty ? sheet.colCount : row.length;
+          for (let c = 0; c < colsToCheck; c++) {
+            const cell = row[c];
+            if (cell && cell.covered) continue;
+            const disp = cell ? cell.display : '';
+            const raw = cell ? cell.raw : '';
+            if (!options.includeEmpty && !disp && !raw) continue;
+
+            const hayDisp = options.caseSensitive ? disp : disp.toLowerCase();
+            const hayRaw = options.caseSensitive ? raw : raw.toLowerCase();
+            if (hayDisp.indexOf(needle) !== -1 || hayRaw.indexOf(needle) !== -1) {
+              if (results.length >= LIMITS.MAX_SEARCH_RESULTS) {
+                truncated = true;
+                return { results: results, truncated: true };
+              }
+              results.push({
+                sheetIndex: sIdx,
+                sheetName: sheet.name,
+                row: r,
+                col: c,
+                address: formatCellAddress(r, c),
+                preview: disp || raw || '(빈 셀)'
+              });
+            }
+          }
+        }
+      }
+      return { results: results, truncated: truncated };
+    }
+
+    /* CSV / TSV Builder */
+    function applyFormulaSafety(value, cellType, enabled) {
+      if (!enabled) return value;
+      const str = String(value);
+      if (!str) return str;
+      const isNumericType = cellType === 'float' || cellType === 'currency' || cellType === 'percentage';
+      if (isNumericType) return str;
+      if (/^[=+\-@]/.test(str)) {
+        return "'" + str;
+      }
+      return str;
+    }
+
+    function escapeCsvField(value) {
+      const str = String(value);
+      if (/[",\r\n]/.test(str)) {
+        return '"' + str.replace(/"/g, '""') + '"';
+      }
+      return str;
+    }
+
+    function buildDelimitedText(sheet, options) {
+      const format = options.format === 'tsv' ? 'tsv' : 'csv';
+      const valueMode = options.valueMode === 'raw' ? 'raw' : 'display';
+      const formulaMode = options.formulaMode === 'formula' ? 'formula' : 'cached';
+      const formulaSafe = options.formulaSafe !== false;
+      const includeBom = Boolean(options.bom);
+
+      const lines = [];
+      for (let r = 0; r < sheet.rowCount; r++) {
+        const row = sheet.rows[r] || [];
+        const cols = [];
+        for (let c = 0; c < sheet.colCount; c++) {
+          const cell = row[c];
+          let val = '';
+          let cellType = 'empty';
+          if (cell && !cell.covered && !cell.isEmpty) {
+            cellType = cell.type;
+            if (cell.formula && formulaMode === 'formula') {
+              val = cell.formula;
+              cellType = 'string';
+            } else if (cell.formula && !cell.hasCachedResult) {
+              val = '';
+            } else {
+              val = valueMode === 'raw' && cell.raw !== '' ? cell.raw : cell.display;
+            }
+          }
+          val = applyFormulaSafety(val, cellType, formulaSafe);
+          if (format === 'tsv') {
+            cols.push(String(val).replace(/[\t\r\n]+/g, ' '));
+          } else {
+            cols.push(escapeCsvField(val));
+          }
+        }
+        lines.push(cols.join(format === 'tsv' ? '\t' : ','));
+      }
+      const body = lines.join('\r\n');
+      return includeBom ? ('\uFEFF' + body) : body;
+    }
+
+    function downloadSheetDelimited(sheet, sheetIndex, options) {
+      const text = buildDelimitedText(sheet, options);
+      const ext = options.format === 'tsv' ? 'tsv' : 'csv';
+      const mime = options.format === 'tsv' ? 'text/tab-separated-values;charset=utf-8' : 'text/csv;charset=utf-8';
+      const base = sanitizeFilename(state.fileName.replace(/\.ods$/i, ''));
+      const sName = sanitizeFilename(sheet.name);
+      const downloadName = base + '_' + (sheetIndex + 1) + '_' + sName + '.' + ext;
+
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = downloadName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+
+      sendGaEvent(ext === 'tsv' ? 'export_tsv' : 'export_csv', { format: ext });
+      announce(downloadName + ' 다운로드를 시작했습니다.');
+    }
+
+    /* File Opening Pipeline */
+    function askLargeFileConfirm(message) {
+      return new Promise(function (resolve) {
+        const modal = document.getElementById('largeFileModal');
+        document.getElementById('largeFileModalText').textContent = message;
+        state.largeFileResolver = resolve;
+        state.lastFocusedBeforeModal = document.activeElement;
+        modal.classList.remove('hidden');
+        document.getElementById('btnLargeFileProceed').focus();
+      });
+    }
+
+    function resolveLargeFileConfirm(result) {
+      const modal = document.getElementById('largeFileModal');
+      modal.classList.add('hidden');
+      if (state.lastFocusedBeforeModal) state.lastFocusedBeforeModal.focus();
+      if (state.largeFileResolver) {
+        const fn = state.largeFileResolver;
+        state.largeFileResolver = null;
+        fn(result);
+      }
+    }
+
+    async function handleFile(file) {
+      if (!file) return;
+      hideError();
+      hideWarning();
+
+      if (!state.jszipReady || !window.JSZip) {
+        showError('ZIP 읽기 라이브러리 미준비', 'JSZip 3.10.1이 로드되지 않아 ODS 파일을 열 수 없습니다. 상단의 다시 시도 버튼을 눌러 주세요.');
+        return;
+      }
+
+      if (file.size === 0) {
+        showError('빈 파일입니다', '선택한 파일의 크기가 0바이트입니다. 올바른 ODS 파일인지 확인해 주세요.');
+        return;
+      }
+
+      if (file.size > LIMITS.FILE_WARN_BYTES) {
+        const ok = await askLargeFileConfirm(
+          '선택한 파일 크기(' + formatBytes(file.size) + ')가 권장 크기(50MB)를 초과합니다. 브라우저 메모리를 많이 사용할 수 있습니다. 계속 열까요?'
+        );
+        if (!ok) return;
+      }
+
+      showProcessing('압축 파일 확인', '파일은 기기 안에서 처리됩니다.');
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const header = new Uint8Array(buffer, 0, Math.min(4, buffer.byteLength));
+        const isZipSig = header.length >= 2 && header[0] === 0x50 && header[1] === 0x4b;
+        if (!isZipSig) {
+          throw new Error('ZIP 형식의 ODS 파일이 아닙니다. 확장자만 .ods로 변경된 파일일 수 있습니다.');
+        }
+
+        let zip;
+        try {
+          zip = await window.JSZip.loadAsync(buffer);
+        } catch (zipErr) {
+          const msg = String(zipErr && zipErr.message || '');
+          if (/encrypted|password/i.test(msg)) {
+            throw new Error('암호화된 ODS 파일은 지원하지 않습니다. 암호를 해제한 뒤 다시 열어 주세요.');
+          }
+          throw new Error('ZIP 압축을 읽지 못했습니다. 손상되었거나 지원하지 않는 압축 방식일 수 있습니다.');
+        }
+
+        const entryNames = Object.keys(zip.files);
+        if (entryNames.length > LIMITS.MAX_ZIP_ENTRIES) {
+          throw new Error('압축 내부 파일 수가 안전 상한(' + LIMITS.MAX_ZIP_ENTRIES + '개)을 초과했습니다.');
+        }
+
+        const contentEntry = zip.file('content.xml');
+        if (!contentEntry) {
+          throw new Error('ZIP 파일이지만 ODS 필수 파일인 content.xml이 없습니다.');
+        }
+
+        showProcessing('시트 데이터 읽기', 'content.xml을 해석하고 있습니다.');
+        const xmlText = await contentEntry.async('string');
+
+        if (xmlText.length > LIMITS.XML_HARD_BYTES) {
+          throw new Error('압축 해제된 content.xml 크기가 안전 상한(80MB)을 초과해 열 수 없습니다.');
+        }
+        if (xmlText.length > LIMITS.XML_WARN_BYTES) {
+          const ok = await askLargeFileConfirm(
+            '압축 해제된 XML 크기가 ' + formatBytes(xmlText.length) + '입니다. 해석에 시간이 걸릴 수 있습니다. 계속할까요?'
+          );
+          if (!ok) {
+            showWelcome();
+            return;
+          }
+        }
+
+        let docTitle = '';
+        const metaEntry = zip.file('meta.xml');
+        if (metaEntry) {
+          try {
+            const metaText = await metaEntry.async('string');
+            docTitle = parseMetaTitle(metaText);
+          } catch (_) {}
+        }
+
+        showProcessing('표 준비', '시트와 셀 구조를 정리하고 있습니다.');
+        const parsed = parseOdsXml(xmlText);
+
+        // Reset previous state cleanly
+        state.fileName = file.name || 'document.ods';
+        state.fileSize = file.size;
+        state.docTitle = docTitle;
+        state.sheets = parsed.sheets;
+        state.warnings = parsed.warnings;
+        state.currentSheetIndex = 0;
+        state.selectedRow = 0;
+        state.selectedCol = 0;
+        state.page = 0;
+        state.sheetFilter = '';
+        resetSearchState();
+
+        if (state.warnings.length > 0) {
+          showWarning(state.warnings.join(' '));
+        }
+
+        showWorkspace();
+        renderAllWorkspace();
+        sendGaEvent('file_open_success', { format: 'ods' });
+        announce('ODS 파일을 열었습니다. 총 ' + state.sheets.length + '개의 시트가 있습니다.');
+      } catch (err) {
+        showWelcome();
+        showError('ODS 파일을 열 수 없습니다', err && err.message ? err.message : '알 수 없는 오류가 발생했습니다.');
+        sendGaEvent('file_open_error', { format: 'ods' });
+      }
+    }/* Theme Management (localStorage stores ONLY theme) */
+    function applyTheme(theme) {
+      const root = document.documentElement;
+      const isDark = theme === 'dark';
+      root.setAttribute('data-theme', isDark ? 'dark' : 'light');
+      const icon = document.getElementById('themeIcon');
+      const label = document.getElementById('themeLabel');
+      if (icon) icon.textContent = isDark ? '☀️' : '🌙';
+      if (label) label.textContent = isDark ? '라이트 모드' : '다크 모드';
+    }
+
+    function initTheme() {
+      let saved = null;
+      try { saved = localStorage.getItem('ods_viewer_theme'); } catch (_) {}
+      if (saved === 'dark' || saved === 'light') {
+        applyTheme(saved);
+      } else {
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        applyTheme(prefersDark ? 'dark' : 'light');
+      }
+    }
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      const next = current === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+      try { localStorage.setItem('ods_viewer_theme', next); } catch (_) {}
+      sendGaEvent('theme_change', { theme: next });
+    }
+
+    /* View & Banner Helpers */
+    function showWelcome() {
+      document.getElementById('welcomeView').classList.remove('hidden');
+      document.getElementById('processingView').classList.add('hidden');
+      document.getElementById('workspaceView').classList.add('hidden');
+    }
+
+    function showProcessing(stage, detail) {
+      document.getElementById('welcomeView').classList.add('hidden');
+      document.getElementById('workspaceView').classList.add('hidden');
+      document.getElementById('processingView').classList.remove('hidden');
+      document.getElementById('processingStage').textContent = stage;
+      document.getElementById('processingDetail').textContent = detail || '';
+    }
+
+    function showWorkspace() {
+      document.getElementById('welcomeView').classList.add('hidden');
+      document.getElementById('processingView').classList.add('hidden');
+      document.getElementById('workspaceView').classList.remove('hidden');
+    }
+
+    function showError(title, message) {
+      document.getElementById('errorTitle').textContent = title;
+      document.getElementById('errorMessage').textContent = message;
+      document.getElementById('errorBanner').classList.remove('hidden');
+      announce(title + ': ' + message);
+    }
+
+    function hideError() {
+      document.getElementById('errorBanner').classList.add('hidden');
+    }
+
+    function showWarning(message) {
+      document.getElementById('warningMessage').textContent = message;
+      document.getElementById('warningBanner').classList.remove('hidden');
+    }
+
+    function hideWarning() {
+      document.getElementById('warningBanner').classList.add('hidden');
+    }
+
+    function resetSearchState() {
+      state.search.query = '';
+      state.search.results = [];
+      state.search.truncated = false;
+      state.search.activeIndex = -1;
+      const input = document.getElementById('searchInput');
+      if (input) input.value = '';
+      document.getElementById('btnSearchClear').classList.add('hidden');
+      document.getElementById('searchStatusBar').classList.add('hidden');
+      document.getElementById('searchResultsList').classList.add('hidden');
+    }
+
+    /* Workspace Rendering */
+    function getCurrentSheet() {
+      return state.sheets[state.currentSheetIndex] || null;
+    }
+
+    function renderSummaryBar() {
+      const sheet = getCurrentSheet();
+      const chipFile = document.getElementById('chipFileName');
+      chipFile.textContent = state.fileName;
+      chipFile.title = state.fileName;
+      document.getElementById('chipFileSize').textContent = formatBytes(state.fileSize);
+      document.getElementById('chipSheetCount').textContent = '시트 ' + state.sheets.length + '개';
+      document.getElementById('chipCurrentSheet').textContent = sheet ? ('현재: ' + sheet.name) : '시트 없음';
+      document.getElementById('chipSheetDim').textContent = sheet ? (sheet.rowCount + '행 × ' + sheet.colCount + '열') : '0 × 0';
+      document.getElementById('chipSelectedAddr').textContent = '선택: ' + formatCellAddress(state.selectedRow, state.selectedCol);
+    }
+
+    function renderFileMeta() {
+      const dl = document.getElementById('fileMetaList');
+      dl.textContent = '';
+      const items = [
+        ['파일명', state.fileName],
+        ['크기', formatBytes(state.fileSize)],
+        ['시트 수', state.sheets.length + '개']
+      ];
+      if (state.docTitle) items.push(['문서 제목', state.docTitle]);
+      items.forEach(function (pair) {
+        const dt = document.createElement('dt');
+        dt.textContent = pair[0];
+        const dd = document.createElement('dd');
+        dd.textContent = pair[1];
+        dl.appendChild(dt);
+        dl.appendChild(dd);
+      });
+    }
+
+    function renderSheetList() {
+      const list = document.getElementById('sheetList');
+      list.textContent = '';
+      document.getElementById('sheetCountBadge').textContent = String(state.sheets.length);
+      const filter = state.sheetFilter.trim().toLowerCase();
+
+      state.sheets.forEach(function (sheet, idx) {
+        if (filter && sheet.name.toLowerCase().indexOf(filter) === -1) return;
+        const li = document.createElement('li');
+        li.setAttribute('role', 'presentation');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'sheet-item-btn';
+        btn.setAttribute('role', 'tab');
+        btn.setAttribute('aria-selected', idx === state.currentSheetIndex ? 'true' : 'false');
+        btn.title = sheet.name;
+        btn.addEventListener('click', function () { selectSheet(idx); });
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'sheet-item-name';
+        nameSpan.textContent = sheet.name;
+
+        const metaSpan = document.createElement('span');
+        metaSpan.className = 'sheet-item-meta';
+        metaSpan.textContent = sheet.rowCount === 0 ? '비어 있음' : (sheet.rowCount + '행 × ' + sheet.colCount + '열');
+
+        btn.appendChild(nameSpan);
+        btn.appendChild(metaSpan);
+        li.appendChild(btn);
+        list.appendChild(li);
+      });
+    }
+
+    function renderGrid() {
+      const sheet = getCurrentSheet();
+      const thead = document.getElementById('sheetThead');
+      const tbody = document.getElementById('sheetTbody');
+      const emptyNotice = document.getElementById('emptySheetNotice');
+      const table = document.getElementById('sheetTable');
+
+      thead.textContent = '';
+      tbody.textContent = '';
+
+      if (!sheet || sheet.rowCount === 0 || sheet.colCount === 0) {
+        table.classList.add('hidden');
+        emptyNotice.classList.remove('hidden');
+        document.getElementById('pageInfoText').textContent = '표시 범위: 0행 (비어 있음)';
+        document.getElementById('btnPrevPage').disabled = true;
+        document.getElementById('btnNextPage').disabled = true;
+        return;
+      }
+
+      table.classList.remove('hidden');
+      emptyNotice.classList.add('hidden');
+
+      const totalPages = Math.max(1, Math.ceil(sheet.rowCount / state.pageSize));
+      if (state.page >= totalPages) state.page = totalPages - 1;
+      if (state.page < 0) state.page = 0;
+
+      const startRow = state.page * state.pageSize;
+      const endRow = Math.min(sheet.rowCount, startRow + state.pageSize);
+
+      // Search match lookup for current sheet
+      const matchSet = new Set();
+      state.search.results.forEach(function (res) {
+        if (res.sheetIndex === state.currentSheetIndex) {
+          matchSet.add(res.row + ':' + res.col);
+        }
+      });
+
+      // Header row
+      const trHead = document.createElement('tr');
+      const cornerTh = document.createElement('th');
+      cornerTh.className = 'corner-th';
+      cornerTh.textContent = '#';
+      trHead.appendChild(cornerTh);
+
+      for (let c = 0; c < sheet.colCount; c++) {
+        const th = document.createElement('th');
+        th.scope = 'col';
+        th.textContent = colIndexToLetter(c);
+        if (c === state.selectedCol) th.classList.add('active-header');
+        trHead.appendChild(th);
+      }
+      thead.appendChild(trHead);
+
+      // Body rows
+      const frag = document.createDocumentFragment();
+      for (let r = startRow; r < endRow; r++) {
+        const tr = document.createElement('tr');
+        const rowTh = document.createElement('th');
+        rowTh.scope = 'row';
+        rowTh.className = 'row-th';
+        rowTh.textContent = String(r + 1);
+        if (r === state.selectedRow) rowTh.classList.add('active-header');
+        tr.appendChild(rowTh);
+
+        const rowData = sheet.rows[r] || [];
+        for (let c = 0; c < sheet.colCount; c++) {
+          const cell = rowData[c];
+          if (cell && cell.covered) continue;
+
+          const td = document.createElement('td');
+          td.className = 'grid-cell';
+          td.dataset.row = String(r);
+          td.dataset.col = String(c);
+
+          if (cell) {
+            if (cell.rowSpan > 1) td.rowSpan = Math.min(cell.rowSpan, endRow - r);
+            if (cell.colSpan > 1) td.colSpan = Math.min(cell.colSpan, sheet.colCount - c);
+            if (cell.rowSpan > 1 || cell.colSpan > 1) td.classList.add('merged-start');
+            if (cell.type === 'float' || cell.type === 'currency' || cell.type === 'percentage') {
+              td.classList.add('num-cell');
+            }
+            const disp = cell.display || '';
+            td.textContent = disp.length > LIMITS.MAX_CELL_GRID_DISPLAY
+              ? (disp.slice(0, LIMITS.MAX_CELL_GRID_DISPLAY) + '…')
+              : disp;
+          }
+
+          if (matchSet.has(r + ':' + c)) td.classList.add('search-match');
+          if (r === state.selectedRow && c === state.selectedCol) {
+            td.classList.add('selected-cell');
+            td.setAttribute('aria-selected', 'true');
+          }
+          tr.appendChild(td);
+        }
+        frag.appendChild(tr);
+      }
+      tbody.appendChild(frag);
+
+      document.getElementById('pageInfoText').textContent =
+        '표시 범위: ' + (startRow + 1) + '~' + endRow + '행 / 전체 ' + sheet.rowCount + '행 (페이지 ' + (state.page + 1) + '/' + totalPages + ')';
+      document.getElementById('btnPrevPage').disabled = state.page <= 0;
+      document.getElementById('btnNextPage').disabled = state.page >= totalPages - 1;
+    }
+
+    function renderCellDetail() {
+      const sheet = getCurrentSheet();
+      const addr = formatCellAddress(state.selectedRow, state.selectedCol);
+      document.getElementById('detailAddr').textContent = addr;
+      document.getElementById('chipSelectedAddr').textContent = '선택: ' + addr;
+
+      const row = sheet && sheet.rows[state.selectedRow] ? sheet.rows[state.selectedRow] : [];
+      const cell = row[state.selectedCol];
+
+      const typeMap = {
+        empty: '빈 셀',
+        string: '문자열',
+        float: '숫자',
+        currency: '통화',
+        percentage: '백분율',
+        date: '날짜',
+        time: '시간',
+        boolean: '불리언',
+        error: '오류'
+      };
+
+      if (!cell || cell.isEmpty) {
+        document.getElementById('detailType').textContent = '빈 셀';
+        document.getElementById('detailDisplay').textContent = '없음';
+        document.getElementById('detailRaw').textContent = '없음';
+        document.getElementById('detailFormula').textContent = '없음';
+        document.getElementById('detailNote').textContent = '값이 없는 빈 셀입니다.';
+        return;
+      }
+
+      document.getElementById('detailType').textContent = typeMap[cell.type] || cell.type;
+      document.getElementById('detailDisplay').textContent = cell.display !== '' ? cell.display : '없음';
+      document.getElementById('detailRaw').textContent = cell.raw !== '' ? cell.raw : '없음';
+      document.getElementById('detailFormula').textContent = cell.formula !== '' ? cell.formula : '없음';
+
+      const notes = [];
+      if (cell.formula) {
+        notes.push(cell.hasCachedResult ? '수식은 재계산하지 않고 파일에 저장된 캐시 결과를 표시합니다.' : '저장된 수식 계산 결과가 없습니다.');
+      }
+      if (cell.type === 'date' || cell.type === 'time') {
+        notes.push('날짜·시간은 브라우저 타임존으로 임의 변환하지 않고 원본 ISO 값을 보존합니다.');
+      }
+      if (cell.rowSpan > 1 || cell.colSpan > 1) {
+        notes.push('병합 셀 시작점 (' + cell.rowSpan + '행 × ' + cell.colSpan + '열). CSV 내보내기 시 시작 셀에만 값이 기록됩니다.');
+      }
+      if (cell.display !== cell.raw && cell.raw !== '') {
+        notes.push('표시 값과 원시 값이 다릅니다.');
+      }
+      document.getElementById('detailNote').textContent = notes.length ? notes.join(' ') : '정상 셀입니다.';
+    }
+
+    function renderAllWorkspace() {
+      renderSummaryBar();
+      renderFileMeta();
+      renderSheetList();
+      renderGrid();
+      renderCellDetail();
+    }
+
+    function selectSheet(idx) {
+      if (idx < 0 || idx >= state.sheets.length) return;
+      state.currentSheetIndex = idx;
+      state.selectedRow = 0;
+      state.selectedCol = 0;
+      state.page = 0;
+      renderSummaryBar();
+      renderSheetList();
+      renderGrid();
+      renderCellDetail();
+      if (state.search.query && state.search.scope === 'current') {
+        executeSearch();
+      }
+    }
+
+    function selectCell(row, col, scrollIntoView) {
+      const sheet = getCurrentSheet();
+      if (!sheet) return;
+      const maxR = Math.max(0, sheet.rowCount - 1);
+      const maxC = Math.max(0, sheet.colCount - 1);
+      const r = Math.max(0, Math.min(row, maxR));
+      const c = Math.max(0, Math.min(col, maxC));
+
+      state.selectedRow = r;
+      state.selectedCol = c;
+
+      const targetPage = Math.floor(r / state.pageSize);
+      if (targetPage !== state.page) {
+        state.page = targetPage;
+      }
+      renderGrid();
+      renderCellDetail();
+
+      if (scrollIntoView) {
+        const td = document.querySelector('#sheetTbody td[data-row="' + r + '"][data-col="' + c + '"]');
+        if (td && typeof td.scrollIntoView === 'function') {
+          td.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
+      }
+    }
+
+    /* Search UI */
+    let searchDebounceTimer = null;
+    function scheduleSearch() {
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(executeSearch, 180);
+    }
+
+    function executeSearch() {
+      const q = document.getElementById('searchInput').value;
+      state.search.query = q;
+      state.search.scope = document.getElementById('searchScope').value;
+      state.search.caseSensitive = document.getElementById('searchCase').checked;
+      state.search.includeEmpty = document.getElementById('searchIncludeEmpty').checked;
+
+      const clearBtn = document.getElementById('btnSearchClear');
+      const statusBar = document.getElementById('searchStatusBar');
+      const listEl = document.getElementById('searchResultsList');
+
+      if (!q) {
+        clearBtn.classList.add('hidden');
+        statusBar.classList.add('hidden');
+        listEl.classList.add('hidden');
+        state.search.results = [];
+        state.search.activeIndex = -1;
+        renderGrid();
+        return;
+      }
+
+      clearBtn.classList.remove('hidden');
+      const out = runSearch(state.sheets, state.currentSheetIndex, state.search);
+      state.search.results = out.results;
+      state.search.truncated = out.truncated;
+      state.search.activeIndex = out.results.length > 0 ? 0 : -1;
+
+      renderSearchResults();
+      renderGrid();
+    }
+
+    function renderSearchResults() {
+      const statusBar = document.getElementById('searchStatusBar');
+      const statusText = document.getElementById('searchStatusText');
+      const listEl = document.getElementById('searchResultsList');
+      const prevBtn = document.getElementById('btnSearchPrev');
+      const nextBtn = document.getElementById('btnSearchNext');
+
+      statusBar.classList.remove('hidden');
+      const total = state.search.results.length;
+
+      if (total === 0) {
+        statusText.textContent = '검색 결과가 없습니다.';
+        prevBtn.disabled = true;
+        nextBtn.disabled = true;
+        listEl.classList.add('hidden');
+        return;
+      }
+
+      const pos = state.search.activeIndex >= 0 ? (state.search.activeIndex + 1) : 0;
+      statusText.textContent = '검색 결과 ' + pos + ' / ' + total + (state.search.truncated ? '+ (최대 ' + LIMITS.MAX_SEARCH_RESULTS + '건 표시)' : '건');
+      prevBtn.disabled = total <= 1;
+      nextBtn.disabled = total <= 1;
+
+      listEl.classList.remove('hidden');
+      listEl.textContent = '';
+      const frag = document.createDocumentFragment();
+      state.search.results.forEach(function (res, idx) {
+        const li = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'search-result-btn' + (idx === state.search.activeIndex ? ' active' : '');
+        btn.addEventListener('click', function () { jumpToSearchResult(idx); });
+
+        const loc = document.createElement('span');
+        loc.className = 'search-result-loc';
+        loc.textContent = res.sheetName + '!' + res.address;
+
+        const val = document.createElement('span');
+        val.className = 'search-result-val';
+        val.textContent = res.preview;
+
+        btn.appendChild(loc);
+        btn.appendChild(val);
+        li.appendChild(btn);
+        frag.appendChild(li);
+      });
+      listEl.appendChild(frag);
+    }
+
+    function jumpToSearchResult(index) {
+      const total = state.search.results.length;
+      if (total === 0) return;
+      const idx = (index + total) % total;
+      state.search.activeIndex = idx;
+      const target = state.search.results[idx];
+      if (target.sheetIndex !== state.currentSheetIndex) {
+        state.currentSheetIndex = target.sheetIndex;
+        renderSummaryBar();
+        renderSheetList();
+      }
+      selectCell(target.row, target.col, true);
+      renderSearchResults();
+    }
+
+    /* Export Modal */
+    function getExportOptions() {
+      return {
+        format: document.getElementById('exportFormat').value,
+        valueMode: document.getElementById('exportValueMode').value,
+        formulaMode: document.getElementById('exportFormulaMode').value,
+        bom: document.getElementById('exportBom').checked,
+        formulaSafe: document.getElementById('exportFormulaSafe').checked
+      };
+    }
+
+    function renderExportPreview() {
+      const sheet = getCurrentSheet();
+      const box = document.getElementById('exportPreviewBox');
+      const allList = document.getElementById('allSheetsExportList');
+      const opts = getExportOptions();
+      const ext = opts.format === 'tsv' ? 'tsv' : 'csv';
+      const base = sanitizeFilename(state.fileName.replace(/\.ods$/i, ''));
+
+      box.textContent = '';
+      if (sheet) {
+        const name = base + '_' + (state.currentSheetIndex + 1) + '_' + sanitizeFilename(sheet.name) + '.' + ext;
+        const lines = [
+          '현재 시트: ' + sheet.name + ' (' + sheet.rowCount + '행 × ' + sheet.colCount + '열)',
+          '예상 파일명: ' + name
+        ];
+        lines.forEach(function (t) {
+          const div = document.createElement('div');
+          div.textContent = t;
+          box.appendChild(div);
+        });
+      }
+
+      allList.textContent = '';
+      state.sheets.forEach(function (s, idx) {
+        const item = document.createElement('div');
+        item.className = 'all-sheets-export-item';
+        const span = document.createElement('span');
+        span.textContent = (idx + 1) + '. ' + s.name + ' (' + s.rowCount + '×' + s.colCount + ')';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-sm';
+        btn.textContent = ext.toUpperCase() + ' 저장';
+        btn.addEventListener('click', function () {
+          downloadSheetDelimited(s, idx, getExportOptions());
+        });
+        item.appendChild(span);
+        item.appendChild(btn);
+        allList.appendChild(item);
+      });
+    }
+
+    function openExportModal() {
+      if (!state.sheets.length) return;
+      state.lastFocusedBeforeModal = document.activeElement;
+      renderExportPreview();
+      const modal = document.getElementById('exportModal');
+      modal.classList.remove('hidden');
+      document.getElementById('btnDownloadCurrentSheet').focus();
+    }
+
+    function closeExportModal() {
+      document.getElementById('exportModal').classList.add('hidden');
+      if (state.lastFocusedBeforeModal) state.lastFocusedBeforeModal.focus();
+    }
+
+    /* Built-in 18 Unit Tests */
+    function makeOdsDoc(tablesXml) {
+      return '<?xml version="1.0" encoding="UTF-8"?>' +
+        '<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" ' +
+        'xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" ' +
+        'xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0">' +
+        '<office:body><office:spreadsheet>' + tablesXml + '</office:spreadsheet></office:body>' +
+        '</office:document-content>';
+    }
+
+    function runBuiltInTests() {
+      const tests = [
+        {
+          name: '1. 단일 시트 문자열·숫자·불리언 파싱',
+          fn: function () {
+            const xml = makeOdsDoc(
+              '<table:table table:name="기본"><table:table-row>' +
+              '<table:table-cell office:value-type="string"><text:p>안녕</text:p></table:table-cell>' +
+              '<table:table-cell office:value-type="float" office:value="42.5"><text:p>42.5</text:p></table:table-cell>' +
+              '<table:table-cell office:value-type="boolean" office:boolean-value="true"><text:p>TRUE</text:p></table:table-cell>' +
+              '</table:table-row></table:table>'
+            );
+            const r = parseOdsXml(xml);
+            const row = r.sheets[0].rows[0];
+            if (row[0].display !== '안녕' || row[1].raw !== '42.5' || row[2].type !== 'boolean') throw new Error('값 불일치');
+          }
+        },
+        {
+          name: '2. 여러 시트 이름 및 데이터 분리',
+          fn: function () {
+            const xml = makeOdsDoc(
+              '<table:table table:name="시트A"><table:table-row><table:table-cell office:value-type="string"><text:p>A값</text:p></table:table-cell></table:table-row></table:table>' +
+              '<table:table table:name="시트B"><table:table-row><table:table-cell office:value-type="string"><text:p>B값</text:p></table:table-cell></table:table-row></table:table>'
+            );
+            const r = parseOdsXml(xml);
+            if (r.sheets.length !== 2 || r.sheets[0].name !== '시트A' || r.sheets[1].rows[0][0].display !== 'B값') throw new Error('시트 분리 실패');
+          }
+        },
+        {
+          name: '3. text:p와 text:span·text:s 텍스트 결합',
+          fn: function () {
+            const xml = makeOdsDoc(
+              '<table:table table:name="T"><table:table-row><table:table-cell office:value-type="string">' +
+              '<text:p>첫줄<text:s text:c="2"/><text:span>강조</text:span></text:p><text:p>둘째줄</text:p>' +
+              '</table:table-cell></table:table-row></table:table>'
+            );
+            const r = parseOdsXml(xml);
+            if (r.sheets[0].rows[0][0].display !== '첫줄  강조\n둘째줄') throw new Error('텍스트 결합 오류');
+          }
+        },
+        {
+          name: '4. table:number-columns-repeated 반복 셀 확장',
+          fn: function () {
+            const xml = makeOdsDoc(
+              '<table:table table:name="T"><table:table-row>' +
+              '<table:table-cell table:number-columns-repeated="3"/>' +
+              '<table:table-cell office:value-type="string"><text:p>D1</text:p></table:table-cell>' +
+              '</table:table-row></table:table>'
+            );
+            const r = parseOdsXml(xml);
+            if (!r.sheets[0].rows[0][3] || r.sheets[0].rows[0][3].display !== 'D1') throw new Error('열 인덱스 어긋남');
+          }
+        },
+        {
+          name: '5. table:number-rows-repeated 반복 행 확장',
+          fn: function () {
+            const xml = makeOdsDoc(
+              '<table:table table:name="T">' +
+              '<table:table-row table:number-rows-repeated="3"><table:table-cell office:value-type="string"><text:p>반복</text:p></table:table-cell></table:table-row>' +
+              '</table:table>'
+            );
+            const r = parseOdsXml(xml);
+            if (r.sheets[0].rowCount !== 3 || r.sheets[0].rows[2][0].display !== '반복') throw new Error('반복 행 오류');
+          }
+        },
+        {
+          name: '6. 병합 셀과 covered-table-cell 처리',
+          fn: function () {
+            const xml = makeOdsDoc(
+              '<table:table table:name="T"><table:table-row>' +
+              '<table:table-cell table:number-columns-spanned="2" office:value-type="string"><text:p>병합</text:p></table:table-cell>' +
+              '<table:covered-table-cell/>' +
+              '</table:table-row></table:table>'
+            );
+            const r = parseOdsXml(xml);
+            const csv = buildDelimitedText(r.sheets[0], { format: 'csv', bom: false });
+            if (csv !== '병합,') throw new Error('병합 CSV 오류: ' + csv);
+          }
+        },
+        {
+          name: '7. 날짜·시간·통화·백분율 타입 분류',
+          fn: function () {
+            const xml = makeOdsDoc(
+              '<table:table table:name="T"><table:table-row>' +
+              '<table:table-cell office:value-type="date" office:date-value="2026-12-26"><text:p>2026-12-26</text:p></table:table-cell>' +
+              '<table:table-cell office:value-type="time" office:time-value="PT09H30M00S"><text:p>09:30</text:p></table:table-cell>' +
+              '<table:table-cell office:value-type="currency" office:currency="KRW" office:value="1000"><text:p>₩1,000</text:p></table:table-cell>' +
+              '<table:table-cell office:value-type="percentage" office:value="0.25"><text:p>25%</text:p></table:table-cell>' +
+              '</table:table-row></table:table>'
+            );
+            const row = parseOdsXml(xml).sheets[0].rows[0];
+            if (row[0].type !== 'date' || row[1].type !== 'time' || row[2].type !== 'currency' || row[3].type !== 'percentage') {
+              throw new Error('타입 분류 실패');
+            }
+          }
+        },
+        {
+          name: '8. 수식 원문과 캐시 결과 분리',
+          fn: function () {
+            const xml = makeOdsDoc(
+              '<table:table table:name="T"><table:table-row>' +
+              '<table:table-cell table:formula="of:=SUM([.A1:.A2])" office:value-type="float" office:value="30"><text:p>30</text:p></table:table-cell>' +
+              '<table:table-cell table:formula="of:=1+1"/>' +
+              '</table:table-row></table:table>'
+            );
+            const row = parseOdsXml(xml).sheets[0].rows[0];
+            if (row[0].display !== '30' || !row[0].formula || row[1].display !== '계산 결과 없음') throw new Error('수식 캐시 분리 실패');
+          }
+        },
+        {
+          name: '9. 빈 시트 및 빈 셀 처리',
+          fn: function () {
+            const xml = makeOdsDoc('<table:table table:name="빈시트"/>');
+            const r = parseOdsXml(xml);
+            if (r.sheets[0].rowCount !== 0 || r.sheets[0].colCount !== 0) throw new Error('빈 시트 판별 오류');
+          }
+        },
+        {
+          name: '10. 잘못된 XML parsererror 감지',
+          fn: function () {
+            let caught = false;
+            try { parseOdsXml('<office:document-content><unclosed>'); } catch (_) { caught = true; }
+            if (!caught) throw new Error('오류 XML을 감지하지 못함');
+          }
+        },
+        {
+          name: '11. 과도한 반복 수 상한 적용',
+          fn: function () {
+            const xml = makeOdsDoc(
+              '<table:table table:name="T"><table:table-row table:number-rows-repeated="999999">' +
+              '<table:table-cell office:value-type="string"><text:p>X</text:p></table:table-cell>' +
+              '</table:table-row></table:table>'
+            );
+            const r = parseOdsXml(xml);
+            if (r.sheets[0].rowCount > LIMITS.MAX_SINGLE_ROW_REPEAT || r.warnings.length === 0) throw new Error('상한 미적용');
+          }
+        },
+        {
+          name: '12. 셀 주소 A1, Z9, AA10 변환 및 잘못된 주소 거부',
+          fn: function () {
+            const a1 = parseCellAddress('a1');
+            const z9 = parseCellAddress('$Z$9');
+            const aa10 = parseCellAddress('AA10');
+            const bad = parseCellAddress('123A');
+            if (!a1.ok || a1.col !== 0 || !z9.ok || z9.col !== 25 || !aa10.ok || aa10.col !== 26 || bad.ok) {
+              throw new Error('주소 변환 오류');
+            }
+          }
+        },
+        {
+          name: '13. 검색 결과의 시트/행/열 위치 계산',
+          fn: function () {
+            const xml = makeOdsDoc(
+              '<table:table table:name="S1"><table:table-row><table:table-cell office:value-type="string"><text:p>사과</text:p></table:table-cell></table:table-row></table:table>' +
+              '<table:table table:name="S2"><table:table-row><table:table-cell/><table:table-cell office:value-type="string"><text:p>청사과</text:p></table:table-cell></table:table-row></table:table>'
+            );
+            const sheets = parseOdsXml(xml).sheets;
+            const out = runSearch(sheets, 0, { query: '사과', scope: 'all', caseSensitive: false, includeEmpty: false });
+            if (out.results.length !== 2 || out.results[1].address !== 'B1' || out.results[1].sheetName !== 'S2') {
+              throw new Error('검색 위치 오류');
+            }
+          }
+        },
+        {
+          name: '14. CSV 쉼표·따옴표·줄바꿈 이스케이프',
+          fn: function () {
+            const escaped = escapeCsvField('a,"b"\nc');
+            if (escaped !== '"a,""b""\nc"') throw new Error('이스케이프 오류: ' + escaped);
+          }
+        },
+        {
+          name: '15. CSV UTF-8 BOM 옵션 확인',
+          fn: function () {
+            const sheet = { rowCount: 1, colCount: 1, rows: [[{ type: 'string', display: '한글', raw: '한글', formula: '', hasCachedResult: true, covered: false, isEmpty: false }]] };
+            const withBom = buildDelimitedText(sheet, { format: 'csv', bom: true });
+            const noBom = buildDelimitedText(sheet, { format: 'csv', bom: false });
+            if (withBom.charCodeAt(0) !== 0xFEFF || noBom.charCodeAt(0) === 0xFEFF) throw new Error('BOM 옵션 오류');
+          }
+        },
+        {
+          name: '16. CSV 수식 삽입 안전 처리 (숫자 음수 유지)',
+          fn: function () {
+            const s1 = applyFormulaSafety('=CMD()', 'string', true);
+            const s2 = applyFormulaSafety('-123.45', 'float', true);
+            if (s1 !== "'=CMD()" || s2 !== '-123.45') throw new Error('수식 안전 처리 오류');
+          }
+        },
+        {
+          name: '17. 셀 값의 script 태그 텍스트 안전 렌더링',
+          fn: function () {
+            const td = document.createElement('td');
+            const payload = '<script>window.__xss=1<\/script>';
+            td.textContent = payload;
+            if (td.querySelector('script') || td.textContent !== payload) throw new Error('XSS 방어 실패');
+          }
+        },
+        {
+          name: '18. 미지원 객체(차트 등) 감지 및 안내',
+          fn: function () {
+            const xml = makeOdsDoc(
+              '<table:table table:name="T"><table:table-row><table:table-cell office:value-type="string"><text:p>정상</text:p></table:table-cell></table:table-row></table:table>' +
+              '<table:data-pilot-table/>'
+            );
+            const r = parseOdsXml(xml);
+            if (r.sheets[0].rows[0][0].display !== '정상' || r.warnings.length === 0) throw new Error('미지원 객체 안내 누락');
+          }
+        }
+      ];
+
+      const listEl = document.getElementById('testResultsList');
+      listEl.textContent = '';
+      let passed = 0;
+
+      tests.forEach(function (t) {
+        let ok = true;
+        let reason = '';
+        try {
+          t.fn();
+        } catch (err) {
+          ok = false;
+          reason = err && err.message ? err.message : String(err);
+        }
+        if (ok) passed++;
+
+        const li = document.createElement('li');
+        li.className = 'test-item ' + (ok ? 'pass' : 'fail');
+        const head = document.createElement('div');
+        head.className = 'test-item-head';
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = t.name;
+        const statusSpan = document.createElement('span');
+        statusSpan.textContent = ok ? '통과' : '실패';
+        head.appendChild(nameSpan);
+        head.appendChild(statusSpan);
+        li.appendChild(head);
+
+        if (!ok) {
+          const msg = document.createElement('div');
+          msg.textContent = reason;
+          li.appendChild(msg);
+        }
+        listEl.appendChild(li);
+      });
+
+      document.getElementById('testSummaryText').textContent = passed + ' / ' + tests.length + ' 통과';
+      announce('내장 테스트 완료: ' + tests.length + '개 중 ' + passed + '개 통과');
+    }
+
+    /* Event Binding & Initialization */
+    function initEvents() {
+      const fileInput = document.getElementById('fileInput');
+      const dropzone = document.getElementById('dropzone');
+
+      document.getElementById('btnTheme').addEventListener('click', toggleTheme);
+      document.getElementById('btnRetryCdn').addEventListener('click', loadJsZip);
+      document.getElementById('btnErrorClose').addEventListener('click', hideError);
+      document.getElementById('btnWarningClose').addEventListener('click', hideWarning);
+
+      document.getElementById('btnToggleQa').addEventListener('click', function () {
+        const qa = document.getElementById('qaSection');
+        const willShow = qa.classList.contains('hidden');
+        qa.classList.toggle('hidden');
+        this.setAttribute('aria-expanded', willShow ? 'true' : 'false');
+        if (willShow) qa.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+
+      document.getElementById('btnRunTests').addEventListener('click', runBuiltInTests);
+
+      const triggerFileSelect = function () {
+        if (!state.jszipReady) return;
+        fileInput.value = '';
+        fileInput.click();
+      };
+      document.getElementById('btnSelectFile').addEventListener('click', triggerFileSelect);
+      document.getElementById('btnOpenAnother').addEventListener('click', triggerFileSelect);
+      document.getElementById('btnErrorRetry').addEventListener('click', triggerFileSelect);
+
+      fileInput.addEventListener('change', function (e) {
+        if (e.target.files && e.target.files[0]) handleFile(e.target.files[0]);
+      });
+
+      ['dragenter', 'dragover'].forEach(function (ev) {
+        dropzone.addEventListener(ev, function (e) {
+          e.preventDefault();
+          dropzone.classList.add('drag-over');
+        });
+      });
+      ['dragleave', 'drop'].forEach(function (ev) {
+        dropzone.addEventListener(ev, function (e) {
+          e.preventDefault();
+          dropzone.classList.remove('drag-over');
+        });
+      });
+      dropzone.addEventListener('drop', function (e) {
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) handleFile(file);
+      });
+      dropzone.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          triggerFileSelect();
+        }
+      });
+
+      // Mobile panel toggles
+      document.getElementById('btnMobileSheets').addEventListener('click', function () {
+        const p = document.getElementById('leftPanel');
+        const collapsed = p.classList.toggle('mobile-collapsed');
+        this.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      });
+      document.getElementById('btnMobileDetail').addEventListener('click', function () {
+        const p = document.getElementById('detailPanel');
+        const collapsed = p.classList.toggle('mobile-collapsed');
+        this.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      });
+
+      // Sheet filter
+      document.getElementById('sheetFilterInput').addEventListener('input', function (e) {
+        state.sheetFilter = e.target.value;
+        renderSheetList();
+      });
+
+      // Address jump
+      const goAddress = function () {
+        const sheet = getCurrentSheet();
+        const errEl = document.getElementById('addressError');
+        errEl.textContent = '';
+        if (!sheet) return;
+        const res = parseCellAddress(document.getElementById('addressInput').value, sheet.rowCount, sheet.colCount);
+        if (!res.ok) {
+          errEl.textContent = res.error;
+          return;
+        }
+        selectCell(res.row, res.col, true);
+      };
+      document.getElementById('btnGoAddress').addEventListener('click', goAddress);
+      document.getElementById('addressInput').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          goAddress();
+        }
+      });
+
+      // Search controls
+      document.getElementById('searchInput').addEventListener('input', scheduleSearch);
+      document.getElementById('searchScope').addEventListener('change', executeSearch);
+      document.getElementById('searchCase').addEventListener('change', executeSearch);
+      document.getElementById('searchIncludeEmpty').addEventListener('change', executeSearch);
+      document.getElementById('btnSearchClear').addEventListener('click', function () {
+        resetSearchState();
+        renderGrid();
+      });
+      document.getElementById('btnSearchPrev').addEventListener('click', function () {
+        jumpToSearchResult(state.search.activeIndex - 1);
+      });
+      document.getElementById('btnSearchNext').addEventListener('click', function () {
+        jumpToSearchResult(state.search.activeIndex + 1);
+      });
+
+      // Grid click & keyboard navigation
+      document.getElementById('sheetTbody').addEventListener('click', function (e) {
+        const td = e.target.closest('td.grid-cell');
+        if (!td) return;
+        selectCell(parseInt(td.dataset.row, 10), parseInt(td.dataset.col, 10), false);
+        document.getElementById('gridContainer').focus();
+      });
+
+      document.getElementById('gridContainer').addEventListener('keydown', function (e) {
+        const sheet = getCurrentSheet();
+        if (!sheet || sheet.rowCount === 0) return;
+        if (e.key === 'ArrowUp') { e.preventDefault(); selectCell(state.selectedRow - 1, state.selectedCol, true); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); selectCell(state.selectedRow + 1, state.selectedCol, true); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); selectCell(state.selectedRow, state.selectedCol - 1, true); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); selectCell(state.selectedRow, state.selectedCol + 1, true); }
+      });
+
+      // Pagination
+      document.getElementById('pageSizeSelect').addEventListener('change', function (e) {
+        state.pageSize = parseInt(e.target.value, 10) || 100;
+        state.page = Math.floor(state.selectedRow / state.pageSize);
+        renderGrid();
+      });
+      document.getElementById('btnPrevPage').addEventListener('click', function () {
+        if (state.page > 0) { state.page--; renderGrid(); }
+      });
+      document.getElementById('btnNextPage').addEventListener('click', function () {
+        const sheet = getCurrentSheet();
+        if (!sheet) return;
+        if ((state.page + 1) * state.pageSize < sheet.rowCount) { state.page++; renderGrid(); }
+      });
+
+      // Export modal
+      document.getElementById('btnOpenExport').addEventListener('click', openExportModal);
+      document.getElementById('btnCloseExportModal').addEventListener('click', closeExportModal);
+      document.getElementById('btnCancelExportModal').addEventListener('click', closeExportModal);
+      ['exportFormat', 'exportValueMode', 'exportFormulaMode', 'exportBom', 'exportFormulaSafe'].forEach(function (id) {
+        document.getElementById(id).addEventListener('change', renderExportPreview);
+      });
+      document.getElementById('btnDownloadCurrentSheet').addEventListener('click', function () {
+        const sheet = getCurrentSheet();
+        if (sheet) downloadSheetDelimited(sheet, state.currentSheetIndex, getExportOptions());
+      });
+
+      // Large file modal
+      document.getElementById('btnLargeFileCancel').addEventListener('click', function () { resolveLargeFileConfirm(false); });
+      document.getElementById('btnLargeFileProceed').addEventListener('click', function () { resolveLargeFileConfirm(true); });
+
+      // Escape key for modals
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        if (!document.getElementById('exportModal').classList.contains('hidden')) closeExportModal();
+        if (!document.getElementById('largeFileModal').classList.contains('hidden')) resolveLargeFileConfirm(false);
+      });
+    }
+
+    initTheme();
+    initEvents();
+    loadJsZip();
+  })();
+  </script>
+</body>
+</html>
