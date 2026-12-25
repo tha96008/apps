@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>사인값 — 내 사인, 얼마짜리일까?</title>
+<meta name="description" content="손가락으로 사인을 쓱 그어보세요. 감정가가 바로 나와요. 회장님 사인일까요, 낙서일까요?">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+    background:#14161c;color:#f5f7fb;overflow:hidden;
+    padding:calc(14px + env(safe-area-inset-top,0px)) 18px calc(14px + env(safe-area-inset-bottom,0px));
+    display:flex;flex-direction:column;max-width:520px;margin:0 auto;user-select:none;-webkit-user-select:none;
+  }
+  header{text-align:center;flex:none}
+  h1{margin:0;font-size:34px;letter-spacing:-.02em}
+  h1 .dot{color:#ffd43b}
+  .hook{margin:4px 0 0;font-size:17px;font-weight:700}
+  .sub{margin:2px 0 0;font-size:13px;color:#9aa5b5}
+  .stats{display:flex;gap:8px;margin:14px 0 10px;flex:none}
+  .stat{flex:1;background:#1d212c;border:1px solid #2c3342;border-radius:14px;padding:8px 4px;text-align:center}
+  .stat b{display:block;font-size:19px;line-height:1.15;color:#ffd43b}
+  .stat span{font-size:11px;color:#9aa5b5}
+  #paper{
+    position:relative;flex:1;min-height:180px;background:#fdfbf4;border-radius:18px;
+    box-shadow:0 14px 34px rgba(0,0,0,.45);overflow:hidden;touch-action:none;cursor:crosshair;
+  }
+  #paper canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #hint{
+    position:absolute;left:0;right:0;top:42%;text-align:center;color:#b9b2a0;
+    font-size:16px;font-weight:700;pointer-events:none;transition:opacity .2s;
+  }
+  #signLabel{
+    position:absolute;left:22px;bottom:16px;color:#a39a86;font-size:12px;letter-spacing:.35em;pointer-events:none;
+  }
+  #stamp{
+    position:absolute;right:16px;top:14px;width:76px;height:76px;border:3px solid #d93b3b;border-radius:50%;
+    color:#d93b3b;font-weight:900;font-size:15px;line-height:1.25;display:flex;align-items:center;justify-content:center;
+    text-align:center;transform:rotate(12deg) scale(2.2);opacity:0;pointer-events:none;background:rgba(255,255,255,.35);
+  }
+  #stamp.show{transition:transform .16s ease-in,opacity .16s;transform:rotate(12deg) scale(1);opacity:.92}
+  #paper.shake{animation:shake .35s}
+  @keyframes shake{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  #result{flex:none;text-align:center;min-height:104px;padding-top:12px}
+  #price{font-size:42px;font-weight:900;line-height:1.1;color:#ffd43b}
+  #price small{font-size:20px}
+  #grade{display:inline-block;margin-top:5px;background:#ffd43b;color:#1a1500;font-weight:800;
+    font-size:15px;padding:3px 14px;border-radius:999px;visibility:hidden}
+  #comment{margin:7px 0 0;font-size:14px;color:#c6cdd8;min-height:20px}
+  .row{display:flex;gap:8px;margin-top:8px;flex:none}
+  button{
+    flex:1;border:0;border-radius:16px;padding:15px 8px;font-size:16px;font-weight:800;cursor:pointer;
+    font-family:inherit;background:#ffd43b;color:#1a1500;
+  }
+  button:active{transform:scale(.98)}
+  button:disabled{opacity:.38;cursor:default}
+  button.ghost{flex:0 0 104px;background:#1d212c;color:#f5f7fb;border:1px solid #2c3342}
+  .foot{flex:none;text-align:center;font-size:11px;color:#67738a;margin:9px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>사인값<span class="dot">.</span></h1>
+  <p class="hook">내 사인, 얼마짜리일까?</p>
+  <p class="sub">아래 종이에 손가락으로 쓱 그어봐. 감정해줄게.</p>
+</header>
+
+<div class="stats">
+  <div class="stat"><b id="best">—</b><span>내 최고 감정가</span></div>
+  <div class="stat"><b id="tries">0</b><span>감정 횟수</span></div>
+</div>
+
+<div id="paper">
+  <canvas id="ink"></canvas>
+  <div id="hint">여기에 사인해 보세요 ✍️</div>
+  <div id="signLabel">서 명</div>
+  <div id="stamp">감정<br>완료</div>
+</div>
+
+<div id="result">
+  <div id="price">?</div>
+  <span id="grade">등급</span>
+  <p id="comment">크게, 과감하게 그을수록 비싸져요.</p>
+</div>
+
+<div class="row">
+  <button id="clearBtn" class="ghost" type="button">지우기</button>
+  <button id="mainBtn" type="button" disabled>감정받기</button>
+  <button id="shareBtn" type="button" hidden>결과 공유</button>
+</div>
+<p class="foot">재미로 보는 감정이에요 · 사인은 기기 밖으로 나가지 않아요</p>
+
+<script>
+"use strict";
+function clamp01(v){ return v<0?0:v>1?1:v; }
+
+/* strokes: [{pts:[{x,y,t},...]},...] 좌표는 종이 너비=1, 높이=1 로 정규화.
+   aspect = 종이 너비/높이 (거리 계산 보정용) */
+function appraise(strokes, aspect){
+  var len=0, turns=0, minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9, t0=1e18,t1=0, pts=0;
+  strokes.forEach(function(st){
+    var prevDir=null, acc=0, lastSample=null;
+    st.pts.forEach(function(p,i){
+      pts++;
+      if(p.x<minX)minX=p.x; if(p.x>maxX)maxX=p.x;
+      if(p.y<minY)minY=p.y; if(p.y>maxY)maxY=p.y;
+      if(p.t<t0)t0=p.t; if(p.t>t1)t1=p.t;
+      if(i>0){
+        var q=st.pts[i-1];
+        var dx=p.x-q.x, dy=(p.y-q.y)/aspect;
+        len+=Math.sqrt(dx*dx+dy*dy);
+      }
+      if(!lastSample){ lastSample=p; return; }
+      var sx=p.x-lastSample.x, sy=(p.y-lastSample.y)/aspect;
+      var sd=Math.sqrt(sx*sx+sy*sy);
+      if(sd>=0.035){
+        var dir=Math.atan2(sy,sx);
+        if(prevDir!==null){
+          var d=Math.abs(dir-prevDir);
+          if(d>Math.PI)d=2*Math.PI-d;
+          if(d>0.6)turns++;
+        }
+        prevDir=dir; lastSample=p;
+      }
+    });
+  });
+  var bw=Math.max(0,maxX-minX), bh=Math.max(0,maxY-minY);
+  var dur=Math.max(0.15,(t1-t0)/1000);
+  var speed=len/dur;
+  var n=strokes.length;
+  var strokeScore=[0,6,10,12,10,8][Math.min(n,5)]||8;
+  var parts={
+    len:   clamp01(len/3.4)*30,
+    turn:  clamp01(turns/15)*20,
+    height:clamp01(bh/0.6)*15,
+    width: clamp01(bw/0.85)*10,
+    stroke:strokeScore,
+    speed: clamp01(speed/1.7)*13
+  };
+  var score=parts.len+parts.turn+parts.height+parts.width+parts.stroke+parts.speed;
+  var man=Math.round(Math.pow(10, 1.05+0.0317*score)); /* 만원 단위 */
+  var grade = score>=92?"전설의 사인":score>=82?"회장님 사인":score>=70?"스타 사인":
+              score>=55?"프로 사인":score>=40?"평범한 사인":score>=25?"연습생 사인":"아직 아기 사인";
+  var traits={
+    len:"획이 시원시원해요", turn:"곡선이 예술이에요", height:"위로 솟는 기세가 있어요",
+    width:"종이를 꽉 쓰는 대범함이 있어요", stroke:"마무리가 섬세해요", speed:"망설임 없는 손놀림이에요"
+  };
+  var bestKey="len", bestVal=-1;
+  var caps={len:30,turn:20,height:15,width:10,stroke:12,speed:13};
+  Object.keys(parts).forEach(function(k){
+    var r=parts[k]/caps[k];
+    if(r>bestVal){bestVal=r;bestKey=k;}
+  });
+  var comment = score<30 ? "조금 더 크게, 과감하게 그어보세요." : traits[bestKey];
+  return {score:score, man:man, grade:grade, comment:comment, len:len, pts:pts, turns:turns};
+}
+function formatMan(man){
+  if(man>=10000){
+    var eok=(man/10000).toFixed(2).replace(/0+$/,"").replace(/\.$/,"");
+    return eok+"억 원";
+  }
+  return man.toLocaleString("ko-KR")+"만 원";
+}
+if(typeof module!=="undefined" && module.exports){
+  module.exports={appraise:appraise, formatMan:formatMan};
+}
+
+if(typeof document!=="undefined"){
+  var paper=document.getElementById("paper"), canvas=document.getElementById("ink");
+  var hint=document.getElementById("hint"), stamp=document.getElementById("stamp");
+  var priceEl=document.getElementById("price"), gradeEl=document.getElementById("grade");
+  var commentEl=document.getElementById("comment");
+  var mainBtn=document.getElementById("mainBtn"), clearBtn=document.getElementById("clearBtn");
+  var shareBtn=document.getElementById("shareBtn");
+  var bestEl=document.getElementById("best"), triesEl=document.getElementById("tries");
+  var ctx=canvas.getContext("2d");
+  var strokes=[], current=null, drawing=false, appraised=false, lastResult=null;
+  var best=0, tries=0;
+  try{
+    best=parseInt(localStorage.getItem("sainGapBest")||"0",10)||0;
+    tries=parseInt(localStorage.getItem("sainGapTries")||"0",10)||0;
+  }catch(e){}
+  function showStats(){
+    bestEl.textContent=best?formatMan(best):"—";
+    triesEl.textContent=tries;
+  }
+  showStats();
+
+  function resize(){
+    var r=paper.getBoundingClientRect(), dpr=Math.min(2,window.devicePixelRatio||1);
+    canvas.width=Math.round(r.width*dpr); canvas.height=Math.round(r.height*dpr);
+    redraw();
+  }
+  function redraw(){
+    var w=canvas.width,h=canvas.height;
+    ctx.clearRect(0,0,w,h);
+    /* 서명 밑줄 */
+    ctx.strokeStyle="#cfc7ae"; ctx.lineWidth=Math.max(1,h*0.004);
+    ctx.setLineDash([w*0.012,w*0.01]);
+    ctx.beginPath(); ctx.moveTo(w*0.07,h*0.82); ctx.lineTo(w*0.93,h*0.82); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle="#1d2a6b"; ctx.lineCap="round"; ctx.lineJoin="round";
+    ctx.lineWidth=Math.max(3,w*0.011);
+    strokes.forEach(function(st){
+      if(st.pts.length<2){
+        if(st.pts.length===1){
+          ctx.fillStyle="#1d2a6b";
+          ctx.beginPath(); ctx.arc(st.pts[0].x*w,st.pts[0].y*h,ctx.lineWidth/2,0,7); ctx.fill();
+        }
+        return;
+      }
+      ctx.beginPath();
+      ctx.moveTo(st.pts[0].x*w,st.pts[0].y*h);
+      for(var i=1;i<st.pts.length-1;i++){
+        var mx=(st.pts[i].x+st.pts[i+1].x)/2*w, my=(st.pts[i].y+st.pts[i+1].y)/2*h;
+        ctx.quadraticCurveTo(st.pts[i].x*w,st.pts[i].y*h,mx,my);
+      }
+      var last=st.pts[st.pts.length-1];
+      ctx.lineTo(last.x*w,last.y*h);
+      ctx.stroke();
+    });
+  }
+  function pos(e){
+    var r=paper.getBoundingClientRect();
+    return {x:(e.clientX-r.left)/r.width, y:(e.clientY-r.top)/r.height, t:performance.now()};
+  }
+  paper.addEventListener("pointerdown",function(e){
+    if(appraised) return;
+    e.preventDefault();
+    paper.setPointerCapture(e.pointerId);
+    drawing=true; current={pts:[pos(e)]}; strokes.push(current);
+    hint.style.opacity="0";
+    mainBtn.disabled=false;
+    redraw();
+  });
+  paper.addEventListener("pointermove",function(e){
+    if(!drawing||!current) return;
+    e.preventDefault();
+    var p=pos(e), last=current.pts[current.pts.length-1];
+    if(Math.abs(p.x-last.x)+Math.abs(p.y-last.y)>0.002){
+      current.pts.push(p); redraw();
+    }
+  });
+  function endStroke(){ drawing=false; current=null; }
+  paper.addEventListener("pointerup",endStroke);
+  paper.addEventListener("pointercancel",endStroke);
+  window.addEventListener("resize",resize);
+  resize();
+
+  function reset(){
+    strokes=[]; current=null; appraised=false; lastResult=null;
+    stamp.classList.remove("show");
+    hint.style.opacity="1";
+    priceEl.textContent="?"; gradeEl.style.visibility="hidden";
+    commentEl.textContent="크게, 과감하게 그을수록 비싸져요.";
+    mainBtn.textContent="감정받기"; mainBtn.disabled=true;
+    shareBtn.hidden=true; clearBtn.hidden=false;
+    redraw();
+  }
+  clearBtn.addEventListener("click",reset);
+
+  mainBtn.addEventListener("click",function(){
+    if(appraised){ reset(); return; }
+    var r=paper.getBoundingClientRect();
+    var res=appraise(strokes, r.width/r.height);
+    if(res.len<0.35||res.pts<8){
+      paper.classList.remove("shake"); void paper.offsetWidth; paper.classList.add("shake");
+      commentEl.textContent="사인을 조금 더 크게 그어주세요.";
+      return;
+    }
+    appraised=true; lastResult=res; tries++;
+    if(res.man>best)best=res.man;
+    try{
+      localStorage.setItem("sainGapBest",String(best));
+      localStorage.setItem("sainGapTries",String(tries));
+    }catch(e){}
+    showStats();
+    stamp.classList.add("show");
+    if(navigator.vibrate)navigator.vibrate(35);
+    gradeEl.textContent=res.grade; gradeEl.style.visibility="visible";
+    commentEl.textContent=res.comment;
+    mainBtn.textContent="다시 그리기"; clearBtn.hidden=true; shareBtn.hidden=false;
+    shareBtn.textContent="결과 공유";
+    var start=performance.now(), dur=900;
+    (function tick(now){
+      var k=Math.min(1,(now-start)/dur), ease=1-Math.pow(1-k,3);
+      priceEl.textContent=formatMan(Math.max(1,Math.round(res.man*ease)));
+      if(k<1)requestAnimationFrame(tick);
+    })(start);
+  });
+
+  shareBtn.addEventListener("click",function(){
+    if(!lastResult)return;
+    var text="내 사인 감정가 "+formatMan(lastResult.man)+" 나왔어요 ✍️ ("+lastResult.grade+")\n"+
+      "당신 사인은 얼마짜리? https://tha96008.github.io/apps/sain-gap/";
+    function copied(){
+      shareBtn.textContent="복사됐어요!";
+      setTimeout(function(){shareBtn.textContent="결과 공유";},1600);
+    }
+    if(navigator.share){
+      navigator.share({title:"사인값",text:text}).catch(function(){});
+    }else if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(copied).catch(function(){});
+    }
+  });
+}
+</script>
+</body>
+</html>
