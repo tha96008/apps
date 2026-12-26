@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>박자감 — 시계 없이 1초 간격으로 10번 칠 수 있어?</title>
+<meta name="description" content="시계 없이 1초 간격으로 10번, 정확히 칠 수 있어? 내 박자 오차를 ms로 재는 한 화면 앱.">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+    background:radial-gradient(120% 90% at 50% 0%,#232a52 0%,#141833 55%,#0d1026 100%);
+    color:#f4f5ff;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation;
+  }
+  .wrap{height:100dvh;max-width:480px;margin:0 auto;padding:18px 20px calc(16px + env(safe-area-inset-bottom));
+    display:flex;flex-direction:column;align-items:center}
+  .brand{font-size:13px;letter-spacing:.35em;color:#9aa3d8;font-weight:700}
+  h1{font-size:clamp(22px,6vw,28px);line-height:1.3;text-align:center;margin:10px 0 2px;font-weight:800;word-break:keep-all}
+  h1 b{color:#ffd166}
+  .sub{font-size:14px;color:#b9c0ea;text-align:center;margin:4px 0 0;word-break:keep-all}
+  .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;min-height:0}
+  #pad{
+    position:relative;width:min(66vw,290px);height:min(66vw,290px);border-radius:50%;border:none;cursor:pointer;
+    background:radial-gradient(circle at 35% 30%,#ffdf9e,#ffb703 55%,#fb8500);
+    box-shadow:0 18px 44px rgba(251,133,0,.38),inset 0 -10px 24px rgba(0,0,0,.18);
+    color:#3a2400;font-family:inherit;transition:transform .06s ease;
+  }
+  #pad:active{transform:scale(.965)}
+  #pad .big{display:block;font-size:clamp(30px,9vw,42px);font-weight:900;line-height:1.15}
+  #pad .small{display:block;font-size:14px;font-weight:700;opacity:.75;margin-top:4px}
+  #pad.done{background:radial-gradient(circle at 35% 30%,#b8f7d4,#2ec4b6 55%,#0e9594);
+    box-shadow:0 18px 44px rgba(46,196,182,.35),inset 0 -10px 24px rgba(0,0,0,.18);color:#04302c}
+  .ripple{position:absolute;inset:0;border-radius:50%;border:3px solid rgba(255,209,102,.85);
+    animation:rip .45s ease-out forwards;pointer-events:none}
+  @keyframes rip{from{transform:scale(1);opacity:.9}to{transform:scale(1.28);opacity:0}}
+  .dots{display:flex;gap:8px;margin-top:22px}
+  .dot{width:11px;height:11px;border-radius:50%;background:#333a6e;transition:background .1s,transform .1s}
+  .dot.on{background:#ffd166;transform:scale(1.25)}
+  #status{min-height:22px;margin-top:12px;font-size:15px;color:#cdd4ff;text-align:center;word-break:keep-all}
+  #result{width:100%;text-align:center;visibility:hidden}
+  #result.show{visibility:visible}
+  .grade{font-size:clamp(24px,7vw,32px);font-weight:900;color:#ffd166;line-height:1.2}
+  .score{font-size:15px;color:#e6e9ff;margin-top:4px}
+  .score b{font-size:20px;color:#fff}
+  .bars{display:flex;align-items:flex-end;justify-content:center;gap:6px;height:44px;margin:10px auto 2px}
+  .bar{width:14px;border-radius:4px 4px 0 0;background:#5b6ee1;min-height:4px}
+  .bar.good{background:#2ec4b6}.bar.bad{background:#ef476f}
+  .bars-label{font-size:11px;color:#8b93c9}
+  .btns{display:flex;gap:10px;width:100%;margin-top:14px}
+  .btn{flex:1;padding:15px 0;border-radius:16px;border:none;font-size:16px;font-weight:800;font-family:inherit;cursor:pointer}
+  .btn.share{background:#ffd166;color:#3a2400}
+  .btn.again{background:#262c5c;color:#e6e9ff}
+  .btns[hidden]{display:none}
+  .foot{font-size:12px;color:#7c84b8;text-align:center;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">박 자 감</div>
+  <h1>시계 없이 <b>1초 간격</b>으로<br>10번 칠 수 있어?</h1>
+  <p class="sub">아래 원을 1초에 한 번씩, 딱 10번 두드려보세요.</p>
+
+  <div class="stage">
+    <button id="pad" aria-label="박자 두드리기">
+      <span class="big" id="padBig">두드려<br>시작</span>
+      <span class="small" id="padSmall">첫 박부터 셉니다</span>
+    </button>
+    <div class="dots" id="dots"></div>
+    <div id="status">마음속으로 “하나, 둘…” 세면서 쳐보세요.</div>
+  </div>
+
+  <div id="result" aria-live="polite">
+    <div class="grade" id="grade"></div>
+    <div class="score" id="score"></div>
+    <div class="bars" id="bars"></div>
+    <div class="bars-label">막대 = 각 박의 오차 (낮을수록 정확)</div>
+  </div>
+
+  <div class="btns" id="btns" hidden>
+    <button class="btn again" id="again">다시 도전</button>
+    <button class="btn share" id="share">결과 공유</button>
+  </div>
+  <div class="foot" id="foot">기록은 이 기기에만 저장돼요.</div>
+</div>
+
+<script>
+"use strict";
+var TARGET_MS = 1000, TAPS = 10;
+var pad = document.getElementById('pad'),
+    padBig = document.getElementById('padBig'),
+    padSmall = document.getElementById('padSmall'),
+    dotsEl = document.getElementById('dots'),
+    statusEl = document.getElementById('status'),
+    resultEl = document.getElementById('result'),
+    gradeEl = document.getElementById('grade'),
+    scoreEl = document.getElementById('score'),
+    barsEl = document.getElementById('bars'),
+    btnsEl = document.getElementById('btns'),
+    footEl = document.getElementById('foot');
+
+var times = [], finished = false, lastResult = null, audioCtx = null;
+
+for (var i = 0; i < TAPS; i++) {
+  var d = document.createElement('div'); d.className = 'dot'; dotsEl.appendChild(d);
+}
+function paintDots() {
+  var ds = dotsEl.children;
+  for (var i = 0; i < ds.length; i++) ds[i].className = 'dot' + (i < times.length ? ' on' : '');
+}
+function best() {
+  var v = null;
+  try { v = localStorage.getItem('bakjagam-best'); } catch (e) {}
+  return v === null ? null : parseFloat(v);
+}
+function paintFoot() {
+  var b = best();
+  footEl.textContent = b === null ? '기록은 이 기기에만 저장돼요.'
+    : '내 최고 기록: 평균 오차 ' + Math.round(b) + 'ms · 기록은 이 기기에만 저장돼요.';
+}
+paintFoot();
+
+function tick() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'sine'; o.frequency.value = 880;
+    g.gain.setValueAtTime(0.12, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.07);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + 0.08);
+  } catch (e) {}
+  if (navigator.vibrate) navigator.vibrate(8);
+}
+
+function gradeFor(avgErr) {
+  if (avgErr <= 20) return ['인간 메트로놈', '기계가 울고 갈 박자예요.'];
+  if (avgErr <= 40) return ['박자 장인', '밴드에서 박자 맡아도 되겠어요.'];
+  if (avgErr <= 65) return ['박자 좀 치네', '몸이 리듬을 기억하고 있어요.'];
+  if (avgErr <= 95) return ['흔들흔들', '조금만 집중하면 확 줄어요.'];
+  if (avgErr <= 140) return ['박자랑 밀당 중', '빠랐다 느렸다, 그래도 끝까지 갔어요.'];
+  return ['자유영혼', '박자는 내 마음대로. 그게 매력이죠.'];
+}
+
+function evaluate(ts) {
+  var intervals = [];
+  for (var i = 1; i < ts.length; i++) intervals.push(ts[i] - ts[i - 1]);
+  var errs = intervals.map(function (v) { return Math.abs(v - TARGET_MS); });
+  var avgErr = errs.reduce(function (a, b) { return a + b; }, 0) / errs.length;
+  var mean = intervals.reduce(function (a, b) { return a + b; }, 0) / intervals.length;
+  return { intervals: intervals, errs: errs, avgErr: avgErr, mean: mean, bpm: 60000 / mean };
+}
+
+function reset(msg) {
+  times = []; finished = false; lastResult = null;
+  pad.className = ''; padBig.innerHTML = '두드려<br>시작'; padSmall.textContent = '첫 박부터 셉니다';
+  resultEl.className = ''; btnsEl.hidden = true;
+  statusEl.textContent = msg || '마음속으로 “하나, 둘…” 세면서 쳐보세요.';
+  paintDots();
+}
+
+function finish() {
+  finished = true;
+  var r = evaluate(times); lastResult = r;
+  var g = gradeFor(r.avgErr);
+  pad.className = 'done';
+  padBig.textContent = Math.round(r.avgErr) + 'ms';
+  padSmall.textContent = '평균 오차';
+  gradeEl.textContent = g[0];
+  var tendency = r.mean < 970 ? '조금 빠른 편' : (r.mean > 1030 ? '조금 느린 편' : '거의 정확');
+  scoreEl.innerHTML = g[1] + '<br>평균 간격 <b>' + (r.mean / 1000).toFixed(2) + '초</b> · 분당 ' +
+    Math.round(r.bpm) + '박 · ' + tendency;
+  barsEl.innerHTML = '';
+  r.errs.forEach(function (e) {
+    var b = document.createElement('div');
+    b.className = 'bar' + (e <= 30 ? ' good' : (e >= 100 ? ' bad' : ''));
+    b.style.height = Math.max(4, Math.min(44, 4 + e / 4)) + 'px';
+    barsEl.appendChild(b);
+  });
+  resultEl.className = 'show'; btnsEl.hidden = false;
+  statusEl.textContent = '10박 완료!';
+  var b0 = best();
+  if (b0 === null || r.avgErr < b0) {
+    try { localStorage.setItem('bakjagam-best', String(r.avgErr)); } catch (e) {}
+    if (b0 !== null) statusEl.textContent = '10박 완료! 최고 기록 갱신 🎉';
+  }
+  paintFoot();
+}
+
+pad.addEventListener('pointerdown', function (ev) {
+  ev.preventDefault();
+  if (finished) return;
+  var now = performance.now();
+  if (times.length && now - times[times.length - 1] < 250) return; // accidental double-tap
+  if (times.length && now - times[times.length - 1] > 3000) {
+    reset('너무 오래 쉬었어요. 처음부터 다시 쳐보세요.');
+    return;
+  }
+  times.push(now); tick(); paintDots();
+  var rip = document.createElement('span'); rip.className = 'ripple';
+  pad.appendChild(rip); setTimeout(function () { rip.remove(); }, 500);
+  if (times.length >= TAPS) { finish(); return; }
+  padBig.textContent = times.length + ' / ' + TAPS;
+  padSmall.textContent = '1초 간격으로 계속!';
+  statusEl.textContent = times.length === 1 ? '좋아요, 이 간격을 유지하세요.' : '…';
+});
+
+document.getElementById('again').addEventListener('click', function () { reset(); });
+document.getElementById('share').addEventListener('click', function () {
+  if (!lastResult) return;
+  var g = gradeFor(lastResult.avgErr);
+  var text = '🥁 박자감: 시계 없이 1초 간격 10번, 평균 오차 ' + Math.round(lastResult.avgErr) +
+    'ms — “' + g[0] + '”\n너도 쳐봐 👉 https://tha96008.github.io/apps/bakjagam/';
+  if (navigator.share) {
+    navigator.share({ title: '박자감', text: text }).catch(function () {});
+  } else if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () {
+      statusEl.textContent = '결과가 복사됐어요. 붙여넣어 공유하세요!';
+    }).catch(function () { statusEl.textContent = text; });
+  } else {
+    statusEl.textContent = text;
+  }
+});
+</script>
+</body>
+</html>
