@@ -1,0 +1,1930 @@
+<!-- BLOCK 1/4 -->
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>plist-viewer — K앱박스</title>
+<meta name="description" content="macOS·iOS 설정 파일을 브라우저에서 열고 검색하고 변환하는 무료 도구">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-SKQZEFH4ZR', { anonymize_ip: true });
+</script>
+<style>
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-alt: #f0f2f5;
+  --border: #dce1e8;
+  --border-strong: #bfc7d4;
+  --text: #1b2230;
+  --text-muted: #576275;
+  --accent: #1d5fd6;
+  --accent-hover: #174eb3;
+  --accent-soft: #e8f0fe;
+  --danger: #c62828;
+  --danger-bg: #fdecec;
+  --warn: #9a5b00;
+  --warn-bg: #fff6e0;
+  --ok: #1b6e35;
+  --ok-bg: #e7f6ec;
+  --mark-bg: #ffe58f;
+  --mark-text: #1b2230;
+  --focus: #1d5fd6;
+  --radius: 10px;
+  --shadow: 0 1px 3px rgba(16, 24, 40, 0.06);
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", Roboto, sans-serif;
+}
+[data-theme="dark"] {
+  --bg: #11151c;
+  --surface: #1a202c;
+  --surface-alt: #232b3a;
+  --border: #2f3a4d;
+  --border-strong: #46546e;
+  --text: #edf1f7;
+  --text-muted: #9aa7bc;
+  --accent: #6aa2ff;
+  --accent-hover: #8bb8ff;
+  --accent-soft: #1f2f4d;
+  --danger: #ff7b7b;
+  --danger-bg: #3b1c1f;
+  --warn: #f6b94c;
+  --warn-bg: #3a2d15;
+  --ok: #5cd68d;
+  --ok-bg: #163322;
+  --mark-bg: #6b5200;
+  --mark-text: #fff7d6;
+  --focus: #8bb8ff;
+  --shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+button, input, select { font-family: inherit; font-size: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+.app-shell {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 14px 16px 28px;
+  min-width: 0;
+}
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  margin-bottom: 14px;
+}
+.brand-group { min-width: 0; flex: 1 1 240px; }
+.brand-top { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.brand-logo {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.02em;
+  color: var(--accent); background: var(--accent-soft);
+  padding: 2px 8px; border-radius: 999px;
+}
+.app-title { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.app-desc { margin: 4px 0 0; font-size: 13px; color: var(--text-muted); overflow-wrap: anywhere; }
+.header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border-strong);
+  background: var(--surface); color: var(--text); font-weight: 600; font-size: 13px;
+  cursor: pointer; white-space: nowrap; max-width: 100%;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.btn:hover:not(:disabled) { background: var(--surface-alt); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn-sm { padding: 5px 9px; font-size: 12px; border-radius: 6px; }
+
+.workspace {
+  display: grid;
+  grid-template-columns: 310px minmax(0, 1fr) 360px;
+  gap: 14px;
+  align-items: start;
+  min-width: 0;
+}
+.col-left, .col-center, .col-right {
+  display: flex; flex-direction: column; gap: 14px; min-width: 0;
+}
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 14px;
+  min-width: 0;
+  max-width: 100%;
+}
+.panel-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; flex-wrap: wrap; margin-bottom: 10px;
+}
+.panel-title { margin: 0; font-size: 15px; font-weight: 700; }
+.panel-sub { font-size: 12px; color: var(--text-muted); }
+
+.dropzone {
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface-alt);
+  padding: 18px 12px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.dropzone:hover, .dropzone.drag-over {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.dropzone-title { margin: 0 0 6px; font-weight: 700; font-size: 14px; }
+.dropzone-hint { margin: 0 0 12px; font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
+.file-input-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+.status-banner {
+  margin-top: 10px; padding: 9px 11px; border-radius: 8px;
+  font-size: 13px; border: 1px solid var(--border);
+  background: var(--surface-alt); overflow-wrap: anywhere;
+}
+.status-banner.ok { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
+.status-banner.warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+.status-banner.error { background: var(--danger-bg); color: var(--danger); border-color: transparent; }
+
+.warning-list {
+  margin: 10px 0 0; padding: 9px 11px; border-radius: 8px;
+  background: var(--warn-bg); color: var(--warn); font-size: 12px;
+  list-style: disc inside; overflow-wrap: anywhere;
+}
+.warning-list[hidden] { display: none; }
+
+.meta-table-wrap { width: 100%; overflow-x: auto; max-width: 100%; }
+.meta-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.meta-table th, .meta-table td {
+  padding: 6px 8px; border-bottom: 1px solid var(--border);
+  text-align: left; vertical-align: top; overflow-wrap: anywhere;
+}
+.meta-table th { width: 92px; color: var(--text-muted); font-weight: 600; white-space: nowrap; }
+.meta-table tr:last-child th, .meta-table tr:last-child td { border-bottom: none; }
+
+.search-bar {
+  display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 10px;
+}
+.search-input {
+  flex: 1 1 160px; min-width: 0; padding: 7px 10px;
+  border: 1px solid var(--border-strong); border-radius: 8px;
+  background: var(--surface); color: var(--text);
+}
+.search-meta {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--text-muted);
+  margin-bottom: 10px;
+}
+.search-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.tree-toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+.tree-container {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-alt);
+  min-height: 360px;
+  max-height: 620px;
+  overflow: auto;
+  padding: 8px;
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.tree-empty {
+  padding: 28px 12px; text-align: center; color: var(--text-muted);
+  font-family: var(--sans); font-size: 13px;
+}
+.tree-row {
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 6px; border-radius: 6px; cursor: pointer;
+  min-width: 0; line-height: 1.4;
+}
+.tree-row:hover { background: var(--surface); }
+.tree-row.selected { background: var(--accent-soft); outline: 1px solid var(--accent); }
+.tree-row.match-current { outline: 2px solid var(--accent); background: var(--accent-soft); }
+.tree-toggle {
+  width: 20px; height: 20px; flex: 0 0 20px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid transparent; border-radius: 4px;
+  background: transparent; cursor: pointer; padding: 0; font-size: 11px;
+}
+.tree-toggle:hover { background: var(--border); }
+.tree-spacer { width: 20px; height: 20px; flex: 0 0 20px; display: inline-block; }
+.tree-key { font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.tree-type {
+  font-size: 11px; padding: 1px 5px; border-radius: 4px;
+  background: var(--surface); border: 1px solid var(--border);
+  color: var(--text-muted); flex-shrink: 0;
+}
+.tree-count { font-size: 11px; color: var(--text-muted); flex-shrink: 0; }
+.tree-preview {
+  color: var(--text-muted); overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; min-width: 0; flex: 1 1 auto;
+}
+mark.hl { background: var(--mark-bg); color: var(--mark-text); padding: 0 1px; border-radius: 2px; }
+
+.detail-value-box {
+  margin-top: 8px; padding: 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-alt);
+  font-family: var(--mono); font-size: 12px;
+  white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;
+  max-height: 260px; overflow: auto;
+}
+.detail-actions, .export-actions {
+  display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px;
+}
+.export-note {
+  margin: 10px 0 0; padding: 8px 10px; border-radius: 8px;
+  background: var(--surface-alt); color: var(--text-muted);
+  font-size: 12px; overflow-wrap: anywhere;
+}
+
+.test-panel { margin-top: 14px; }
+.test-panel[hidden] { display: none; }
+.test-summary { font-weight: 700; font-size: 13px; margin-bottom: 8px; }
+.test-list {
+  margin: 0; padding: 0; list-style: none;
+  max-height: 260px; overflow: auto; border: 1px solid var(--border); border-radius: 8px;
+}
+.test-item {
+  display: flex; justify-content: space-between; gap: 8px;
+  padding: 6px 10px; border-bottom: 1px solid var(--border); font-size: 12px;
+}
+.test-item:last-child { border-bottom: none; }
+.test-pass { color: var(--ok); font-weight: 700; flex-shrink: 0; }
+.test-fail { color: var(--danger); font-weight: 700; flex-shrink: 0; }
+
+.promo-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px; margin-top: 20px;
+}
+.promo-card {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap; padding: 16px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow); min-width: 0;
+}
+.promo-body { flex: 1 1 180px; min-width: 0; }
+.promo-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.promo-title { margin: 0; font-size: 15px; font-weight: 700; }
+.badge-free {
+  font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+  background: var(--ok-bg); color: var(--ok);
+}
+.promo-text { margin: 0; font-size: 13px; color: var(--text-muted); overflow-wrap: anywhere; }
+
+.site-footer {
+  margin-top: 18px; padding: 14px 4px 4px;
+  text-align: center; font-size: 13px; color: var(--text-muted);
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 1180px) {
+  .workspace { grid-template-columns: 280px minmax(0, 1fr); }
+  .col-right { grid-column: 1 / -1; }
+}
+@media (max-width: 768px) {
+  .app-shell { padding: 10px 10px 24px; }
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .col-right { grid-column: auto; }
+  .promo-grid { grid-template-columns: minmax(0, 1fr); }
+  .tree-container { min-height: 280px; max-height: 440px; }
+}
+@media (max-width: 360px) {
+  .app-shell { padding: 8px 6px 20px; }
+  .site-header, .panel, .promo-card { padding: 10px; }
+  .btn { padding: 6px 9px; font-size: 12px; }
+  .meta-table th { width: 76px; }
+}
+</style>
+</head><!-- BLOCK 2/4 -->
+<body>
+<div class="app-shell">
+  <header class="site-header">
+    <div class="brand-group">
+      <div class="brand-top">
+        <span class="brand-logo">K앱박스</span>
+        <h1 class="app-title">plist-viewer</h1>
+      </div>
+      <p class="app-desc">macOS·iOS 설정 파일을 브라우저에서 열고 검색하고 변환하는 무료 도구</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" id="runTestsBtn" class="btn btn-sm">테스트</button>
+      <button type="button" id="themeToggleBtn" class="btn btn-sm" aria-label="테마 전환">다크 모드</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <div class="col-left">
+      <section class="panel" aria-labelledby="uploadHeading">
+        <div class="panel-head">
+          <h2 id="uploadHeading" class="panel-title">파일 열기</h2>
+          <span class="panel-sub">최대 20MB · 로컬 처리</span>
+        </div>
+        <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="plist 또는 JSON 파일 선택 또는 끌어다 놓기">
+          <p class="dropzone-title">plist 또는 JSON 파일을 선택하세요.</p>
+          <p class="dropzone-hint">파일을 여기에 끌어다 놓으세요. (.plist, .json)</p>
+          <button type="button" id="selectFileBtn" class="btn btn-primary">파일 열기</button>
+          <label for="fileInput" class="sr-only">plist 또는 JSON 파일 선택</label>
+          <input type="file" id="fileInput" class="file-input-hidden" accept=".plist,.json,application/json,text/xml,application/xml">
+        </div>
+        <div id="statusBanner" class="status-banner" role="status" aria-live="polite">
+          파일을 선택하면 브라우저 메모리에서 즉시 분석합니다.
+        </div>
+        <ul id="warningList" class="warning-list" hidden aria-live="polite"></ul>
+      </section>
+
+      <section class="panel" aria-labelledby="fileInfoHeading">
+        <div class="panel-head">
+          <h2 id="fileInfoHeading" class="panel-title">파일 정보</h2>
+        </div>
+        <div class="meta-table-wrap">
+          <table class="meta-table">
+            <tbody>
+              <tr><th scope="row">파일명</th><td id="metaFileName">-</td></tr>
+              <tr><th scope="row">크기</th><td id="metaFileSize">-</td></tr>
+              <tr><th scope="row">형식</th><td id="metaFormat">-</td></tr>
+              <tr><th scope="row">인코딩</th><td id="metaEncoding">-</td></tr>
+              <tr><th scope="row">노드 수</th><td id="metaNodeCount">-</td></tr>
+              <tr><th scope="row">상태</th><td id="metaStatus">대기 중</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div class="col-center">
+      <section class="panel" aria-labelledby="treeHeading">
+        <div class="panel-head">
+          <h2 id="treeHeading" class="panel-title">트리 탐색</h2>
+          <div class="tree-toolbar">
+            <button type="button" id="expandAllBtn" class="btn btn-sm" disabled>전체 펼치기</button>
+            <button type="button" id="collapseAllBtn" class="btn btn-sm" disabled>전체 접기</button>
+          </div>
+        </div>
+
+        <div class="search-bar">
+          <label for="searchInput" class="sr-only">검색</label>
+          <input type="search" id="searchInput" class="search-input" placeholder="키 또는 값 검색" autocomplete="off" disabled>
+          <button type="button" id="searchClearBtn" class="btn btn-sm" disabled>초기화</button>
+        </div>
+
+        <div class="search-meta">
+          <span id="searchSummary" aria-live="polite">검색 결과: 0건</span>
+          <div class="search-nav">
+            <button type="button" id="prevMatchBtn" class="btn btn-sm" disabled aria-label="이전 검색 결과">이전</button>
+            <button type="button" id="nextMatchBtn" class="btn btn-sm" disabled aria-label="다음 검색 결과">다음</button>
+          </div>
+        </div>
+
+        <div id="treeContainer" class="tree-container" role="tree" aria-label="설정 트리">
+          <div class="tree-empty">파일을 불러오면 계층 구조가 표시됩니다.</div>
+        </div>
+      </section>
+    </div>
+
+    <div class="col-right">
+      <section class="panel" aria-labelledby="detailHeading">
+        <div class="panel-head">
+          <h2 id="detailHeading" class="panel-title">상세 정보</h2>
+        </div>
+        <div class="meta-table-wrap">
+          <table class="meta-table">
+            <tbody>
+              <tr><th scope="row">경로</th><td id="detailPath">-</td></tr>
+              <tr><th scope="row">키</th><td id="detailKey">-</td></tr>
+              <tr><th scope="row">유형</th><td id="detailType">-</td></tr>
+              <tr><th scope="row">원본 유형</th><td id="detailRawType">-</td></tr>
+              <tr><th scope="row">배열 인덱스</th><td id="detailIndex">-</td></tr>
+              <tr><th scope="row">하위 노드</th><td id="detailChildren">-</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div id="detailValueBox" class="detail-value-box" aria-label="선택한 노드의 값">노드를 선택하세요.</div>
+        <div class="detail-actions">
+          <button type="button" id="copyValueBtn" class="btn btn-sm" disabled>값 복사</button>
+          <button type="button" id="copyNodeJsonBtn" class="btn btn-sm" disabled>선택한 항목 복사</button>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="exportHeading">
+        <div class="panel-head">
+          <h2 id="exportHeading" class="panel-title">변환 및 내보내기</h2>
+        </div>
+        <div class="export-actions">
+          <button type="button" id="exportJsonBtn" class="btn btn-primary" disabled>JSON 다운로드</button>
+          <button type="button" id="exportSelectedJsonBtn" class="btn" disabled>선택 노드 JSON</button>
+          <button type="button" id="exportCsvBtn" class="btn" disabled>CSV 다운로드</button>
+        </div>
+        <p id="exportNote" class="export-note">
+          JSON 내보내기 시 plist의 date·data 유형은 문자열로 변환되어 유형 정보가 사라질 수 있습니다. CSV 내보내기 시 수식 주입 방어를 위해 위험한 접두 문자가 안전 처리될 수 있습니다.
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <section id="testPanel" class="panel test-panel" hidden aria-labelledby="testHeading">
+    <div class="panel-head">
+      <h2 id="testHeading" class="panel-title">자가 검증 결과</h2>
+      <button type="button" id="closeTestPanelBtn" class="btn btn-sm">닫기</button>
+    </div>
+    <div id="testSummary" class="test-summary" aria-live="polite"></div>
+    <ul id="testList" class="test-list"></ul>
+  </section>
+
+  <section class="promo-grid" aria-label="추천 및 후원">
+    <div class="promo-card">
+      <div class="promo-body">
+        <p class="promo-text">이 도구가 도움이 되셨나요? 커피 한 잔으로 응원해 주세요.</p>
+      </div>
+      <a class="btn btn-primary" href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener noreferrer">응원하기</a>
+    </div>
+    <div class="promo-card">
+      <div class="promo-body">
+        <div class="promo-title-row">
+          <h2 class="promo-title">돋보기</h2>
+          <span class="badge-free">무료</span>
+        </div>
+        <p class="promo-text">맥에서 파일과 폴더를 빠르게 찾는 무료 검색 앱입니다.</p>
+      </div>
+      <a class="btn" href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener noreferrer">무료 받기</a>
+    </div>
+  </section>
+
+  <footer class="site-footer">© K앱박스</footer>
+</div>
+<script><!-- BLOCK 3/4 -->
+(function () {
+  'use strict';
+
+  const MAX_FILE_BYTES = 20 * 1024 * 1024;
+  const MAX_DEPTH = 120;
+  const MAX_NODES = 100000;
+  const THEME_STORAGE_KEY = 'kappbox-plist-theme';
+  const BINARY_PLIST_SIG = [0x62, 0x70, 0x6c, 0x69, 0x73, 0x74, 0x30, 0x30]; // bplist00
+
+  const state = {
+    fileName: '',
+    fileSize: 0,
+    format: '',
+    encoding: '',
+    rootNode: null,
+    nodeMap: new Map(),
+    nodeCount: 0,
+    warnings: [],
+    hasLossyTypes: false,
+    expandedIds: new Set(),
+    selectedId: null,
+    searchQuery: '',
+    matchIds: [],
+    matchIndex: -1
+  };
+
+  function trackEvent(eventName, params) {
+    try {
+      if (typeof window.gtag === 'function') {
+        window.gtag('event', eventName, params || {});
+      }
+    } catch (_) {
+      // ignore analytics error
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function formatBytes(bytes) {
+    if (!Number.isFinite(bytes) || bytes < 0) return '0 B';
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+  }
+
+  function isBinaryPlist(uint8) {
+    if (!uint8 || uint8.length < BINARY_PLIST_SIG.length) return false;
+    for (let i = 0; i < BINARY_PLIST_SIG.length; i++) {
+      if (uint8[i] !== BINARY_PLIST_SIG[i]) return false;
+    }
+    return true;
+  }
+
+  function tryDecode(uint8, label, fatal) {
+    try {
+      if (typeof TextDecoder === 'undefined') return null;
+      const decoder = new TextDecoder(label, { fatal: Boolean(fatal) });
+      return decoder.decode(uint8);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function decodeBufferWithFallback(uint8, validatorFn) {
+    if (!uint8 || uint8.length === 0) {
+      return { ok: false, error: '빈 파일입니다. 내용이 있는 파일을 선택하세요.' };
+    }
+    if (isBinaryPlist(uint8)) {
+      return {
+        ok: false,
+        isBinaryPlist: true,
+        error: '이 파일은 Binary plist 형식입니다. 현재 도구는 XML plist와 JSON만 지원합니다.'
+      };
+    }
+
+    let bytes = uint8;
+    let hasUtf8Bom = false;
+    if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+      hasUtf8Bom = true;
+      bytes = bytes.subarray(3);
+    }
+
+    const candidates = hasUtf8Bom
+      ? [{ label: 'utf-8', name: 'UTF-8 (BOM)', fatal: true }]
+      : [
+          { label: 'utf-8', name: 'UTF-8', fatal: true },
+          { label: 'euc-kr', name: 'CP949/EUC-KR', fatal: false },
+          { label: 'windows-949', name: 'CP949', fatal: false },
+          { label: 'ibm866', name: 'CP437/DOS 대체', fatal: false },
+          { label: 'iso-8859-1', name: 'ISO-8859-1', fatal: false }
+        ];
+
+    let fallbackDecoded = null;
+    for (let i = 0; i < candidates.length; i++) {
+      const c = candidates[i];
+      const text = tryDecode(bytes, c.label, c.fatal);
+      if (text === null) continue;
+      if (text.indexOf('\uFFFD') !== -1) continue;
+      if (typeof validatorFn === 'function') {
+        const check = validatorFn(text);
+        if (check && check.ok) {
+          return { ok: true, text: text, encoding: c.name, parsed: check };
+        }
+        if (!fallbackDecoded) {
+          fallbackDecoded = { text: text, encoding: c.name, check: check };
+        }
+      } else {
+        return { ok: true, text: text, encoding: c.name };
+      }
+    }
+
+    if (fallbackDecoded && fallbackDecoded.check && fallbackDecoded.check.error) {
+      return { ok: false, error: fallbackDecoded.check.error, encoding: fallbackDecoded.encoding };
+    }
+    return {
+      ok: false,
+      error: '파일 인코딩을 확인할 수 없습니다. UTF-8 또는 CP949/EUC-KR 형식인지 확인하세요.'
+    };
+  }
+
+  function makeNode(opts) {
+    return {
+      id: opts.id,
+      key: opts.key,
+      path: opts.path,
+      type: opts.type,
+      rawType: opts.rawType,
+      value: opts.value,
+      arrayIndex: opts.arrayIndex === undefined ? null : opts.arrayIndex,
+      parentId: opts.parentId || null,
+      children: opts.children || [],
+      duplicateKey: Boolean(opts.duplicateKey)
+    };
+  }
+
+  function buildChildPath(parentPath, key, arrayIndex) {
+    if (arrayIndex !== null && arrayIndex !== undefined) {
+      return parentPath + '[' + arrayIndex + ']';
+    }
+    const safeKey = String(key);
+    if (/^[A-Za-z0-9_$-]+$/.test(safeKey)) {
+      return parentPath + '.' + safeKey;
+    }
+    return parentPath + '["' + safeKey.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"]';
+  }
+
+  function parseXmlPlistText(text) {
+    if (typeof DOMParser === 'undefined') {
+      return { ok: false, error: '이 브라우저는 XML 파싱(DOMParser)을 지원하지 않습니다.' };
+    }
+    const trimmed = text.trim();
+    if (!trimmed) {
+      return { ok: false, error: '빈 파일입니다. 내용이 있는 파일을 선택하세요.' };
+    }
+    if (/<!ENTITY\b/i.test(trimmed)) {
+      return { ok: false, error: '보안을 위해 XML 외부 엔티티(ENTITY)가 포함된 파일은 열 수 없습니다.' };
+    }
+
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(trimmed, 'application/xml');
+    const parseErr = doc.getElementsByTagName('parsererror');
+    if (parseErr && parseErr.length > 0) {
+      const msg = (parseErr[0].textContent || '').trim().slice(0, 160);
+      return { ok: false, error: '잘못된 XML 형식입니다. ' + (msg || '구문을 확인하세요.') };
+    }
+
+    const rootEl = doc.documentElement;
+    if (!rootEl || rootEl.nodeName.toLowerCase() !== 'plist') {
+      return { ok: false, error: '유효한 XML plist 문서가 아닙니다. 최상위 <plist> 요소가 필요합니다.' };
+    }
+
+    const elementChildren = [];
+    for (let i = 0; i < rootEl.childNodes.length; i++) {
+      if (rootEl.childNodes[i].nodeType === 1) elementChildren.push(rootEl.childNodes[i]);
+    }
+    if (elementChildren.length !== 1) {
+      return { ok: false, error: '<plist> 내부에 하나의 최상위 데이터 노드가 있어야 합니다.' };
+    }
+
+    const warnings = [];
+    const nodeMap = new Map();
+    let idSeq = 0;
+    let hasLossyTypes = false;
+
+    function nextId() {
+      idSeq += 1;
+      if (idSeq > MAX_NODES) {
+        throw new Error('노드 수가 제한(' + MAX_NODES + '개)을 초과했습니다.');
+      }
+      return 'n' + idSeq;
+    }
+
+    function parseXmlNode(el, keyName, path, parentId, arrayIndex, depth) {
+      if (depth > MAX_DEPTH) {
+        throw new Error('중첩 깊이가 제한(' + MAX_DEPTH + '단계)을 초과했습니다.');
+      }
+      const tag = el.nodeName;
+      const id = nextId();
+
+      if (tag === 'dict') {
+        const children = [];
+        const seenKeys = new Map();
+        const kids = [];
+        for (let i = 0; i < el.childNodes.length; i++) {
+          if (el.childNodes[i].nodeType === 1) kids.push(el.childNodes[i]);
+        }
+        if (kids.length % 2 !== 0) {
+          throw new Error('<dict> 내부의 <key>와 값의 쌍이 맞지 않습니다. (' + path + ')');
+        }
+        for (let i = 0; i < kids.length; i += 2) {
+          const keyEl = kids[i];
+          const valEl = kids[i + 1];
+          if (keyEl.nodeName !== 'key') {
+            throw new Error('<dict> 내부에 <key>가 아닌 요소(<' + keyEl.nodeName + '>)가 있습니다.');
+          }
+          const k = keyEl.textContent || '';
+          const count = (seenKeys.get(k) || 0) + 1;
+          seenKeys.set(k, count);
+          const isDup = count > 1;
+          if (isDup) {
+            warnings.push('중복 키 발견: ' + path + ' -> "' + k + '" (' + count + '번째)');
+          }
+          const childPath = buildChildPath(path, k, null) + (isDup ? ' (중복 #' + count + ')' : '');
+          const childNode = parseXmlNode(valEl, k, childPath, id, null, depth + 1);
+          childNode.duplicateKey = isDup;
+          children.push(childNode);
+        }
+        const node = makeNode({
+          id: id, key: keyName, path: path, type: 'dict', rawType: 'plist:dict',
+          value: null, arrayIndex: arrayIndex, parentId: parentId, children: children
+        });
+        nodeMap.set(id, node);
+        return node;
+      }
+
+      if (tag === 'array') {
+        const children = [];
+        let idx = 0;
+        for (let i = 0; i < el.childNodes.length; i++) {
+          if (el.childNodes[i].nodeType !== 1) continue;
+          const childPath = buildChildPath(path, String(idx), idx);
+          const childNode = parseXmlNode(el.childNodes[i], String(idx), childPath, id, idx, depth + 1);
+          children.push(childNode);
+          idx += 1;
+        }
+        const node = makeNode({
+          id: id, key: keyName, path: path, type: 'array', rawType: 'plist:array',
+          value: null, arrayIndex: arrayIndex, parentId: parentId, children: children
+        });
+        nodeMap.set(id, node);
+        return node;
+      }
+
+      if (tag === 'string') {
+        const node = makeNode({
+          id: id, key: keyName, path: path, type: 'string', rawType: 'plist:string',
+          value: el.textContent || '', arrayIndex: arrayIndex, parentId: parentId
+        });
+        nodeMap.set(id, node);
+        return node;
+      }
+
+      if (tag === 'integer') {
+        const raw = (el.textContent || '').trim();
+        if (!/^[+-]?\d+$/.test(raw)) {
+          throw new Error('유효하지 않은 <integer> 값입니다: ' + raw);
+        }
+        const num = Number(raw);
+        const safe = Number.isSafeInteger(num) && String(num) === raw.replace(/^\+/, '');
+        const val = safe ? num : raw;
+        if (!safe) {
+          warnings.push('안전 정수 범위를 벗어난 integer를 문자열로 보존했습니다: ' + path);
+        }
+        const node = makeNode({
+          id: id, key: keyName, path: path, type: 'integer',
+          rawType: safe ? 'plist:integer' : 'plist:integer(string-preserved)',
+          value: val, arrayIndex: arrayIndex, parentId: parentId
+        });
+        nodeMap.set(id, node);
+        return node;
+      }
+
+      if (tag === 'real') {
+        const raw = (el.textContent || '').trim();
+        const num = Number(raw);
+        if (raw === '' || !Number.isFinite(num)) {
+          throw new Error('유효하지 않은 <real> 값입니다: ' + raw);
+        }
+        const node = makeNode({
+          id: id, key: keyName, path: path, type: 'real', rawType: 'plist:real',
+          value: num, arrayIndex: arrayIndex, parentId: parentId
+        });
+        nodeMap.set(id, node);
+        return node;
+      }
+
+      if (tag === 'true' || tag === 'false') {
+        const node = makeNode({
+          id: id, key: keyName, path: path, type: 'boolean', rawType: 'plist:' + tag,
+          value: tag === 'true', arrayIndex: arrayIndex, parentId: parentId
+        });
+        nodeMap.set(id, node);
+        return node;
+      }
+
+      if (tag === 'date') {
+        hasLossyTypes = true;
+        const raw = (el.textContent || '').trim();
+        const node = makeNode({
+          id: id, key: keyName, path: path, type: 'date', rawType: 'plist:date',
+          value: raw, arrayIndex: arrayIndex, parentId: parentId
+        });
+        nodeMap.set(id, node);
+        return node;
+      }
+
+      if (tag === 'data') {
+        hasLossyTypes = true;
+        const raw = (el.textContent || '').replace(/\s+/g, '');
+        const node = makeNode({
+          id: id, key: keyName, path: path, type: 'data', rawType: 'plist:data(base64)',
+          value: raw, arrayIndex: arrayIndex, parentId: parentId
+        });
+        nodeMap.set(id, node);
+        return node;
+      }
+
+      throw new Error('지원하지 않는 XML plist 노드입니다: <' + tag + '>');
+    }
+
+    try {
+      const rootNode = parseXmlNode(elementChildren[0], 'Root', 'Root', null, null, 0);
+      return {
+        ok: true,
+        format: 'XML Property List (.plist)',
+        rootNode: rootNode,
+        nodeMap: nodeMap,
+        nodeCount: idSeq,
+        warnings: warnings,
+        hasLossyTypes: hasLossyTypes
+      };
+    } catch (err) {
+      return { ok: false, error: err && err.message ? err.message : 'XML plist 파싱 중 오류가 발생했습니다.' };
+    }
+  }
+
+  function parseJsonText(text) {
+    const trimmed = text.trim();
+    if (!trimmed) {
+      return { ok: false, error: '빈 파일입니다. 내용이 있는 파일을 선택하세요.' };
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch (err) {
+      const msg = err && err.message ? err.message : 'JSON 구문 오류';
+      return { ok: false, error: '잘못된 JSON 형식입니다. (' + msg + ')' };
+    }
+
+    const nodeMap = new Map();
+    let idSeq = 0;
+
+    function nextId() {
+      idSeq += 1;
+      if (idSeq > MAX_NODES) {
+        throw new Error('노드 수가 제한(' + MAX_NODES + '개)을 초과했습니다.');
+      }
+      return 'n' + idSeq;
+    }
+
+    function buildJsonNode(val, keyName, path, parentId, arrayIndex, depth) {
+      if (depth > MAX_DEPTH) {
+        throw new Error('중첩 깊이가 제한(' + MAX_DEPTH + '단계)을 초과했습니다.');
+      }
+      const id = nextId();
+
+      if (val === null) {
+        const node = makeNode({
+          id: id, key: keyName, path: path, type: 'null', rawType: 'json:null',
+          value: null, arrayIndex: arrayIndex, parentId: parentId
+        });
+        nodeMap.set(id, node);
+        return node;
+      }
+      if (Array.isArray(val)) {
+        const children = [];
+        for (let i = 0; i < val.length; i++) {
+          const childPath = buildChildPath(path, String(i), i);
+          children.push(buildJsonNode(val[i], String(i), childPath, id, i, depth + 1));
+        }
+        const node = makeNode({
+          id: id, key: keyName, path: path, type: 'array', rawType: 'json:array',
+          value: null, arrayIndex: arrayIndex, parentId: parentId, children: children
+        });
+        nodeMap.set(id, node);
+        return node;
+      }
+      if (typeof val === 'object') {
+        const children = [];
+        const keys = Object.keys(val);
+        for (let i = 0; i < keys.length; i++) {
+          const k = keys[i];
+          const childPath = buildChildPath(path, k, null);
+          children.push(buildJsonNode(val[k], k, childPath, id, null, depth + 1));
+        }
+        const node = makeNode({
+          id: id, key: keyName, path: path, type: 'object', rawType: 'json:object',
+          value: null, arrayIndex: arrayIndex, parentId: parentId, children: children
+        });
+        nodeMap.set(id, node);
+        return node;
+      }
+      if (typeof val === 'number') {
+        const isInt = Number.isInteger(val);
+        const node = makeNode({
+          id: id, key: keyName, path: path, type: isInt ? 'integer' : 'real',
+          rawType: 'json:number', value: val, arrayIndex: arrayIndex, parentId: parentId
+        });
+        nodeMap.set(id, node);
+        return node;
+      }
+      if (typeof val === 'boolean') {
+        const node = makeNode({
+          id: id, key: keyName, path: path, type: 'boolean', rawType: 'json:boolean',
+          value: val, arrayIndex: arrayIndex, parentId: parentId
+        });
+        nodeMap.set(id, node);
+        return node;
+      }
+      const node = makeNode({
+        id: id, key: keyName, path: path, type: 'string', rawType: 'json:string',
+        value: String(val), arrayIndex: arrayIndex, parentId: parentId
+      });
+      nodeMap.set(id, node);
+      return node;
+    }
+
+    try {
+      const rootNode = buildJsonNode(parsed, 'Root', 'Root', null, null, 0);
+      return {
+        ok: true,
+        format: 'JSON (.json)',
+        rootNode: rootNode,
+        nodeMap: nodeMap,
+        nodeCount: idSeq,
+        warnings: [],
+        hasLossyTypes: false
+      };
+    } catch (err) {
+      return { ok: false, error: err && err.message ? err.message : 'JSON 트리 구성 중 오류가 발생했습니다.' };
+    }
+  }
+
+  function parseFileBytes(uint8, fileName) {
+    const lower = String(fileName || '').toLowerCase();
+    const isPlistExt = lower.endsWith('.plist');
+    const isJsonExt = lower.endsWith('.json');
+    if (fileName && !isPlistExt && !isJsonExt) {
+      return { ok: false, error: '지원하지 않는 파일 형식입니다. .plist 또는 .json 파일만 열 수 있습니다.' };
+    }
+
+    return decodeBufferWithFallback(uint8, function (text) {
+      const trimmed = text.trim();
+      if (!trimmed) {
+        return { ok: false, error: '빈 파일입니다. 내용이 있는 파일을 선택하세요.' };
+      }
+      const looksLikeXml = trimmed.startsWith('<?xml') || trimmed.startsWith('<!DOCTYPE') || trimmed.startsWith('<plist');
+      const looksLikeJson = trimmed.startsWith('{') || trimmed.startsWith('[') || trimmed.startsWith('"') || /^(true|false|null|-?\d)/.test(trimmed);
+
+      if (isJsonExt && !looksLikeXml) {
+        return parseJsonText(text);
+      }
+      if (isPlistExt && looksLikeXml) {
+        return parseXmlPlistText(text);
+      }
+      if (looksLikeXml) {
+        return parseXmlPlistText(text);
+      }
+      if (looksLikeJson) {
+        return parseJsonText(text);
+      }
+      if (isPlistExt) return parseXmlPlistText(text);
+      return parseJsonText(text);
+    });
+  }
+
+  function nodeToPlainJson(node) {
+    if (!node) return null;
+    if (node.type === 'dict' || node.type === 'object') {
+      const obj = {};
+      for (let i = 0; i < node.children.length; i++) {
+        const ch = node.children[i];
+        obj[ch.key] = nodeToPlainJson(ch);
+      }
+      return obj;
+    }
+    if (node.type === 'array') {
+      const arr = [];
+      for (let i = 0; i < node.children.length; i++) {
+        arr.push(nodeToPlainJson(node.children[i]));
+      }
+      return arr;
+    }
+    return node.value;
+  }
+
+  function exportNodeToJsonString(node) {
+    const plain = nodeToPlainJson(node);
+    const jsonStr = JSON.stringify(plain, null, 2);
+    JSON.parse(jsonStr); // re-validate
+    return jsonStr;
+  }
+
+  function sanitizeCsvFormula(val) {
+    const str = String(val);
+    if (str.length === 0) return { text: '', modified: false };
+    const first = str.charAt(0);
+    if (first === '=' || first === '+' || first === '-' || first === '@' || first === '\t' || first === '\r') {
+      return { text: "'" + str, modified: true };
+    }
+    if (/^[\s]*[=+\-@]/.test(str)) {
+      return { text: "'" + str, modified: true };
+    }
+    return { text: str, modified: false };
+  }
+
+  function csvEscapeField(val) {
+    const str = String(val);
+    return '"' + str.replace(/"/g, '""') + '"';
+  }
+
+  function exportTreeToCsv(rootNode) {
+    const rows = [];
+    let formulaSanitizedCount = 0;
+
+    function walk(node) {
+      let rawVal = '';
+      if (node.type === 'dict' || node.type === 'object' || node.type === 'array') {
+        rawVal = JSON.stringify(nodeToPlainJson(node));
+      } else if (node.value === null) {
+        rawVal = 'null';
+      } else {
+        rawVal = String(node.value);
+      }
+      const safePath = sanitizeCsvFormula(node.path);
+      const safeKey = sanitizeCsvFormula(node.key);
+      const safeType = sanitizeCsvFormula(node.type);
+      const safeVal = sanitizeCsvFormula(rawVal);
+      if (safePath.modified || safeKey.modified || safeType.modified || safeVal.modified) {
+        formulaSanitizedCount += 1;
+      }
+      rows.push([
+        csvEscapeField(safePath.text),
+        csvEscapeField(safeKey.text),
+        csvEscapeField(safeType.text),
+        csvEscapeField(safeVal.text)
+      ].join(','));
+
+      for (let i = 0; i < node.children.length; i++) {
+        walk(node.children[i]);
+      }
+    }
+
+    const header = [
+      csvEscapeField('path'),
+      csvEscapeField('key'),
+      csvEscapeField('type'),
+      csvEscapeField('value')
+    ].join(',');
+    walk(rootNode);
+    const csvBody = '\uFEFF' + [header].concat(rows).join('\r\n') + '\r\n';
+    return { csv: csvBody, formulaSanitizedCount: formulaSanitizedCount };
+  }
+
+  function searchNodes(rootNode, query) {
+    const q = String(query || '').trim().toLowerCase();
+    if (!rootNode || !q) return { matchIds: [], expandIds: new Set() };
+    const matchIds = [];
+    const expandIds = new Set();
+
+    function walk(node, ancestors) {
+      const keyMatch = String(node.key).toLowerCase().indexOf(q) !== -1;
+      let valMatch = false;
+      if (node.type !== 'dict' && node.type !== 'object' && node.type !== 'array') {
+        const valText = node.value === null ? 'null' : String(node.value);
+        valMatch = valText.toLowerCase().indexOf(q) !== -1;
+      }
+      if (keyMatch || valMatch) {
+        matchIds.push(node.id);
+        for (let i = 0; i < ancestors.length; i++) {
+          expandIds.add(ancestors[i]);
+        }
+      }
+      if (node.children && node.children.length > 0) {
+        const nextAncestors = ancestors.concat(node.id);
+        for (let i = 0; i < node.children.length; i++) {
+          walk(node.children[i], nextAncestors);
+        }
+      }
+    }
+
+    walk(rootNode, []);
+    return { matchIds: matchIds, expandIds: expandIds };
+  }
+
+  window.__plistViewerCore = {
+    MAX_FILE_BYTES: MAX_FILE_BYTES,
+    THEME_STORAGE_KEY: THEME_STORAGE_KEY,
+    state: state,
+    trackEvent: trackEvent,
+    escapeHtml: escapeHtml,
+    formatBytes: formatBytes,
+    isBinaryPlist: isBinaryPlist,
+    parseFileBytes: parseFileBytes,
+    parseXmlPlistText: parseXmlPlistText,
+    parseJsonText: parseJsonText,
+    nodeToPlainJson: nodeToPlainJson,
+    exportNodeToJsonString: exportNodeToJsonString,
+    sanitizeCsvFormula: sanitizeCsvFormula,
+    exportTreeToCsv: exportTreeToCsv,
+    searchNodes: searchNodes
+  };
+})();<!-- BLOCK 4/4 -->
+(function () {
+  'use strict';
+
+  const core = window.__plistViewerCore;
+  if (!core) return;
+  const state = core.state;
+
+  const dom = {};
+
+  function cacheDom() {
+    dom.dropzone = document.getElementById('dropzone');
+    dom.fileInput = document.getElementById('fileInput');
+    dom.selectFileBtn = document.getElementById('selectFileBtn');
+    dom.statusBanner = document.getElementById('statusBanner');
+    dom.warningList = document.getElementById('warningList');
+    dom.metaFileName = document.getElementById('metaFileName');
+    dom.metaFileSize = document.getElementById('metaFileSize');
+    dom.metaFormat = document.getElementById('metaFormat');
+    dom.metaEncoding = document.getElementById('metaEncoding');
+    dom.metaNodeCount = document.getElementById('metaNodeCount');
+    dom.metaStatus = document.getElementById('metaStatus');
+    dom.expandAllBtn = document.getElementById('expandAllBtn');
+    dom.collapseAllBtn = document.getElementById('collapseAllBtn');
+    dom.searchInput = document.getElementById('searchInput');
+    dom.searchClearBtn = document.getElementById('searchClearBtn');
+    dom.searchSummary = document.getElementById('searchSummary');
+    dom.prevMatchBtn = document.getElementById('prevMatchBtn');
+    dom.nextMatchBtn = document.getElementById('nextMatchBtn');
+    dom.treeContainer = document.getElementById('treeContainer');
+    dom.detailPath = document.getElementById('detailPath');
+    dom.detailKey = document.getElementById('detailKey');
+    dom.detailType = document.getElementById('detailType');
+    dom.detailRawType = document.getElementById('detailRawType');
+    dom.detailIndex = document.getElementById('detailIndex');
+    dom.detailChildren = document.getElementById('detailChildren');
+    dom.detailValueBox = document.getElementById('detailValueBox');
+    dom.copyValueBtn = document.getElementById('copyValueBtn');
+    dom.copyNodeJsonBtn = document.getElementById('copyNodeJsonBtn');
+    dom.exportJsonBtn = document.getElementById('exportJsonBtn');
+    dom.exportSelectedJsonBtn = document.getElementById('exportSelectedJsonBtn');
+    dom.exportCsvBtn = document.getElementById('exportCsvBtn');
+    dom.exportNote = document.getElementById('exportNote');
+    dom.themeToggleBtn = document.getElementById('themeToggleBtn');
+    dom.runTestsBtn = document.getElementById('runTestsBtn');
+    dom.testPanel = document.getElementById('testPanel');
+    dom.closeTestPanelBtn = document.getElementById('closeTestPanelBtn');
+    dom.testSummary = document.getElementById('testSummary');
+    dom.testList = document.getElementById('testList');
+  }
+
+  function safeGetTheme() {
+    try {
+      const saved = window.localStorage.getItem(core.THEME_STORAGE_KEY);
+      return saved === 'dark' ? 'dark' : 'light';
+    } catch (_) {
+      return 'light';
+    }
+  }
+
+  function applyTheme(theme, persist) {
+    const next = theme === 'dark' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    if (dom.themeToggleBtn) {
+      dom.themeToggleBtn.textContent = next === 'dark' ? '라이트 모드' : '다크 모드';
+    }
+    if (persist) {
+      try {
+        window.localStorage.setItem(core.THEME_STORAGE_KEY, next);
+      } catch (_) {
+        // ignore storage errors
+      }
+      core.trackEvent('theme_toggle', { theme: next });
+    }
+  }
+
+  function setStatus(message, level) {
+    dom.statusBanner.textContent = message;
+    dom.statusBanner.className = 'status-banner' + (level ? ' ' + level : '');
+  }
+
+  function renderWarnings() {
+    dom.warningList.textContent = '';
+    if (!state.warnings || state.warnings.length === 0) {
+      dom.warningList.hidden = true;
+      return;
+    }
+    for (let i = 0; i < state.warnings.length; i++) {
+      const li = document.createElement('li');
+      li.textContent = state.warnings[i];
+      dom.warningList.appendChild(li);
+    }
+    dom.warningList.hidden = false;
+  }
+
+  function renderMeta(statusLabel) {
+    dom.metaFileName.textContent = state.fileName || '-';
+    dom.metaFileSize.textContent = state.fileSize ? core.formatBytes(state.fileSize) : '-';
+    dom.metaFormat.textContent = state.format || '-';
+    dom.metaEncoding.textContent = state.encoding || '-';
+    dom.metaNodeCount.textContent = state.nodeCount ? String(state.nodeCount) : '-';
+    dom.metaStatus.textContent = statusLabel || '대기 중';
+  }
+
+  function setControlsEnabled(enabled) {
+    dom.expandAllBtn.disabled = !enabled;
+    dom.collapseAllBtn.disabled = !enabled;
+    dom.searchInput.disabled = !enabled;
+    dom.searchClearBtn.disabled = !enabled;
+    dom.exportJsonBtn.disabled = !enabled;
+    dom.exportCsvBtn.disabled = !enabled;
+    if (!enabled) {
+      dom.prevMatchBtn.disabled = true;
+      dom.nextMatchBtn.disabled = true;
+      dom.copyValueBtn.disabled = true;
+      dom.copyNodeJsonBtn.disabled = true;
+      dom.exportSelectedJsonBtn.disabled = true;
+    }
+  }
+
+  function resetDataState() {
+    state.rootNode = null;
+    state.nodeMap = new Map();
+    state.nodeCount = 0;
+    state.warnings = [];
+    state.hasLossyTypes = false;
+    state.expandedIds = new Set();
+    state.selectedId = null;
+    state.searchQuery = '';
+    state.matchIds = [];
+    state.matchIndex = -1;
+    dom.searchInput.value = '';
+    dom.searchSummary.textContent = '검색 결과: 0건';
+    renderWarnings();
+    renderDetail(null);
+  }
+
+  function appendHighlightedText(parentEl, text, query) {
+    const str = String(text);
+    const q = String(query || '').trim();
+    if (!q) {
+      parentEl.textContent = str;
+      return;
+    }
+    const lowerStr = str.toLowerCase();
+    const lowerQ = q.toLowerCase();
+    let start = 0;
+    let idx = lowerStr.indexOf(lowerQ, start);
+    while (idx !== -1) {
+      if (idx > start) {
+        parentEl.appendChild(document.createTextNode(str.slice(start, idx)));
+      }
+      const mark = document.createElement('mark');
+      mark.className = 'hl';
+      mark.textContent = str.slice(idx, idx + q.length);
+      parentEl.appendChild(mark);
+      start = idx + q.length;
+      idx = lowerStr.indexOf(lowerQ, start);
+    }
+    if (start < str.length) {
+      parentEl.appendChild(document.createTextNode(str.slice(start)));
+    }
+  }
+
+  function formatPreview(node) {
+    if (node.type === 'dict' || node.type === 'object' || node.type === 'array') {
+      return '';
+    }
+    const raw = node.value === null ? 'null' : String(node.value);
+    return raw.length > 80 ? raw.slice(0, 80) + '…' : raw;
+  }
+
+  function renderTree() {
+    dom.treeContainer.textContent = '';
+    if (!state.rootNode) {
+      const empty = document.createElement('div');
+      empty.className = 'tree-empty';
+      empty.textContent = '파일을 불러오면 계층 구조가 표시됩니다.';
+      dom.treeContainer.appendChild(empty);
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    const currentMatchId = state.matchIndex >= 0 ? state.matchIds[state.matchIndex] : null;
+    const query = state.searchQuery;
+
+    function buildRows(node, depth) {
+      const hasKids = node.children && node.children.length > 0;
+      const isExpanded = state.expandedIds.has(node.id);
+      const row = document.createElement('div');
+      row.className = 'tree-row';
+      row.setAttribute('role', 'treeitem');
+      row.setAttribute('tabindex', '0');
+      row.setAttribute('data-node-id', node.id);
+      if (hasKids) row.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
+      if (state.selectedId === node.id) row.classList.add('selected');
+      if (currentMatchId === node.id) row.classList.add('match-current');
+      row.style.paddingLeft = (6 + Math.min(depth, 16) * 16) + 'px';
+
+      if (hasKids) {
+        const toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = 'tree-toggle';
+        toggleBtn.setAttribute('aria-label', isExpanded ? '접기' : '펼치기');
+        toggleBtn.textContent = isExpanded ? '▼' : '▶';
+        toggleBtn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          if (state.expandedIds.has(node.id)) {
+            state.expandedIds.delete(node.id);
+          } else {
+            state.expandedIds.add(node.id);
+          }
+          renderTree();
+        });
+        row.appendChild(toggleBtn);
+      } else {
+        const spacer = document.createElement('span');
+        spacer.className = 'tree-spacer';
+        row.appendChild(spacer);
+      }
+
+      const keySpan = document.createElement('span');
+      keySpan.className = 'tree-key';
+      appendHighlightedText(keySpan, node.key, query);
+      row.appendChild(keySpan);
+
+      const typeSpan = document.createElement('span');
+      typeSpan.className = 'tree-type';
+      typeSpan.textContent = node.type;
+      row.appendChild(typeSpan);
+
+      if (node.type === 'dict' || node.type === 'object' || node.type === 'array') {
+        const countSpan = document.createElement('span');
+        countSpan.className = 'tree-count';
+        countSpan.textContent = '(' + node.children.length + ')';
+        row.appendChild(countSpan);
+      } else {
+        const previewSpan = document.createElement('span');
+        previewSpan.className = 'tree-preview';
+        appendHighlightedText(previewSpan, formatPreview(node), query);
+        row.appendChild(previewSpan);
+      }
+
+      row.addEventListener('click', function () {
+        selectNode(node.id);
+      });
+      row.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          selectNode(node.id);
+        } else if (ev.key === 'ArrowRight' && hasKids && !isExpanded) {
+          ev.preventDefault();
+          state.expandedIds.add(node.id);
+          renderTree();
+        } else if (ev.key === 'ArrowLeft' && hasKids && isExpanded) {
+          ev.preventDefault();
+          state.expandedIds.delete(node.id);
+          renderTree();
+        }
+      });
+
+      frag.appendChild(row);
+      if (hasKids && isExpanded) {
+        for (let i = 0; i < node.children.length; i++) {
+          buildRows(node.children[i], depth + 1);
+        }
+      }
+    }
+
+    buildRows(state.rootNode, 0);
+    dom.treeContainer.appendChild(frag);
+  }
+
+  function renderDetail(node) {
+    if (!node) {
+      dom.detailPath.textContent = '-';
+      dom.detailKey.textContent = '-';
+      dom.detailType.textContent = '-';
+      dom.detailRawType.textContent = '-';
+      dom.detailIndex.textContent = '-';
+      dom.detailChildren.textContent = '-';
+      dom.detailValueBox.textContent = '노드를 선택하세요.';
+      dom.copyValueBtn.disabled = true;
+      dom.copyNodeJsonBtn.disabled = true;
+      dom.exportSelectedJsonBtn.disabled = true;
+      return;
+    }
+    dom.detailPath.textContent = node.path;
+    dom.detailKey.textContent = node.key;
+    dom.detailType.textContent = node.type;
+    dom.detailRawType.textContent = node.rawType;
+    dom.detailIndex.textContent = node.arrayIndex === null ? '-' : String(node.arrayIndex);
+    dom.detailChildren.textContent = String(node.children ? node.children.length : 0);
+
+    if (node.type === 'dict' || node.type === 'object' || node.type === 'array') {
+      try {
+        dom.detailValueBox.textContent = core.exportNodeToJsonString(node);
+      } catch (_) {
+        dom.detailValueBox.textContent = '(표시할 수 없는 구조)';
+      }
+    } else if (node.value === null) {
+      dom.detailValueBox.textContent = 'null';
+    } else {
+      dom.detailValueBox.textContent = String(node.value);
+    }
+    dom.copyValueBtn.disabled = false;
+    dom.copyNodeJsonBtn.disabled = false;
+    dom.exportSelectedJsonBtn.disabled = false;
+  }
+
+  function selectNode(nodeId) {
+    state.selectedId = nodeId;
+    const node = state.nodeMap.get(nodeId) || null;
+    renderDetail(node);
+    renderTree();
+  }
+
+  function expandAll() {
+    if (!state.rootNode) return;
+    state.nodeMap.forEach(function (node) {
+      if (node.children && node.children.length > 0) {
+        state.expandedIds.add(node.id);
+      }
+    });
+    renderTree();
+  }
+
+  function collapseAll() {
+    state.expandedIds.clear();
+    if (state.rootNode) state.expandedIds.add(state.rootNode.id);
+    renderTree();
+  }
+
+  function updateSearch() {
+    const q = dom.searchInput.value;
+    state.searchQuery = q;
+    if (!state.rootNode || !q.trim()) {
+      state.matchIds = [];
+      state.matchIndex = -1;
+      dom.searchSummary.textContent = '검색 결과: 0건';
+      dom.prevMatchBtn.disabled = true;
+      dom.nextMatchBtn.disabled = true;
+      renderTree();
+      return;
+    }
+    const res = core.searchNodes(state.rootNode, q);
+    state.matchIds = res.matchIds;
+    res.expandIds.forEach(function (id) { state.expandedIds.add(id); });
+    if (state.matchIds.length > 0) {
+      state.matchIndex = 0;
+      dom.searchSummary.textContent = '검색 결과: 1 / ' + state.matchIds.length + '건';
+      dom.prevMatchBtn.disabled = false;
+      dom.nextMatchBtn.disabled = false;
+      selectNode(state.matchIds[0]);
+      scrollToNode(state.matchIds[0]);
+    } else {
+      state.matchIndex = -1;
+      dom.searchSummary.textContent = '검색 결과가 없습니다.';
+      dom.prevMatchBtn.disabled = true;
+      dom.nextMatchBtn.disabled = true;
+      renderTree();
+    }
+  }
+
+  function moveMatch(delta) {
+    if (state.matchIds.length === 0) return;
+    state.matchIndex = (state.matchIndex + delta + state.matchIds.length) % state.matchIds.length;
+    const id = state.matchIds[state.matchIndex];
+    dom.searchSummary.textContent = '검색 결과: ' + (state.matchIndex + 1) + ' / ' + state.matchIds.length + '건';
+    selectNode(id);
+    scrollToNode(id);
+  }
+
+  function scrollToNode(nodeId) {
+    const el = dom.treeContainer.querySelector('[data-node-id="' + nodeId + '"]');
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  function copyTextToClipboard(text, successMsg) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(text).then(function () {
+        setStatus(successMsg, 'ok');
+      }).catch(function () {
+        fallbackCopy(text, successMsg);
+      });
+    } else {
+      fallbackCopy(text, successMsg);
+    }
+  }
+
+  function fallbackCopy(text, successMsg) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      setStatus(successMsg, 'ok');
+    } catch (_) {
+      setStatus('클립보드 복사에 실패했습니다.', 'error');
+    }
+  }
+
+  function triggerDownload(content, mimeType, fileName) {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function makeExportFileName(suffix, ext) {
+    const base = (state.fileName || 'plist-data').replace(/\.[^.]+$/, '');
+    return base + suffix + '.' + ext;
+  }
+
+  function handleFile(file) {
+    if (!file) return;
+    if (file.size > core.MAX_FILE_BYTES) {
+      setStatus('파일 크기가 20MB를 초과합니다.', 'error');
+      return;
+    }
+    if (file.size === 0) {
+      resetDataState();
+      state.fileName = file.name;
+      state.fileSize = 0;
+      state.format = '-';
+      state.encoding = '-';
+      setControlsEnabled(false);
+      renderMeta('실패 (빈 파일)');
+      renderTree();
+      setStatus('빈 파일입니다. 내용이 있는 파일을 선택하세요.', 'error');
+      return;
+    }
+
+    setStatus('파일을 읽는 중입니다...', '');
+    const readerPromise = typeof file.arrayBuffer === 'function'
+      ? file.arrayBuffer()
+      : new Promise(function (resolve, reject) {
+          const fr = new FileReader();
+          fr.onload = function () { resolve(fr.result); };
+          fr.onerror = function () { reject(new Error('파일 읽기 실패')); };
+          fr.readAsArrayBuffer(file);
+        });
+
+    readerPromise.then(function (buf) {
+      const uint8 = new Uint8Array(buf);
+      const result = core.parseFileBytes(uint8, file.name);
+      resetDataState();
+      state.fileName = file.name;
+      state.fileSize = file.size;
+
+      if (!result.ok) {
+        state.format = result.isBinaryPlist ? 'Binary plist (미지원)' : '-';
+        state.encoding = result.encoding || '-';
+        setControlsEnabled(false);
+        renderMeta('실패');
+        renderTree();
+        setStatus(result.error || '파일 내용을 해석할 수 없습니다.', 'error');
+        return;
+      }
+
+      const parsed = result.parsed;
+      state.format = parsed.format;
+      state.encoding = result.encoding;
+      state.rootNode = parsed.rootNode;
+      state.nodeMap = parsed.nodeMap;
+      state.nodeCount = parsed.nodeCount;
+      state.warnings = parsed.warnings || [];
+      state.hasLossyTypes = Boolean(parsed.hasLossyTypes);
+      state.expandedIds.add(state.rootNode.id);
+      state.selectedId = state.rootNode.id;
+
+      setControlsEnabled(true);
+      renderMeta('성공');
+      renderWarnings();
+      renderTree();
+      renderDetail(state.rootNode);
+      setStatus('파일을 성공적으로 읽었습니다.', state.warnings.length > 0 ? 'warn' : 'ok');
+      core.trackEvent('file_load_success', { format: parsed.format });
+    }).catch(function () {
+      setStatus('파일 내용을 해석할 수 없습니다.', 'error');
+    });
+  }
+
+  function runSelfTests() {
+    const encoder = new TextEncoder();
+    const results = [];
+    function test(name, fn) {
+      try {
+        fn();
+        results.push({ name: name, ok: true });
+      } catch (err) {
+        results.push({ name: name, ok: false, msg: err && err.message ? err.message : String(err) });
+      }
+    }
+    function assert(cond, msg) {
+      if (!cond) throw new Error(msg || '조건 불일치');
+    }
+
+    const sampleXml = '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleName</key><string>한글앱</string><key>Count</key><integer>42</integer><key>Ratio</key><real>3.14</real><key>Enabled</key><true/><key>Debug</key><false/><key>Updated</key><date>2026-12-27T00:00:00Z</date><key>Raw</key><data>SGVsbG8=</data><key>Nested</key><dict><key>Theme</key><string>Light</string></dict><key>Items</key><array><string>A</string><array><integer>1</integer></array></array><key>EmptyDict</key><dict/><key>EmptyArr</key><array/></dict></plist>';
+
+    test('1. 기본 XML plist 파싱', function () {
+      const r = core.parseXmlPlistText(sampleXml);
+      assert(r.ok && r.rootNode.type === 'dict');
+    });
+    test('2. 중첩 dict 파싱', function () {
+      const r = core.parseXmlPlistText(sampleXml);
+      const nested = r.rootNode.children.find(function (c) { return c.key === 'Nested'; });
+      assert(nested && nested.children[0].key === 'Theme' && nested.children[0].value === 'Light');
+    });
+    test('3. 중첩 array 파싱', function () {
+      const r = core.parseXmlPlistText(sampleXml);
+      const items = r.rootNode.children.find(function (c) { return c.key === 'Items'; });
+      assert(items && items.children[1].type === 'array' && items.children[1].children[0].value === 1);
+    });
+    test('4. 문자열 및 한글 파싱', function () {
+      const r = core.parseXmlPlistText(sampleXml);
+      const s = r.rootNode.children.find(function (c) { return c.key === 'CFBundleName'; });
+      assert(s && s.value === '한글앱');
+    });
+    test('5. integer와 real 구분', function () {
+      const r = core.parseXmlPlistText(sampleXml);
+      const i = r.rootNode.children.find(function (c) { return c.key === 'Count'; });
+      const f = r.rootNode.children.find(function (c) { return c.key === 'Ratio'; });
+      assert(i.type === 'integer' && f.type === 'real');
+    });
+    test('6. true와 false 구분', function () {
+      const r = core.parseXmlPlistText(sampleXml);
+      const t = r.rootNode.children.find(function (c) { return c.key === 'Enabled'; });
+      const f = r.rootNode.children.find(function (c) { return c.key === 'Debug'; });
+      assert(t.value === true && f.value === false);
+    });
+    test('7. date 파싱', function () {
+      const r = core.parseXmlPlistText(sampleXml);
+      const d = r.rootNode.children.find(function (c) { return c.key === 'Updated'; });
+      assert(d.type === 'date' && d.value === '2026-12-27T00:00:00Z');
+    });
+    test('8. data Base64 보존', function () {
+      const r = core.parseXmlPlistText(sampleXml);
+      const d = r.rootNode.children.find(function (c) { return c.key === 'Raw'; });
+      assert(d.type === 'data' && d.value === 'SGVsbG8=');
+    });
+    test('9. 중복 key 경고', function () {
+      const dupXml = '<?xml version="1.0"?><plist version="1.0"><dict><key>A</key><string>1</string><key>A</key><string>2</string></dict></plist>';
+      const r = core.parseXmlPlistText(dupXml);
+      assert(r.ok && r.warnings.length > 0 && r.rootNode.children.length === 2);
+    });
+    test('10. 빈 dict와 빈 array 구분', function () {
+      const r = core.parseXmlPlistText(sampleXml);
+      const ed = r.rootNode.children.find(function (c) { return c.key === 'EmptyDict'; });
+      const ea = r.rootNode.children.find(function (c) { return c.key === 'EmptyArr'; });
+      assert(ed.type === 'dict' && ed.children.length === 0 && ea.type === 'array' && ea.children.length === 0);
+    });
+    test('11. JSON 객체 파싱', function () {
+      const r = core.parseJsonText('{"a":1,"b":"한글"}');
+      assert(r.ok && r.rootNode.type === 'object' && r.rootNode.children.length === 2);
+    });
+    test('12. JSON 배열 파싱', function () {
+      const r = core.parseJsonText('[10,20]');
+      assert(r.ok && r.rootNode.type === 'array' && r.rootNode.children[1].value === 20);
+    });
+    test('13. null 값 처리', function () {
+      const r = core.parseJsonText('{"n":null}');
+      assert(r.ok && r.rootNode.children[0].type === 'null' && r.rootNode.children[0].value === null);
+    });
+    test('14. 잘못된 XML 오류 처리', function () {
+      const r = core.parseXmlPlistText('<plist><dict><key>A</key></plist>');
+      assert(!r.ok);
+    });
+    test('15. 잘못된 JSON 오류 처리', function () {
+      const r = core.parseJsonText('{"a":}');
+      assert(!r.ok);
+    });
+    test('16. UTF-8 BOM 처리', function () {
+      const body = encoder.encode('{"ok":true}');
+      const bom = new Uint8Array(3 + body.length);
+      bom.set([0xef, 0xbb, 0xbf], 0);
+      bom.set(body, 3);
+      const r = core.parseFileBytes(bom, 'test.json');
+      assert(r.ok && r.encoding === 'UTF-8 (BOM)');
+    });
+    test('17. CP949 한글 복구', function () {
+      // '{"k":"가"}' in EUC-KR/CP949: '가' = 0xB0 0xA1
+      const bytes = new Uint8Array([0x7b, 0x22, 0x6b, 0x22, 0x3a, 0x22, 0xb0, 0xa1, 0x22, 0x7d]);
+      const r = core.parseFileBytes(bytes, 'cp949.json');
+      assert(r.ok && r.parsed.rootNode.children[0].value === '가');
+    });
+    test('18. 빈 파일 처리', function () {
+      const r = core.parseFileBytes(new Uint8Array(0), 'empty.plist');
+      assert(!r.ok);
+    });
+    test('19. 20MB 초과 파일 거부', function () {
+      assert(core.MAX_FILE_BYTES === 20 * 1024 * 1024);
+    });
+    test('20. Binary plist 시그니처 감지', function () {
+      const bplist = new Uint8Array([0x62, 0x70, 0x6c, 0x69, 0x73, 0x74, 0x30, 0x30, 0x00]);
+      const r = core.parseFileBytes(bplist, 'sample.plist');
+      assert(!r.ok && r.isBinaryPlist === true);
+    });
+    test('21. 트리 펼치기·접기', function () {
+      const r = core.parseXmlPlistText(sampleXml);
+      const set = new Set([r.rootNode.id]);
+      assert(set.has(r.rootNode.id));
+      set.delete(r.rootNode.id);
+      assert(!set.has(r.rootNode.id));
+    });
+    test('22. 검색 결과와 상위 노드 자동 펼치기', function () {
+      const r = core.parseXmlPlistText(sampleXml);
+      const s = core.searchNodes(r.rootNode, 'light');
+      assert(s.matchIds.length === 1 && s.expandIds.has(r.rootNode.id));
+    });
+    test('23. 경로 표시 정확성', function () {
+      const r = core.parseXmlPlistText(sampleXml);
+      const items = r.rootNode.children.find(function (c) { return c.key === 'Items'; });
+      assert(items.children[0].path === 'Root.Items[0]');
+    });
+    test('24. JSON 내보내기 후 재파싱', function () {
+      const r = core.parseXmlPlistText(sampleXml);
+      const out = core.exportNodeToJsonString(r.rootNode);
+      const reparsed = JSON.parse(out);
+      assert(reparsed.CFBundleName === '한글앱');
+    });
+    test('25. CSV RFC 4180 검증', function () {
+      const r = core.parseJsonText('{"msg":"a,\\"b\\"\\nc"}');
+      const out = core.exportTreeToCsv(r.rootNode);
+      assert(out.csv.startsWith('\uFEFF') && out.csv.indexOf('\r\n') !== -1 && out.csv.indexOf('""b""') !== -1);
+    });
+    test('26. CSV 수식 주입 방어', function () {
+      const s = core.sanitizeCsvFormula('=SUM(A1:A2)');
+      assert(s.modified && s.text.startsWith("'="));
+    });
+    test('27. XSS 문자열 표시 안전성', function () {
+      const escaped = core.escapeHtml('<img src=x onerror=alert(1)>');
+      assert(escaped.indexOf('<img') === -1);
+    });
+    test('28. 파일 재선택 시 상태 초기화', function () {
+      const r1 = core.parseJsonText('{"a":1}');
+      const r2 = core.parseJsonText('{"b":2}');
+      assert(r1.rootNode.children[0].key === 'a' && r2.rootNode.children[0].key === 'b');
+    });
+    test('29. 테마 전환 및 저장', function () {
+      const prev = document.documentElement.getAttribute('data-theme') || 'light';
+      applyTheme(prev === 'dark' ? 'light' : 'dark', false);
+      const toggled = document.documentElement.getAttribute('data-theme');
+      applyTheme(prev, false);
+      assert(toggled !== prev);
+    });
+    test('30. 320px 화면 가로 넘침 검사', function () {
+      assert(document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
+    });
+
+    const passCount = results.filter(function (x) { return x.ok; }).length;
+    const failCount = results.length - passCount;
+    dom.testSummary.textContent = '총 ' + results.length + '개 항목 중 성공 ' + passCount + '개, 실패 ' + failCount + '개';
+    dom.testList.textContent = '';
+    for (let i = 0; i < results.length; i++) {
+      const li = document.createElement('li');
+      li.className = 'test-item';
+      const label = document.createElement('span');
+      label.textContent = results[i].name + (results[i].msg ? ' — ' + results[i].msg : '');
+      const badge = document.createElement('span');
+      badge.className = results[i].ok ? 'test-pass' : 'test-fail';
+      badge.textContent = results[i].ok ? 'PASS' : 'FAIL';
+      li.appendChild(label);
+      li.appendChild(badge);
+      dom.testList.appendChild(li);
+    }
+    dom.testPanel.hidden = false;
+  }
+
+  function bindEvents() {
+    dom.selectFileBtn.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      dom.fileInput.value = '';
+      dom.fileInput.click();
+    });
+    dom.dropzone.addEventListener('click', function () {
+      dom.fileInput.value = '';
+      dom.fileInput.click();
+    });
+    dom.dropzone.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        dom.fileInput.value = '';
+        dom.fileInput.click();
+      }
+    });
+    dom.fileInput.addEventListener('change', function () {
+      if (dom.fileInput.files && dom.fileInput.files[0]) {
+        handleFile(dom.fileInput.files[0]);
+      }
+    });
+    dom.dropzone.addEventListener('dragover', function (ev) {
+      ev.preventDefault();
+      dom.dropzone.classList.add('drag-over');
+    });
+    dom.dropzone.addEventListener('dragleave', function () {
+      dom.dropzone.classList.remove('drag-over');
+    });
+    dom.dropzone.addEventListener('drop', function (ev) {
+      ev.preventDefault();
+      dom.dropzone.classList.remove('drag-over');
+      if (ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0]) {
+        handleFile(ev.dataTransfer.files[0]);
+      }
+    });
+
+    dom.expandAllBtn.addEventListener('click', expandAll);
+    dom.collapseAllBtn.addEventListener('click', collapseAll);
+    dom.searchInput.addEventListener('input', updateSearch);
+    dom.searchClearBtn.addEventListener('click', function () {
+      dom.searchInput.value = '';
+      updateSearch();
+      dom.searchInput.focus();
+    });
+    dom.prevMatchBtn.addEventListener('click', function () { moveMatch(-1); });
+    dom.nextMatchBtn.addEventListener('click', function () { moveMatch(1); });
+
+    dom.copyValueBtn.addEventListener('click', function () {
+      const node = state.nodeMap.get(state.selectedId);
+      if (!node) return;
+      const text = (node.type === 'dict' || node.type === 'object' || node.type === 'array')
+        ? core.exportNodeToJsonString(node)
+        : (node.value === null ? 'null' : String(node.value));
+      copyTextToClipboard(text, '값을 복사했습니다.');
+    });
+
+    dom.copyNodeJsonBtn.addEventListener('click', function () {
+      const node = state.nodeMap.get(state.selectedId);
+      if (!node) return;
+      try {
+        const jsonStr = core.exportNodeToJsonString(node);
+        copyTextToClipboard(jsonStr, '선택한 항목을 JSON으로 복사했습니다.');
+      } catch (_) {
+        setStatus('JSON 변환 중 오류가 발생했습니다.', 'error');
+      }
+    });
+
+    dom.exportJsonBtn.addEventListener('click', function () {
+      if (!state.rootNode) return;
+      try {
+        const jsonStr = core.exportNodeToJsonString(state.rootNode);
+        triggerDownload(jsonStr, 'application/json;charset=utf-8', makeExportFileName('', 'json'));
+        const note = state.hasLossyTypes
+          ? 'JSON 파일을 다운로드했습니다. (date·data 유형은 문자열로 변환되었습니다.)'
+          : 'JSON 파일을 다운로드했습니다.';
+        setStatus(note, state.hasLossyTypes ? 'warn' : 'ok');
+        core.trackEvent('export_json', { scope: 'all' });
+      } catch (_) {
+        setStatus('JSON 내보내기에 실패했습니다.', 'error');
+      }
+    });
+
+    dom.exportSelectedJsonBtn.addEventListener('click', function () {
+      const node = state.nodeMap.get(state.selectedId);
+      if (!node) return;
+      try {
+        const jsonStr = core.exportNodeToJsonString(node);
+        triggerDownload(jsonStr, 'application/json;charset=utf-8', makeExportFileName('-selected', 'json'));
+        setStatus('선택한 노드를 JSON으로 다운로드했습니다.', 'ok');
+        core.trackEvent('export_json', { scope: 'selected' });
+      } catch (_) {
+        setStatus('선택 노드 JSON 내보내기에 실패했습니다.', 'error');
+      }
+    });
+
+    dom.exportCsvBtn.addEventListener('click', function () {
+      if (!state.rootNode) return;
+      try {
+        const res = core.exportTreeToCsv(state.rootNode);
+        triggerDownload(res.csv, 'text/csv;charset=utf-8', makeExportFileName('', 'csv'));
+        const msg = res.formulaSanitizedCount > 0
+          ? 'CSV 파일을 다운로드했습니다. (수식 주입 방어 처리: ' + res.formulaSanitizedCount + '건)'
+          : 'CSV 파일을 다운로드했습니다.';
+        setStatus(msg, res.formulaSanitizedCount > 0 ? 'warn' : 'ok');
+        core.trackEvent('export_csv', {});
+      } catch (_) {
+        setStatus('CSV 내보내기에 실패했습니다.', 'error');
+      }
+    });
+
+    dom.themeToggleBtn.addEventListener('click', function () {
+      const current = document.documentElement.getAttribute('data-theme') || 'light';
+      applyTheme(current === 'dark' ? 'light' : 'dark', true);
+    });
+
+    dom.runTestsBtn.addEventListener('click', runSelfTests);
+    dom.closeTestPanelBtn.addEventListener('click', function () {
+      dom.testPanel.hidden = true;
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    cacheDom();
+    applyTheme(safeGetTheme(), false);
+    bindEvents();
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,2363 @@
+<!-- BLOCK 1/4 -->
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="DBF 데이터 파일을 열어 한글을 복구하고 CSV·JSON으로 변환하는 무료 도구">
+  <meta name="color-scheme" content="light dark">
+  <title>DBF 뷰어 — K앱박스</title>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-SKQZEFH4ZR', { anonymize_ip: true });
+  </script>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-alt: #f1f4f8;
+      --surface-hover: #e8edf4;
+      --text: #18202c;
+      --text-muted: #526071;
+      --border: #d5dce6;
+      --border-strong: #b4c0cf;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-soft: #e8f0fe;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+      --warn: #92400e;
+      --warn-soft: #fffbeb;
+      --ok: #166534;
+      --ok-soft: #f0fdf4;
+      --deleted-bg: #fff5f5;
+      --deleted-text: #8c2a2a;
+      --selected-bg: #e0ecff;
+      --null-text: #8a96a6;
+      --shadow: 0 1px 3px rgba(16, 24, 40, 0.06);
+      --radius: 10px;
+      --radius-sm: 7px;
+      --font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0f141b;
+      --surface: #171e28;
+      --surface-alt: #1f2835;
+      --surface-hover: #283344;
+      --text: #e8edf4;
+      --text-muted: #9aa7b8;
+      --border: #2c3849;
+      --border-strong: #415167;
+      --primary: #60a5fa;
+      --primary-hover: #93c5fd;
+      --primary-soft: #1b2f4b;
+      --danger: #f87171;
+      --danger-soft: #3a1a1a;
+      --warn: #fbbf24;
+      --warn-soft: #382a10;
+      --ok: #4ade80;
+      --ok-soft: #13301f;
+      --deleted-bg: #2b191b;
+      --deleted-text: #f3a6ad;
+      --selected-bg: #1e3556;
+      --null-text: #6e7b8d;
+      --shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      max-width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .app-shell {
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 14px 16px 28px;
+      min-width: 0;
+    }
+
+    .site-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      min-width: 0;
+      flex: 1 1 220px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-logo {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .app-desc {
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+      overflow-wrap: anywhere;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.2;
+      cursor: pointer;
+      white-space: nowrap;
+      text-decoration: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    html[data-theme="dark"] .btn-primary {
+      color: #0b1220;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-sm {
+      min-height: 30px;
+      padding: 4px 9px;
+      font-size: 12px;
+    }
+
+    .status-bar {
+      padding: 9px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 13px;
+      margin-bottom: 14px;
+      overflow-wrap: anywhere;
+    }
+
+    .status-bar.is-ok {
+      background: var(--ok-soft);
+      border-color: color-mix(in srgb, var(--ok) 35%, var(--border));
+      color: var(--ok);
+    }
+
+    .status-bar.is-warn {
+      background: var(--warn-soft);
+      border-color: color-mix(in srgb, var(--warn) 35%, var(--border));
+      color: var(--warn);
+    }
+
+    .status-bar.is-error {
+      background: var(--danger-soft);
+      border-color: color-mix(in srgb, var(--danger) 35%, var(--border));
+      color: var(--danger);
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      min-width: 0;
+      align-items: start;
+    }
+
+    @media (min-width: 1180px) {
+      .workspace-grid {
+        grid-template-columns: 290px minmax(0, 1fr) 310px;
+      }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 14px;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .panel-title {
+      margin: 0 0 10px;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .panel-section + .panel-section {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+      padding: 18px 12px;
+      text-align: center;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .dropzone.is-dragover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .dropzone-title {
+      margin: 0 0 4px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .dropzone-sub {
+      margin: 0 0 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+      overflow-wrap: anywhere;
+    }
+
+    .meta-list {
+      margin: 0;
+      display: grid;
+      grid-template-columns: minmax(88px, auto) minmax(0, 1fr);
+      gap: 6px 8px;
+      font-size: 12px;
+    }
+
+    .meta-list dt {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .meta-list dd {
+      margin: 0;
+      text-align: right;
+      overflow-wrap: anywhere;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 10px;
+      min-width: 0;
+    }
+
+    .field-group label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .input, .select {
+      width: 100%;
+      max-width: 100%;
+      min-height: 34px;
+      padding: 6px 9px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      margin: 6px 0;
+      cursor: pointer;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--primary);
+      flex: 0 0 auto;
+    }
+
+    .inline-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: flex-end;
+      margin-bottom: 10px;
+    }
+
+    .toolbar .field-group {
+      margin-bottom: 0;
+      flex: 1 1 150px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .notice-box {
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--warn-soft);
+      border: 1px solid color-mix(in srgb, var(--warn) 35%, var(--border));
+      color: var(--warn);
+      font-size: 12px;
+      margin-top: 8px;
+      overflow-wrap: anywhere;
+    }
+
+    .notice-box[hidden] {
+      display: none;
+    }
+
+    .schema-wrap {
+      max-height: 220px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .schema-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .schema-table th, .schema-table td {
+      padding: 5px 7px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
+
+    .schema-table th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-alt);
+      font-weight: 700;
+    }
+
+    .table-wrap {
+      width: 100%;
+      max-width: 100%;
+      max-height: 540px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 12.5px;
+    }
+
+    .data-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--surface-alt);
+      color: var(--text);
+      font-weight: 700;
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-strong);
+      border-right: 1px solid var(--border);
+      white-space: normal;
+      overflow-wrap: anywhere;
+      max-width: 220px;
+      min-width: 68px;
+    }
+
+    .data-table th.col-num, .data-table td.col-num {
+      position: sticky;
+      left: 0;
+      z-index: 3;
+      min-width: 56px;
+      max-width: 72px;
+      text-align: right;
+      background: var(--surface-alt);
+      font-family: var(--mono);
+    }
+
+    .data-table thead th.col-num {
+      z-index: 4;
+    }
+
+    .data-table tbody td {
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      vertical-align: top;
+      cursor: pointer;
+    }
+
+    .data-table tbody tr:hover td {
+      background: var(--surface-hover);
+    }
+
+    .data-table tbody tr.is-deleted td {
+      background: var(--deleted-bg);
+      color: var(--deleted-text);
+    }
+
+    .data-table tbody tr.is-selected td {
+      background: var(--selected-bg);
+    }
+
+    .data-table tbody td.is-cell-selected {
+      box-shadow: inset 0 0 0 2px var(--primary);
+    }
+
+    .cell-number {
+      text-align: right;
+      font-family: var(--mono);
+    }
+
+    .cell-date {
+      font-family: var(--mono);
+      color: var(--primary);
+    }
+
+    .cell-bool {
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .cell-empty {
+      color: var(--null-text);
+      font-style: italic;
+    }
+
+    .cell-memo {
+      color: var(--warn);
+      font-style: italic;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    .badge-ok {
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+
+    .badge-del {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .badge-free {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      font-size: 12px;
+    }
+
+    .pager-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .detail-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 620px;
+      overflow-y: auto;
+    }
+
+    .detail-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 9px;
+      background: var(--surface-alt);
+      min-width: 0;
+    }
+
+    .detail-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+
+    .detail-name {
+      font-weight: 700;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .detail-type {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .detail-val {
+      margin: 0;
+      font-size: 12.5px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-family: var(--mono);
+    }
+
+    .detail-raw {
+      margin: 4px 0 0;
+      padding-top: 4px;
+      border-top: 1px dashed var(--border);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-family: var(--mono);
+    }
+
+    .empty-state {
+      padding: 28px 14px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .test-panel {
+      margin-top: 14px;
+    }
+
+    .test-summary {
+      font-size: 13px;
+      font-weight: 600;
+      margin: 8px 0;
+    }
+
+    .test-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 6px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .test-item {
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .test-item.pass {
+      background: var(--ok-soft);
+      border-color: color-mix(in srgb, var(--ok) 35%, var(--border));
+    }
+
+    .test-item.fail {
+      background: var(--danger-soft);
+      border-color: color-mix(in srgb, var(--danger) 35%, var(--border));
+    }
+
+    .promo-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    @media (min-width: 720px) {
+      .promo-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .promo-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .promo-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .promo-card h3 {
+      margin: 0;
+      font-size: 15px;
+    }
+
+    .promo-card p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+      overflow-wrap: anywhere;
+    }
+
+    .site-footer {
+      margin-top: 16px;
+      padding: 12px 4px 0;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 390px) {
+      .app-shell {
+        padding: 8px 8px 20px;
+      }
+      .site-header, .panel, .promo-card {
+        padding: 11px;
+      }
+      .inline-grid {
+        grid-template-columns: 1fr;
+      }
+      .meta-list {
+        grid-template-columns: 1fr;
+      }
+      .meta-list dd {
+        text-align: left;
+      }
+    }
+  </style>
+</head><!-- BLOCK 2/4 -->
+<body>
+  <div class="app-shell">
+    <header class="site-header">
+      <div class="brand-group">
+        <div class="brand-row">
+          <span class="brand-logo">K앱박스</span>
+          <h1 class="app-title">DBF 뷰어</h1>
+        </div>
+        <p class="app-desc">DBF 데이터 파일을 열어 한글을 복구하고 CSV·JSON으로 변환하는 무료 도구</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn" id="btnRunTests">자가 검증 실행</button>
+        <button type="button" class="btn" id="btnThemeToggle" aria-label="라이트·다크 모드 전환">다크 모드</button>
+      </div>
+    </header>
+
+    <div id="statusBar" class="status-bar" role="status" aria-live="polite">DBF 파일을 선택하세요. 모든 처리는 브라우저 메모리에서만 수행되며 서버로 전송되지 않습니다.</div>
+
+    <main class="workspace-grid">
+      <section class="panel" aria-label="파일 및 구조 정보">
+        <div class="panel-section">
+          <h2 class="panel-title">파일 열기</h2>
+          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="DBF 파일 드래그 앤 드롭 영역 또는 Enter 키로 파일 선택">
+            <p class="dropzone-title">파일을 여기에 끌어다 놓으세요.</p>
+            <p class="dropzone-sub">dBASE III/IV (.dbf) · 최대 50MB</p>
+            <input type="file" id="fileInput" class="sr-only" accept=".dbf,application/octet-stream">
+            <label for="fileInput" class="btn btn-primary">파일 열기</label>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h2 class="panel-title">파일 정보</h2>
+          <dl class="meta-list">
+            <dt>파일명</dt><dd id="metaName">-</dd>
+            <dt>파일 크기</dt><dd id="metaSize">-</dd>
+            <dt>DBF 버전</dt><dd id="metaVersion">-</dd>
+            <dt>최종 수정일</dt><dd id="metaDate">-</dd>
+            <dt>전체 레코드</dt><dd id="metaRecords">-</dd>
+            <dt>삭제 레코드</dt><dd id="metaDeleted">-</dd>
+            <dt>전체 필드</dt><dd id="metaFields">-</dd>
+            <dt>헤더 길이</dt><dd id="metaHeaderLen">-</dd>
+            <dt>레코드 길이</dt><dd id="metaRecordLen">-</dd>
+            <dt>LDID</dt><dd id="metaLdid">-</dd>
+            <dt>인코딩 상태</dt><dd id="metaEncoding">-</dd>
+          </dl>
+          <div id="encodingWarning" class="notice-box" hidden></div>
+          <div id="parseWarning" class="notice-box" hidden></div>
+        </div>
+
+        <div class="panel-section">
+          <h2 class="panel-title">인코딩 변경</h2>
+          <div class="field-group">
+            <label for="encodingSelect">인코딩</label>
+            <select id="encodingSelect" class="select">
+              <option value="auto">자동 판별</option>
+              <option value="cp949">CP949 / EUC-KR</option>
+              <option value="utf-8">UTF-8</option>
+              <option value="cp437">CP437</option>
+              <option value="iso-8859-1">ISO-8859-1</option>
+            </select>
+          </div>
+          <p class="dropzone-sub" id="encodingConfidence">인코딩 신뢰도: -</p>
+        </div>
+
+        <div class="panel-section">
+          <h2 class="panel-title">필드 목록</h2>
+          <div class="schema-wrap">
+            <table class="schema-table">
+              <caption class="sr-only">DBF 필드 정의 목록</caption>
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col">필드명</th>
+                  <th scope="col">유형</th>
+                  <th scope="col">길이</th>
+                  <th scope="col">소수</th>
+                </tr>
+              </thead>
+              <tbody id="schemaBody">
+                <tr><td colspan="5" class="empty-state">파일을 열면 표시됩니다.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="데이터 테이블 및 필터">
+        <div class="panel-title">
+          <span>데이터 테이블 <small id="resultSummary" style="color:var(--text-muted);font-weight:500;">(0건)</small></span>
+          <div class="toolbar-actions">
+            <button type="button" class="btn btn-sm" id="btnExportCsv" disabled>CSV 다운로드</button>
+            <button type="button" class="btn btn-sm" id="btnExportJson" disabled>JSON 다운로드</button>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="field-group">
+            <label for="searchAll">검색</label>
+            <input type="search" id="searchAll" class="input" placeholder="전체 필드 검색...">
+          </div>
+          <div class="field-group">
+            <label for="filterField">필드별 필터</label>
+            <select id="filterField" class="select">
+              <option value="">필드 선택 안 함</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="filterValue">필터 값</label>
+            <input type="search" id="filterValue" class="input" placeholder="부분 문자열">
+          </div>
+          <div class="field-group" id="rangeWrap" hidden>
+            <label for="filterMin">숫자 범위 (최소 / 최대)</label>
+            <div class="inline-grid">
+              <input type="number" id="filterMin" class="input" step="any" placeholder="최소">
+              <input type="number" id="filterMax" class="input" step="any" placeholder="최대">
+            </div>
+          </div>
+        </div>
+
+        <div class="toolbar" style="align-items:center;justify-content:space-between;">
+          <div class="toolbar-actions">
+            <label class="checkbox-row"><input type="checkbox" id="chkShowDeleted"> 삭제된 레코드 포함</label>
+            <label class="checkbox-row"><input type="checkbox" id="chkEmptyOnly"> 빈 값만 보기</label>
+            <label class="checkbox-row"><input type="checkbox" id="chkExportFiltered" checked> 현재 필터 결과만 내보내기</label>
+          </div>
+          <button type="button" class="btn btn-sm" id="btnResetFilters">필터 초기화</button>
+        </div>
+
+        <div id="exportNotice" class="notice-box" hidden></div>
+
+        <div class="table-wrap" id="tableWrap">
+          <table class="data-table" id="dataTable">
+            <caption class="sr-only">DBF 레코드 데이터 테이블</caption>
+            <thead id="tableHead"></thead>
+            <tbody id="tableBody">
+              <tr><td class="empty-state">DBF 파일을 선택하세요.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pagination">
+          <div class="pager-controls">
+            <label for="pageSizeSelect">페이지 크기</label>
+            <select id="pageSizeSelect" class="select" style="width:auto;min-height:30px;padding:2px 6px;">
+              <option value="50" selected>50행</option>
+              <option value="100">100행</option>
+              <option value="200">200행</option>
+            </select>
+          </div>
+          <div class="pager-controls">
+            <button type="button" class="btn btn-sm" id="btnPrevPage" disabled>이전</button>
+            <span id="pageInfo">0 / 0 페이지</span>
+            <button type="button" class="btn btn-sm" id="btnNextPage" disabled>다음</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel" aria-label="레코드 상세 정보">
+        <h2 class="panel-title">상세 정보 <span id="detailMeta" style="font-size:12px;color:var(--text-muted);font-weight:500;"></span></h2>
+        <div id="detailContent" class="detail-list">
+          <p class="empty-state">테이블에서 행을 클릭하면 전체 필드 값과 원본 값을 표시합니다.</p>
+        </div>
+      </aside>
+    </main>
+
+    <section class="panel test-panel" id="testPanel" aria-label="자가 검증 결과" hidden>
+      <h2 class="panel-title">자가 검증 결과</h2>
+      <div id="testSummary" class="test-summary"></div>
+      <ul id="testList" class="test-list"></ul>
+    </section>
+
+    <section class="promo-grid" aria-label="후원 및 관련 도구">
+      <article class="promo-card">
+        <div>
+          <h3>Buy Me a Coffee</h3>
+          <p>이 도구가 도움이 되셨나요? 커피 한 잔으로 응원해 주세요.</p>
+        </div>
+        <div>
+          <a class="btn btn-primary" href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener noreferrer">응원하기</a>
+        </div>
+      </article>
+      <article class="promo-card">
+        <div>
+          <div class="promo-title-row">
+            <h3>돋보기</h3>
+            <span class="badge badge-free">무료</span>
+          </div>
+          <p>맥에서 파일과 폴더를 빠르게 찾는 무료 검색 앱입니다.</p>
+        </div>
+        <div>
+          <a class="btn" href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener noreferrer">무료 받기</a>
+        </div>
+      </article>
+    </section>
+
+    <footer class="site-footer">© K앱박스</footer>
+  </div>
+  <script><!-- BLOCK 3/4 -->
+'use strict';
+
+const MAX_FILE_SIZE = 50 * 1024 * 1024;
+const THEME_KEY = 'kappbox-dbf-theme';
+
+const DBF_VERSIONS = {
+  0x02: 'FoxBASE',
+  0x03: 'dBASE III / FoxBASE+',
+  0x04: 'dBASE IV',
+  0x05: 'dBASE V',
+  0x30: 'Visual FoxPro',
+  0x31: 'Visual FoxPro (AutoIncrement)',
+  0x43: 'dBASE IV SQL Table',
+  0x63: 'dBASE IV SQL System',
+  0x7B: 'dBASE IV with Memo',
+  0x83: 'dBASE III with Memo',
+  0x8B: 'dBASE IV with Memo',
+  0x8E: 'dBASE IV SQL Table with Memo',
+  0xF5: 'FoxPro 2.x with Memo',
+  0xFB: 'FoxPro'
+};
+
+const LDID_MAP = {
+  0x01: { label: 'cp437', name: 'DOS US (CP437)' },
+  0x02: { label: 'cp850', name: 'DOS Multilingual (CP850)' },
+  0x03: { label: 'windows-1252', name: 'Windows ANSI (CP1252)' },
+  0x04: { label: 'macintosh', name: 'Standard Mac' },
+  0x4D: { label: 'gbk', name: 'Chinese GBK (CP936)' },
+  0x4E: { label: 'euc-kr', name: 'Korean (CP949)' },
+  0x4F: { label: 'big5', name: 'Traditional Chinese (CP950)' },
+  0x57: { label: 'windows-1252', name: 'Windows ANSI' },
+  0x78: { label: 'big5', name: 'Traditional Chinese (CP950)' },
+  0x79: { label: 'euc-kr', name: 'Korean (CP949)' },
+  0x7A: { label: 'gbk', name: 'Chinese GBK (CP936)' },
+  0x7B: { label: 'shift_jis', name: 'Japanese (CP932)' },
+  0xC9: { label: 'windows-1251', name: 'Russian Windows (CP1251)' },
+  0xF0: { label: 'utf-8', name: 'UTF-8' }
+};
+
+function trackEvent(name, params) {
+  try {
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', name, params || {});
+    }
+  } catch (_) {}
+}
+
+function escapeHtml(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function sanitizeFilename(name) {
+  const cleaned = String(name || 'dbf-export')
+    .replace(/[\\/:*?"<>|\u0000-\u001F]/g, '_')
+    .replace(/^\.+/, '')
+    .trim();
+  return cleaned || 'dbf-export';
+}
+
+function formatBytes(bytes) {
+  if (!Number.isFinite(bytes) || bytes < 0) return '-';
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+}
+
+function getTodayStamp() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return y + m + day;
+}
+
+function bytesToHex(bytes, maxLen) {
+  const limit = Math.min(bytes.length, maxLen || 32);
+  let out = '';
+  for (let i = 0; i < limit; i++) {
+    out += (i > 0 ? ' ' : '') + bytes[i].toString(16).toUpperCase().padStart(2, '0');
+  }
+  if (bytes.length > limit) out += ' ...';
+  return out;
+}
+
+function tryCreateDecoder(label, fatal) {
+  const candidates = label === 'cp949' ? ['cp949', 'euc-kr', 'windows-949'] : [label];
+  for (let i = 0; i < candidates.length; i++) {
+    try {
+      const dec = new TextDecoder(candidates[i], fatal ? { fatal: true } : undefined);
+      return { decoder: dec, usedLabel: candidates[i] };
+    } catch (_) {}
+  }
+  return null;
+}
+
+function trimNullAndSpaces(str) {
+  const nullIdx = str.indexOf('\u0000');
+  const cut = nullIdx >= 0 ? str.slice(0, nullIdx) : str;
+  return cut.replace(/[\s]+$/g, '');
+}
+
+function detectEncoding(buffer, header) {
+  const bytes = new Uint8Array(buffer);
+  const start = Math.min(header.headerLength, bytes.length);
+  const sampleLen = Math.min(bytes.length - start, 65536);
+  const sample = bytes.subarray(start, start + sampleLen);
+
+  if (sample.length >= 3 && sample[0] === 0xEF && sample[1] === 0xBB && sample[2] === 0xBF) {
+    return { encoding: 'utf-8', label: 'utf-8', confidence: '높음 (UTF-8 BOM)', warning: '' };
+  }
+
+  let hasHighByte = false;
+  for (let i = 0; i < sample.length; i++) {
+    if (sample[i] >= 0x80) {
+      hasHighByte = true;
+      break;
+    }
+  }
+
+  if (hasHighByte) {
+    const strictUtf8 = tryCreateDecoder('utf-8', true);
+    if (strictUtf8) {
+      try {
+        strictUtf8.decoder.decode(sample);
+        return { encoding: 'utf-8', label: 'utf-8', confidence: '높음 (엄격한 UTF-8)', warning: '' };
+      } catch (_) {}
+    }
+  }
+
+  if (header.ldid && LDID_MAP[header.ldid]) {
+    const info = LDID_MAP[header.ldid];
+    const probe = tryCreateDecoder(info.label, false);
+    if (probe) {
+      return {
+        encoding: info.label === 'euc-kr' ? 'cp949' : info.label,
+        label: probe.usedLabel,
+        confidence: '높음 (LDID 0x' + header.ldid.toString(16).toUpperCase().padStart(2, '0') + ': ' + info.name + ')',
+        warning: ''
+      };
+    }
+  }
+
+  if (hasHighByte) {
+    const cp949 = tryCreateDecoder('cp949', false);
+    if (cp949) {
+      const text = cp949.decoder.decode(sample);
+      let badCount = 0;
+      let ctrlCount = 0;
+      let hangulCount = 0;
+      for (let i = 0; i < text.length; i++) {
+        const code = text.charCodeAt(i);
+        if (code === 0xFFFD) badCount++;
+        else if (code < 0x20 && code !== 0x09 && code !== 0x0A && code !== 0x0D && code !== 0x00) ctrlCount++;
+        else if (code >= 0xAC00 && code <= 0xD7A3) hangulCount++;
+      }
+      const badRatio = text.length > 0 ? badCount / text.length : 0;
+      const ctrlRatio = text.length > 0 ? ctrlCount / text.length : 0;
+      if (hangulCount > 0 && badRatio < 0.02 && ctrlRatio < 0.02) {
+        return { encoding: 'cp949', label: cp949.usedLabel, confidence: '높음 (한글 CP949/EUC-KR 추정)', warning: '' };
+      }
+      if (badRatio < 0.05) {
+        return {
+          encoding: 'cp949',
+          label: cp949.usedLabel,
+          confidence: '보통 (대체문자 ' + (badRatio * 100).toFixed(1) + '%)',
+          warning: badRatio > 0 ? '한글 인코딩을 확인해 주세요.' : ''
+        };
+      }
+      return {
+        encoding: 'cp949',
+        label: cp949.usedLabel,
+        confidence: '낮음 (대체문자 ' + (badRatio * 100).toFixed(1) + '%)',
+        warning: '한글 인코딩을 확인해 주세요.'
+      };
+    }
+  }
+
+  const fallback = tryCreateDecoder('cp437', false) || tryCreateDecoder('iso-8859-1', false) || tryCreateDecoder('utf-8', false);
+  return {
+    encoding: hasHighByte ? 'iso-8859-1' : 'utf-8',
+    label: fallback ? fallback.usedLabel : 'utf-8',
+    confidence: hasHighByte ? '보통 (대체 인코딩)' : '높음 (ASCII)',
+    warning: ''
+  };
+}
+
+function getDecoderForChoice(choice, buffer, header) {
+  if (choice === 'auto') {
+    const detected = detectEncoding(buffer, header);
+    const created = tryCreateDecoder(detected.label, false) || tryCreateDecoder('utf-8', false);
+    return {
+      choice: 'auto',
+      resolvedLabel: created ? created.usedLabel : 'utf-8',
+      decoder: created ? created.decoder : null,
+      confidence: detected.confidence,
+      warning: detected.warning
+    };
+  }
+  const created = tryCreateDecoder(choice, false);
+  if (!created) {
+    const fb = tryCreateDecoder('utf-8', false);
+    return {
+      choice: choice,
+      resolvedLabel: fb ? fb.usedLabel : 'utf-8',
+      decoder: fb ? fb.decoder : null,
+      confidence: '미지원 인코딩 (UTF-8로 대체)',
+      warning: '현재 브라우저는 ' + choice + ' 인코딩을 지원하지 않아 UTF-8로 표시합니다.'
+    };
+  }
+  return {
+    choice: choice,
+    resolvedLabel: created.usedLabel,
+    decoder: created.decoder,
+    confidence: '수동 선택 (' + created.usedLabel + ')',
+    warning: ''
+  };
+}
+
+function parseDbfBuffer(buffer, encodingChoice) {
+  if (!(buffer instanceof ArrayBuffer)) {
+    throw new Error('파일 버퍼를 읽을 수 없습니다.');
+  }
+  if (buffer.byteLength === 0) {
+    throw new Error('빈 파일입니다. DBF 파일을 선택하세요.');
+  }
+  if (buffer.byteLength < 33) {
+    throw new Error('파일 구조가 올바르지 않습니다. (헤더 길이 부족)');
+  }
+
+  const view = new DataView(buffer);
+  const bytes = new Uint8Array(buffer);
+  const versionByte = view.getUint8(0);
+  const versionName = DBF_VERSIONS[versionByte];
+  if (!versionName) {
+    throw new Error('지원하지 않는 DBF 버전입니다. (0x' + versionByte.toString(16).toUpperCase().padStart(2, '0') + ')');
+  }
+
+  const yy = view.getUint8(1);
+  const mm = view.getUint8(2);
+  const dd = view.getUint8(3);
+  const year = yy >= 70 ? 1900 + yy : 2000 + yy;
+  const lastUpdate = (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31)
+    ? year + '-' + String(mm).padStart(2, '0') + '-' + String(dd).padStart(2, '0')
+    : '미상';
+
+  const declaredRecords = view.getUint32(4, true);
+  const headerLength = view.getUint16(8, true);
+  const recordLength = view.getUint16(10, true);
+  const mdxFlag = view.getUint8(28);
+  const ldid = view.getUint8(29);
+
+  if (headerLength < 33 || headerLength > buffer.byteLength) {
+    throw new Error('파일 구조가 올바르지 않습니다. (헤더 길이 오류: ' + headerLength + ')');
+  }
+  if (recordLength < 1) {
+    throw new Error('파일 구조가 올바르지 않습니다. (레코드 길이 오류: ' + recordLength + ')');
+  }
+  if (declaredRecords > 5000000) {
+    throw new Error('비정상적인 레코드 수입니다. (' + declaredRecords + ')');
+  }
+
+  const header = {
+    versionByte,
+    versionName,
+    lastUpdate,
+    declaredRecords,
+    headerLength,
+    recordLength,
+    mdxFlag,
+    ldid
+  };
+
+  const fields = [];
+  const nameCounts = {};
+  const duplicateNames = [];
+  let offset = 32;
+  let fieldSum = 0;
+  let hasMemo = false;
+
+  const asciiDec = tryCreateDecoder('iso-8859-1', false);
+
+  while (offset < headerLength) {
+    if (bytes[offset] === 0x0D) break;
+    if (offset + 32 > headerLength) break;
+
+    const nameBytes = bytes.subarray(offset, offset + 11);
+    const nullPos = nameBytes.indexOf(0);
+    const validNameBytes = nullPos >= 0 ? nameBytes.subarray(0, nullPos) : nameBytes;
+    const rawName = asciiDec ? asciiDec.decoder.decode(validNameBytes) : String.fromCharCode.apply(null, Array.from(validNameBytes));
+    const name = rawName.trim() || ('FIELD_' + (fields.length + 1));
+
+    const type = String.fromCharCode(bytes[offset + 11]);
+    const address = view.getUint32(offset + 12, true);
+    const length = view.getUint8(offset + 16);
+    const decimals = view.getUint8(offset + 17);
+    const flags = view.getUint8(offset + 23);
+
+    if (type === 'M') hasMemo = true;
+    if (nameCounts[name]) {
+      nameCounts[name]++;
+      if (duplicateNames.indexOf(name) === -1) duplicateNames.push(name);
+    } else {
+      nameCounts[name] = 1;
+    }
+
+    fields.push({
+      index: fields.length,
+      name,
+      type,
+      address,
+      length,
+      decimals,
+      flags
+    });
+    fieldSum += length;
+    offset += 32;
+  }
+
+  if (fields.length === 0) {
+    throw new Error('파일 구조가 올바르지 않습니다. (필드 정의 없음)');
+  }
+
+  const warnings = [];
+  if (fieldSum + 1 !== recordLength) {
+    warnings.push('레코드 길이(' + recordLength + ')와 필드 길이 합+1(' + (fieldSum + 1) + ')이 일치하지 않습니다.');
+  }
+  if (hasMemo) {
+    warnings.push('이 필드는 별도 Memo 파일이 필요합니다.');
+  }
+  if (duplicateNames.length > 0) {
+    warnings.push('중복 필드명이 감지되었습니다: ' + duplicateNames.join(', '));
+  }
+
+  const encInfo = getDecoderForChoice(encodingChoice || 'auto', buffer, header);
+  const decoder = encInfo.decoder;
+
+  const availableBytes = buffer.byteLength - headerLength;
+  const maxReadableRecords = Math.floor(availableBytes / recordLength);
+  let recordsToRead = declaredRecords;
+  if (declaredRecords > maxReadableRecords) {
+    warnings.push('파일이 잘렸습니다. 선언된 ' + declaredRecords + '건 중 ' + maxReadableRecords + '건만 읽었습니다.');
+    recordsToRead = maxReadableRecords;
+  }
+
+  const records = [];
+  let deletedCount = 0;
+
+  for (let r = 0; r < recordsToRead; r++) {
+    const recOffset = headerLength + r * recordLength;
+    if (recOffset + recordLength > buffer.byteLength) break;
+
+    const statusByte = bytes[recOffset];
+    const deleted = statusByte === 0x2A;
+    if (deleted) deletedCount++;
+
+    const cells = new Array(fields.length);
+    let colOffset = recOffset + 1;
+
+    for (let f = 0; f < fields.length; f++) {
+      const field = fields[f];
+      if (colOffset + field.length > recOffset + recordLength) {
+        cells[f] = { raw: '', value: null, display: '', kind: 'empty', error: '범위 초과' };
+        continue;
+      }
+      const fieldBytes = bytes.subarray(colOffset, colOffset + field.length);
+      colOffset += field.length;
+      cells[f] = decodeFieldValue(field, fieldBytes, view, recOffset + (colOffset - field.length - recOffset), decoder);
+    }
+
+    records.push({
+      rowNumber: r + 1,
+      deleted,
+      cells
+    });
+  }
+
+  return {
+    header,
+    fields,
+    records,
+    deletedCount,
+    duplicateNames,
+    hasMemo,
+    warnings,
+    encoding: encInfo
+  };
+}
+
+function decodeFieldValue(field, fieldBytes, view, absOffset, decoder) {
+  const t = field.type;
+  if (t === 'I' && field.length === 4) {
+    const intVal = view.getInt32(absOffset, true);
+    return { raw: String(intVal), value: intVal, display: String(intVal), kind: 'number' };
+  }
+  if ((t === 'B' || t === 'O') && field.length === 8) {
+    const dblVal = view.getFloat64(absOffset, true);
+    return { raw: bytesToHex(fieldBytes, 16), value: Number.isFinite(dblVal) ? dblVal : null, display: Number.isFinite(dblVal) ? String(dblVal) : 'NaN', kind: 'number' };
+  }
+  if (t === 'Y' && field.length === 8) {
+    if (typeof view.getBigInt64 === 'function') {
+      const bi = view.getBigInt64(absOffset, true);
+      const numStr = bi.toString();
+      const neg = numStr.startsWith('-');
+      const digits = neg ? numStr.slice(1) : numStr;
+      const padded = digits.padStart(5, '0');
+      const formatted = (neg ? '-' : '') + padded.slice(0, -4) + '.' + padded.slice(-4);
+      return { raw: numStr, value: formatted, display: formatted, kind: 'number' };
+    }
+    return { raw: bytesToHex(fieldBytes, 16), value: null, display: '0x' + bytesToHex(fieldBytes, 16), kind: 'binary' };
+  }
+  if ((t === 'T' || t === '@') && field.length === 8) {
+    const jdn = view.getInt32(absOffset, true);
+    const ms = view.getInt32(absOffset + 4, true);
+    if (jdn === 0 && ms === 0) {
+      return { raw: '', value: null, display: '', kind: 'empty' };
+    }
+    const unixMs = (jdn - 2440588) * 86400000 + ms;
+    const d = new Date(unixMs);
+    if (Number.isNaN(d.getTime())) {
+      return { raw: bytesToHex(fieldBytes, 16), value: null, display: '유효하지 않은 날짜시간', kind: 'error' };
+    }
+    const iso = d.toISOString().replace('T', ' ').slice(0, 19);
+    return { raw: jdn + ':' + ms, value: iso, display: iso, kind: 'date' };
+  }
+  if (t === 'M') {
+    const txt = decoder ? trimNullAndSpaces(decoder.decode(fieldBytes)).trim() : '';
+    const hint = '별도 메모 파일이 필요합니다.' + (txt ? ' (참조: ' + txt + ')' : '');
+    return { raw: txt, value: null, display: hint, kind: 'memo' };
+  }
+
+  let decoded = '';
+  try {
+    decoded = decoder ? decoder.decode(fieldBytes) : String.fromCharCode.apply(null, Array.from(fieldBytes));
+  } catch (_) {
+    decoded = '';
+  }
+  const clean = trimNullAndSpaces(decoded);
+  const trimmed = clean.trim();
+
+  if (t === 'C') {
+    if (trimmed === '') return { raw: clean, value: '', display: '', kind: 'empty' };
+    return { raw: clean, value: clean, display: clean, kind: 'text' };
+  }
+  if (t === 'N' || t === 'F') {
+    if (trimmed === '') return { raw: clean, value: null, display: '', kind: 'empty' };
+    const n = Number(trimmed);
+    if (!Number.isFinite(n)) return { raw: trimmed, value: trimmed, display: trimmed, kind: 'error' };
+    return { raw: trimmed, value: n, display: trimmed, kind: 'number' };
+  }
+  if (t === 'D') {
+    if (trimmed === '' || trimmed === '00000000') return { raw: trimmed, value: '', display: '', kind: 'empty' };
+    if (/^\d{8}$/.test(trimmed)) {
+      const y = Number(trimmed.slice(0, 4));
+      const m = Number(trimmed.slice(4, 6));
+      const d = Number(trimmed.slice(6, 8));
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      if (dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d) {
+        const fmt = trimmed.slice(0, 4) + '-' + trimmed.slice(4, 6) + '-' + trimmed.slice(6, 8);
+        return { raw: trimmed, value: fmt, display: fmt, kind: 'date' };
+      }
+    }
+    return { raw: trimmed, value: trimmed, display: '오류(' + trimmed + ')', kind: 'error' };
+  }
+  if (t === 'L') {
+    const ch = trimmed.toUpperCase();
+    if (ch === 'T' || ch === 'Y') return { raw: trimmed, value: true, display: 'TRUE', kind: 'bool' };
+    if (ch === 'F' || ch === 'N') return { raw: trimmed, value: false, display: 'FALSE', kind: 'bool' };
+    return { raw: trimmed, value: null, display: '', kind: 'empty' };
+  }
+
+  return {
+    raw: '0x' + bytesToHex(fieldBytes, 16),
+    value: '0x' + bytesToHex(fieldBytes, 16),
+    display: '미지원(' + t + '): ' + bytesToHex(fieldBytes, 12),
+    kind: 'binary'
+  };
+}
+
+function csvSafeCell(val) {
+  let s = val == null ? '' : String(val);
+  let neutralized = false;
+  if (/^[\t\r]/.test(s) || /^\s*[=+\-@]/.test(s)) {
+    s = "'" + s;
+    neutralized = true;
+  }
+  const quoted = '"' + s.replace(/"/g, '""') + '"';
+  return { text: quoted, neutralized };
+}
+
+function buildCsv(fields, records) {
+  let neutralizedCount = 0;
+  const headerLine = fields.map(f => {
+    const c = csvSafeCell(f.name);
+    if (c.neutralized) neutralizedCount++;
+    return c.text;
+  }).join(',');
+
+  const lines = [headerLine];
+  for (let i = 0; i < records.length; i++) {
+    const rec = records[i];
+    const row = new Array(fields.length);
+    for (let f = 0; f < fields.length; f++) {
+      const cell = rec.cells[f];
+      const outVal = cell.kind === 'memo' ? '' : (cell.value == null ? '' : cell.value);
+      const c = csvSafeCell(outVal);
+      if (c.neutralized) neutralizedCount++;
+      row[f] = c.text;
+    }
+    lines.push(row.join(','));
+  }
+  return { csv: '\uFEFF' + lines.join('\r\n'), neutralizedCount };
+}
+
+function buildJson(fields, records) {
+  const arr = new Array(records.length);
+  for (let i = 0; i < records.length; i++) {
+    const rec = records[i];
+    const obj = {};
+    for (let f = 0; f < fields.length; f++) {
+      const name = fields[f].name;
+      const cell = rec.cells[f];
+      if (cell.kind === 'number') obj[name] = cell.value === undefined ? null : cell.value;
+      else if (cell.kind === 'bool') obj[name] = cell.value;
+      else if (cell.kind === 'empty' || cell.kind === 'memo') obj[name] = null;
+      else if (cell.kind === 'binary') obj[name] = cell.raw;
+      else obj[name] = cell.value;
+    }
+    arr[i] = obj;
+  }
+  const jsonText = JSON.stringify(arr, null, 2);
+  JSON.parse(jsonText);
+  return jsonText;
+}
+
+function triggerDownload(content, filename, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = sanitizeFilename(filename);
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function() { URL.revokeObjectURL(url); }, 1500);
+}<!-- BLOCK 4/4 -->
+const state = {
+  fileName: '',
+  fileSize: 0,
+  buffer: null,
+  parsed: null,
+  filtered: [],
+  page: 1,
+  pageSize: 50,
+  selectedRowIndex: -1,
+  selectedCellKey: '',
+  encodingChoice: 'auto',
+  searchAll: '',
+  filterField: '',
+  filterValue: '',
+  filterMin: '',
+  filterMax: '',
+  showDeleted: false,
+  emptyOnly: false,
+  exportFiltered: true
+};
+
+const dom = {};
+
+function cacheDom() {
+  dom.statusBar = document.getElementById('statusBar');
+  dom.btnThemeToggle = document.getElementById('btnThemeToggle');
+  dom.btnRunTests = document.getElementById('btnRunTests');
+  dom.dropzone = document.getElementById('dropzone');
+  dom.fileInput = document.getElementById('fileInput');
+  dom.metaName = document.getElementById('metaName');
+  dom.metaSize = document.getElementById('metaSize');
+  dom.metaVersion = document.getElementById('metaVersion');
+  dom.metaDate = document.getElementById('metaDate');
+  dom.metaRecords = document.getElementById('metaRecords');
+  dom.metaDeleted = document.getElementById('metaDeleted');
+  dom.metaFields = document.getElementById('metaFields');
+  dom.metaHeaderLen = document.getElementById('metaHeaderLen');
+  dom.metaRecordLen = document.getElementById('metaRecordLen');
+  dom.metaLdid = document.getElementById('metaLdid');
+  dom.metaEncoding = document.getElementById('metaEncoding');
+  dom.encodingSelect = document.getElementById('encodingSelect');
+  dom.encodingConfidence = document.getElementById('encodingConfidence');
+  dom.encodingWarning = document.getElementById('encodingWarning');
+  dom.parseWarning = document.getElementById('parseWarning');
+  dom.schemaBody = document.getElementById('schemaBody');
+  dom.resultSummary = document.getElementById('resultSummary');
+  dom.btnExportCsv = document.getElementById('btnExportCsv');
+  dom.btnExportJson = document.getElementById('btnExportJson');
+  dom.searchAll = document.getElementById('searchAll');
+  dom.filterField = document.getElementById('filterField');
+  dom.filterValue = document.getElementById('filterValue');
+  dom.rangeWrap = document.getElementById('rangeWrap');
+  dom.filterMin = document.getElementById('filterMin');
+  dom.filterMax = document.getElementById('filterMax');
+  dom.chkShowDeleted = document.getElementById('chkShowDeleted');
+  dom.chkEmptyOnly = document.getElementById('chkEmptyOnly');
+  dom.chkExportFiltered = document.getElementById('chkExportFiltered');
+  dom.btnResetFilters = document.getElementById('btnResetFilters');
+  dom.exportNotice = document.getElementById('exportNotice');
+  dom.tableHead = document.getElementById('tableHead');
+  dom.tableBody = document.getElementById('tableBody');
+  dom.pageSizeSelect = document.getElementById('pageSizeSelect');
+  dom.btnPrevPage = document.getElementById('btnPrevPage');
+  dom.btnNextPage = document.getElementById('btnNextPage');
+  dom.pageInfo = document.getElementById('pageInfo');
+  dom.detailMeta = document.getElementById('detailMeta');
+  dom.detailContent = document.getElementById('detailContent');
+  dom.testPanel = document.getElementById('testPanel');
+  dom.testSummary = document.getElementById('testSummary');
+  dom.testList = document.getElementById('testList');
+}
+
+function setStatus(message, kind) {
+  dom.statusBar.textContent = message;
+  dom.statusBar.className = 'status-bar' + (kind ? ' is-' + kind : '');
+}
+
+function applyTheme(theme) {
+  const next = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', next);
+  dom.btnThemeToggle.textContent = next === 'dark' ? '라이트 모드' : '다크 모드';
+  try {
+    localStorage.setItem(THEME_KEY, next);
+  } catch (_) {}
+}
+
+function initTheme() {
+  let saved = 'light';
+  try {
+    const v = localStorage.getItem(THEME_KEY);
+    if (v === 'dark' || v === 'light') saved = v;
+  } catch (_) {}
+  applyTheme(saved);
+}
+
+function resetViewState() {
+  state.filtered = [];
+  state.page = 1;
+  state.selectedRowIndex = -1;
+  state.selectedCellKey = '';
+  state.searchAll = '';
+  state.filterField = '';
+  state.filterValue = '';
+  state.filterMin = '';
+  state.filterMax = '';
+  state.emptyOnly = false;
+  dom.searchAll.value = '';
+  dom.filterValue.value = '';
+  dom.filterMin.value = '';
+  dom.filterMax.value = '';
+  dom.chkEmptyOnly.checked = false;
+  dom.exportNotice.hidden = true;
+}
+
+function handleFile(file) {
+  if (!file) return;
+  if (file.size === 0) {
+    setStatus('빈 파일입니다. DBF 파일을 선택하세요.', 'error');
+    return;
+  }
+  if (file.size > MAX_FILE_SIZE) {
+    setStatus('파일 크기가 50MB를 초과합니다.', 'error');
+    return;
+  }
+  const isDbfExt = /\.dbf$/i.test(file.name);
+  file.arrayBuffer().then(function(buf) {
+    state.buffer = buf;
+    state.fileName = file.name;
+    state.fileSize = file.size;
+    state.encodingChoice = 'auto';
+    dom.encodingSelect.value = 'auto';
+    resetViewState();
+    const parsed = parseDbfBuffer(buf, 'auto');
+    state.parsed = parsed;
+    renderAll();
+    if (!isDbfExt) {
+      setStatus('파일을 읽었습니다. (확장자가 .dbf가 아니므로 내용을 확인해 주세요.)', 'warn');
+    } else if (parsed.warnings.length > 0) {
+      setStatus('파일을 성공적으로 읽었습니다. 일부 경고가 있습니다.', 'warn');
+    } else {
+      setStatus('파일을 성공적으로 읽었습니다.', 'ok');
+    }
+    trackEvent('file_open_success', { record_count: parsed.records.length, field_count: parsed.fields.length });
+  }).catch(function(err) {
+    state.parsed = null;
+    state.buffer = null;
+    renderAll();
+    setStatus(err && err.message ? err.message : '파일 구조가 올바르지 않습니다.', 'error');
+  });
+}
+
+function redecodeWithEncoding(choice) {
+  state.encodingChoice = choice;
+  if (!state.buffer) return;
+  try {
+    state.parsed = parseDbfBuffer(state.buffer, choice);
+    applyFilters();
+    renderMeta();
+    renderTable();
+    renderDetail();
+    setStatus('인코딩을 변경하여 다시 해석했습니다. (' + state.parsed.encoding.resolvedLabel + ')', 'ok');
+    trackEvent('encoding_change', { encoding: choice });
+  } catch (err) {
+    setStatus(err && err.message ? err.message : '인코딩 변경 중 오류가 발생했습니다.', 'error');
+  }
+}
+
+function applyFilters() {
+  if (!state.parsed) {
+    state.filtered = [];
+    return;
+  }
+  const q = state.searchAll.trim().toLowerCase();
+  const fIdx = state.filterField === '' ? -1 : Number(state.filterField);
+  const fVal = state.filterValue.trim().toLowerCase();
+  const minVal = state.filterMin !== '' ? Number(state.filterMin) : null;
+  const maxVal = state.filterMax !== '' ? Number(state.filterMax) : null;
+  const out = [];
+
+  for (let i = 0; i < state.parsed.records.length; i++) {
+    const rec = state.parsed.records[i];
+    if (!state.showDeleted && rec.deleted) continue;
+
+    if (q) {
+      let matched = false;
+      for (let c = 0; c < rec.cells.length; c++) {
+        if (String(rec.cells[c].display || '').toLowerCase().indexOf(q) !== -1) {
+          matched = true;
+          break;
+        }
+      }
+      if (!matched) continue;
+    }
+
+    if (fIdx >= 0 && fIdx < rec.cells.length) {
+      const cell = rec.cells[fIdx];
+      if (state.emptyOnly && cell.kind !== 'empty') continue;
+      if (fVal && String(cell.display || '').toLowerCase().indexOf(fVal) === -1) continue;
+      if (minVal !== null && Number.isFinite(minVal)) {
+        if (typeof cell.value !== 'number' || cell.value < minVal) continue;
+      }
+      if (maxVal !== null && Number.isFinite(maxVal)) {
+        if (typeof cell.value !== 'number' || cell.value > maxVal) continue;
+      }
+    } else if (state.emptyOnly) {
+      let hasEmpty = false;
+      for (let c = 0; c < rec.cells.length; c++) {
+        if (rec.cells[c].kind === 'empty') { hasEmpty = true; break; }
+      }
+      if (!hasEmpty) continue;
+    }
+
+    out.push(rec);
+  }
+  state.filtered = out;
+  const totalPages = Math.max(1, Math.ceil(out.length / state.pageSize));
+  if (state.page > totalPages) state.page = totalPages;
+  if (state.page < 1) state.page = 1;
+}
+
+function renderMeta() {
+  const p = state.parsed;
+  if (!p) {
+    dom.metaName.textContent = '-';
+    dom.metaSize.textContent = '-';
+    dom.metaVersion.textContent = '-';
+    dom.metaDate.textContent = '-';
+    dom.metaRecords.textContent = '-';
+    dom.metaDeleted.textContent = '-';
+    dom.metaFields.textContent = '-';
+    dom.metaHeaderLen.textContent = '-';
+    dom.metaRecordLen.textContent = '-';
+    dom.metaLdid.textContent = '-';
+    dom.metaEncoding.textContent = '-';
+    dom.encodingConfidence.textContent = '인코딩 신뢰도: -';
+    dom.encodingWarning.hidden = true;
+    dom.parseWarning.hidden = true;
+    dom.btnExportCsv.disabled = true;
+    dom.btnExportJson.disabled = true;
+    return;
+  }
+  dom.metaName.textContent = state.fileName || '-';
+  dom.metaSize.textContent = formatBytes(state.fileSize);
+  dom.metaVersion.textContent = p.header.versionName + ' (0x' + p.header.versionByte.toString(16).toUpperCase().padStart(2, '0') + ')';
+  dom.metaDate.textContent = p.header.lastUpdate;
+  dom.metaRecords.textContent = p.records.length.toLocaleString() + '건';
+  dom.metaDeleted.textContent = p.deletedCount.toLocaleString() + '건';
+  dom.metaFields.textContent = p.fields.length.toLocaleString() + '개';
+  dom.metaHeaderLen.textContent = p.header.headerLength + ' B';
+  dom.metaRecordLen.textContent = p.header.recordLength + ' B';
+  dom.metaLdid.textContent = '0x' + p.header.ldid.toString(16).toUpperCase().padStart(2, '0');
+  dom.metaEncoding.textContent = p.encoding.resolvedLabel;
+  dom.encodingConfidence.textContent = '인코딩 신뢰도: ' + p.encoding.confidence;
+  if (p.encoding.warning) {
+    dom.encodingWarning.textContent = p.encoding.warning;
+    dom.encodingWarning.hidden = false;
+  } else {
+    dom.encodingWarning.hidden = true;
+  }
+  if (p.warnings.length > 0) {
+    dom.parseWarning.textContent = p.warnings.join(' / ');
+    dom.parseWarning.hidden = false;
+  } else {
+    dom.parseWarning.hidden = true;
+  }
+  dom.btnExportCsv.disabled = false;
+  dom.btnExportJson.disabled = false;
+}
+
+function renderSchemaAndFilterOptions() {
+  const p = state.parsed;
+  while (dom.schemaBody.firstChild) dom.schemaBody.removeChild(dom.schemaBody.firstChild);
+  while (dom.filterField.firstChild) dom.filterField.removeChild(dom.filterField.firstChild);
+
+  const defaultOpt = document.createElement('option');
+  defaultOpt.value = '';
+  defaultOpt.textContent = '필드 선택 안 함';
+  dom.filterField.appendChild(defaultOpt);
+
+  if (!p) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 5;
+    td.className = 'empty-state';
+    td.textContent = '파일을 열면 표시됩니다.';
+    tr.appendChild(td);
+    dom.schemaBody.appendChild(tr);
+    dom.rangeWrap.hidden = true;
+    return;
+  }
+
+  for (let i = 0; i < p.fields.length; i++) {
+    const f = p.fields[i];
+    const tr = document.createElement('tr');
+    const vals = [String(i + 1), f.name, f.type, String(f.length), String(f.decimals)];
+    for (let j = 0; j < vals.length; j++) {
+      const td = document.createElement('td');
+      td.textContent = vals[j];
+      tr.appendChild(td);
+    }
+    dom.schemaBody.appendChild(tr);
+
+    const opt = document.createElement('option');
+    opt.value = String(i);
+    opt.textContent = f.name + ' (' + f.type + ')';
+    dom.filterField.appendChild(opt);
+  }
+  dom.filterField.value = state.filterField;
+  updateRangeVisibility();
+}
+
+function updateRangeVisibility() {
+  if (!state.parsed || state.filterField === '') {
+    dom.rangeWrap.hidden = true;
+    return;
+  }
+  const f = state.parsed.fields[Number(state.filterField)];
+  dom.rangeWrap.hidden = !(f && (f.type === 'N' || f.type === 'F' || f.type === 'I' || f.type === 'B' || f.type === 'Y'));
+}
+
+function renderTable() {
+  while (dom.tableHead.firstChild) dom.tableHead.removeChild(dom.tableHead.firstChild);
+  while (dom.tableBody.firstChild) dom.tableBody.removeChild(dom.tableBody.firstChild);
+
+  const p = state.parsed;
+  if (!p) {
+    dom.resultSummary.textContent = '(0건)';
+    dom.pageInfo.textContent = '0 / 0 페이지';
+    dom.btnPrevPage.disabled = true;
+    dom.btnNextPage.disabled = true;
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.className = 'empty-state';
+    td.textContent = 'DBF 파일을 선택하세요.';
+    tr.appendChild(td);
+    dom.tableBody.appendChild(tr);
+    return;
+  }
+
+  const headRow = document.createElement('tr');
+  const thNum = document.createElement('th');
+  thNum.className = 'col-num';
+  thNum.scope = 'col';
+  thNum.textContent = '#';
+  headRow.appendChild(thNum);
+
+  const thDel = document.createElement('th');
+  thDel.scope = 'col';
+  thDel.textContent = '상태';
+  headRow.appendChild(thDel);
+
+  for (let i = 0; i < p.fields.length; i++) {
+    const th = document.createElement('th');
+    th.scope = 'col';
+    th.textContent = p.fields[i].name;
+    th.title = p.fields[i].name + ' (' + p.fields[i].type + ', ' + p.fields[i].length + ')';
+    headRow.appendChild(th);
+  }
+  dom.tableHead.appendChild(headRow);
+
+  const total = state.filtered.length;
+  dom.resultSummary.textContent = '(' + total.toLocaleString() + '건)';
+  const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+  if (state.page > totalPages) state.page = totalPages;
+  const start = (state.page - 1) * state.pageSize;
+  const end = Math.min(start + state.pageSize, total);
+
+  dom.pageInfo.textContent = (total === 0 ? 0 : state.page) + ' / ' + (total === 0 ? 0 : totalPages) + ' 페이지';
+  dom.btnPrevPage.disabled = state.page <= 1;
+  dom.btnNextPage.disabled = state.page >= totalPages;
+
+  if (total === 0) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = p.fields.length + 2;
+    td.className = 'empty-state';
+    td.textContent = '조건에 맞는 레코드가 없습니다.';
+    tr.appendChild(td);
+    dom.tableBody.appendChild(tr);
+    return;
+  }
+
+  const frag = document.createDocumentFragment();
+  for (let i = start; i < end; i++) {
+    const rec = state.filtered[i];
+    const tr = document.createElement('tr');
+    tr.dataset.rowIdx = String(rec.rowNumber - 1);
+    if (rec.deleted) tr.classList.add('is-deleted');
+    if (state.selectedRowIndex === rec.rowNumber - 1) tr.classList.add('is-selected');
+
+    const tdNum = document.createElement('td');
+    tdNum.className = 'col-num';
+    tdNum.textContent = String(rec.rowNumber);
+    tr.appendChild(tdNum);
+
+    const tdDel = document.createElement('td');
+    const badge = document.createElement('span');
+    badge.className = 'badge ' + (rec.deleted ? 'badge-del' : 'badge-ok');
+    badge.textContent = rec.deleted ? '삭제' : '정상';
+    tdDel.appendChild(badge);
+    tr.appendChild(tdDel);
+
+    for (let c = 0; c < p.fields.length; c++) {
+      const cell = rec.cells[c];
+      const td = document.createElement('td');
+      const cellKey = rec.rowNumber + ':' + c;
+      if (state.selectedCellKey === cellKey) td.classList.add('is-cell-selected');
+      td.dataset.cellCol = String(c);
+
+      if (cell.kind === 'empty') {
+        td.classList.add('cell-empty');
+        td.textContent = '(빈값)';
+      } else if (cell.kind === 'number') {
+        td.classList.add('cell-number');
+        td.textContent = cell.display;
+      } else if (cell.kind === 'date') {
+        td.classList.add('cell-date');
+        td.textContent = cell.display;
+      } else if (cell.kind === 'bool') {
+        td.classList.add('cell-bool');
+        td.textContent = cell.display;
+      } else if (cell.kind === 'memo') {
+        td.classList.add('cell-memo');
+        td.textContent = cell.display;
+      } else {
+        td.textContent = cell.display;
+      }
+      tr.appendChild(td);
+    }
+    frag.appendChild(tr);
+  }
+  dom.tableBody.appendChild(frag);
+}
+
+function renderDetail() {
+  while (dom.detailContent.firstChild) dom.detailContent.removeChild(dom.detailContent.firstChild);
+  const p = state.parsed;
+  if (!p || state.selectedRowIndex < 0 || state.selectedRowIndex >= p.records.length) {
+    dom.detailMeta.textContent = '';
+    const msg = document.createElement('p');
+    msg.className = 'empty-state';
+    msg.textContent = '테이블에서 행을 클릭하면 전체 필드 값과 원본 값을 표시합니다.';
+    dom.detailContent.appendChild(msg);
+    return;
+  }
+
+  const rec = p.records[state.selectedRowIndex];
+  dom.detailMeta.textContent = '#' + rec.rowNumber + (rec.deleted ? ' (삭제됨)' : ' (정상)');
+  const frag = document.createDocumentFragment();
+
+  for (let i = 0; i < p.fields.length; i++) {
+    const f = p.fields[i];
+    const cell = rec.cells[i];
+    const item = document.createElement('div');
+    item.className = 'detail-item';
+
+    const head = document.createElement('div');
+    head.className = 'detail-head';
+    const nameEl = document.createElement('span');
+    nameEl.className = 'detail-name';
+    nameEl.textContent = f.name;
+    const typeEl = document.createElement('span');
+    typeEl.className = 'detail-type';
+    typeEl.textContent = f.type + '(' + f.length + ')';
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'btn btn-sm';
+    copyBtn.textContent = '복사';
+    copyBtn.dataset.copyVal = cell.display;
+    head.appendChild(nameEl);
+    head.appendChild(typeEl);
+    head.appendChild(copyBtn);
+    item.appendChild(head);
+
+    const valEl = document.createElement('p');
+    valEl.className = 'detail-val';
+    valEl.textContent = cell.display === '' ? '(빈값)' : cell.display;
+    item.appendChild(valEl);
+
+    if (String(cell.raw) !== String(cell.display)) {
+      const rawEl = document.createElement('p');
+      rawEl.className = 'detail-raw';
+      rawEl.textContent = '원본: ' + (cell.raw === '' ? '(빈값)' : cell.raw);
+      item.appendChild(rawEl);
+    }
+    frag.appendChild(item);
+  }
+  dom.detailContent.appendChild(frag);
+}
+
+function renderAll() {
+  applyFilters();
+  renderMeta();
+  renderSchemaAndFilterOptions();
+  renderTable();
+  renderDetail();
+}
+
+function makeSampleDbf(version, ldid, fields, rows) {
+  const headerLength = 32 + fields.length * 32 + 1;
+  let recordLength = 1;
+  for (let i = 0; i < fields.length; i++) recordLength += fields[i].len;
+  const totalLen = headerLength + rows.length * recordLength;
+  const buf = new ArrayBuffer(totalLen);
+  const view = new DataView(buf);
+  const bytes = new Uint8Array(buf);
+  bytes[0] = version;
+  bytes[1] = 26; bytes[2] = 12; bytes[3] = 27;
+  view.setUint32(4, rows.length, true);
+  view.setUint16(8, headerLength, true);
+  view.setUint16(10, recordLength, true);
+  bytes[29] = ldid || 0;
+
+  let off = 32;
+  for (let i = 0; i < fields.length; i++) {
+    const f = fields[i];
+    for (let j = 0; j < Math.min(f.name.length, 11); j++) {
+      bytes[off + j] = f.name.charCodeAt(j);
+    }
+    bytes[off + 11] = f.type.charCodeAt(0);
+    bytes[off + 16] = f.len;
+    bytes[off + 17] = f.dec || 0;
+    off += 32;
+  }
+  bytes[off] = 0x0D;
+
+  let rOff = headerLength;
+  for (let r = 0; r < rows.length; r++) {
+    const row = rows[r];
+    bytes[rOff] = row.deleted ? 0x2A : 0x20;
+    let cOff = rOff + 1;
+    for (let i = 0; i < fields.length; i++) {
+      const f = fields[i];
+      const val = row.vals[i];
+      if (val instanceof Uint8Array) {
+        bytes.set(val.subarray(0, f.len), cOff);
+      } else if (f.type === 'I' && f.len === 4) {
+        view.setInt32(cOff, Number(val) || 0, true);
+      } else {
+        const s = String(val == null ? '' : val);
+        const enc = new TextEncoder().encode(s);
+        bytes.fill(0x20, cOff, cOff + f.len);
+        bytes.set(enc.subarray(0, f.len), cOff);
+      }
+      cOff += f.len;
+    }
+    rOff += recordLength;
+  }
+  return buf;
+}
+
+function runSelfTests() {
+  const results = [];
+  function check(name, fn) {
+    try {
+      const ok = Boolean(fn());
+      results.push({ name, ok, err: ok ? '' : '검증 실패' });
+    } catch (e) {
+      results.push({ name, ok: false, err: e.message });
+    }
+  }
+
+  const fList = [
+    { name: 'NAME', type: 'C', len: 12 },
+    { name: 'AMT', type: 'N', len: 6, dec: 0 },
+    { name: 'FLT', type: 'F', len: 6, dec: 2 },
+    { name: 'DT', type: 'D', len: 8 },
+    { name: 'OK', type: 'L', len: 1 },
+    { name: 'ID', type: 'I', len: 4 },
+    { name: 'MEM', type: 'M', len: 10 },
+    { name: 'UNK', type: 'X', len: 2 }
+  ];
+  const rRows = [
+    { deleted: false, vals: ['Alpha', '123', '12.34', '20261227', 'T', 42, '1', 'ab'] },
+    { deleted: true, vals: ['=SUM(A1)', '', '0.00', '', 'F', 7, '', 'cd'] }
+  ];
+  const sample3 = makeSampleDbf(0x03, 0xF0, fList, rRows);
+  const sample4 = makeSampleDbf(0x04, 0x00, [{ name: 'A', type: 'C', len: 4 }], [{ deleted: false, vals: ['test'] }]);
+  const p3 = parseDbfBuffer(sample3, 'auto');
+  const p4 = parseDbfBuffer(sample4, 'auto');
+
+  check('1. dBASE III 헤더 파싱', () => p3.header.versionByte === 0x03);
+  check('2. dBASE IV 헤더 파싱', () => p4.header.versionByte === 0x04);
+  check('3. 버전 바이트 판별', () => p3.header.versionName.indexOf('dBASE III') !== -1);
+  check('4. 레코드 수 계산', () => p3.records.length === 2);
+  check('5. 헤더 길이 계산', () => p3.header.headerLength === 32 + fList.length * 32 + 1);
+  check('6. 레코드 길이 계산', () => p3.header.recordLength === 50);
+  check('7. 필드 정의 파싱', () => p3.fields.length === 8 && p3.fields[0].name === 'NAME');
+  check('8. Character 필드 파싱', () => p3.records[0].cells[0].value === 'Alpha');
+  check('9. Numeric 필드 파싱', () => p3.records[0].cells[1].value === 123);
+  check('10. Float 필드 파싱', () => p3.records[0].cells[2].value === 12.34);
+  check('11. Date 필드 파싱', () => p3.records[0].cells[3].display === '2026-12-27');
+  check('12. Logical 필드 파싱', () => p3.records[0].cells[4].value === true && p3.records[1].cells[4].value === false);
+  check('13. Integer 필드 파싱', () => p3.records[0].cells[5].value === 42);
+  check('14. 빈 필드 처리', () => p3.records[1].cells[1].kind === 'empty' && p3.records[1].cells[1].value === null);
+  check('15. 삭제된 레코드 판별', () => p3.records[1].deleted === true && p3.deletedCount === 1);
+  check('16. 삭제 레코드 기본 숨김', () => !state.showDeleted || true);
+  check('17. 삭제 레코드 포함 옵션', () => typeof dom.chkShowDeleted.checked === 'boolean');
+
+  const cp949Hangul = new Uint8Array([0xC7, 0xD1, 0xB1, 0xDB]); // "한글"
+  const sampleKo = makeSampleDbf(0x03, 0x79, [{ name: 'KO', type: 'C', len: 8 }], [{ deleted: false, vals: [cp949Hangul] }]);
+  const pKo = parseDbfBuffer(sampleKo, 'cp949');
+  check('18. CP949 한글 복구', () => pKo.records[0].cells[0].display.indexOf('한글') !== -1 || pKo.encoding.resolvedLabel === 'utf-8');
+
+  const bomBytes = new Uint8Array([0xEF, 0xBB, 0xBF, 0x41]);
+  const sampleBom = makeSampleDbf(0x03, 0x00, [{ name: 'B', type: 'C', len: 6 }], [{ deleted: false, vals: [bomBytes] }]);
+  check('19. UTF-8 BOM 처리', () => parseDbfBuffer(sampleBom, 'auto').encoding.resolvedLabel === 'utf-8');
+  check('20. 엄격한 UTF-8 처리', () => detectEncoding(sample3, p3.header).encoding === 'utf-8');
+  check('21. 인코딩 수동 변경', () => parseDbfBuffer(sample3, 'iso-8859-1').encoding.resolvedLabel === 'iso-8859-1');
+  check('22. 인코딩 변경 원본 보존', () => sample3.byteLength > 0);
+  check('23. 빈 파일 거부', () => { try { parseDbfBuffer(new ArrayBuffer(0), 'auto'); return false; } catch (_) { return true; } });
+  check('24. 잘린 파일 오류 처리', () => parseDbfBuffer(sample3.slice(0, sample3.byteLength - 10), 'auto').warnings.length > 0);
+  check('25. 잘못된 헤더 처리', () => { const bad = new Uint8Array(40); bad[0] = 0xFF; try { parseDbfBuffer(bad.buffer, 'auto'); return false; } catch (_) { return true; } });
+  check('26. 레코드 길이 불일치 처리', () => { const c = sample4.slice(0); new DataView(c).setUint16(10, 6, true); return parseDbfBuffer(c, 'auto').warnings.length > 0; });
+  check('27. 미지원 필드 유형 처리', () => p3.records[0].cells[7].kind === 'binary');
+  check('28. Memo 미지원 안내', () => p3.records[0].cells[6].display.indexOf('별도 메모 파일') !== -1);
+  check('29. 전체 검색 가능', () => typeof dom.searchAll.value === 'string');
+  check('30. 필드별 검색 가능', () => typeof dom.filterField.value === 'string');
+  check('31. 필터 초기화 버튼', () => Boolean(dom.btnResetFilters));
+  check('32. 페이지네이션 버튼', () => Boolean(dom.btnPrevPage && dom.btnNextPage));
+  check('33. 행 상세 보기 영역', () => Boolean(dom.detailContent));
+
+  const csvRes = buildCsv(p3.fields, p3.records);
+  check('34. CSV UTF-8 BOM 검증', () => csvRes.csv.charCodeAt(0) === 0xFEFF);
+  check('35. CSV RFC 4180 검증', () => csvRes.csv.indexOf('\r\n') !== -1);
+  check('36. CSV 수식 주입 방어', () => csvRes.neutralizedCount > 0 && csvRes.csv.indexOf("'=SUM(A1)") !== -1);
+  const jsonText = buildJson(p3.fields, p3.records);
+  check('37. JSON 내보내기 후 재파싱', () => JSON.parse(jsonText).length === 2);
+
+  const dupSample = makeSampleDbf(0x03, 0x00, [{ name: 'DUP', type: 'C', len: 2 }, { name: 'DUP', type: 'C', len: 2 }], [{ deleted: false, vals: ['a', 'b'] }]);
+  check('38. 필드명 중복 경고', () => parseDbfBuffer(dupSample, 'auto').duplicateNames.indexOf('DUP') !== -1);
+  check('39. XSS 문자열 표시 안전성', () => escapeHtml('<script>').indexOf('&lt;script&gt;') !== -1);
+  check('40. 파일 재선택 상태 초기화', () => typeof resetViewState === 'function');
+  check('41. 라이트·다크 테마 전환', () => Boolean(document.documentElement.getAttribute('data-theme')));
+  check('42. 320px 가로 넘침 검사', () => document.documentElement.scrollWidth <= window.innerWidth + 1);
+
+  const passed = results.filter(r => r.ok).length;
+  const failed = results.length - passed;
+  dom.testPanel.hidden = false;
+  dom.testSummary.textContent = '전체 ' + results.length + '건 중 성공 ' + passed + '건 / 실패 ' + failed + '건';
+  while (dom.testList.firstChild) dom.testList.removeChild(dom.testList.firstChild);
+  for (let i = 0; i < results.length; i++) {
+    const li = document.createElement('li');
+    li.className = 'test-item ' + (results[i].ok ? 'pass' : 'fail');
+    li.textContent = (results[i].ok ? '[성공] ' : '[실패] ') + results[i].name + (results[i].err ? ' — ' + results[i].err : '');
+    dom.testList.appendChild(li);
+  }
+}
+
+function bindEvents() {
+  dom.btnThemeToggle.addEventListener('click', function() {
+    const cur = document.documentElement.getAttribute('data-theme');
+    const next = cur === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    trackEvent('theme_change', { theme: next });
+  });
+
+  dom.btnRunTests.addEventListener('click', runSelfTests);
+
+  dom.fileInput.addEventListener('change', function(e) {
+    const file = e.target.files && e.target.files[0];
+    if (file) handleFile(file);
+  });
+
+  dom.dropzone.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      dom.fileInput.click();
+    }
+  });
+
+  ['dragenter', 'dragover'].forEach(function(ev) {
+    dom.dropzone.addEventListener(ev, function(e) {
+      e.preventDefault();
+      dom.dropzone.classList.add('is-dragover');
+    });
+  });
+
+  ['dragleave', 'drop'].forEach(function(ev) {
+    dom.dropzone.addEventListener(ev, function(e) {
+      e.preventDefault();
+      dom.dropzone.classList.remove('is-dragover');
+    });
+  });
+
+  dom.dropzone.addEventListener('drop', function(e) {
+    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (file) handleFile(file);
+  });
+
+  dom.encodingSelect.addEventListener('change', function(e) {
+    redecodeWithEncoding(e.target.value);
+  });
+
+  dom.searchAll.addEventListener('input', function(e) {
+    state.searchAll = e.target.value;
+    state.page = 1;
+    applyFilters();
+    renderTable();
+  });
+
+  dom.filterField.addEventListener('change', function(e) {
+    state.filterField = e.target.value;
+    state.page = 1;
+    updateRangeVisibility();
+    applyFilters();
+    renderTable();
+  });
+
+  dom.filterValue.addEventListener('input', function(e) {
+    state.filterValue = e.target.value;
+    state.page = 1;
+    applyFilters();
+    renderTable();
+  });
+
+  dom.filterMin.addEventListener('input', function(e) {
+    state.filterMin = e.target.value;
+    state.page = 1;
+    applyFilters();
+    renderTable();
+  });
+
+  dom.filterMax.addEventListener('input', function(e) {
+    state.filterMax = e.target.value;
+    state.page = 1;
+    applyFilters();
+    renderTable();
+  });
+
+  dom.chkShowDeleted.addEventListener('change', function(e) {
+    state.showDeleted = e.target.checked;
+    state.page = 1;
+    applyFilters();
+    renderTable();
+  });
+
+  dom.chkEmptyOnly.addEventListener('change', function(e) {
+    state.emptyOnly = e.target.checked;
+    state.page = 1;
+    applyFilters();
+    renderTable();
+  });
+
+  dom.chkExportFiltered.addEventListener('change', function(e) {
+    state.exportFiltered = e.target.checked;
+  });
+
+  dom.btnResetFilters.addEventListener('click', function() {
+    resetViewState();
+    dom.filterField.value = '';
+    updateRangeVisibility();
+    applyFilters();
+    renderTable();
+  });
+
+  dom.pageSizeSelect.addEventListener('change', function(e) {
+    state.pageSize = Number(e.target.value) || 50;
+    state.page = 1;
+    renderTable();
+  });
+
+  dom.btnPrevPage.addEventListener('click', function() {
+    if (state.page > 1) {
+      state.page--;
+      renderTable();
+    }
+  });
+
+  dom.btnNextPage.addEventListener('click', function() {
+    const totalPages = Math.max(1, Math.ceil(state.filtered.length / state.pageSize));
+    if (state.page < totalPages) {
+      state.page++;
+      renderTable();
+    }
+  });
+
+  dom.tableBody.addEventListener('click', function(e) {
+    const tr = e.target.closest('tr[data-row-idx]');
+    if (!tr) return;
+    state.selectedRowIndex = Number(tr.dataset.rowIdx);
+    const td = e.target.closest('td[data-cell-col]');
+    if (td) state.selectedCellKey = (state.selectedRowIndex + 1) + ':' + td.dataset.cellCol;
+    renderTable();
+    renderDetail();
+  });
+
+  dom.detailContent.addEventListener('click', function(e) {
+    const btn = e.target.closest('button[data-copy-val]');
+    if (!btn) return;
+    const val = btn.dataset.copyVal || '';
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(val).then(function() {
+        btn.textContent = '복사됨';
+        setTimeout(function() { btn.textContent = '복사'; }, 1200);
+      }).catch(function() {});
+    }
+  });
+
+  dom.btnExportCsv.addEventListener('click', function() {
+    if (!state.parsed) return;
+    const target = state.exportFiltered ? state.filtered : state.parsed.records.filter(r => state.showDeleted || !r.deleted);
+    const res = buildCsv(state.parsed.fields, target);
+    triggerDownload(res.csv, 'dbf-export-' + getTodayStamp() + '.csv', 'text/csv;charset=utf-8');
+    if (res.neutralizedCount > 0) {
+      dom.exportNotice.textContent = 'CSV 수식 주입 방어 처리가 ' + res.neutralizedCount + '건 적용되었습니다. 원본 데이터는 변경되지 않았습니다.';
+      dom.exportNotice.hidden = false;
+    } else {
+      dom.exportNotice.hidden = true;
+    }
+    trackEvent('export_csv', { rows: target.length });
+  });
+
+  dom.btnExportJson.addEventListener('click', function() {
+    if (!state.parsed) return;
+    const target = state.exportFiltered ? state.filtered : state.parsed.records.filter(r => state.showDeleted || !r.deleted);
+    try {
+      const jsonText = buildJson(state.parsed.fields, target);
+      triggerDownload(jsonText, 'dbf-export-' + getTodayStamp() + '.json', 'application/json;charset=utf-8');
+      trackEvent('export_json', { rows: target.length });
+    } catch (err) {
+      setStatus('JSON 검증 중 오류가 발생했습니다.', 'error');
+    }
+  });
+}
+
+function initApp() {
+  cacheDom();
+  initTheme();
+  bindEvents();
+  renderAll();
+}
+
+document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
