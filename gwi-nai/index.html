@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>귀나이 — 네 귀는 몇 살이야?</title>
+<meta name="description" content="소리가 안 들리는 순간 눌러봐. 몇 Hz까지 들리는지로 내 귀 나이를 재는 한 화면 앱.">
+<meta property="og:title" content="귀나이 — 네 귀는 몇 살이야?">
+<meta property="og:description" content="점점 높아지는 소리, 안 들리는 순간 눌러봐.">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:'Noto Sans KR',system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+ background:radial-gradient(120% 90% at 50% 0%,#26306e 0%,#131838 55%,#0b0e26 100%);
+ color:#f4f5ff;min-height:100dvh;display:flex;flex-direction:column;align-items:center;
+ padding:max(20px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));overflow:hidden}
+.top{text-align:center;margin-top:2vh}
+.kicker{letter-spacing:.5em;font-size:13px;color:#9aa3d8;font-weight:700}
+h1{font-size:clamp(34px,9vw,48px);margin:10px 0 6px;line-height:1.15}
+h1 b{color:#ffd166}
+.sub{color:#c6cbf2;font-size:16px;margin:0}
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;max-width:430px}
+.earwrap{position:relative;width:min(72vw,300px);height:min(72vw,300px);display:grid;place-items:center}
+.ring{position:absolute;inset:0;border-radius:50%;border:3px solid rgba(255,209,102,.55);opacity:0}
+.playing .ring{animation:wave 1.6s ease-out infinite}
+.playing .ring:nth-child(2){animation-delay:.53s}
+.playing .ring:nth-child(3){animation-delay:1.06s}
+@keyframes wave{0%{transform:scale(.45);opacity:.9}100%{transform:scale(1.05);opacity:0}}
+.ear{font-size:min(34vw,140px);line-height:1;filter:drop-shadow(0 14px 30px rgba(0,0,0,.45))}
+.hz{font-size:clamp(44px,13vw,68px);font-weight:900;font-variant-numeric:tabular-nums;line-height:1.05;min-height:1.05em}
+.hz small{font-size:.38em;color:#9aa3d8;font-weight:700}
+.note{color:#c6cbf2;font-size:15px;min-height:1.5em;text-align:center;margin-top:6px}
+.bar{width:100%;height:10px;border-radius:99px;background:#232a5c;margin:18px 0 4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#2ec4b6,#ffd166,#ff6b9d)}
+.scale{width:100%;display:flex;justify-content:space-between;color:#7e87c4;font-size:12px}
+.result{display:none;text-align:center}
+.result .age{font-size:clamp(56px,17vw,92px);font-weight:900;color:#ffd166;line-height:1.05}
+.result .grade{font-size:26px;font-weight:800;margin-top:4px}
+.result .comment{color:#c6cbf2;margin-top:8px;font-size:16px}
+.best{color:#9aa3d8;font-size:14px;margin-top:10px;min-height:1.4em}
+.btn{appearance:none;border:0;cursor:pointer;font:inherit;font-weight:900;border-radius:999px;
+ width:100%;max-width:430px;padding:20px;font-size:22px;background:#ffd166;color:#3a2400;
+ box-shadow:0 12px 30px rgba(255,209,102,.35);transition:transform .08s}
+.btn:active{transform:scale(.97)}
+.btn.stop{background:#ff6b9d;color:#fff;box-shadow:0 12px 30px rgba(255,107,157,.4)}
+.row{display:none;gap:10px;width:100%;max-width:430px}
+.row .btn{flex:1;font-size:18px;padding:17px 8px}
+.btn.ghost{background:#232a5c;color:#e6e9ff;box-shadow:none}
+.warn{color:#8b93cc;font-size:13px;text-align:center;margin-top:16px;line-height:1.6;max-width:430px}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="kicker">귀 나 이</div>
+  <h1>네 귀는 <b>몇 살</b>이야?</h1>
+  <p class="sub">점점 높아지는 소리, 안 들리는 순간 눌러봐.</p>
+</div>
+
+<div class="stage" id="stage">
+  <div class="earwrap" id="earwrap">
+    <div class="ring"></div><div class="ring"></div><div class="ring"></div>
+    <div class="ear" aria-hidden="true">👂</div>
+  </div>
+  <div class="hz" id="hz">준비됐어?</div>
+  <div class="note" id="note">🎧 이어폰 끼고, 볼륨은 작게부터</div>
+  <div class="bar"><i id="fill"></i></div>
+  <div class="scale"><span>6,000Hz</span><span>13,000</span><span>20,000Hz</span></div>
+  <div class="result" id="result">
+    <div class="age" id="age"></div>
+    <div class="grade" id="grade"></div>
+    <div class="comment" id="comment"></div>
+  </div>
+  <div class="best" id="best"></div>
+</div>
+
+<button class="btn" id="mainBtn">소리 시작 🔊</button>
+<div class="row" id="row">
+  <button class="btn ghost" id="retryBtn">다시 재기</button>
+  <button class="btn" id="shareBtn">결과 공유</button>
+</div>
+<p class="warn">재미로 보는 테스트예요. 기기·이어폰마다 결과가 달라요.<br>볼륨을 최대로 올리지는 마세요.</p>
+
+<script>
+"use strict";
+var START_HZ=6000, END_HZ=20000, SECONDS=12;
+var ANCHORS=[[20000,15],[19000,18],[18000,22],[17000,27],[16000,33],[15000,40],[14000,47],[13000,54],[12000,61],[11000,68],[10000,75],[8000,85],[6000,95]];
+function earAge(hz){
+  if(hz>=ANCHORS[0][0])return ANCHORS[0][1];
+  for(var i=1;i<ANCHORS.length;i++){
+    if(hz>=ANCHORS[i][0]){
+      var hi=ANCHORS[i-1],lo=ANCHORS[i];
+      return Math.round(hi[1]+(lo[1]-hi[1])*(hi[0]-hz)/(hi[0]-lo[0]));
+    }
+  }
+  return 95;
+}
+function gradeOf(hz){
+  if(hz>=19000)return["박쥐 귀","모기 소리까지 다 듣는 귀예요."];
+  if(hz>=17500)return["쌩쌩한 귀","아직 쌩쌩해요. 자랑해도 돼요."];
+  if(hz>=16000)return["청년 귀","젊은 귀예요. 이어폰 볼륨만 조심!"];
+  if(hz>=14500)return["어른 귀","딱 어른의 귀예요."];
+  if(hz>=13000)return["베테랑 귀","세월이 조금 묻어 있어요."];
+  if(hz>=11000)return["지혜로운 귀","들을 것만 골라 듣는 귀예요."];
+  return["전설의 귀","볼륨이 작았는지도 확인해봐요."];
+}
+var $=function(id){return document.getElementById(id)};
+var ctx=null,osc=null,gain=null,raf=null,t0=0,playing=false,lastHz=0,resultText="";
+function fmt(n){return n.toLocaleString("ko-KR")}
+function showBest(){
+  var b=+localStorage.getItem("gwi-nai-best")||0;
+  $("best").textContent=b?("내 최고 기록 "+fmt(b)+"Hz · 귀 나이 약 "+earAge(b)+"살"):"";
+}
+showBest();
+function start(){
+  try{
+    ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
+    if(ctx.state==="suspended")ctx.resume();
+  }catch(e){$("note").textContent="이 브라우저는 소리를 못 내요.";return}
+  stopTone();
+  osc=ctx.createOscillator();gain=ctx.createGain();
+  osc.type="sine";osc.frequency.value=START_HZ;
+  gain.gain.value=0.0001;
+  osc.connect(gain);gain.connect(ctx.destination);
+  var now=ctx.currentTime;
+  gain.gain.exponentialRampToValueAtTime(0.05,now+0.15);
+  osc.frequency.exponentialRampToValueAtTime(END_HZ,now+SECONDS);
+  osc.start(now);
+  playing=true;t0=performance.now();
+  $("stage").classList.add("playing");
+  $("result").style.display="none";$("row").style.display="none";
+  $("mainBtn").style.display="block";$("mainBtn").className="btn stop";
+  $("mainBtn").textContent="안 들려! ✋";
+  $("note").textContent="들리는 동안은 그냥 듣고 있어…";
+  tick();
+}
+function tick(){
+  if(!playing)return;
+  var p=Math.min(1,(performance.now()-t0)/(SECONDS*1000));
+  lastHz=Math.round(START_HZ*Math.pow(END_HZ/START_HZ,p));
+  $("hz").innerHTML=fmt(lastHz)+"<small> Hz</small>";
+  $("fill").style.width=(p*100)+"%";
+  if(p>=1){finish(END_HZ);return}
+  raf=requestAnimationFrame(tick);
+}
+function stopTone(){
+  if(raf)cancelAnimationFrame(raf);
+  if(osc&&gain&&ctx){
+    try{
+      var now=ctx.currentTime;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setValueAtTime(Math.max(gain.gain.value,0.0001),now);
+      gain.gain.exponentialRampToValueAtTime(0.0001,now+0.08);
+      osc.stop(now+0.1);
+    }catch(e){}
+  }
+  osc=null;gain=null;
+}
+function finish(hz){
+  playing=false;stopTone();
+  $("stage").classList.remove("playing");
+  var age=earAge(hz),g=gradeOf(hz);
+  $("hz").innerHTML=fmt(hz)+"<small> Hz까지 들려</small>";
+  $("note").textContent=hz>=END_HZ?"끝까지 다 들었어요!":"여기서 소리가 사라졌어요.";
+  $("age").textContent="약 "+age+"살";
+  $("grade").textContent=g[0];
+  $("comment").textContent=g[1];
+  $("result").style.display="block";
+  $("mainBtn").style.display="none";$("row").style.display="flex";
+  var b=+localStorage.getItem("gwi-nai-best")||0;
+  if(hz>b)localStorage.setItem("gwi-nai-best",String(hz));
+  showBest();
+  if(navigator.vibrate)navigator.vibrate(60);
+  resultText="👂 내 귀 나이 약 "+age+"살 ("+g[0]+")\n"+fmt(hz)+"Hz까지 들렸어요.\n너는 몇 살 귀야? https://tha96008.github.io/apps/gwi-nai/";
+}
+$("mainBtn").addEventListener("click",function(){
+  if(playing)finish(lastHz);else start();
+});
+$("retryBtn").addEventListener("click",start);
+$("shareBtn").addEventListener("click",function(){
+  var btn=this;
+  function copied(){btn.textContent="복사됐어요 ✓";setTimeout(function(){btn.textContent="결과 공유"},1600)}
+  if(navigator.share){
+    navigator.share({title:"귀나이",text:resultText}).catch(function(){});
+  }else if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(resultText).then(copied).catch(function(){});
+  }
+});
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden&&playing)finish(lastHz);
+});
+</script>
+</body>
+</html>
