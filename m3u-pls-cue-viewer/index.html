@@ -1,0 +1,3291 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>M3U/PLS/CUE 재생목록 뷰어 — K앱박스</title>
+  <meta name="description" content="윈도우 오디오 플레이어에서 만든 .m3u/.m3u8/.pls/.cue 파일의 한글·트랙 정보를 맥에서 확인하고 CSV·JSON으로 변환하는 브라우저 도구">
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-SKQZEFH4ZR', { anonymize_ip: true });
+  </script>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #d8dee6;
+      --border-strong: #b8c2cf;
+      --text: #161c24;
+      --text-muted: #526071;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-soft: #eff6ff;
+      --ok-bg: #ecfdf5;
+      --ok-text: #065f46;
+      --ok-border: #a7f3d0;
+      --warn-bg: #fffbeb;
+      --warn-text: #92400e;
+      --warn-border: #fde68a;
+      --err-bg: #fef2f2;
+      --err-text: #991b1b;
+      --err-border: #fecaca;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --radius: 10px;
+      --focus: 0 0 0 3px rgba(29, 78, 216, 0.35);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0f141b;
+      --surface: #171e27;
+      --surface-alt: #1e2733;
+      --border: #2c3747;
+      --border-strong: #415066;
+      --text: #edf2f7;
+      --text-muted: #9fb0c4;
+      --accent: #60a5fa;
+      --accent-hover: #93c5fd;
+      --accent-soft: #1a2a42;
+      --ok-bg: #0f2922;
+      --ok-text: #6ee7b7;
+      --ok-border: #1e4d3e;
+      --warn-bg: #2b210e;
+      --warn-text: #fcd34d;
+      --warn-border: #594318;
+      --err-bg: #2e1518;
+      --err-text: #fca5a5;
+      --err-border: #63262c;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --focus: 0 0 0 3px rgba(96, 165, 250, 0.45);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.55;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .app-header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .header-title-wrap {
+      min-width: 0;
+      flex: 1 1 240px;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 1.35rem;
+      line-height: 1.3;
+      letter-spacing: -0.02em;
+    }
+
+    .app-subtitle {
+      margin: 4px 0 0;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      overflow-wrap: anywhere;
+    }
+
+    .top-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      min-width: 0;
+    }
+
+    @media (max-width: 1080px) {
+      .top-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .summary-card {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .app-shell {
+        padding: 12px;
+        gap: 12px;
+      }
+      .top-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .summary-card {
+        grid-column: auto;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+      max-width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      line-height: 1.25;
+      cursor: pointer;
+      text-decoration: none;
+      max-width: 100%;
+      white-space: normal;
+      text-align: center;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-alt);
+      border-color: var(--accent);
+    }
+
+    .btn:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    a:focus-visible,
+    summary:focus-visible {
+      outline: none;
+      box-shadow: var(--focus);
+    }
+
+    .btn:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    html[data-theme="dark"] .btn-primary {
+      color: #0b1220;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.84rem;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: 8px;
+      background: var(--surface-alt);
+      padding: 16px 12px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .dropzone.is-dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .dropzone-hint {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      overflow-wrap: anywhere;
+    }
+
+    .file-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .file-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 180px;
+      overflow-y: auto;
+      min-width: 0;
+    }
+
+    .file-item-btn {
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-family: inherit;
+      font-size: 0.86rem;
+      min-width: 0;
+    }
+
+    .file-item-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .file-item-btn[aria-current="true"] {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      font-weight: 700;
+    }
+
+    .file-item-name {
+      min-width: 0;
+      flex: 1 1 140px;
+      overflow-wrap: anywhere;
+    }
+
+    .file-item-meta {
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .field-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .input, .select {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+
+    .info-box {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      font-size: 0.86rem;
+      color: var(--text);
+      overflow-wrap: anywhere;
+    }
+
+    .info-box p {
+      margin: 0;
+    }
+
+    .info-box p + p {
+      margin-top: 4px;
+    }
+
+    .muted {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      overflow-wrap: anywhere;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      min-width: 0;
+    }
+
+    @media (max-width: 360px) {
+      .stats-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .stat-tile {
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      min-width: 0;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .stat-value {
+      font-size: 1rem;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    .status-banner {
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.9rem;
+      overflow-wrap: anywhere;
+    }
+
+    .status-banner.is-ok {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border-color: var(--ok-border);
+    }
+
+    .status-banner.is-warn {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border-color: var(--warn-border);
+    }
+
+    .status-banner.is-err {
+      background: var(--err-bg);
+      color: var(--err-text);
+      border-color: var(--err-border);
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      align-items: end;
+      min-width: 0;
+    }
+
+    @media (max-width: 960px) {
+      .toolbar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      .toolbar {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .export-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      min-width: 0;
+    }
+
+    .export-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .export-controls .select {
+      width: auto;
+      min-width: 150px;
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      font-size: 0.86rem;
+      overflow-wrap: anywhere;
+    }
+
+    .table-wrap {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+    }
+
+    .track-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+      font-size: 0.88rem;
+    }
+
+    .track-table th,
+    .track-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+      overflow-wrap: anywhere;
+    }
+
+    .track-table th {
+      background: var(--surface-alt);
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .track-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .col-num {
+      width: 56px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .col-dur {
+      width: 92px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .col-path {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      line-height: 1.4;
+      border: 1px solid transparent;
+      vertical-align: middle;
+    }
+
+    .badge-ok {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border-color: var(--ok-border);
+    }
+
+    .badge-warn {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border-color: var(--warn-border);
+    }
+
+    .badge-err {
+      background: var(--err-bg);
+      color: var(--err-text);
+      border-color: var(--err-border);
+    }
+
+    .badge-free {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--border-strong);
+      margin-left: 6px;
+    }
+
+    .mobile-cards {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .track-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-alt);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .track-card-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .track-card-title {
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    .track-card-row {
+      font-size: 0.85rem;
+      overflow-wrap: anywhere;
+    }
+
+    .track-card-label {
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-right: 4px;
+    }
+
+    @media (max-width: 720px) {
+      .table-wrap {
+        display: none;
+      }
+      .mobile-cards {
+        display: flex;
+      }
+    }
+
+    .pagination {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 6px;
+    }
+
+    .pagination-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .empty-state {
+      padding: 24px 16px;
+      text-align: center;
+      border: 1px dashed var(--border-strong);
+      border-radius: 8px;
+      background: var(--surface-alt);
+      color: var(--text-muted);
+    }
+
+    .empty-state h3 {
+      margin: 0 0 8px;
+      color: var(--text);
+      font-size: 1rem;
+    }
+
+    .empty-state p {
+      margin: 4px 0;
+      font-size: 0.9rem;
+    }
+
+    .warning-list,
+    .test-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .warning-item,
+    .test-item {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      font-size: 0.85rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 6px 10px;
+      overflow-wrap: anywhere;
+    }
+
+    .warning-item.is-err {
+      border-color: var(--err-border);
+      background: var(--err-bg);
+      color: var(--err-text);
+    }
+
+    .warning-item.is-warn {
+      border-color: var(--warn-border);
+      background: var(--warn-bg);
+      color: var(--warn-text);
+    }
+
+    .promo-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      min-width: 0;
+    }
+
+    @media (max-width: 720px) {
+      .promo-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .promo-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .promo-title {
+      margin: 0;
+      font-size: 1.02rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .promo-body {
+      margin: 6px 0 0;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .app-footer {
+      text-align: center;
+      padding: 8px 0 16px;
+      color: var(--text-muted);
+      font-size: 0.86rem;
+    }
+  </style>
+</head><body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-title-wrap">
+        <h1 class="app-title">M3U/PLS/CUE 뷰어</h1>
+        <p class="app-subtitle">윈도우에서 만든 음악 재생목록과 트랙 시트를 맥에서도 편하게 확인하세요.</p>
+      </div>
+      <button type="button" id="themeToggleBtn" class="btn" aria-pressed="false" aria-label="다크 테마로 전환">
+        다크 모드
+      </button>
+    </header>
+
+    <div id="statusBanner" class="status-banner" role="status" aria-live="polite">
+      준비되었습니다. 로컬 브라우저 안에서만 처리되며 서버로 파일이 전송되지 않습니다.
+    </div>
+
+    <main class="app-main" aria-label="재생목록 분석 작업 영역">
+      <div class="top-grid">
+        <section class="card" aria-labelledby="fileCardHeading">
+          <div class="card-header">
+            <h2 id="fileCardHeading" class="card-title">파일 불러오기</h2>
+            <button type="button" id="clearAllBtn" class="btn btn-sm" disabled>초기화</button>
+          </div>
+          <div id="dropzone" class="dropzone">
+            <p class="dropzone-hint">.m3u, .m3u8, .pls, .cue 파일을 여기에 끌어다 놓거나 선택하세요.</p>
+            <p class="dropzone-hint">파일당 최대 20MB · 다중 선택 가능</p>
+            <div class="file-actions">
+              <label for="fileInput" class="btn btn-primary">파일 선택</label>
+              <input id="fileInput" class="sr-only" type="file" multiple accept=".m3u,.m3u8,.pls,.cue">
+            </div>
+          </div>
+          <div class="field-group">
+            <span class="field-label" id="fileListLabel">열린 파일 목록 (<span id="fileCount">0</span>)</span>
+            <ul id="fileList" class="file-list" aria-labelledby="fileListLabel"></ul>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="encodingCardHeading">
+          <div class="card-header">
+            <h2 id="encodingCardHeading" class="card-title">문자 인코딩</h2>
+          </div>
+          <div class="field-group">
+            <label for="encodingSelect" class="field-label">인코딩 선택 (원본 바이트에서 재디코딩)</label>
+            <select id="encodingSelect" class="select" disabled>
+              <option value="auto">자동 판별</option>
+              <option value="utf-8">UTF-8</option>
+              <option value="cp949">CP949 (한국어 Windows)</option>
+            </select>
+          </div>
+          <div class="info-box" aria-live="polite">
+            <p><strong>적용 인코딩:</strong> <span id="detectedEncoding">-</span></p>
+            <p><strong>판별 근거:</strong> <span id="encodingReason">파일을 열면 자동 판별 결과가 표시됩니다.</span></p>
+          </div>
+          <p id="encodingCompatNote" class="muted"></p>
+        </section>
+
+        <section class="card summary-card" aria-labelledby="summaryCardHeading">
+          <div class="card-header">
+            <h2 id="summaryCardHeading" class="card-title">문서 요약</h2>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-tile">
+              <div class="stat-label">전체 항목</div>
+              <div id="statTotal" class="stat-value">0</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-label">유효 항목</div>
+              <div id="statValid" class="stat-value">0</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-label">경고 / 오류</div>
+              <div id="statIssues" class="stat-value">0</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-label">총 재생 시간</div>
+              <div id="statDuration" class="stat-value">-</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-label">파일 형식</div>
+              <div id="statFormat" class="stat-value">-</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-label">인코딩</div>
+              <div id="statEncoding" class="stat-value">-</div>
+            </div>
+          </div>
+          <p id="durationNote" class="muted"></p>
+        </section>
+      </div>
+
+      <section class="card" aria-labelledby="tracksHeading" style="margin-top: 16px;">
+        <div class="card-header">
+          <h2 id="tracksHeading" class="card-title">트랙 목록</h2>
+          <span id="filterResultCount" class="muted" aria-live="polite">표시 항목 0개</span>
+        </div>
+
+        <div class="toolbar">
+          <div class="field-group">
+            <label for="searchInput" class="field-label">검색 (제목 · 아티스트 · 경로)</label>
+            <input id="searchInput" class="input" type="search" placeholder="검색어를 입력하세요" autocomplete="off">
+          </div>
+          <div class="field-group">
+            <label for="statusFilter" class="field-label">상태 필터</label>
+            <select id="statusFilter" class="select">
+              <option value="all">전체</option>
+              <option value="ok">정상</option>
+              <option value="warn">경고</option>
+              <option value="error">오류</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="durationFilter" class="field-label">시간 정보 필터</label>
+            <select id="durationFilter" class="select">
+              <option value="all">전체</option>
+              <option value="has">시간 있음</option>
+              <option value="none">시간 없음</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="sortSelect" class="field-label">정렬</label>
+            <select id="sortSelect" class="select">
+              <option value="index">순번순 (기본)</option>
+              <option value="title">제목순</option>
+              <option value="artist">아티스트순</option>
+              <option value="duration">재생 시간순</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="export-bar">
+          <div class="export-controls">
+            <label for="exportScope" class="field-label">내보내기 범위</label>
+            <select id="exportScope" class="select">
+              <option value="filtered">현재 필터 결과</option>
+              <option value="all">전체 항목</option>
+            </select>
+          </div>
+          <div class="export-controls">
+            <button type="button" id="exportCsvBtn" class="btn btn-primary" disabled>CSV 저장</button>
+            <button type="button" id="exportJsonBtn" class="btn" disabled>JSON 저장</button>
+          </div>
+        </div>
+
+        <div id="albumMetaStrip" class="meta-strip" hidden></div>
+
+        <div id="emptyState" class="empty-state">
+          <h3>재생목록 또는 CUE 파일을 불러오세요</h3>
+          <p>지원 형식: .m3u, .m3u8, .pls, .cue (대소문자 구분 없음)</p>
+          <p>윈도우 CP949로 저장된 한글 파일도 자동으로 복구해 표시하며, CSV·JSON으로 저장할 수 있습니다.</p>
+          <p>파일 경로와 주소는 확인용 문자열로만 표시되며 외부 접속이나 실제 파일 열기를 하지 않습니다.</p>
+        </div>
+
+        <div id="trackTableWrap" class="table-wrap" hidden>
+          <table class="track-table">
+            <thead>
+              <tr>
+                <th scope="col" class="col-num">순번</th>
+                <th scope="col">제목</th>
+                <th scope="col">아티스트</th>
+                <th scope="col" class="col-dur">재생 시간</th>
+                <th scope="col">파일 경로 / URI</th>
+                <th scope="col">형식별 메모</th>
+              </tr>
+            </thead>
+            <tbody id="trackTableBody"></tbody>
+          </table>
+        </div>
+
+        <div id="mobileTrackCards" class="mobile-cards" hidden></div>
+
+        <div id="paginationBar" class="pagination" hidden>
+          <span id="pageInfo" class="muted"></span>
+          <div class="pagination-btns">
+            <button type="button" id="prevPageBtn" class="btn btn-sm">이전 페이지</button>
+            <button type="button" id="nextPageBtn" class="btn btn-sm">다음 페이지</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="warningsHeading" style="margin-top: 16px;">
+        <div class="card-header">
+          <h2 id="warningsHeading" class="card-title">파싱 경고 및 오류 (<span id="warningCount">0</span>)</h2>
+        </div>
+        <p id="warningEmptyNote" class="muted">표시할 경고나 오류가 없습니다.</p>
+        <ul id="warningList" class="warning-list" aria-live="polite"></ul>
+      </section>
+
+      <section class="card" aria-labelledby="selfTestHeading" style="margin-top: 16px;">
+        <div class="card-header">
+          <h2 id="selfTestHeading" class="card-title">자가 테스트</h2>
+          <button type="button" id="runTestsBtn" class="btn btn-sm">테스트 실행</button>
+        </div>
+        <p id="testSummary" class="muted" aria-live="polite">
+          버튼을 누르면 실제 인코딩 판별기·파서·CSV/JSON 직렬화 함수를 메모리 데이터로 검증합니다.
+        </p>
+        <ul id="testList" class="test-list" aria-live="polite"></ul>
+      </section>
+    </main>
+
+    <section class="promo-grid" aria-label="K앱박스 안내">
+      <article class="promo-card">
+        <div>
+          <h2 class="promo-title">K앱박스 응원하기</h2>
+          <p class="promo-body">이 도구가 도움이 되셨나요? 커피 한 잔으로 응원해 주세요.</p>
+        </div>
+        <div>
+          <a class="btn btn-primary" href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener noreferrer">
+            커피 한 잔 보내기
+          </a>
+        </div>
+      </article>
+
+      <article class="promo-card">
+        <div>
+          <h2 class="promo-title">
+            <span>돋보기</span>
+            <span class="badge badge-free">무료</span>
+          </h2>
+          <p class="promo-body">맥에서 파일과 폴더를 빠르게 찾는 무료 검색 앱입니다.</p>
+        </div>
+        <div>
+          <a class="btn btn-primary" href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener noreferrer">
+            무료 받기
+          </a>
+        </div>
+      </article>
+    </section>
+
+    <footer class="app-footer">
+      © K앱박스
+    </footer>
+  </div><script>
+    (function () {
+      'use strict';
+
+      /* =========================================================
+       * 1. 상수 및 앱 상태
+       * ========================================================= */
+      var APP_NAME = 'M3U/PLS/CUE 재생목록 뷰어';
+      var THEME_KEY = 'kappbox-theme';
+      var MAX_FILE_SIZE = 20 * 1024 * 1024;
+      var MAX_ITEMS = 50000;
+      var PAGE_SIZE = 200;
+      var ALLOWED_EXTS = { m3u: true, m3u8: true, pls: true, cue: true };
+
+      var state = {
+        files: [],
+        activeFileId: null,
+        nextId: 1,
+        searchQuery: '',
+        statusFilter: 'all',
+        durationFilter: 'all',
+        sortBy: 'index',
+        currentPage: 1,
+        filteredTracks: [],
+        capabilities: {
+          utf8Fatal: false,
+          cp949: false
+        }
+      };
+
+      var dom = {};
+
+      /* =========================================================
+       * 2. DOM 유틸리티 (안전한 텍스트 기반 렌더링)
+       * ========================================================= */
+      function clearElement(el) {
+        while (el && el.firstChild) {
+          el.removeChild(el.firstChild);
+        }
+      }
+
+      function createEl(tag, className, text) {
+        var el = document.createElement(tag);
+        if (className) {
+          el.className = className;
+        }
+        if (text !== undefined && text !== null) {
+          el.textContent = String(text);
+        }
+        return el;
+      }
+
+      function setStatus(message, tone) {
+        if (!dom.statusBanner) return;
+        dom.statusBanner.textContent = message;
+        dom.statusBanner.className = 'status-banner' + (tone ? ' is-' + tone : '');
+      }
+
+      function formatBytes(bytes) {
+        if (typeof bytes !== 'number' || !isFinite(bytes) || bytes < 0) return '0 B';
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+      }
+
+      function formatDuration(seconds) {
+        if (typeof seconds !== 'number' || !isFinite(seconds) || seconds < 0) {
+          return '정보 없음';
+        }
+        var totalSec = Math.floor(seconds);
+        var frac = seconds - totalSec;
+        var h = Math.floor(totalSec / 3600);
+        var m = Math.floor((totalSec % 3600) / 60);
+        var s = totalSec % 60;
+        var sStr = (s < 10 ? '0' : '') + s;
+        if (frac > 0.0005) {
+          var fracStr = frac.toFixed(2).slice(1).replace(/0+$/, '');
+          if (fracStr !== '.') {
+            sStr += fracStr;
+          }
+        }
+        if (h > 0) {
+          return h + ':' + (m < 10 ? '0' : '') + m + ':' + sStr;
+        }
+        return m + ':' + sStr;
+      }
+
+      function getExtension(filename) {
+        if (!filename || typeof filename !== 'string') return '';
+        var dot = filename.lastIndexOf('.');
+        if (dot <= 0 || dot === filename.length - 1) return '';
+        return filename.slice(dot + 1).toLowerCase();
+      }
+
+      function validateExtension(filename) {
+        var ext = getExtension(filename);
+        return {
+          ext: ext,
+          valid: Boolean(ALLOWED_EXTS[ext])
+        };
+      }
+
+      function sanitizeExportBaseName(filename) {
+        var base = String(filename || 'playlist');
+        var dot = base.lastIndexOf('.');
+        if (dot > 0) {
+          base = base.slice(0, dot);
+        }
+        base = base.replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').replace(/^\.+/, '').trim();
+        return base || 'playlist';
+      }
+
+      function readFileAsUint8Array(file) {
+        if (file && typeof file.arrayBuffer === 'function') {
+          return file.arrayBuffer().then(function (buf) {
+            return new Uint8Array(buf);
+          });
+        }
+        return new Promise(function (resolve, reject) {
+          var reader = new FileReader();
+          reader.onload = function () {
+            resolve(new Uint8Array(reader.result));
+          };
+          reader.onerror = function () {
+            reject(new Error('파일을 읽는 중 오류가 발생했습니다.'));
+          };
+          reader.readAsArrayBuffer(file);
+        });
+      }
+
+      /* =========================================================
+       * 3. 인코딩 기능 검사 및 디코딩
+       * ========================================================= */
+      function detectDecoderCapabilities() {
+        var utf8Fatal = false;
+        var cp949 = false;
+        try {
+          var tdUtf8 = new TextDecoder('utf-8', { fatal: true });
+          tdUtf8.decode(new Uint8Array([0x41]));
+          utf8Fatal = true;
+        } catch (e) {
+          utf8Fatal = false;
+        }
+        try {
+          var tdKr = new TextDecoder('euc-kr');
+          var sample = tdKr.decode(new Uint8Array([0xb0, 0xa1]));
+          cp949 = sample === '가';
+        } catch (e2) {
+          cp949 = false;
+        }
+        state.capabilities.utf8Fatal = utf8Fatal;
+        state.capabilities.cp949 = cp949;
+      }
+
+      function hasUtf8Bom(bytes) {
+        return bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf;
+      }
+
+      function decodeBytes(bytes, mode, ext) {
+        var warnings = [];
+        var normalizedExt = (ext || '').toLowerCase();
+
+        if (!bytes || bytes.length === 0) {
+          return {
+            ok: true,
+            text: '',
+            encoding: mode === 'cp949' ? 'CP949' : 'UTF-8',
+            reason: '빈 파일입니다.',
+            warnings: warnings
+          };
+        }
+
+        if (mode === 'utf-8') {
+          var slice = hasUtf8Bom(bytes) ? bytes.subarray(3) : bytes;
+          try {
+            var strict = new TextDecoder('utf-8', { fatal: true });
+            return {
+              ok: true,
+              text: strict.decode(slice),
+              encoding: hasUtf8Bom(bytes) ? 'UTF-8 (BOM)' : 'UTF-8',
+              reason: '사용자가 UTF-8을 직접 선택했습니다.',
+              warnings: warnings
+            };
+          } catch (err) {
+            var lenient = new TextDecoder('utf-8');
+            warnings.push({
+              line: 0,
+              level: 'warn',
+              type: '인코딩 경고',
+              message: '수동 선택한 UTF-8로 디코딩했으나 일부 바이트가 손상되어 대체 문자로 표시될 수 있습니다.'
+            });
+            return {
+              ok: true,
+              text: lenient.decode(slice),
+              encoding: 'UTF-8 (대체 문자 포함)',
+              reason: '사용자 수동 선택(엄격 UTF-8 검증 실패로 완화 디코딩 적용)',
+              warnings: warnings
+            };
+          }
+        }
+
+        if (mode === 'cp949') {
+          if (!state.capabilities.cp949) {
+            return {
+              ok: false,
+              text: '',
+              encoding: 'CP949 미지원',
+              reason: '현재 브라우저가 CP949(EUC-KR) 디코더를 지원하지 않습니다.',
+              errorMessage: '현재 브라우저 환경에서 CP949 인코딩을 지원하지 않아 디코딩할 수 없습니다.',
+              warnings: warnings
+            };
+          }
+          try {
+            var krDecoder = new TextDecoder('euc-kr');
+            return {
+              ok: true,
+              text: krDecoder.decode(bytes),
+              encoding: 'CP949',
+              reason: '사용자가 CP949를 직접 선택했습니다.',
+              warnings: warnings
+            };
+          } catch (errKr) {
+            return {
+              ok: false,
+              text: '',
+              encoding: '오류',
+              reason: 'CP949 디코딩에 실패했습니다.',
+              errorMessage: 'CP949 디코딩 중 오류가 발생했습니다.',
+              warnings: warnings
+            };
+          }
+        }
+
+        /* 자동 판별 순서: 1) UTF-8 BOM -> 2) 엄격 UTF-8 -> 3) CP949 -> 4) 오류 */
+        if (hasUtf8Bom(bytes)) {
+          var withoutBom = bytes.subarray(3);
+          try {
+            var bomDecoder = new TextDecoder('utf-8', { fatal: true });
+            return {
+              ok: true,
+              text: bomDecoder.decode(withoutBom),
+              encoding: 'UTF-8 (BOM)',
+              reason: '파일 시작에서 UTF-8 BOM(EF BB BF)을 감지해 BOM 제거 후 디코딩했습니다.',
+              warnings: warnings
+            };
+          } catch (bomErr) {
+            warnings.push({
+              line: 0,
+              level: 'warn',
+              type: '인코딩 경고',
+              message: 'UTF-8 BOM이 있지만 일부 바이트가 유효한 UTF-8이 아닙니다.'
+            });
+            var fallbackBom = new TextDecoder('utf-8');
+            return {
+              ok: true,
+              text: fallbackBom.decode(withoutBom),
+              encoding: 'UTF-8 (BOM, 부분 손상)',
+              reason: 'UTF-8 BOM이 감지되었으나 일부 바이트 손상으로 완화 디코딩했습니다.',
+              warnings: warnings
+            };
+          }
+        }
+
+        if (state.capabilities.utf8Fatal) {
+          try {
+            var strictUtf8 = new TextDecoder('utf-8', { fatal: true });
+            var decodedUtf8 = strictUtf8.decode(bytes);
+            return {
+              ok: true,
+              text: decodedUtf8,
+              encoding: 'UTF-8',
+              reason: normalizedExt === 'm3u8'
+                ? 'M3U8 표준에 따라 엄격 UTF-8 검증을 통과했습니다.'
+                : 'BOM 없는 엄격 UTF-8 검증을 통과했습니다.',
+              warnings: warnings
+            };
+          } catch (utf8Err) {
+            /* 다음 단계(CP949)로 진행 */
+          }
+        }
+
+        if (state.capabilities.cp949) {
+          try {
+            var cp949Decoder = new TextDecoder('euc-kr');
+            var decodedKr = cp949Decoder.decode(bytes);
+            if (normalizedExt === 'm3u8') {
+              warnings.push({
+                line: 0,
+                level: 'warn',
+                type: '인코딩 불일치',
+                message: '확장자와 표준 인코딩이 다를 수 있음: .m3u8 파일이지만 엄격 UTF-8 검증에 실패해 CP949로 복구했습니다.'
+              });
+            }
+            return {
+              ok: true,
+              text: decodedKr,
+              encoding: 'CP949',
+              reason: normalizedExt === 'm3u8'
+                ? '엄격 UTF-8 검증 실패 후 CP949로복구했습니다(확장자 표준과 다를 수 있음).'
+                : '엄격 UTF-8 검증 실패 후 CP949로 자동 복구했습니다.',
+              warnings: warnings
+            };
+          } catch (cpErr) {
+            return {
+              ok: false,
+              text: '',
+              encoding: '오류',
+              reason: 'CP949 디코딩에 실패했습니다.',
+              errorMessage: 'UTF-8 및 CP949 디코딩에 모두 실패했습니다.',
+              warnings: warnings
+            };
+          }
+        }
+
+        return {
+          ok: false,
+          text: '',
+          encoding: '디코딩 불가',
+          reason: '엄격 UTF-8 검증에 실패했고 브라우저가 CP949를 지원하지 않습니다.',
+          errorMessage: '유효한 UTF-8 파일이 아니며 현재 브라우저가 CP949를 지원하지 않아 디코딩할 수 없습니다.',
+          warnings: warnings
+        };
+      }
+
+      /* =========================================================
+       * 4. 공통 파싱 유틸리티
+       * ========================================================= */
+      function splitLines(text) {
+        if (!text) return [];
+        return text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+      }
+
+      function extractTitleFromPath(rawPath) {
+        if (!rawPath) return '';
+        var cleaned = String(rawPath).trim();
+        var qIdx = cleaned.indexOf('?');
+        if (qIdx !== -1) {
+          cleaned = cleaned.slice(0, qIdx);
+        }
+        var hIdx = cleaned.indexOf('#');
+        if (hIdx !== -1) {
+          cleaned = cleaned.slice(0, hIdx);
+        }
+        var lastSlash = Math.max(cleaned.lastIndexOf('/'), cleaned.lastIndexOf('\\'));
+        var base = lastSlash >= 0 ? cleaned.slice(lastSlash + 1) : cleaned;
+        try {
+          if (/%[0-9A-Fa-f]{2}/.test(base)) {
+            base = decodeURIComponent(base);
+          }
+        } catch (e) {
+          /* 디코딩 불가 시 원본 유지 */
+        }
+        var dot = base.lastIndexOf('.');
+        if (dot > 0) {
+          base = base.slice(0, dot);
+        }
+        return base.trim();
+      }
+
+      function parseArtistTitleHeuristic(displayTitle) {
+        var str = String(displayTitle || '').trim();
+        var sepIdx = str.indexOf(' - ');
+        if (sepIdx > 0 && sepIdx < str.length - 3) {
+          return {
+            artist: str.slice(0, sepIdx).trim(),
+            title: str.slice(sepIdx + 3).trim(),
+            rawTitle: str
+          };
+        }
+        return {
+          artist: '',
+          title: str,
+          rawTitle: str
+        };
+      }
+
+      function parseCueTime(timeStr) {
+        var trimmed = String(timeStr || '').trim();
+        var match = /^(\d{1,4}):(\d{2}):(\d{2})$/.exec(trimmed);
+        if (!match) {
+          return { valid: false, error: '시간 형식이 mm:ss:ff와 일치하지 않습니다.' };
+        }
+        var mm = parseInt(match[1], 10);
+        var ss = parseInt(match[2], 10);
+        var ff = parseInt(match[3], 10);
+        if (ss < 0 || ss > 59) {
+          return { valid: false, error: '초(ss) 값이 0~59 범위를 벗어났습니다: ' + ss };
+        }
+        if (ff < 0 || ff > 74) {
+          return { valid: false, error: '프레임(ff) 값이 0~74 범위를 벗어났습니다: ' + ff };
+        }
+        var totalFrames = (mm * 60 + ss) * 75 + ff;
+        var seconds = totalFrames / 75;
+        var normalized = (mm < 10 ? '0' : '') + mm + ':' + match[2] + ':' + match[3];
+        return {
+          valid: true,
+          mm: mm,
+          ss: ss,
+          ff: ff,
+          frames: totalFrames,
+          seconds: seconds,
+          formatted: normalized
+        };
+      }
+
+      function tokenizeCueLine(line) {
+        var tokens = [];
+        var i = 0;
+        var len = line.length;
+        while (i < len) {
+          while (i < len && (line.charAt(i) === ' ' || line.charAt(i) === '\t')) {
+            i++;
+          }
+          if (i >= len) break;
+          if (line.charAt(i) === '"') {
+            i++;
+            var buf = '';
+            var closed = false;
+            while (i < len) {
+              var ch = line.charAt(i);
+              if (ch === '\\' && i + 1 < len && (line.charAt(i + 1) === '"' || line.charAt(i + 1) === '\\')) {
+                buf += line.charAt(i + 1);
+                i += 2;
+              } else if (ch === '"') {
+                if (i + 1 < len && line.charAt(i + 1) === '"') {
+                  buf += '"';
+                  i += 2;
+                } else {
+                  closed = true;
+                  i++;
+                  break;
+                }
+              } else {
+                buf += ch;
+                i++;
+              }
+            }
+            tokens.push({ value: buf, quoted: true, unclosed: !closed });
+          } else {
+            var start = i;
+            while (i < len && line.charAt(i) !== ' ' && line.charAt(i) !== '\t') {
+              i++;
+            }
+            tokens.push({ value: line.slice(start, i), quoted: false, unclosed: false });
+          }
+        }
+        return tokens;
+      }
+
+      function detectFormatMismatch(ext, text) {
+        var trimmed = String(text || '').trim();
+        if (!trimmed) return null;
+        var sample = trimmed.slice(0, 4000);
+        var looksPls = /(?:^|\n)\s*\[playlist\]/i.test(sample) || /(?:^|\n)\s*File1\s*=/i.test(sample);
+        var looksCue = /(?:^|\n)\s*FILE\s+.+\s+(?:BINARY|WAVE|MP3|AIFF|MOTOROLA)/i.test(sample) && /(?:^|\n)\s*TRACK\s+\d+/i.test(sample);
+        var looksM3u = /(?:^|\n)\s*#EXTM3U\b/i.test(sample) || /(?:^|\n)\s*#EXTINF:/i.test(sample);
+
+        if ((ext === 'm3u' || ext === 'm3u8') && (looksPls || looksCue) && !looksM3u) {
+          return '파일 확장자는 .' + ext + '이지만 내부 내용은 ' + (looksPls ? 'PLS' : 'CUE') + ' 형식과 유사합니다.';
+        }
+        if (ext === 'pls' && (looksM3u || looksCue) && !looksPls) {
+          return '파일 확장자는 .pls이지만 내부 내용은 ' + (looksCue ? 'CUE' : 'M3U') + ' 형식과 유사합니다.';
+        }
+        if (ext === 'cue' && (looksM3u || looksPls) && !looksCue) {
+          return '파일 확장자는 .cue이지만 내부 내용은 ' + (looksPls ? 'PLS' : 'M3U') + ' 형식과 유사합니다.';
+        }
+        return null;
+      }
+
+      function createBaseTrack(overrides) {
+        return {
+          index: overrides.index || 0,
+          title: overrides.title || '',
+          artist: overrides.artist || '',
+          durationSeconds: typeof overrides.durationSeconds === 'number' && isFinite(overrides.durationSeconds) ? overrides.durationSeconds : null,
+          path: overrides.path || '',
+          format: overrides.format || '',
+          status: overrides.status || 'ok',
+          warnings: overrides.warnings || [],
+          lineNumber: overrides.lineNumber || 0,
+          album: overrides.album || '',
+          fileType: overrides.fileType || '',
+          cueIndex00: overrides.cueIndex00 || '',
+          cueIndex01: overrides.cueIndex01 || '',
+          pregap: overrides.pregap || '',
+          postgap: overrides.postgap || '',
+          note: overrides.note || ''
+        };
+      }
+
+      /* =========================================================
+       * 5. M3U / M3U8 파서
+       * ========================================================= */
+      function parseM3U(text, ext) {
+        var lines = splitLines(text);
+        var tracks = [];
+        var warnings = [];
+        var meta = { playlistTitle: '', album: '', genre: '' };
+        var formatLabel = ext === 'm3u8' ? 'M3U8' : 'M3U';
+        var pendingExtinf = null;
+        var pendingArtist = '';
+        var pendingAlbum = '';
+        var pendingGroup = '';
+        var truncated = false;
+
+        for (var i = 0; i < lines.length; i++) {
+          var lineNo = i + 1;
+          var raw = lines[i];
+          var line = raw.trim();
+          if (!line) continue;
+
+          if (line.charAt(0) === '#') {
+            var upper = line.toUpperCase();
+            if (upper === '#EXTM3U') {
+              continue;
+            }
+            if (upper.indexOf('#EXTINF:') === 0) {
+              if (pendingExtinf) {
+                warnings.push({
+                  line: pendingExtinf.lineNumber,
+                  level: 'warn',
+                  type: '경로 누락',
+                  message: '#EXTINF 항목 뒤에 연결된 파일 경로가 없습니다.'
+                });
+              }
+              var body = line.slice(8);
+              var commaIdx = body.indexOf(',');
+              var durPart = commaIdx >= 0 ? body.slice(0, commaIdx).trim() : body.trim();
+              var titlePart = commaIdx >= 0 ? body.slice(commaIdx + 1).trim() : '';
+              var durToken = durPart.split(/\s+/)[0];
+              var durNum = Number(durToken);
+              var itemWarnings = [];
+              var parsedDuration = null;
+
+              if (durToken === '' || isNaN(durNum) || !isFinite(durNum)) {
+                itemWarnings.push('재생 시간 값이 숫자가 아닙니다(' + durToken + ').');
+                warnings.push({
+                  line: lineNo,
+                  level: 'warn',
+                  type: '시간 형식 오류',
+                  message: '#EXTINF 재생 시간 값을 해석할 수 없어 길이 미상으로 처리했습니다.'
+                });
+              } else if (durNum < 0) {
+                itemWarnings.push('재생 시간이 음수(' + durNum + ')여서 길이 미상으로 처리했습니다.');
+                warnings.push({
+                  line: lineNo,
+                  level: 'warn',
+                  type: '길이 미상',
+                  message: '#EXTINF 재생 시간이 음수(' + durNum + ')입니다.'
+                });
+              } else {
+                parsedDuration = durNum;
+              }
+
+              pendingExtinf = {
+                lineNumber: lineNo,
+                durationSeconds: parsedDuration,
+                rawTitle: titlePart,
+                warnings: itemWarnings
+              };
+              continue;
+            }
+            if (upper.indexOf('#PLAYLIST:') === 0) {
+              meta.playlistTitle = line.slice(10).trim();
+              continue;
+            }
+            if (upper.indexOf('#EXTART:') === 0) {
+              pendingArtist = line.slice(8).trim();
+              continue;
+            }
+            if (upper.indexOf('#EXTALB:') === 0) {
+              pendingAlbum = line.slice(8).trim();
+              if (!meta.album) meta.album = pendingAlbum;
+              continue;
+            }
+            if (upper.indexOf('#EXTGRP:') === 0) {
+              pendingGroup = line.slice(8).trim();
+              continue;
+            }
+            if (upper.indexOf('#EXTGENRE:') === 0) {
+              meta.genre = line.slice(10).trim();
+              continue;
+            }
+            if (
+              upper.indexOf('#EXTVLCOPT:') === 0 ||
+              upper.indexOf('#EXTIMG:') === 0 ||
+              upper.indexOf('#EXT-X-') === 0
+            ) {
+              continue;
+            }
+            if (upper.indexOf('#EXT') === 0) {
+              warnings.push({
+                line: lineNo,
+                level: 'warn',
+                type: '미지원 지시문',
+                message: '지원하지 않는 확장 지시문을 무시했습니다: ' + line.slice(0, 60)
+              });
+            }
+            continue;
+          }
+
+          if (tracks.length >= MAX_ITEMS) {
+            if (!truncated) {
+              truncated = true;
+              warnings.push({
+                line: lineNo,
+                level: 'warn',
+                type: '항목 수 제한',
+                message: '안정적인 처리를 위해 최대 ' + MAX_ITEMS + '개 항목까지만 표시합니다.'
+              });
+            }
+            pendingExtinf = null;
+            continue;
+          }
+
+          var pathVal = line;
+          var title = '';
+          var artist = pendingArtist;
+          var duration = null;
+          var trackWarnings = [];
+          var notes = [];
+
+          if (pendingExtinf) {
+            duration = pendingExtinf.durationSeconds;
+            trackWarnings = trackWarnings.concat(pendingExtinf.warnings);
+            if (pendingExtinf.rawTitle) {
+              var heuristic = parseArtistTitleHeuristic(pendingExtinf.rawTitle);
+              title = pendingExtinf.rawTitle;
+              if (!artist && heuristic.artist) {
+                artist = heuristic.artist;
+                notes.push('제목에서 아티스트 추정');
+              }
+            }
+          }
+
+          if (!title) {
+            title = extractTitleFromPath(pathVal);
+            notes.push('경로에서 제목 추정');
+          }
+          if (pendingGroup) {
+            notes.push('그룹: ' + pendingGroup);
+          }
+
+          tracks.push(createBaseTrack({
+            index: tracks.length + 1,
+            title: title,
+            artist: artist,
+            durationSeconds: duration,
+            path: pathVal,
+            format: formatLabel,
+            status: trackWarnings.length > 0 ? 'warn' : 'ok',
+            warnings: trackWarnings,
+            lineNumber: lineNo,
+            album: pendingAlbum || meta.album,
+            note: notes.join(' · ')
+          }));
+
+          pendingExtinf = null;
+          pendingArtist = '';
+          pendingAlbum = '';
+          pendingGroup = '';
+        }
+
+        if (pendingExtinf) {
+          warnings.push({
+            line: pendingExtinf.lineNumber,
+            level: 'warn',
+            type: '경로 누락',
+            message: '파일 끝의 #EXTINF 항목에 연결된 파일 경로가 없습니다.'
+          });
+        }
+
+        return {
+          format: formatLabel,
+          tracks: tracks,
+          warnings: warnings,
+          meta: meta,
+          durationCalculable: true
+        };
+      }
+
+      /* =========================================================
+       * 6. PLS 파서
+       * ========================================================= */
+      function parsePLS(text) {
+        var lines = splitLines(text);
+        var warnings = [];
+        var entriesMap = {};
+        var seenKeys = {};
+        var inPlaylistSection = false;
+        var foundPlaylistHeader = false;
+        var declaredEntries = null;
+        var version = null;
+        var unknownKeyCount = 0;
+
+        for (var i = 0; i < lines.length; i++) {
+          var lineNo = i + 1;
+          var line = lines[i].trim();
+          if (!line || line.charAt(0) === ';' || line.charAt(0) === '#') continue;
+
+          if (line.charAt(0) === '[' && line.charAt(line.length - 1) === ']') {
+            var secName = line.slice(1, -1).trim().toLowerCase();
+            if (secName === 'playlist') {
+              inPlaylistSection = true;
+              foundPlaylistHeader = true;
+            } else {
+              inPlaylistSection = false;
+              warnings.push({
+                line: lineNo,
+                level: 'warn',
+                type: '알 수 없는 섹션',
+                message: '알 수 없는 섹션 [' + line.slice(1, -1).trim() + ']을 건너뛰었습니다.'
+              });
+            }
+            continue;
+          }
+
+          var eqIdx = line.indexOf('=');
+          if (eqIdx <= 0) {
+            warnings.push({
+              line: lineNo,
+              level: 'warn',
+              type: '구문 오류',
+              message: '키=값 형식이 아닌 줄을 건너뛰었습니다.'
+            });
+            continue;
+          }
+
+          var key = line.slice(0, eqIdx).trim();
+          var val = line.slice(eqIdx + 1).trim();
+          var lowerKey = key.toLowerCase();
+
+          if (!foundPlaylistHeader) {
+            inPlaylistSection = true;
+          }
+          if (!inPlaylistSection) continue;
+
+          if (seenKeys[lowerKey]) {
+            warnings.push({
+              line: lineNo,
+              level: 'warn',
+              type: '중복 키',
+              message: '중복 키 ' + key + '가 발견되어 마지막 값으로 덮어썼습니다.'
+            });
+          }
+          seenKeys[lowerKey] = true;
+
+          if (lowerKey === 'numberofentries') {
+            var numEntries = parseInt(val, 10);
+            if (isNaN(numEntries) || numEntries < 0) {
+              warnings.push({
+                line: lineNo,
+                level: 'warn',
+                type: '헤더 오류',
+                message: 'NumberOfEntries 값이 올바른 숫자가 아닙니다: ' + val
+              });
+            } else {
+              declaredEntries = numEntries;
+            }
+            continue;
+          }
+
+          if (lowerKey === 'version') {
+            version = val;
+            if (val !== '2') {
+              warnings.push({
+                line: lineNo,
+                level: 'warn',
+                type: '버전 안내',
+                message: 'PLS Version 값이 표준(2)과 다릅니다: ' + val
+              });
+            }
+            continue;
+          }
+
+          var itemMatch = /^(file|title|length)(\d+)$/i.exec(key);
+          if (itemMatch) {
+            var fieldType = itemMatch[1].toLowerCase();
+            var idxNum = parseInt(itemMatch[2], 10);
+            if (idxNum <= 0) {
+              warnings.push({
+                line: lineNo,
+                level: 'warn',
+                type: '인덱스 오류',
+                message: 'PLS 항목 번호는 1 이상의 양의 정수여야 합니다: ' + key
+              });
+              continue;
+            }
+            if (!entriesMap[idxNum]) {
+              entriesMap[idxNum] = {
+                num: idxNum,
+                file: '',
+                title: '',
+                lengthRaw: null,
+                lineNumber: lineNo,
+                warnings: []
+              };
+            }
+            var entry = entriesMap[idxNum];
+            if (fieldType === 'file') {
+              entry.file = val;
+              entry.lineNumber = lineNo;
+            } else if (fieldType === 'title') {
+              entry.title = val;
+            } else if (fieldType === 'length') {
+              entry.lengthRaw = val;
+              entry.lengthLine = lineNo;
+            }
+          } else {
+            unknownKeyCount++;
+            if (unknownKeyCount <= 20) {
+              warnings.push({
+                line: lineNo,
+                level: 'warn',
+                type: '알 수 없는 키',
+                message: '지원하지 않는 PLS 키를 무시했습니다: ' + key
+              });
+            }
+          }
+        }
+
+        if (!foundPlaylistHeader && Object.keys(entriesMap).length > 0) {
+          warnings.push({
+            line: 1,
+            level: 'warn',
+            type: '헤더 누락',
+            message: '[playlist] 섹션 헤더가 없지만 항목을 복구했습니다.'
+          });
+        }
+
+        var sortedNums = Object.keys(entriesMap).map(function (k) {
+          return parseInt(k, 10);
+        }).sort(function (a, b) {
+          return a - b;
+        });
+
+        var tracks = [];
+        var actualFileCount = 0;
+
+        for (var j = 0; j < sortedNums.length; j++) {
+          if (tracks.length >= MAX_ITEMS) {
+            warnings.push({
+              line: 0,
+              level: 'warn',
+              type: '항목 수 제한',
+              message: '안정적인 처리를 위해 최대 ' + MAX_ITEMS + '개 항목까지만 표시합니다.'
+            });
+            break;
+          }
+          var n = sortedNums[j];
+          var item = entriesMap[n];
+          var itemWarnings = item.warnings.slice();
+          var status = 'ok';
+          var durVal = null;
+
+          if (item.file) {
+            actualFileCount++;
+          } else {
+            status = 'error';
+            itemWarnings.push('File' + n + ' 경로가 누락되었습니다.');
+            warnings.push({
+              line: item.lineNumber,
+              level: 'error',
+              type: '경로 누락',
+              message: '항목 #' + n + '의 File' + n + ' 값이 비어 있습니다.'
+            });
+          }
+
+          if (item.lengthRaw !== null && item.lengthRaw !== '') {
+            var parsedLen = Number(item.lengthRaw);
+            if (isNaN(parsedLen) || !isFinite(parsedLen)) {
+              if (status === 'ok') status = 'warn';
+              itemWarnings.push('Length' + n + ' 값이 숫자가 아닙니다.');
+              warnings.push({
+                line: item.lengthLine || item.lineNumber,
+                level: 'warn',
+                type: '시간 형식 오류',
+                message: 'Length' + n + ' 값이 숫자가 아닙니다: ' + item.lengthRaw
+              });
+            } else if (parsedLen === -1) {
+              durVal = null;
+            } else if (parsedLen < -1) {
+              if (status === 'ok') status = 'warn';
+              itemWarnings.push('Length' + n + ' 값이 음수입니다(' + parsedLen + ').');
+              warnings.push({
+                line: item.lengthLine || item.lineNumber,
+                level: 'warn',
+                type: '시간 형식 오류',
+                message: 'Length' + n + '에 허용되지 않는 음수 값이 있습니다: ' + parsedLen
+              });
+            } else {
+              durVal = parsedLen;
+            }
+          }
+
+          var resolvedTitle = item.title;
+          var artist = '';
+          var notes = ['PLS #' + n];
+          if (resolvedTitle) {
+            var h = parseArtistTitleHeuristic(resolvedTitle);
+            if (h.artist) {
+              artist = h.artist;
+              notes.push('제목에서 아티스트 추정');
+            }
+          } else if (item.file) {
+            resolvedTitle = extractTitleFromPath(item.file);
+            notes.push('경로에서 제목 추정');
+          }
+
+          tracks.push(createBaseTrack({
+            index: tracks.length + 1,
+            title: resolvedTitle,
+            artist: artist,
+            durationSeconds: durVal,
+            path: item.file,
+            format: 'PLS',
+            status: status,
+            warnings: itemWarnings,
+            lineNumber: item.lineNumber,
+            note: notes.join(' · ')
+          }));
+        }
+
+        if (declaredEntries !== null && declaredEntries !== actualFileCount) {
+          warnings.push({
+            line: 0,
+            level: 'warn',
+            type: '항목 수 불일치',
+            message: 'NumberOfEntries(' + declaredEntries + ')와 실제 File 항목 수(' + actualFileCount + ')가 다릅니다.'
+          });
+        }
+
+        return {
+          format: 'PLS',
+          tracks: tracks,
+          warnings: warnings,
+          meta: { version: version || '' },
+          durationCalculable: true
+        };
+      }
+
+      /* =========================================================
+       * 7. CUE 파서
+       * ========================================================= */
+      function parseCUE(text) {
+        var lines = splitLines(text);
+        var warnings = [];
+        var tracks = [];
+        var albumMeta = {
+          title: '',
+          performer: '',
+          songwriter: '',
+          catalog: '',
+          cdtextfile: '',
+          rems: []
+        };
+        var currentFile = null;
+        var currentTrack = null;
+        var truncated = false;
+
+        function finalizeCurrentTrack() {
+          if (!currentTrack) return;
+          var status = currentTrack.hasError ? 'error' : (currentTrack.warnings.length > 0 ? 'warn' : 'ok');
+          if (!currentTrack.cueIndex01) {
+            status = status === 'error' ? 'error' : 'warn';
+            currentTrack.warnings.push('INDEX 01 시작 위치가 누락되었습니다.');
+            warnings.push({
+              line: currentTrack.lineNumber,
+              level: 'warn',
+              type: 'INDEX 01 누락',
+              message: '트랙 ' + currentTrack.trackNo + '에 필수 INDEX 01이 없습니다.'
+            });
+          }
+          var notes = [];
+          if (currentTrack.trackType) notes.push('유형: ' + currentTrack.trackType);
+          if (currentTrack.cueIndex01) notes.push('INDEX 01: ' + currentTrack.cueIndex01 + ' (파일 내 위치)');
+          if (currentTrack.cueIndex00) notes.push('INDEX 00: ' + currentTrack.cueIndex00);
+          if (currentTrack.pregap) notes.push('PREGAP: ' + currentTrack.pregap);
+          if (currentTrack.postgap) notes.push('POSTGAP: ' + currentTrack.postgap);
+          if (currentTrack.isrc) notes.push('ISRC: ' + currentTrack.isrc);
+          if (currentTrack.flags) notes.push('FLAGS: ' + currentTrack.flags);
+
+          tracks.push(createBaseTrack({
+            index: tracks.length + 1,
+            title: currentTrack.title || ('트랙 ' + currentTrack.trackNo),
+            artist: currentTrack.performer || albumMeta.performer,
+            durationSeconds: null,
+            path: currentTrack.filePath || '',
+            format: 'CUE',
+            status: status,
+            warnings: currentTrack.warnings,
+            lineNumber: currentTrack.lineNumber,
+            album: albumMeta.title,
+            fileType: currentTrack.fileType || '',
+            cueIndex00: currentTrack.cueIndex00 || '',
+            cueIndex01: currentTrack.cueIndex01 || '',
+            pregap: currentTrack.pregap || '',
+            postgap: currentTrack.postgap || '',
+            note: notes.join(' · ')
+          }));
+          currentTrack = null;
+        }
+
+        for (var i = 0; i < lines.length; i++) {
+          var lineNo = i + 1;
+          var line = lines[i].trim();
+          if (!line) continue;
+
+          var tokens = tokenizeCueLine(line);
+          if (tokens.length === 0) continue;
+
+          for (var t = 0; t < tokens.length; t++) {
+            if (tokens[t].unclosed) {
+              warnings.push({
+                line: lineNo,
+                level: 'warn',
+                type: '따옴표 오류',
+                message: '닫히지 않은 큰따옴표가 있어 줄 끝까지 문자열로 처리했습니다.'
+              });
+            }
+          }
+
+          var cmd = tokens[0].value.toUpperCase();
+
+          if (cmd === 'REM') {
+            if (tokens.length > 1) {
+              albumMeta.rems.push(line.slice(3).trim());
+            }
+            continue;
+          }
+
+          if (cmd === 'FILE') {
+            finalizeCurrentTrack();
+            if (tokens.length < 3) {
+              warnings.push({
+                line: lineNo,
+                level: 'error',
+                type: 'FILE 구문 오류',
+                message: 'FILE 명령어에 파일 경로 또는 형식이 누락되었습니다.'
+              });
+              currentFile = {
+                path: tokens[1] ? tokens[1].value : '',
+                type: tokens[2] ? tokens[2].value.toUpperCase() : ''
+              };
+            } else {
+              currentFile = {
+                path: tokens[1].value,
+                type: tokens[tokens.length - 1].value.toUpperCase()
+              };
+            }
+            continue;
+          }
+
+          if (cmd === 'TRACK') {
+            finalizeCurrentTrack();
+            if (tracks.length >= MAX_ITEMS) {
+              if (!truncated) {
+                truncated = true;
+                warnings.push({
+                  line: lineNo,
+                  level: 'warn',
+                  type: '항목 수 제한',
+                  message: '안정적인 처리를 위해 최대 ' + MAX_ITEMS + '개 트랙까지만 표시합니다.'
+                });
+              }
+              continue;
+            }
+            var trackNo = tokens[1] ? tokens[1].value : '';
+            var trackType = tokens[2] ? tokens[2].value.toUpperCase() : '';
+            var tWarnings = [];
+            var hasErr = false;
+
+            if (!currentFile || !currentFile.path) {
+              hasErr = true;
+              tWarnings.push('상위 FILE 선언 없이 TRACK이 나타났습니다.');
+              warnings.push({
+                line: lineNo,
+                level: 'error',
+                type: 'FILE 누락',
+                message: '트랙 선언 이전에 FILE 명령어가 없습니다.'
+              });
+            }
+            if (!/^\d{1,2}$/.test(trackNo) || !trackType) {
+              hasErr = true;
+              tWarnings.push('TRACK 번호 또는 유형이 올바르지 않습니다.');
+              warnings.push({
+                line: lineNo,
+                level: 'error',
+                type: 'TRACK 구문 오류',
+                message: 'TRACK 명령어에 번호 또는 유형이 누락되었습니다.'
+              });
+            }
+
+            currentTrack = {
+              trackNo: trackNo || String(tracks.length + 1),
+              trackType: trackType,
+              title: '',
+              performer: '',
+              songwriter: '',
+              isrc: '',
+              flags: '',
+              filePath: currentFile ? currentFile.path : '',
+              fileType: currentFile ? currentFile.type : '',
+              cueIndex00: '',
+              cueIndex01: '',
+              pregap: '',
+              postgap: '',
+              lineNumber: lineNo,
+              warnings: tWarnings,
+              hasError: hasErr
+            };
+            continue;
+          }
+
+          if (cmd === 'TITLE') {
+            var titleVal = tokens[1] ? tokens[1].value : '';
+            if (currentTrack) {
+              currentTrack.title = titleVal;
+            } else {
+              albumMeta.title = titleVal;
+            }
+            continue;
+          }
+
+          if (cmd === 'PERFORMER') {
+            var perfVal = tokens[1] ? tokens[1].value : '';
+            if (currentTrack) {
+              currentTrack.performer = perfVal;
+            } else {
+              albumMeta.performer = perfVal;
+            }
+            continue;
+          }
+
+          if (cmd === 'SONGWRITER') {
+            var swVal = tokens[1] ? tokens[1].value : '';
+            if (currentTrack) {
+              currentTrack.songwriter = swVal;
+            } else {
+              albumMeta.songwriter = swVal;
+            }
+            continue;
+          }
+
+          if (cmd === 'INDEX') {
+            if (!currentTrack) {
+              warnings.push({
+                line: lineNo,
+                level: 'warn',
+                type: '위치 오류',
+                message: 'TRACK 바깥에 INDEX 명령어가 있습니다.'
+              });
+              continue;
+            }
+            var idxCode = tokens[1] ? tokens[1].value : '';
+            var idxTimeRaw = tokens[2] ? tokens[2].value : '';
+            var parsedIdx = parseCueTime(idxTimeRaw);
+            if (!/^\d{2}$/.test(idxCode) || !parsedIdx.valid) {
+              currentTrack.warnings.push('잘못된 INDEX 값: ' + idxCode + ' ' + idxTimeRaw);
+              warnings.push({
+                line: lineNo,
+                level: 'warn',
+                type: 'INDEX 시간 오류',
+                message: 'INDEX 값이 올바르지 않습니다(' + (parsedIdx.error || idxTimeRaw) + ').'
+              });
+            } else if (idxCode === '01') {
+              currentTrack.cueIndex01 = parsedIdx.formatted;
+            } else if (idxCode === '00') {
+              currentTrack.cueIndex00 = parsedIdx.formatted;
+            }
+            continue;
+          }
+
+          if (cmd === 'PREGAP' || cmd === 'POSTGAP') {
+            if (!currentTrack) {
+              warnings.push({
+                line: lineNo,
+                level: 'warn',
+                type: '위치 오류',
+                message: 'TRACK 바깥에 ' + cmd + ' 명령어가 있습니다.'
+              });
+              continue;
+            }
+            var gapRaw = tokens[1] ? tokens[1].value : '';
+            var parsedGap = parseCueTime(gapRaw);
+            if (!parsedGap.valid) {
+              currentTrack.warnings.push(cmd + ' 시간 형식 오류: ' + gapRaw);
+              warnings.push({
+                line: lineNo,
+                level: 'warn',
+                type: cmd + ' 오류',
+                message: cmd + ' 시간 값이 올바르지 않습니다(' + parsedGap.error + ').'
+              });
+            } else if (cmd === 'PREGAP') {
+              currentTrack.pregap = parsedGap.formatted;
+            } else {
+              currentTrack.postgap = parsedGap.formatted;
+            }
+            continue;
+          }
+
+          if (cmd === 'FLAGS') {
+            if (currentTrack) {
+              currentTrack.flags = tokens.slice(1).map(function (tk) { return tk.value; }).join(' ');
+            }
+            continue;
+          }
+
+          if (cmd === 'ISRC') {
+            if (currentTrack && tokens[1]) {
+              currentTrack.isrc = tokens[1].value;
+            }
+            continue;
+          }
+
+          if (cmd === 'CATALOG') {
+            if (tokens[1]) albumMeta.catalog = tokens[1].value;
+            continue;
+          }
+
+          if (cmd === 'CDTEXTFILE') {
+            if (tokens[1]) albumMeta.cdtextfile = tokens[1].value;
+            continue;
+          }
+
+          warnings.push({
+            line: lineNo,
+            level: 'warn',
+            type: '알 수 없는 명령어',
+            message: '지원하지 않는 CUE 명령어를 무시했습니다: ' + cmd
+          });
+        }
+
+        finalizeCurrentTrack();
+
+        return {
+          format: 'CUE',
+          tracks: tracks,
+          warnings: warnings,
+          meta: albumMeta,
+          durationCalculable: false
+        };
+      }
+
+      /* =========================================================
+       * 8. 통합 문서 파싱 파이프라인
+       * ========================================================= */
+      function parseDocument(bytes, filename, encodingMode) {
+        var extInfo = validateExtension(filename);
+        if (!extInfo.valid) {
+          return {
+            ok: false,
+            errorMessage: '지원하지 않는 파일 형식입니다. M3U, M3U8, PLS, CUE 파일을 선택해 주세요.',
+            ext: extInfo.ext
+          };
+        }
+
+        var decoded = decodeBytes(bytes, encodingMode || 'auto', extInfo.ext);
+        if (!decoded.ok) {
+          return {
+            ok: false,
+            errorMessage: decoded.errorMessage || '파일 인코딩을 해석할 수 없습니다.',
+            encoding: decoded.encoding,
+            encodingReason: decoded.reason,
+            ext: extInfo.ext
+          };
+        }
+
+        var rawText = decoded.text;
+        var allWarnings = decoded.warnings.slice();
+        var isEmpty = !rawText || rawText.trim().length === 0;
+
+        if (isEmpty) {
+          return {
+            ok: true,
+            isEmpty: true,
+            ext: extInfo.ext,
+            format: extInfo.ext.toUpperCase(),
+            encoding: decoded.encoding,
+            encodingReason: decoded.reason,
+            tracks: [],
+            warnings: allWarnings,
+            meta: {},
+            durationCalculable: extInfo.ext !== 'cue',
+            summary: {
+              totalTracks: 0,
+              validTracks: 0,
+              warningCount: allWarnings.length,
+              totalDurationSeconds: null,
+              durationPartial: false
+            }
+          };
+        }
+
+        var mismatchMsg = detectFormatMismatch(extInfo.ext, rawText);
+        if (mismatchMsg) {
+          allWarnings.push({
+            line: 0,
+            level: 'warn',
+            type: '형식 불일치',
+            message: mismatchMsg
+          });
+        }
+
+        var parsed;
+        if (extInfo.ext === 'm3u' || extInfo.ext === 'm3u8') {
+          parsed = parseM3U(rawText, extInfo.ext);
+        } else if (extInfo.ext === 'pls') {
+          parsed = parsePLS(rawText);
+        } else {
+          parsed = parseCUE(rawText);
+        }
+
+        allWarnings = allWarnings.concat(parsed.warnings);
+
+        var validCount = 0;
+        var totalDur = 0;
+        var hasDurCount = 0;
+        for (var i = 0; i < parsed.tracks.length; i++) {
+          var tr = parsed.tracks[i];
+          if (tr.status !== 'error') validCount++;
+          if (parsed.durationCalculable && typeof tr.durationSeconds === 'number' && isFinite(tr.durationSeconds)) {
+            totalDur += tr.durationSeconds;
+            hasDurCount++;
+          }
+        }
+
+        return {
+          ok: true,
+          isEmpty: false,
+          ext: extInfo.ext,
+          format: parsed.format,
+          encoding: decoded.encoding,
+          encodingReason: decoded.reason,
+          tracks: parsed.tracks,
+          warnings: allWarnings,
+          meta: parsed.meta || {},
+          durationCalculable: parsed.durationCalculable,
+          summary: {
+            totalTracks: parsed.tracks.length,
+            validTracks: validCount,
+            warningCount: allWarnings.length,
+            totalDurationSeconds: parsed.durationCalculable && hasDurCount > 0 ? totalDur : null,
+            durationPartial: parsed.durationCalculable && hasDurCount > 0 && hasDurCount < parsed.tracks.length
+          }
+        };
+      }/* =========================================================
+       * 9. CSV · JSON 내보내기 (RFC 4180 + 수식 주입 방어)
+       * ========================================================= */
+      function neutralizeCsvFormula(str) {
+        var s = String(str);
+        if (!s) return '';
+        var trimmedStart = s.replace(/^[\s\t\r\n]+/, '');
+        if (!trimmedStart) return s;
+        var firstChar = trimmedStart.charAt(0);
+        if (firstChar === '=' || firstChar === '+' || firstChar === '-' || firstChar === '@') {
+          return "'" + s;
+        }
+        return s;
+      }
+
+      function escapeCsvField(value, isNumeric) {
+        if (value === null || value === undefined || value === '') {
+          return '""';
+        }
+        var str;
+        if (isNumeric && typeof value === 'number' && isFinite(value)) {
+          str = String(value);
+        } else {
+          str = neutralizeCsvFormula(String(value));
+        }
+        return '"' + str.replace(/"/g, '""') + '"';
+      }
+
+      function serializeToCsv(tracks) {
+        var headers = [
+          '순번', '형식', '제목', '아티스트', '재생 시간(초)', '경로',
+          '상태', '줄 번호', '앨범', '파일 유형', 'INDEX 00', 'INDEX 01',
+          'PREGAP', 'POSTGAP', '경고'
+        ];
+        var rows = [];
+        rows.push(headers.map(function (h) { return escapeCsvField(h, false); }).join(','));
+
+        for (var i = 0; i < tracks.length; i++) {
+          var t = tracks[i];
+          var statusLabel = t.status === 'error' ? '오류' : (t.status === 'warn' ? '경고' : '정상');
+          var cols = [
+            escapeCsvField(t.index, true),
+            escapeCsvField(t.format, false),
+            escapeCsvField(t.title, false),
+            escapeCsvField(t.artist, false),
+            t.durationSeconds !== null ? escapeCsvField(t.durationSeconds, true) : '""',
+            escapeCsvField(t.path, false),
+            escapeCsvField(statusLabel, false),
+            t.lineNumber ? escapeCsvField(t.lineNumber, true) : '""',
+            escapeCsvField(t.album, false),
+            escapeCsvField(t.fileType, false),
+            escapeCsvField(t.cueIndex00, false),
+            escapeCsvField(t.cueIndex01, false),
+            escapeCsvField(t.pregap, false),
+            escapeCsvField(t.postgap, false),
+            escapeCsvField((t.warnings || []).join(' | '), false)
+          ];
+          rows.push(cols.join(','));
+        }
+
+        return '\uFEFF' + rows.join('\r\n') + '\r\n';
+      }
+
+      function serializeToJson(doc, tracks) {
+        var payload = {
+          app: APP_NAME,
+          sourceFile: doc.name || '',
+          sourceFormat: doc.parsed.format || '',
+          encoding: doc.parsed.encoding || '',
+          summary: {
+            totalTracks: doc.parsed.summary.totalTracks,
+            exportedTracks: tracks.length,
+            validTracks: doc.parsed.summary.validTracks,
+            warningCount: doc.parsed.summary.warningCount,
+            totalDurationSeconds: doc.parsed.summary.totalDurationSeconds
+          },
+          tracks: tracks.map(function (t) {
+            return {
+              index: t.index,
+              title: t.title,
+              artist: t.artist,
+              durationSeconds: t.durationSeconds,
+              path: t.path,
+              format: t.format,
+              status: t.status,
+              warnings: t.warnings,
+              lineNumber: t.lineNumber,
+              album: t.album,
+              fileType: t.fileType,
+              cueIndex00: t.cueIndex00,
+              cueIndex01: t.cueIndex01,
+              pregap: t.pregap,
+              postgap: t.postgap
+            };
+          }),
+          warnings: doc.parsed.warnings
+        };
+        return JSON.stringify(payload, null, 2);
+      }
+
+      function triggerDownload(content, filename, mimeType) {
+        var blob = new Blob([content], { type: mimeType });
+        var url = URL.createObjectURL(blob);
+        var link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(function () {
+          URL.revokeObjectURL(url);
+        }, 1000);
+      }
+
+      /* =========================================================
+       * 10. 필터링 · 정렬 · 화면 렌더링
+       * ========================================================= */
+      function getActiveDoc() {
+        for (var i = 0; i < state.files.length; i++) {
+          if (state.files[i].id === state.activeFileId) {
+            return state.files[i];
+          }
+        }
+        return null;
+      }
+
+      function applyFiltersAndSort() {
+        var doc = getActiveDoc();
+        if (!doc || !doc.parsed || !doc.parsed.ok) {
+          state.filteredTracks = [];
+          return;
+        }
+        var q = state.searchQuery.trim().toLowerCase();
+        var list = doc.parsed.tracks.filter(function (t) {
+          if (state.statusFilter !== 'all' && t.status !== state.statusFilter) {
+            return false;
+          }
+          if (state.durationFilter === 'has' && t.durationSeconds === null) {
+            return false;
+          }
+          if (state.durationFilter === 'none' && t.durationSeconds !== null) {
+            return false;
+          }
+          if (q) {
+            var hay = (t.title + '\n' + t.artist + '\n' + t.path).toLowerCase();
+            if (hay.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+
+        var sorted = list.slice();
+        if (state.sortBy === 'title') {
+          sorted.sort(function (a, b) { return a.title.localeCompare(b.title, 'ko'); });
+        } else if (state.sortBy === 'artist') {
+          sorted.sort(function (a, b) { return a.artist.localeCompare(b.artist, 'ko'); });
+        } else if (state.sortBy === 'duration') {
+          sorted.sort(function (a, b) {
+            var da = a.durationSeconds === null ? -1 : a.durationSeconds;
+            var db = b.durationSeconds === null ? -1 : b.durationSeconds;
+            return db - da;
+          });
+        } else {
+          sorted.sort(function (a, b) { return a.index - b.index; });
+        }
+
+        state.filteredTracks = sorted;
+        var totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+        if (state.currentPage > totalPages) {
+          state.currentPage = totalPages;
+        }
+      }
+
+      function renderFileList() {
+        clearElement(dom.fileList);
+        dom.fileCount.textContent = String(state.files.length);
+        dom.clearAllBtn.disabled = state.files.length === 0;
+
+        for (var i = 0; i < state.files.length; i++) {
+          (function (fileObj) {
+            var li = document.createElement('li');
+            var btn = createEl('button', 'file-item-btn');
+            btn.type = 'button';
+            if (fileObj.id === state.activeFileId) {
+              btn.setAttribute('aria-current', 'true');
+            }
+            var nameSpan = createEl('span', 'file-item-name', fileObj.name);
+            var metaSpan = createEl(
+              'span',
+              'file-item-meta',
+              '.' + (fileObj.ext || '?') + ' · ' + formatBytes(fileObj.size)
+            );
+            btn.appendChild(nameSpan);
+            btn.appendChild(metaSpan);
+            btn.addEventListener('click', function () {
+              selectFile(fileObj.id);
+            });
+            li.appendChild(btn);
+            dom.fileList.appendChild(li);
+          })(state.files[i]);
+        }
+      }
+
+      function renderSummaryAndEncoding(doc) {
+        if (!doc || !doc.parsed) {
+          dom.encodingSelect.disabled = true;
+          dom.encodingSelect.value = 'auto';
+          dom.detectedEncoding.textContent = '-';
+          dom.encodingReason.textContent = '파일을 열면 자동 판별 결과가 표시됩니다.';
+          dom.statTotal.textContent = '0';
+          dom.statValid.textContent = '0';
+          dom.statIssues.textContent = '0';
+          dom.statDuration.textContent = '-';
+          dom.statFormat.textContent = '-';
+          dom.statEncoding.textContent = '-';
+          dom.durationNote.textContent = '';
+          return;
+        }
+
+        dom.encodingSelect.disabled = false;
+        dom.encodingSelect.value = doc.encodingMode;
+
+        if (!doc.parsed.ok) {
+          dom.detectedEncoding.textContent = doc.parsed.encoding || '오류';
+          dom.encodingReason.textContent = doc.parsed.encodingReason || doc.parsed.errorMessage;
+          dom.statTotal.textContent = '0';
+          dom.statValid.textContent = '0';
+          dom.statIssues.textContent = '1';
+          dom.statDuration.textContent = '-';
+          dom.statFormat.textContent = (doc.ext || '-').toUpperCase();
+          dom.statEncoding.textContent = doc.parsed.encoding || '오류';
+          dom.durationNote.textContent = '';
+          return;
+        }
+
+        var p = doc.parsed;
+        dom.detectedEncoding.textContent = p.encoding;
+        dom.encodingReason.textContent = p.encodingReason;
+        dom.statTotal.textContent = String(p.summary.totalTracks);
+        dom.statValid.textContent = String(p.summary.validTracks);
+        dom.statIssues.textContent = String(p.summary.warningCount);
+        dom.statFormat.textContent = p.format;
+        dom.statEncoding.textContent = p.encoding;
+
+        if (!p.durationCalculable) {
+          dom.statDuration.textContent = '계산 불가';
+          dom.durationNote.textContent = 'CUE의 INDEX 01은 파일 내 시작 위치이며, 파일 길이 정보만으로는 전체 재생 시간을 계산할 수 없습니다.';
+        } else if (p.summary.totalDurationSeconds !== null) {
+          dom.statDuration.textContent = formatDuration(p.summary.totalDurationSeconds);
+          dom.durationNote.textContent = p.summary.durationPartial
+            ? '일부 항목의 길이가 없어 확인 가능한 항목 기준으로 합산했습니다.'
+            : '';
+        } else {
+          dom.statDuration.textContent = '정보 없음';
+          dom.durationNote.textContent = '';
+        }
+      }
+
+      function renderAlbumMeta(doc) {
+        clearElement(dom.albumMetaStrip);
+        if (!doc || !doc.parsed || !doc.parsed.ok) {
+          dom.albumMetaStrip.hidden = true;
+          return;
+        }
+        var meta = doc.parsed.meta || {};
+        var items = [];
+        if (meta.title) items.push(['앨범/제목', meta.title]);
+        if (meta.performer) items.push(['아티스트', meta.performer]);
+        if (meta.playlistTitle) items.push(['재생목록', meta.playlistTitle]);
+        if (meta.album && !meta.title) items.push(['앨범', meta.album]);
+        if (meta.genre) items.push(['장르', meta.genre]);
+        if (meta.catalog) items.push(['CATALOG', meta.catalog]);
+
+        if (items.length === 0) {
+          dom.albumMetaStrip.hidden = true;
+          return;
+        }
+
+        for (var i = 0; i < items.length; i++) {
+          var span = document.createElement('span');
+          var strong = createEl('strong', '', items[i][0] + ': ');
+          span.appendChild(strong);
+          span.appendChild(document.createTextNode(items[i][1]));
+          dom.albumMetaStrip.appendChild(span);
+        }
+        dom.albumMetaStrip.hidden = false;
+      }
+
+      function createStatusBadge(status) {
+        if (status === 'error') return createEl('span', 'badge badge-err', '오류');
+        if (status === 'warn') return createEl('span', 'badge badge-warn', '경고');
+        return createEl('span', 'badge badge-ok', '정상');
+      }
+
+      function renderTracks(doc) {
+        clearElement(dom.trackTableBody);
+        clearElement(dom.mobileTrackCards);
+
+        var hasDoc = Boolean(doc && doc.parsed && doc.parsed.ok);
+        dom.exportCsvBtn.disabled = !hasDoc;
+        dom.exportJsonBtn.disabled = !hasDoc;
+
+        if (!hasDoc) {
+          dom.emptyState.hidden = false;
+          dom.trackTableWrap.hidden = true;
+          dom.mobileTrackCards.hidden = true;
+          dom.paginationBar.hidden = true;
+          dom.filterResultCount.textContent = '표시 항목 0개';
+          return;
+        }
+
+        if (doc.parsed.isEmpty) {
+          dom.emptyState.hidden = false;
+          clearElement(dom.emptyState);
+          dom.emptyState.appendChild(createEl('h3', '', '빈 파일입니다. 재생목록 항목이 없습니다.'));
+          dom.emptyState.appendChild(createEl('p', '', '다른 재생목록 파일을 선택하거나 인코딩 설정을 확인해 주세요.'));
+          dom.trackTableWrap.hidden = true;
+          dom.mobileTrackCards.hidden = true;
+          dom.paginationBar.hidden = true;
+          dom.filterResultCount.textContent = '표시 항목 0개';
+          return;
+        }
+
+        var totalFiltered = state.filteredTracks.length;
+        dom.filterResultCount.textContent = '표시 항목 ' + totalFiltered + '개 / 전체 ' + doc.parsed.tracks.length + '개';
+
+        if (totalFiltered === 0) {
+          dom.emptyState.hidden = false;
+          clearElement(dom.emptyState);
+          dom.emptyState.appendChild(createEl('h3', '', '조건에 맞는 트랙이 없습니다'));
+          dom.emptyState.appendChild(createEl('p', '', '검색어나 상태·시간 필터를 조정해 보세요.'));
+          dom.trackTableWrap.hidden = true;
+          dom.mobileTrackCards.hidden = true;
+          dom.paginationBar.hidden = true;
+          return;
+        }
+
+        dom.emptyState.hidden = true;
+        dom.trackTableWrap.hidden = false;
+        dom.mobileTrackCards.hidden = false;
+
+        var totalPages = Math.max(1, Math.ceil(totalFiltered / PAGE_SIZE));
+        var startIdx = (state.currentPage - 1) * PAGE_SIZE;
+        var endIdx = Math.min(totalFiltered, startIdx + PAGE_SIZE);
+
+        for (var i = startIdx; i < endIdx; i++) {
+          var t = state.filteredTracks[i];
+          var durText = t.format === 'CUE'
+            ? (t.cueIndex01 ? t.cueIndex01 : '정보 없음')
+            : formatDuration(t.durationSeconds);
+
+          /* 데스크톱 표 행 */
+          var tr = document.createElement('tr');
+          tr.appendChild(createEl('td', 'col-num', String(t.index)));
+          tr.appendChild(createEl('td', '', t.title || '정보 없음'));
+          tr.appendChild(createEl('td', '', t.artist || '정보 없음'));
+          tr.appendChild(createEl('td', 'col-dur', durText));
+          tr.appendChild(createEl('td', 'col-path', t.path || '정보 없음'));
+
+          var memoTd = document.createElement('td');
+          memoTd.appendChild(createStatusBadge(t.status));
+          if (t.note) {
+            memoTd.appendChild(document.createTextNode(' ' + t.note));
+          }
+          if (t.warnings && t.warnings.length > 0) {
+            memoTd.appendChild(document.createTextNode(' (' + t.warnings.join('; ') + ')'));
+          }
+          tr.appendChild(memoTd);
+          dom.trackTableBody.appendChild(tr);
+
+          /* 모바일 카드 */
+          var card = createEl('article', 'track-card');
+          var top = createEl('div', 'track-card-top');
+          top.appendChild(createEl('span', 'track-card-title', '#' + t.index + ' ' + (t.title || '정보 없음')));
+          top.appendChild(createStatusBadge(t.status));
+          card.appendChild(top);
+
+          var rowArtist = createEl('div', 'track-card-row');
+          rowArtist.appendChild(createEl('span', 'track-card-label', '아티스트:'));
+          rowArtist.appendChild(document.createTextNode(t.artist || '정보 없음'));
+          card.appendChild(rowArtist);
+
+          var rowDur = createEl('div', 'track-card-row');
+          rowDur.appendChild(createEl('span', 'track-card-label', t.format === 'CUE' ? 'INDEX 01:' : '재생 시간:'));
+          rowDur.appendChild(document.createTextNode(durText));
+          card.appendChild(rowDur);
+
+          var rowPath = createEl('div', 'track-card-row col-path');
+          rowPath.appendChild(createEl('span', 'track-card-label', '경로:'));
+          rowPath.appendChild(document.createTextNode(t.path || '정보 없음'));
+          card.appendChild(rowPath);
+
+          if (t.note || (t.warnings && t.warnings.length > 0)) {
+            var rowMemo = createEl('div', 'track-card-row');
+            rowMemo.appendChild(createEl('span', 'track-card-label', '메모:'));
+            var memoText = [t.note, (t.warnings || []).join('; ')].filter(Boolean).join(' · ');
+            rowMemo.appendChild(document.createTextNode(memoText));
+            card.appendChild(rowMemo);
+          }
+
+          dom.mobileTrackCards.appendChild(card);
+        }
+
+        if (totalPages > 1) {
+          dom.paginationBar.hidden = false;
+          dom.pageInfo.textContent = '페이지 ' + state.currentPage + ' / ' + totalPages + ' (' + (startIdx + 1) + '~' + endIdx + '번 표시)';
+          dom.prevPageBtn.disabled = state.currentPage <= 1;
+          dom.nextPageBtn.disabled = state.currentPage >= totalPages;
+        } else {
+          dom.paginationBar.hidden = true;
+        }
+      }
+
+      function renderWarnings(doc) {
+        clearElement(dom.warningList);
+        if (!doc || !doc.parsed) {
+          dom.warningCount.textContent = '0';
+          dom.warningEmptyNote.hidden = false;
+          return;
+        }
+
+        var list = doc.parsed.ok
+          ? doc.parsed.warnings
+          : [{ line: 0, level: 'error', type: '파싱 오류', message: doc.parsed.errorMessage }];
+
+        dom.warningCount.textContent = String(list.length);
+        dom.warningEmptyNote.hidden = list.length > 0;
+
+        for (var i = 0; i < list.length; i++) {
+          var w = list[i];
+          var cls = w.level === 'error' ? 'warning-item is-err' : 'warning-item is-warn';
+          var li = createEl('li', cls);
+          var prefix = (w.line && w.line > 0 ? w.line + '번째 줄 · ' : '') + (w.type || '경고');
+          li.appendChild(createEl('strong', '', prefix));
+          li.appendChild(document.createTextNode(w.message));
+          dom.warningList.appendChild(li);
+        }
+      }
+
+      function renderAll() {
+        var doc = getActiveDoc();
+        applyFiltersAndSort();
+        renderFileList();
+        renderSummaryAndEncoding(doc);
+        renderAlbumMeta(doc);
+        renderTracks(doc);
+        renderWarnings(doc);
+      }
+
+      /* =========================================================
+       * 11. 테마 관리 (localStorage 키 kappbox-theme 단독 사용)
+       * ========================================================= */
+      function applyTheme(theme) {
+        var normalized = theme === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', normalized);
+        if (dom.themeToggleBtn) {
+          var isDark = normalized === 'dark';
+          dom.themeToggleBtn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+          dom.themeToggleBtn.setAttribute('aria-label', isDark ? '라이트 테마로 전환' : '다크 테마로 전환');
+          dom.themeToggleBtn.textContent = isDark ? '라이트 모드' : '다크 모드';
+        }
+      }
+
+      function initTheme() {
+        var saved = null;
+        try {
+          saved = window.localStorage.getItem(THEME_KEY);
+        } catch (e) {
+          saved = null;
+        }
+        if (saved === 'light' || saved === 'dark') {
+          applyTheme(saved);
+          return;
+        }
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        applyTheme(prefersDark ? 'dark' : 'light');
+      }
+
+      function toggleTheme() {
+        var current = document.documentElement.getAttribute('data-theme');
+        var next = current === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
+        try {
+          window.localStorage.setItem(THEME_KEY, next);
+        } catch (e) {
+          /* 스토리지 제한 환경 무시 */
+        }
+      }
+
+      /* =========================================================
+       * 12. 파일 처리 및 이벤트 바인딩
+       * ========================================================= */
+      function handleFiles(fileListObj) {
+        if (!fileListObj || fileListObj.length === 0) return;
+        var filesArr = Array.prototype.slice.call(fileListObj);
+        var rejectedMessages = [];
+        var validFiles = [];
+
+        for (var i = 0; i < filesArr.length; i++) {
+          var f = filesArr[i];
+          var extCheck = validateExtension(f.name);
+          if (!extCheck.valid) {
+            rejectedMessages.push(f.name + ': 지원하지 않는 파일 형식입니다. M3U, M3U8, PLS, CUE 파일을 선택해 주세요.');
+            continue;
+          }
+          if (f.size > MAX_FILE_SIZE) {
+            rejectedMessages.push(f.name + ': 안정적인 처리를 위해 파일당 최대 20MB까지 지원합니다.');
+            continue;
+          }
+          validFiles.push(f);
+        }
+
+        if (validFiles.length === 0) {
+          setStatus(rejectedMessages[0] || '불러올 수 있는 파일이 없습니다.', 'err');
+          return;
+        }
+
+        var promises = validFiles.map(function (file) {
+          return readFileAsUint8Array(file).then(function (bytes) {
+            var id = state.nextId++;
+            var ext = getExtension(file.name);
+            var parsed = parseDocument(bytes, file.name, 'auto');
+            return {
+              id: id,
+              name: file.name,
+              ext: ext,
+              size: file.size,
+              bytes: bytes,
+              encodingMode: 'auto',
+              parsed: parsed
+            };
+          });
+        });
+
+        Promise.all(promises).then(function (loadedDocs) {
+          for (var k = 0; k < loadedDocs.length; k++) {
+            state.files.push(loadedDocs[k]);
+          }
+          state.activeFileId = loadedDocs[loadedDocs.length - 1].id;
+          state.currentPage = 1;
+          renderAll();
+
+          if (rejectedMessages.length > 0) {
+            setStatus(loadedDocs.length + '개 파일을 열었습니다. 일부 파일 제외: ' + rejectedMessages[0], 'warn');
+          } else {
+            setStatus(loadedDocs.length + '개 파일을 로컬 메모리에서 불러왔습니다.', 'ok');
+          }
+        }).catch(function () {
+          setStatus('파일을 읽는 중 오류가 발생했습니다. 다시 시도해 주세요.', 'err');
+        });
+      }
+
+      function selectFile(id) {
+        state.activeFileId = id;
+        state.currentPage = 1;
+        renderAll();
+      }
+
+      function clearAll() {
+        state.files = [];
+        state.activeFileId = null;
+        state.filteredTracks = [];
+        state.currentPage = 1;
+        dom.fileInput.value = '';
+        clearElement(dom.emptyState);
+        dom.emptyState.appendChild(createEl('h3', '', '재생목록 또는 CUE 파일을 불러오세요'));
+        dom.emptyState.appendChild(createEl('p', '', '지원 형식: .m3u, .m3u8, .pls, .cue (대소문자 구분 없음)'));
+        dom.emptyState.appendChild(createEl('p', '', '윈도우 CP949로 저장된 한글 파일도 자동으로 복구해 표시하며, CSV·JSON으로 저장할 수 있습니다.'));
+        dom.emptyState.appendChild(createEl('p', '', '파일 경로와 주소는 확인용 문자열로만 표시되며 외부 접속이나 실제 파일 열기를 하지 않습니다.'));
+        renderAll();
+        setStatus('열린 파일과 분석 결과를 초기화했습니다.', '');
+      }
+
+      function handleExport(type) {
+        var doc = getActiveDoc();
+        if (!doc || !doc.parsed || !doc.parsed.ok) return;
+        var scope = dom.exportScope.value;
+        var targetTracks = scope === 'all' ? doc.parsed.tracks : state.filteredTracks;
+
+        if (targetTracks.length === 0) {
+          setStatus('내보낼 항목이 0건입니다. 필터를 해제하거나 전체 항목을 선택해 주세요.', 'warn');
+          return;
+        }
+
+        var baseName = sanitizeExportBaseName(doc.name);
+        if (type === 'csv') {
+          var csv = serializeToCsv(targetTracks);
+          triggerDownload(csv, baseName + '-tracks.csv', 'text/csv;charset=utf-8');
+          setStatus('CSV 파일(' + targetTracks.length + '개 항목)을 저장했습니다.', 'ok');
+        } else {
+          var json = serializeToJson(doc, targetTracks);
+          triggerDownload(json, baseName + '-tracks.json', 'application/json;charset=utf-8');
+          setStatus('JSON 파일(' + targetTracks.length + '개 항목)을 저장했습니다.', 'ok');
+        }
+      }
+
+      /* =========================================================
+       * 13. 내장 실행형 자가 테스트 (실제 앱 함수 호출)
+       * ========================================================= */
+      function runSelfTests() {
+        var results = [];
+        function addTest(name, fn) {
+          try {
+            var detail = fn();
+            results.push({ name: name, pass: true, detail: detail || '통과' });
+          } catch (err) {
+            results.push({ name: name, pass: false, detail: err && err.message ? err.message : String(err) });
+          }
+        }
+        function assert(cond, msg) {
+          if (!cond) throw new Error(msg || '검증 실패');
+        }
+        function strToUtf8Bytes(str) {
+          return new TextEncoder().encode(str);
+        }
+
+        addTest('1) UTF-8 BOM 제거 및 자동 판별', function () {
+          var body = strToUtf8Bytes('#EXTM3U\n노래.mp3');
+          var bytes = new Uint8Array(3 + body.length);
+          bytes.set([0xef, 0xbb, 0xbf], 0);
+          bytes.set(body, 3);
+          var res = decodeBytes(bytes, 'auto', 'm3u');
+          assert(res.ok && res.encoding === 'UTF-8 (BOM)', 'BOM 판별 실패');
+          assert(res.text.charCodeAt(0) !== 0xfeff && res.text.indexOf('#EXTM3U') === 0, 'BOM 제거 실패');
+          return 'UTF-8 (BOM) 판별 및 BOM 제거 확인';
+        });
+
+        addTest('2) BOM 없는 엄격 UTF-8 판별', function () {
+          var bytes = strToUtf8Bytes('테스트.mp3');
+          var res = decodeBytes(bytes, 'auto', 'm3u8');
+          assert(res.ok && res.encoding === 'UTF-8' && res.text === '테스트.mp3', 'UTF-8 판별 실패');
+          return 'BOM 없는 UTF-8 정상 판별';
+        });
+
+        addTest('3) 잘못된 UTF-8 바이트의 엄격 판별 실패', function () {
+          var badBytes = new Uint8Array([0xb0, 0xa1]);
+          var td = new TextDecoder('utf-8', { fatal: true });
+          var failed = false;
+          try { td.decode(badBytes); } catch (e) { failed = true; }
+          assert(failed, '잘못된 UTF-8 바이트가 통과됨');
+          return '엄격 UTF-8 검증에서 비유효 바이트 거부 확인';
+        });
+
+        addTest('4) CP949 한글 디코딩(브라우저 지원 시)', function () {
+          if (!state.capabilities.cp949) return '브라우저 CP949 미지원 환경(건너뜀)';
+          var cpBytes = new Uint8Array([0xb0, 0xa1, 0xb3, 0xaa, 0x2e, 0x6d, 0x70, 0x33]);
+          var res = decodeBytes(cpBytes, 'auto', 'm3u');
+          assert(res.ok && res.encoding === 'CP949' && res.text === '가나.mp3', 'CP949 복구 실패: ' + res.text);
+          return 'CP949 바이트 -> "가나.mp3" 복구 확인';
+        });
+
+        addTest('5) M3U 기본 경로 항목 및 제목 파일명 추정', function () {
+          var p = parseM3U('C:\\Music\\여름밤.mp3\nhttps://example.com/a/hello.flac?token=1', 'm3u');
+          assert(p.tracks.length === 2, '트랙 수 오류');
+          assert(p.tracks[0].title === '여름밤', '윈도우 경로 제목 추정 실패');
+          assert(p.tracks[1].title === 'hello', 'URL 경로 제목 추정 실패');
+          return '2개 경로 제목 추정 확인';
+        });
+
+        addTest('6) EXTINF 시간·제목 파싱 및 다음 경로 연결', function () {
+          var p = parseM3U('#EXTM3U\n#EXTINF:215.5,가수A - 제목, 부제\ntrack01.mp3', 'm3u8');
+          assert(p.tracks.length === 1, '트랙 수 오류');
+          assert(p.tracks[0].durationSeconds === 215.5, '소수 초 보존 실패');
+          assert(p.tracks[0].title === '가수A - 제목, 부제', '쉼표 포함 제목 보존 실패');
+          assert(p.tracks[0].artist === '가수A', '아티스트 추정 실패');
+          return 'EXTINF 시간/제목/경로 연결 확인';
+        });
+
+        addTest('7) PLS 키 순서가 섞인 인덱스 그룹화', function () {
+          var pls = '[playlist]\nTitle2=둘째\nFile1=a.mp3\nLength2=120\nFile2=b.mp3\nNumberOfEntries=2\nVersion=2';
+          var p = parsePLS(pls);
+          assert(p.tracks.length === 2, '항목 수 오류');
+          assert(p.tracks[0].path === 'a.mp3' && p.tracks[1].title === '둘째' && p.tracks[1].durationSeconds === 120, '그룹화 오류');
+          return '순서 뒤섞인 PLS 항목 정상 그룹화';
+        });
+
+        addTest('8) PLS NumberOfEntries 불일치 경고', function () {
+          var pls = '[playlist]\nFile1=a.mp3\nNumberOfEntries=3\nVersion=2';
+          var p = parsePLS(pls);
+          var hasWarn = p.warnings.some(function (w) { return w.type === '항목 수 불일치'; });
+          assert(hasWarn, '불일치 경고 누락');
+          return 'NumberOfEntries 불일치 경고 확인';
+        });
+
+        addTest('9) CUE FILE/TRACK/TITLE/PERFORMER/INDEX 01 파싱', function () {
+          var cue = 'TITLE "앨범명"\nPERFORMER "앨범가수"\nFILE "disc 01.wav" WAVE\n  TRACK 01 AUDIO\n    TITLE "첫 곡"\n    PERFORMER "트랙가수"\n    INDEX 01 00:02:30';
+          var p = parseCUE(cue);
+          assert(p.tracks.length === 1, '트랙 수 오류');
+          assert(p.tracks[0].title === '첫 곡' && p.tracks[0].artist === '트랙가수', '메타 오류');
+          assert(p.tracks[0].path === 'disc 01.wav' && p.tracks[0].cueIndex01 === '00:02:30', 'FILE/INDEX 오류');
+          return 'CUE 기본 구조 및 따옴표 공백 보존 확인';
+        });
+
+        addTest('10) CUE 분:초:프레임 범위 검사', function () {
+          assert(parseCueTime('03:59:74').valid === true, '유효 시간 거부');
+          assert(parseCueTime('03:60:00').valid === false, '초 60 허용됨');
+          assert(parseCueTime('03:10:75').valid === false, '프레임 75 허용됨');
+          return '75fps 범위(초 0~59, 프레임 0~74) 검증 확인';
+        });
+
+        addTest('11) CUE INDEX 01 누락 경고', function () {
+          var cue = 'FILE "a.wav" WAVE\nTRACK 01 AUDIO\nTITLE "누락테스트"';
+          var p = parseCUE(cue);
+          var hasWarn = p.warnings.some(function (w) { return w.type === 'INDEX 01 누락'; });
+          assert(hasWarn, 'INDEX 01 누락 경고 없음');
+          return 'INDEX 01 누락 경고 확인';
+        });
+
+        addTest('12) CRLF/LF/CR 줄바꿈 처리', function () {
+          var lines = splitLines('a\r\nb\nc\rd');
+          assert(lines.length === 4 && lines[0] === 'a' && lines[3] === 'd', '줄바꿈 분리 실패');
+          return 'CRLF/LF/CR 모두 정상 분리';
+        });
+
+        addTest('13) 빈 파일 처리', function () {
+          var doc = parseDocument(new Uint8Array(0), 'empty.m3u', 'auto');
+          assert(doc.ok && doc.isEmpty && doc.tracks.length === 0, '빈 파일 처리 실패');
+          return '빈 파일을 오류 없이 빈 목록으로 처리';
+        });
+
+        addTest('14) 대소문자 확장자 및 잘못된 확장자 처리', function () {
+          assert(validateExtension('LIST.M3U8').valid === true, '대문자 확장자 거부');
+          assert(validateExtension('song.txt').valid === false, '미지원 확장자 허용');
+          var doc = parseDocument(strToUtf8Bytes('test'), 'song.txt', 'auto');
+          assert(!doc.ok && doc.errorMessage.indexOf('지원하지 않는 파일 형식') !== -1, '오류 안내 누락');
+          return '확장자 대소문자 및 거부 안내 확인';
+        });
+
+        addTest('15) CSV RFC 4180 따옴표·쉼표·개행 이스케이프', function () {
+          var csv = serializeToCsv([createBaseTrack({ index: 1, format: 'M3U', title: 'A, "B"\nC', path: 'a.mp3' })]);
+          assert(csv.indexOf('"A, ""B""\nC"') !== -1, 'RFC 4180 이스케이프 실패');
+          return '따옴표·쉼표·개행 이스케이프 확인';
+        });
+
+        addTest('16) CSV UTF-8 BOM 및 CRLF 확인', function () {
+          var csv = serializeToCsv([createBaseTrack({ index: 1, format: 'M3U', title: '곡', path: 'a.mp3' })]);
+          assert(csv.charCodeAt(0) === 0xfeff, 'UTF-8 BOM 누락');
+          assert(csv.indexOf('\r\n') !== -1, 'CRLF 누락');
+          return 'UTF-8 BOM 및 CRLF 줄바꿈 확인';
+        });
+
+        addTest('17) CSV 수식 주입 방어(=, +, -, @)', function () {
+          var csv = serializeToCsv([
+            createBaseTrack({ index: 1, format: 'M3U', title: '=SUM(A1)', artist: '+1', path: '-cmd', album: '@test' })
+          ]);
+          assert(csv.indexOf('"\'=SUM(A1)"') !== -1, '= 방어 실패');
+          assert(csv.indexOf('"\'+1"') !== -1, '+ 방어 실패');
+          assert(csv.indexOf('"\'-cmd"') !== -1, '- 방어 실패');
+          assert(csv.indexOf('"\'@test"') !== -1, '@ 방어 실패');
+          return '=, +, -, @ 선행 수식 문자 방어 확인';
+        });
+
+        addTest('18) JSON 필수 최상위 키 및 유효 JSON 검증', function () {
+          var doc = {
+            name: 'sample.m3u',
+            parsed: parseDocument(strToUtf8Bytes('a.mp3'), 'sample.m3u', 'auto')
+          };
+          var jsonStr = serializeToJson(doc, doc.parsed.tracks);
+          var obj = JSON.parse(jsonStr);
+          var keys = ['app', 'sourceFile', 'sourceFormat', 'encoding', 'summary', 'tracks', 'warnings'];
+          for (var k = 0; k < keys.length; k++) {
+            assert(Object.prototype.hasOwnProperty.call(obj, keys[k]), '키 누락: ' + keys[k]);
+          }
+          return '필수 최상위 키 7개 및 JSON.parse 통과';
+        });
+
+        addTest('19) XSS 문자열 텍스트 전용 렌더링 확인', function () {
+          var payload = '<img src=x onerror=alert(1)>';
+          var td = createEl('td', '', payload);
+          assert(td.children.length === 0 && td.textContent === payload, 'HTML 요소가 생성됨');
+          return 'XSS 문자열이 DOM 요소 없이 순수 텍스트로만 삽입됨';
+        });
+
+        clearElement(dom.testList);
+        var passed = 0;
+        for (var i = 0; i < results.length; i++) {
+          var r = results[i];
+          if (r.pass) passed++;
+          var li = createEl('li', 'test-item');
+          li.appendChild(createEl('span', r.pass ? 'badge badge-ok' : 'badge badge-err', r.pass ? '통과' : '실패'));
+          li.appendChild(createEl('strong', '', r.name));
+          li.appendChild(document.createTextNode(r.detail));
+          dom.testList.appendChild(li);
+        }
+        dom.testSummary.textContent = '자가 테스트 완료: ' + passed + ' / ' + results.length + '개 통과';
+      }
+
+      /* =========================================================
+       * 14. 초기화 및 이벤트 등록
+       * ========================================================= */
+      function bindEvents() {
+        dom.themeToggleBtn.addEventListener('click', toggleTheme);
+        dom.clearAllBtn.addEventListener('click', clearAll);
+
+        dom.fileInput.addEventListener('change', function (e) {
+          handleFiles(e.target.files);
+          dom.fileInput.value = '';
+        });
+
+        dom.dropzone.addEventListener('dragover', function (e) {
+          e.preventDefault();
+          dom.dropzone.classList.add('is-dragover');
+        });
+        dom.dropzone.addEventListener('dragleave', function () {
+          dom.dropzone.classList.remove('is-dragover');
+        });
+        dom.dropzone.addEventListener('drop', function (e) {
+          e.preventDefault();
+          dom.dropzone.classList.remove('is-dragover');
+          if (e.dataTransfer && e.dataTransfer.files) {
+            handleFiles(e.dataTransfer.files);
+          }
+        });
+
+        dom.encodingSelect.addEventListener('change', function () {
+          var doc = getActiveDoc();
+          if (!doc) return;
+          doc.encodingMode = dom.encodingSelect.value;
+          doc.parsed = parseDocument(doc.bytes, doc.name, doc.encodingMode);
+          state.currentPage = 1;
+          renderAll();
+          if (doc.parsed.ok) {
+            setStatus('원본 바이트에서 ' + doc.parsed.encoding + ' 인코딩으로 다시 디코딩했습니다.', 'ok');
+          } else {
+            setStatus(doc.parsed.errorMessage, 'err');
+          }
+        });
+
+        dom.searchInput.addEventListener('input', function () {
+          state.searchQuery = dom.searchInput.value;
+          state.currentPage = 1;
+          renderAll();
+        });
+        dom.statusFilter.addEventListener('change', function () {
+          state.statusFilter = dom.statusFilter.value;
+          state.currentPage = 1;
+          renderAll();
+        });
+        dom.durationFilter.addEventListener('change', function () {
+          state.durationFilter = dom.durationFilter.value;
+          state.currentPage = 1;
+          renderAll();
+        });
+        dom.sortSelect.addEventListener('change', function () {
+          state.sortBy = dom.sortSelect.value;
+          state.currentPage = 1;
+          renderAll();
+        });
+
+        dom.prevPageBtn.addEventListener('click', function () {
+          if (state.currentPage > 1) {
+            state.currentPage--;
+            renderTracks(getActiveDoc());
+          }
+        });
+        dom.nextPageBtn.addEventListener('click', function () {
+          var totalPages = Math.max(1, Math.ceil(state.filteredTracks.length / PAGE_SIZE));
+          if (state.currentPage < totalPages) {
+            state.currentPage++;
+            renderTracks(getActiveDoc());
+          }
+        });
+
+        dom.exportCsvBtn.addEventListener('click', function () { handleExport('csv'); });
+        dom.exportJsonBtn.addEventListener('click', function () { handleExport('json'); });
+        dom.runTestsBtn.addEventListener('click', runSelfTests);
+      }
+
+      function init() {
+        dom = {
+          themeToggleBtn: document.getElementById('themeToggleBtn'),
+          statusBanner: document.getElementById('statusBanner'),
+          clearAllBtn: document.getElementById('clearAllBtn'),
+          dropzone: document.getElementById('dropzone'),
+          fileInput: document.getElementById('fileInput'),
+          fileCount: document.getElementById('fileCount'),
+          fileList: document.getElementById('fileList'),
+          encodingSelect: document.getElementById('encodingSelect'),
+          detectedEncoding: document.getElementById('detectedEncoding'),
+          encodingReason: document.getElementById('encodingReason'),
+          encodingCompatNote: document.getElementById('encodingCompatNote'),
+          statTotal: document.getElementById('statTotal'),
+          statValid: document.getElementById('statValid'),
+          statIssues: document.getElementById('statIssues'),
+          statDuration: document.getElementById('statDuration'),
+          statFormat: document.getElementById('statFormat'),
+          statEncoding: document.getElementById('statEncoding'),
+          durationNote: document.getElementById('durationNote'),
+          filterResultCount: document.getElementById('filterResultCount'),
+          searchInput: document.getElementById('searchInput'),
+          statusFilter: document.getElementById('statusFilter'),
+          durationFilter: document.getElementById('durationFilter'),
+          sortSelect: document.getElementById('sortSelect'),
+          exportScope: document.getElementById('exportScope'),
+          exportCsvBtn: document.getElementById('exportCsvBtn'),
+          exportJsonBtn: document.getElementById('exportJsonBtn'),
+          albumMetaStrip: document.getElementById('albumMetaStrip'),
+          emptyState: document.getElementById('emptyState'),
+          trackTableWrap: document.getElementById('trackTableWrap'),
+          trackTableBody: document.getElementById('trackTableBody'),
+          mobileTrackCards: document.getElementById('mobileTrackCards'),
+          paginationBar: document.getElementById('paginationBar'),
+          pageInfo: document.getElementById('pageInfo'),
+          prevPageBtn: document.getElementById('prevPageBtn'),
+          nextPageBtn: document.getElementById('nextPageBtn'),
+          warningCount: document.getElementById('warningCount'),
+          warningEmptyNote: document.getElementById('warningEmptyNote'),
+          warningList: document.getElementById('warningList'),
+          runTestsBtn: document.getElementById('runTestsBtn'),
+          testSummary: document.getElementById('testSummary'),
+          testList: document.getElementById('testList')
+        };
+
+        detectDecoderCapabilities();
+        if (!state.capabilities.cp949) {
+          var cpOption = dom.encodingSelect.querySelector('option[value="cp949"]');
+          if (cpOption) cpOption.disabled = true;
+          dom.encodingCompatNote.textContent = '현재 브라우저는 CP949(EUC-KR) 디코더를 지원하지 않아 UTF-8만 사용할 수 있습니다.';
+        } else {
+          dom.encodingCompatNote.textContent = '자동 판별 순서: UTF-8 BOM → 엄격 UTF-8 → CP949 복구';
+        }
+
+        initTheme();
+        bindEvents();
+        renderAll();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>

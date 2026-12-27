@@ -1,0 +1,1621 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NFO/DIZ 뷰어 — K앱박스</title>
+<meta name="description" content="윈도우·DOS에서 만든 .nfo/.diz 파일의 CP437·CP949 문자와 박스 아트를 맥에서도 정확하게 읽고 TXT·PNG로 저장하는 브라우저 도구">
+<!-- Google Analytics 4 -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-SKQZEFH4ZR', { anonymize_ip: true });
+</script>
+<style>
+  :root {
+    --bg: #f3f4f6;
+    --surface: #ffffff;
+    --surface-alt: #f9fafb;
+    --border: #d1d5db;
+    --border-strong: #9ca3af;
+    --text: #111827;
+    --text-muted: #4b5563;
+    --accent: #1d4ed8;
+    --accent-hover: #1e40af;
+    --accent-soft: #eff6ff;
+    --danger: #b91c1c;
+    --danger-bg: #fef2f2;
+    --ok: #15803d;
+    --ok-bg: #f0fdf4;
+    --warn: #b45309;
+    --warn-bg: #fffbeb;
+    --preview-bg: #ffffff;
+    --preview-text: #111827;
+    --mark-bg: #fde047;
+    --mark-text: #111827;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    --radius: 10px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Segoe UI", sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  }
+
+  [data-theme="dark"] {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-alt: #0f172a;
+    --border: #334155;
+    --border-strong: #475569;
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --accent: #60a5fa;
+    --accent-hover: #93c5fd;
+    --accent-soft: #1e3a5f;
+    --danger: #f87171;
+    --danger-bg: #450a0a;
+    --ok: #4ade80;
+    --ok-bg: #052e16;
+    --warn: #fbbf24;
+    --warn-bg: #451a03;
+    --preview-bg: #0b1120;
+    --preview-text: #e2e8f0;
+    --mark-bg: #ca8a04;
+    --mark-text: #0f172a;
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    background-color: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    overflow-x: hidden;
+  }
+
+  a {
+    color: var(--accent);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .app-wrap {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 16px;
+    min-width: 0;
+  }
+
+  .site-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .header-title-group {
+    min-width: 0;
+    flex: 1 1 220px;
+  }
+
+  .site-title {
+    margin: 0 0 4px 0;
+    font-size: 1.45rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  .site-desc {
+    margin: 0;
+    font-size: 0.92rem;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .theme-btn {
+    flex-shrink: 0;
+    padding: 8px 14px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    font-family: inherit;
+    color: var(--text);
+    background: var(--surface-alt);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .theme-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .status-banner {
+    display: none;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+  }
+
+  .status-banner.is-visible {
+    display: block;
+  }
+
+  .status-banner.is-error {
+    background: var(--danger-bg);
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  .status-banner.is-ok {
+    background: var(--ok-bg);
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+
+  .status-banner.is-warn {
+    background: var(--warn-bg);
+    border-color: var(--warn);
+    color: var(--warn);
+  }
+
+  .main-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+
+  .col-preview {
+    grid-column: span 2;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .col-side {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .card-title {
+    margin: 0 0 12px 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .drop-zone {
+    border: 2px dashed var(--border-strong);
+    border-radius: 8px;
+    padding: 16px 12px;
+    text-align: center;
+    background: var(--surface-alt);
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .drop-zone.is-dragover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .drop-zone p {
+    margin: 0 0 10px 0;
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .file-input-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 14px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    font-family: inherit;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    text-decoration: none;
+    max-width: 100%;
+  }
+
+  .btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+    color: #ffffff;
+  }
+
+  .file-hint {
+    margin: 8px 0 0 0;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .file-list {
+    list-style: none;
+    margin: 12px 0 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .file-item-btn {
+    width: 100%;
+    text-align: left;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.84rem;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .file-item-btn.is-active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    font-weight: 600;
+  }
+
+  .file-item-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .file-item-meta {
+    flex-shrink: 0;
+    font-size: 0.76rem;
+    color: var(--text-muted);
+  }
+
+  .field-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+
+  .field-row:last-child {
+    margin-bottom: 0;
+  }
+
+  label {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  select, input[type="text"], input[type="number"] {
+    width: 100%;
+    min-width: 0;
+    padding: 7px 10px;
+    font-size: 0.88rem;
+    font-family: inherit;
+    color: var(--text);
+    background: var(--surface-alt);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+  }
+
+  .inline-note {
+    margin: 6px 0 0 0;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .preview-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .control-inline {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.84rem;
+  }
+
+  .control-inline input[type="range"] {
+    width: 100px;
+  }
+
+  .preview-box {
+    background: var(--preview-bg);
+    color: var(--preview-text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    min-height: 260px;
+    max-height: 62vh;
+    overflow: auto;
+    min-width: 0;
+  }
+
+  .preview-pre {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.25;
+    white-space: pre;
+    word-break: normal;
+    tab-size: 4;
+  }
+
+  .preview-pre.is-wrap {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .preview-empty {
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    margin: 0;
+  }
+
+  .search-match {
+    background: var(--mark-bg);
+    color: var(--mark-text);
+    border-radius: 2px;
+  }
+
+  .info-list {
+    margin: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 6px 12px;
+    font-size: 0.85rem;
+  }
+
+  .info-list dt {
+    color: var(--text-muted);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .info-list dd {
+    margin: 0;
+    color: var(--text);
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+
+  .btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .btn-group .btn {
+    flex: 1 1 130px;
+  }
+
+  .search-meta {
+    margin-top: 6px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  .test-section {
+    margin-top: 16px;
+  }
+
+  .test-summary {
+    margin: 10px 0 0 0;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .test-list {
+    list-style: none;
+    margin: 10px 0 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 8px;
+  }
+
+  .test-item {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 0.82rem;
+    background: var(--surface-alt);
+    overflow-wrap: anywhere;
+  }
+
+  .test-item.is-pass {
+    border-color: var(--ok);
+    background: var(--ok-bg);
+  }
+
+  .test-item.is-fail {
+    border-color: var(--danger);
+    background: var(--danger-bg);
+  }
+
+  .test-badge {
+    font-weight: 700;
+    margin-right: 6px;
+  }
+
+  .promo-grid {
+    margin-top: 16px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .promo-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .promo-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .promo-title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .badge-free {
+    display: inline-block;
+    padding: 2px 7px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: 1px solid var(--accent);
+  }
+
+  .promo-body {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .promo-card .btn {
+    align-self: flex-start;
+  }
+
+  .site-footer {
+    margin-top: 20px;
+    padding: 14px 8px;
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  @media (max-width: 1024px) {
+    .main-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .col-preview {
+      grid-column: span 2;
+    }
+    .col-side {
+      grid-column: span 2;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+  }
+
+  @media (max-width: 680px) {
+    .app-wrap {
+      padding: 10px;
+    }
+    .site-header {
+      padding: 14px;
+    }
+    .main-grid,
+    .col-side,
+    .promo-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .col-preview,
+    .col-side {
+      grid-column: span 1;
+    }
+    .card {
+      padding: 14px;
+    }
+    .preview-box {
+      padding: 10px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+</style>
+</head><body>
+<div class="app-wrap">
+  <header class="site-header">
+    <div class="header-title-group">
+      <h1 class="site-title">NFO/DIZ 뷰어</h1>
+      <p class="site-desc">윈도우·DOS 텍스트 아트를 맥에서도 깨짐 없이 확인하세요.</p>
+    </div>
+    <button type="button" id="themeToggle" class="theme-btn" aria-pressed="false" aria-label="다크 테마로 전환">다크 모드</button>
+  </header>
+
+  <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
+
+  <main class="main-grid">
+    <div class="col-preview">
+      <section class="card" aria-labelledby="viewerHeading">
+        <h2 id="viewerHeading" class="card-title">미리보기</h2>
+        <div class="preview-controls">
+          <div class="control-inline">
+            <label for="fontSizeRange">글꼴 크기</label>
+            <input type="range" id="fontSizeRange" min="10" max="24" step="1" value="13">
+            <span id="fontSizeValue">13px</span>
+          </div>
+          <div class="control-inline">
+            <input type="checkbox" id="wrapToggle">
+            <label for="wrapToggle">줄바꿈 보기</label>
+          </div>
+          <div class="control-inline">
+            <input type="checkbox" id="tabWidthToggle" checked>
+            <label for="tabWidthToggle">탭 4칸 표시</label>
+          </div>
+        </div>
+        <div id="previewBox" class="preview-box" tabindex="0" aria-label="파일 내용 미리보기 영역">
+          <p id="previewEmpty" class="preview-empty">아직 열린 파일이 없습니다. 파일 입력 카드에서 .nfo, .diz, .txt 파일을 선택하거나 끌어다 놓으세요. 모든 처리는 브라우저 메모리 안에서만 이루어지며 서버로 업로드되지 않습니다.</p>
+          <pre id="previewPre" class="preview-pre" hidden></pre>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="searchHeading">
+        <h2 id="searchHeading" class="card-title">검색</h2>
+        <div class="field-row">
+          <label for="searchInput">텍스트 내 검색</label>
+          <input type="text" id="searchInput" placeholder="찾을 문자열을 입력하세요" autocomplete="off">
+        </div>
+        <div class="control-inline">
+          <input type="checkbox" id="searchCase">
+          <label for="searchCase">대소문자 구분</label>
+        </div>
+        <p id="searchMeta" class="search-meta" aria-live="polite">일치 항목: 0개</p>
+      </section>
+    </div>
+
+    <div class="col-side">
+      <section class="card" aria-labelledby="fileInputHeading">
+        <h2 id="fileInputHeading" class="card-title">파일 입력</h2>
+        <div id="dropZone" class="drop-zone">
+          <p>여기에 .nfo, .diz, .txt 파일을 끌어다 놓거나 버튼으로 선택하세요.</p>
+          <input type="file" id="fileInput" class="file-input-hidden" accept=".nfo,.diz,.txt" multiple aria-label="파일 선택 (.nfo, .diz, .txt)">
+          <button type="button" id="fileSelectBtn" class="btn btn-primary">파일 선택</button>
+        </div>
+        <p class="file-hint">지원 형식: .nfo, .diz, .txt (파일당 최대 10MB). 확장자만 바꾸어도 실제 인코딩은 바뀌지 않습니다.</p>
+        <ul id="fileList" class="file-list" aria-label="열린 파일 목록"></ul>
+      </section>
+
+      <section class="card" aria-labelledby="encodingHeading">
+        <h2 id="encodingHeading" class="card-title">인코딩</h2>
+        <div class="field-row">
+          <label for="encodingSelect">인코딩 선택</label>
+          <select id="encodingSelect">
+            <option value="auto">자동 판별</option>
+            <option value="utf-8">UTF-8</option>
+            <option value="cp949">CP949 (EUC-KR)</option>
+            <option value="cp437">CP437 (DOS 박스 아트)</option>
+          </select>
+        </div>
+        <p id="encodingResult" class="inline-note">적용 인코딩: -</p>
+        <p id="encodingReason" class="inline-note">판별 근거: 파일을 열면 자동으로 분석합니다.</p>
+        <p class="inline-note">CP437은 모든 바이트를 매핑하므로 자동 판별의 마지막 대안으로 사용합니다. 브라우저마다 CP949(euc-kr) 지원 여부가 다를 수 있습니다.</p>
+      </section>
+
+      <section class="card" aria-labelledby="infoHeading">
+        <h2 id="infoHeading" class="card-title">파일 정보</h2>
+        <dl class="info-list">
+          <dt>파일명</dt><dd id="infoName">-</dd>
+          <dt>확장자</dt><dd id="infoExt">-</dd>
+          <dt>크기</dt><dd id="infoSize">-</dd>
+          <dt>줄 수</dt><dd id="infoLines">-</dd>
+          <dt>문자 수</dt><dd id="infoChars">-</dd>
+          <dt>최대 줄 길이</dt><dd id="infoMaxLine">-</dd>
+          <dt>인코딩</dt><dd id="infoEncoding">-</dd>
+          <dt>박스 문자</dt><dd id="infoBoxChars">-</dd>
+        </dl>
+      </section>
+
+      <section class="card" aria-labelledby="exportHeading">
+        <h2 id="exportHeading" class="card-title">저장</h2>
+        <div class="btn-group">
+          <button type="button" id="exportTxtBtn" class="btn btn-primary" disabled>UTF-8 TXT 저장</button>
+          <button type="button" id="exportPngBtn" class="btn" disabled>PNG 이미지 저장</button>
+        </div>
+        <p class="inline-note">TXT 저장은 원본 탭과 줄바꿈을 보존합니다. PNG 저장은 현재 테마와 글꼴 크기로 캔버스에 그립니다.</p>
+      </section>
+    </div>
+  </main>
+
+  <section class="card test-section" aria-labelledby="selfTestHeading">
+    <div class="card-title">
+      <h2 id="selfTestHeading" style="margin:0;font-size:1rem;font-weight:700;">자가 테스트</h2>
+      <button type="button" id="runTestsBtn" class="btn">테스트 실행</button>
+    </div>
+    <p id="testSummary" class="test-summary" aria-live="polite">버튼을 누르면 메모리 내 가상 데이터로 핵심 기능을 점검합니다.</p>
+    <ul id="testList" class="test-list"></ul>
+  </section>
+
+  <section class="promo-grid" aria-label="관련 안내">
+    <article class="promo-card">
+      <div class="promo-title-row">
+        <h2 class="promo-title">K앱박스 응원하기</h2>
+      </div>
+      <p class="promo-body">이 도구가 도움이 되셨나요? 커피 한 잔으로 응원해 주세요.</p>
+      <a class="btn" href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener noreferrer">커피 한 잔 보내기</a>
+    </article>
+
+    <article class="promo-card">
+      <div class="promo-title-row">
+        <h2 class="promo-title">돋보기</h2>
+        <span class="badge-free">무료</span>
+      </div>
+      <p class="promo-body">맥에서 파일과 폴더를 빠르게 찾는 무료 검색 앱입니다.</p>
+      <a class="btn" href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener noreferrer">무료 받기</a>
+    </article>
+  </section>
+
+  <footer class="site-footer">© K앱박스</footer>
+</div><script>
+(function () {
+  "use strict";
+
+  var THEME_KEY = "kappbox-theme";
+  var MAX_FILE_BYTES = 10 * 1024 * 1024;
+  var ALLOWED_EXTS = [".nfo", ".diz", ".txt"];
+  var MAX_CANVAS_DIM = 8192;
+  var MAX_CANVAS_PIXELS = 24000000;
+
+  // CP437 0x00~0xFF 전체 매핑 (TAB=0x09, LF=0x0A, CR=0x0D는 제어문자로 유지)
+  // NUL(0x00)은 표시 방해 방지를 위해 공백(U+0020)으로 치환하는 정책 사용
+  var CP437_TABLE = [
+    0x0020, 0x263A, 0x263B, 0x2665, 0x2666, 0x2663, 0x2660, 0x2022,
+    0x25D8, 0x0009, 0x000A, 0x2642, 0x2640, 0x000D, 0x266B, 0x263C,
+    0x25BA, 0x25C4, 0x2195, 0x203C, 0x00B6, 0x00A7, 0x25AC, 0x21A8,
+    0x2191, 0x2193, 0x2192, 0x2190, 0x221F, 0x2194, 0x25B2, 0x25BC,
+    0x0020, 0x0021, 0x0022, 0x0023, 0x0024, 0x0025, 0x0026, 0x0027,
+    0x0028, 0x0029, 0x002A, 0x002B, 0x002C, 0x002D, 0x002E, 0x002F,
+    0x0030, 0x0031, 0x0032, 0x0033, 0x0034, 0x0035, 0x0036, 0x0037,
+    0x0038, 0x0039, 0x003A, 0x003B, 0x003C, 0x003D, 0x003E, 0x003F,
+    0x0040, 0x0041, 0x0042, 0x0043, 0x0044, 0x0045, 0x0046, 0x0047,
+    0x0048, 0x0049, 0x004A, 0x004B, 0x004C, 0x004D, 0x004E, 0x004F,
+    0x0050, 0x0051, 0x0052, 0x0053, 0x0054, 0x0055, 0x0056, 0x0057,
+    0x0058, 0x0059, 0x005A, 0x005B, 0x005C, 0x005D, 0x005E, 0x005F,
+    0x0060, 0x0061, 0x0062, 0x0063, 0x0064, 0x0065, 0x0066, 0x0067,
+    0x0068, 0x0069, 0x006A, 0x006B, 0x006C, 0x006D, 0x006E, 0x006F,
+    0x0070, 0x0071, 0x0072, 0x0073, 0x0074, 0x0075, 0x0076, 0x0077,
+    0x0078, 0x0079, 0x007A, 0x007B, 0x007C, 0x007D, 0x007E, 0x2302,
+    0x00C7, 0x00FC, 0x00E9, 0x00E2, 0x00E4, 0x00E0, 0x00E5, 0x00E7,
+    0x00EA, 0x00EB, 0x00E8, 0x00EF, 0x00EE, 0x00EC, 0x00C4, 0x00C5,
+    0x00C9, 0x00E6, 0x00C6, 0x00F4, 0x00F6, 0x00F2, 0x00FB, 0x00F9,
+    0x00FF, 0x00D6, 0x00DC, 0x00A2, 0x00A3, 0x00A5, 0x20A7, 0x0192,
+    0x00E1, 0x00ED, 0x00F3, 0x00FA, 0x00F1, 0x00D1, 0x00AA, 0x00BA,
+    0x00BF, 0x2310, 0x00AC, 0x00BD, 0x00BC, 0x00A1, 0x00AB, 0x00BB,
+    0x2591, 0x2592, 0x2593, 0x2502, 0x2524, 0x2561, 0x2562, 0x2556,
+    0x2555, 0x2563, 0x2551, 0x2557, 0x255D, 0x255C, 0x255B, 0x2510,
+    0x2514, 0x2534, 0x252C, 0x251C, 0x2500, 0x253C, 0x255E, 0x255F,
+    0x255A, 0x2554, 0x2569, 0x2566, 0x2560, 0x2550, 0x256C, 0x2567,
+    0x2568, 0x2564, 0x2565, 0x2559, 0x2558, 0x2552, 0x2553, 0x256B,
+    0x256A, 0x2518, 0x250C, 0x2588, 0x2584, 0x258C, 0x2590, 0x2580,
+    0x03B1, 0x00DF, 0x0393, 0x03C0, 0x03A3, 0x03C3, 0x00B5, 0x03C4,
+    0x03A6, 0x0398, 0x03A9, 0x03B4, 0x221E, 0x03C6, 0x03B5, 0x2229,
+    0x2261, 0x00B1, 0x2265, 0x2264, 0x2320, 0x2321, 0x00F7, 0x2248,
+    0x00B0, 0x2219, 0x00B7, 0x221A, 0x207F, 0x00B2, 0x25A0, 0x00A0
+  ];
+
+  var state = {
+    files: [],
+    activeIndex: -1,
+    encodingMode: "auto",
+    decodedText: "",
+    detectedEncoding: "",
+    detectedReason: "",
+    fontSize: 13,
+    wrap: false,
+    tab4: true,
+    searchQuery: "",
+    searchCase: false
+  };
+
+  var els = {
+    themeToggle: document.getElementById("themeToggle"),
+    statusBanner: document.getElementById("statusBanner"),
+    dropZone: document.getElementById("dropZone"),
+    fileInput: document.getElementById("fileInput"),
+    fileSelectBtn: document.getElementById("fileSelectBtn"),
+    fileList: document.getElementById("fileList"),
+    encodingSelect: document.getElementById("encodingSelect"),
+    encodingResult: document.getElementById("encodingResult"),
+    encodingReason: document.getElementById("encodingReason"),
+    fontSizeRange: document.getElementById("fontSizeRange"),
+    fontSizeValue: document.getElementById("fontSizeValue"),
+    wrapToggle: document.getElementById("wrapToggle"),
+    tabWidthToggle: document.getElementById("tabWidthToggle"),
+    previewBox: document.getElementById("previewBox"),
+    previewEmpty: document.getElementById("previewEmpty"),
+    previewPre: document.getElementById("previewPre"),
+    searchInput: document.getElementById("searchInput"),
+    searchCase: document.getElementById("searchCase"),
+    searchMeta: document.getElementById("searchMeta"),
+    infoName: document.getElementById("infoName"),
+    infoExt: document.getElementById("infoExt"),
+    infoSize: document.getElementById("infoSize"),
+    infoLines: document.getElementById("infoLines"),
+    infoChars: document.getElementById("infoChars"),
+    infoMaxLine: document.getElementById("infoMaxLine"),
+    infoEncoding: document.getElementById("infoEncoding"),
+    infoBoxChars: document.getElementById("infoBoxChars"),
+    exportTxtBtn: document.getElementById("exportTxtBtn"),
+    exportPngBtn: document.getElementById("exportPngBtn"),
+    runTestsBtn: document.getElementById("runTestsBtn"),
+    testSummary: document.getElementById("testSummary"),
+    testList: document.getElementById("testList")
+  };
+
+  function setStatus(message, type) {
+    els.statusBanner.textContent = message || "";
+    els.statusBanner.className = "status-banner";
+    if (message) {
+      els.statusBanner.classList.add("is-visible");
+      if (type === "error") els.statusBanner.classList.add("is-error");
+      else if (type === "ok") els.statusBanner.classList.add("is-ok");
+      else if (type === "warn") els.statusBanner.classList.add("is-warn");
+    }
+  }
+
+  function formatBytes(bytes) {
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+  }
+
+  function getFileExt(name) {
+    var idx = name.lastIndexOf(".");
+    if (idx <= 0 && name.charAt(0) !== ".") return "";
+    if (idx < 0) return "";
+    return name.slice(idx).toLowerCase();
+  }
+
+  function isAllowedExtension(name) {
+    var ext = getFileExt(name);
+    for (var i = 0; i < ALLOWED_EXTS.length; i++) {
+      if (ALLOWED_EXTS[i] === ext) return true;
+    }
+    return false;
+  }
+
+  function getBaseName(name) {
+    var idx = name.lastIndexOf(".");
+    return idx > 0 ? name.slice(0, idx) : name;
+  }
+
+  function loadInitialTheme() {
+    var saved = null;
+    try {
+      saved = window.localStorage.getItem(THEME_KEY);
+    } catch (e) {
+      saved = null;
+    }
+    if (saved === "light" || saved === "dark") {
+      applyTheme(saved, false);
+      return;
+    }
+    if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+      applyTheme("dark", false);
+    } else {
+      applyTheme("light", false);
+    }
+  }
+
+  function applyTheme(theme, persist) {
+    var normalized = theme === "dark" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", normalized);
+    var isDark = normalized === "dark";
+    els.themeToggle.setAttribute("aria-pressed", isDark ? "true" : "false");
+    els.themeToggle.setAttribute("aria-label", isDark ? "라이트 테마로 전환" : "다크 테마로 전환");
+    els.themeToggle.textContent = isDark ? "라이트 모드" : "다크 모드";
+    if (persist) {
+      try {
+        window.localStorage.setItem(THEME_KEY, normalized);
+      } catch (e) {
+        // 저장 실패 시 무시
+      }
+    }
+  }
+
+  function supportsCp949() {
+    try {
+      new TextDecoder("euc-kr");
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function decodeCp437(bytes) {
+    var out = new Array(bytes.length);
+    for (var i = 0; i < bytes.length; i++) {
+      out[i] = String.fromCharCode(CP437_TABLE[bytes[i]]);
+    }
+    return out.join("");
+  }
+
+  function hasUtf8Bom(bytes) {
+    return bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF;
+  }
+
+  function decodeBytes(bytes, mode) {
+    if (!bytes || bytes.length === 0) {
+      return {
+        text: "",
+        encoding: mode === "auto" ? "UTF-8 (빈 파일)" : mode.toUpperCase(),
+        reason: "빈 파일입니다."
+      };
+    }
+
+    if (mode === "cp437") {
+      return {
+        text: decodeCp437(bytes),
+        encoding: "CP437",
+        reason: "사용자 수동 선택 (모든 바이트를 CP437 문자표로 매핑함)"
+      };
+    }
+
+    if (mode === "utf-8") {
+      var utf8Bytes = hasUtf8Bom(bytes) ? bytes.subarray(3) : bytes;
+      try {
+        var dec = new TextDecoder("utf-8", { fatal: true });
+        return {
+          text: dec.decode(utf8Bytes),
+          encoding: "UTF-8",
+          reason: hasUtf8Bom(bytes) ? "사용자 수동 선택 (UTF-8 BOM 제거)" : "사용자 수동 선택 (엄격 UTF-8 디코딩 성공)"
+        };
+      } catch (e) {
+        var fallbackDec = new TextDecoder("utf-8", { fatal: false });
+        return {
+          text: fallbackDec.decode(utf8Bytes),
+          encoding: "UTF-8 (일부 손상)",
+          reason: "엄격한 UTF-8 검증에 실패하여 손상 문자를 대체 표시했습니다."
+        };
+      }
+    }
+
+    if (mode === "cp949") {
+      if (!supportsCp949()) {
+        return {
+          text: decodeCp437(bytes),
+          encoding: "CP437 (대체)",
+          reason: "이 브라우저에서는 CP949 디코딩을 지원하지 않습니다."
+        };
+      }
+      try {
+        var cpDec = new TextDecoder("euc-kr");
+        return {
+          text: cpDec.decode(bytes),
+          encoding: "CP949 (EUC-KR)",
+          reason: "사용자 수동 선택 (TextDecoder euc-kr 사용)"
+        };
+      } catch (e) {
+        return {
+          text: decodeCp437(bytes),
+          encoding: "CP437 (대체)",
+          reason: "CP949 디코딩 중 오류가 발생하여 CP437로 표시했습니다."
+        };
+      }
+    }
+
+    // 자동 판별: ① UTF-8 BOM ② 엄격 UTF-8 ③ CP949 지원 시 CP949 ④ CP437 대안
+    if (hasUtf8Bom(bytes)) {
+      try {
+        var bomDec = new TextDecoder("utf-8", { fatal: true });
+        return {
+          text: bomDec.decode(bytes.subarray(3)),
+          encoding: "UTF-8 (BOM)",
+          reason: "UTF-8 BOM(EF BB BF)이 감지되어 BOM을 제거하고 디코딩했습니다."
+        };
+      } catch (e) {
+        var bomLoose = new TextDecoder("utf-8", { fatal: false });
+        return {
+          text: bomLoose.decode(bytes.subarray(3)),
+          encoding: "UTF-8 (BOM, 일부 손상)",
+          reason: "UTF-8 BOM이 감지되었으나 일부 바이트가 손상되었습니다."
+        };
+      }
+    }
+
+    try {
+      var strictUtf8 = new TextDecoder("utf-8", { fatal: true });
+      return {
+        text: strictUtf8.decode(bytes),
+        encoding: "UTF-8",
+        reason: "BOM 없는 엄격한 UTF-8 검증을 통과했습니다."
+      };
+    } catch (e) {
+      // 다음 후보로 진행
+    }
+
+    if (supportsCp949()) {
+      try {
+        var autoCp = new TextDecoder("euc-kr");
+        return {
+          text: autoCp.decode(bytes),
+          encoding: "CP949 (EUC-KR)",
+          reason: "UTF-8 검증 실패 후 브라우저 지원 CP949로 디코딩했습니다. 박스 아트가 깨지면 CP437을 선택하세요."
+        };
+      } catch (e) {
+        // 다음 후보로 진행
+      }
+    }
+
+    return {
+      text: decodeCp437(bytes),
+      encoding: "CP437 (대안)",
+      reason: "UTF-8·CP949 판별이 불가하여 마지막 대안으로 CP437을 적용했습니다."
+    };
+  }function hasBoxDrawingChars(text) {
+    for (var i = 0; i < text.length; i++) {
+      var code = text.charCodeAt(i);
+      if ((code >= 0x2500 && code <= 0x257F) || (code >= 0x2580 && code <= 0x259F)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function splitLinesNormalized(text) {
+    if (!text) return [];
+    var normalized = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    if (normalized.endsWith("\n")) {
+      normalized = normalized.slice(0, -1);
+    }
+    if (normalized.length === 0) return [];
+    return normalized.split("\n");
+  }
+
+  function computeStats(text) {
+    if (!text) {
+      return { lines: 0, chars: 0, maxLine: 0, hasBox: false };
+    }
+    var lines = splitLinesNormalized(text);
+    var maxLine = 0;
+    for (var i = 0; i < lines.length; i++) {
+      if (lines[i].length > maxLine) maxLine = lines[i].length;
+    }
+    return {
+      lines: lines.length,
+      chars: text.length,
+      maxLine: maxLine,
+      hasBox: hasBoxDrawingChars(text)
+    };
+  }
+
+  function countAndBuildHighlightNodes(text, query, caseSensitive) {
+    var frag = document.createDocumentFragment();
+    if (!query) {
+      frag.appendChild(document.createTextNode(text));
+      return { fragment: frag, count: 0 };
+    }
+    var haystack = caseSensitive ? text : text.toLowerCase();
+    var needle = caseSensitive ? query : query.toLowerCase();
+    var pos = 0;
+    var count = 0;
+    var idx = haystack.indexOf(needle, pos);
+    while (idx !== -1) {
+      if (idx > pos) {
+        frag.appendChild(document.createTextNode(text.slice(pos, idx)));
+      }
+      var mark = document.createElement("mark");
+      mark.className = "search-match";
+      mark.appendChild(document.createTextNode(text.slice(idx, idx + query.length)));
+      frag.appendChild(mark);
+      count++;
+      pos = idx + query.length;
+      idx = haystack.indexOf(needle, pos);
+    }
+    if (pos < text.length) {
+      frag.appendChild(document.createTextNode(text.slice(pos)));
+    }
+    return { fragment: frag, count: count };
+  }
+
+  function clearNode(node) {
+    while (node.firstChild) {
+      node.removeChild(node.firstChild);
+    }
+  }
+
+  function renderFileList() {
+    clearNode(els.fileList);
+    for (var i = 0; i < state.files.length; i++) {
+      var item = state.files[i];
+      var li = document.createElement("li");
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "file-item-btn" + (i === state.activeIndex ? " is-active" : "");
+      btn.setAttribute("data-index", String(i));
+      btn.addEventListener("click", (function (idx) {
+        return function () {
+          selectActiveFile(idx);
+        };
+      })(i));
+
+      var nameSpan = document.createElement("span");
+      nameSpan.className = "file-item-name";
+      nameSpan.textContent = item.name;
+      nameSpan.title = item.name;
+
+      var metaSpan = document.createElement("span");
+      metaSpan.className = "file-item-meta";
+      metaSpan.textContent = item.ext.toUpperCase().replace(".", "") + " · " + formatBytes(item.bytes.length);
+
+      btn.appendChild(nameSpan);
+      btn.appendChild(metaSpan);
+      li.appendChild(btn);
+      els.fileList.appendChild(li);
+    }
+  }
+
+  function renderActiveView() {
+    var hasFile = state.activeIndex >= 0 && state.activeIndex < state.files.length;
+    els.exportTxtBtn.disabled = !hasFile;
+    els.exportPngBtn.disabled = !hasFile;
+
+    if (!hasFile) {
+      els.previewEmpty.hidden = false;
+      els.previewPre.hidden = true;
+      clearNode(els.previewPre);
+      els.encodingResult.textContent = "적용 인코딩: -";
+      els.encodingReason.textContent = "판별 근거: 파일을 열면 자동으로 분석합니다.";
+      els.infoName.textContent = "-";
+      els.infoExt.textContent = "-";
+      els.infoSize.textContent = "-";
+      els.infoLines.textContent = "-";
+      els.infoChars.textContent = "-";
+      els.infoMaxLine.textContent = "-";
+      els.infoEncoding.textContent = "-";
+      els.infoBoxChars.textContent = "-";
+      els.searchMeta.textContent = "일치 항목: 0개";
+      return;
+    }
+
+    var file = state.files[state.activeIndex];
+    var decoded = decodeBytes(file.bytes, state.encodingMode);
+    state.decodedText = decoded.text;
+    state.detectedEncoding = decoded.encoding;
+    state.detectedReason = decoded.reason;
+
+    els.encodingResult.textContent = "적용 인코딩: " + decoded.encoding;
+    els.encodingReason.textContent = "판별 근거: " + decoded.reason;
+
+    var stats = computeStats(decoded.text);
+    els.infoName.textContent = file.name;
+    els.infoExt.textContent = file.ext || "-";
+    els.infoSize.textContent = formatBytes(file.bytes.length) + " (" + file.bytes.length.toLocaleString("ko-KR") + " B)";
+    els.infoLines.textContent = stats.lines.toLocaleString("ko-KR") + "줄";
+    els.infoChars.textContent = stats.chars.toLocaleString("ko-KR") + "자";
+    els.infoMaxLine.textContent = stats.maxLine.toLocaleString("ko-KR") + "자";
+    els.infoEncoding.textContent = decoded.encoding;
+    els.infoBoxChars.textContent = stats.hasBox ? "포함됨" : "없음";
+
+    els.previewPre.style.fontSize = state.fontSize + "px";
+    els.previewPre.style.tabSize = state.tab4 ? "4" : "8";
+    if (state.wrap) els.previewPre.classList.add("is-wrap");
+    else els.previewPre.classList.remove("is-wrap");
+
+    clearNode(els.previewPre);
+    if (file.bytes.length === 0) {
+      els.previewEmpty.textContent = "빈 파일입니다. 표시할 내용이 없습니다.";
+      els.previewEmpty.hidden = false;
+      els.previewPre.hidden = true;
+      els.searchMeta.textContent = "일치 항목: 0개";
+      return;
+    }
+
+    els.previewEmpty.hidden = true;
+    els.previewPre.hidden = false;
+
+    var result = countAndBuildHighlightNodes(decoded.text, state.searchQuery, state.searchCase);
+    els.previewPre.appendChild(result.fragment);
+    els.searchMeta.textContent = state.searchQuery
+      ? "일치 항목: " + result.count.toLocaleString("ko-KR") + "개"
+      : "일치 항목: 0개";
+  }
+
+  function selectActiveFile(index) {
+    if (index < 0 || index >= state.files.length) return;
+    state.activeIndex = index;
+    renderFileList();
+    renderActiveView();
+    setStatus("파일을 열었습니다: " + state.files[index].name, "ok");
+  }
+
+  function readFileAsUint8Array(file) {
+    if (typeof file.arrayBuffer === "function") {
+      return file.arrayBuffer().then(function (buf) {
+        return new Uint8Array(buf);
+      });
+    }
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        resolve(new Uint8Array(reader.result));
+      };
+      reader.onerror = function () {
+        reject(new Error("파일을 읽는 중 오류가 발생했습니다."));
+      };
+      reader.onabort = function () {
+        reject(new Error("파일 읽기가 취소되었습니다."));
+      };
+      reader.readAsArrayBuffer(file);
+    });
+  }
+
+  function handleFiles(fileList) {
+    if (!fileList || fileList.length === 0) return;
+    var rejectedMessages = [];
+    var accepted = [];
+
+    for (var i = 0; i < fileList.length; i++) {
+      var f = fileList[i];
+      if (!isAllowedExtension(f.name)) {
+        rejectedMessages.push("지원하지 않는 파일 형식입니다. .nfo, .diz, .txt 파일을 선택해 주세요. (" + f.name + ")");
+        continue;
+      }
+      if (f.size > MAX_FILE_BYTES) {
+        rejectedMessages.push("안정적인 표시를 위해 파일당 최대 10MB까지 지원합니다. (" + f.name + ")");
+        continue;
+      }
+      accepted.push(f);
+    }
+
+    if (accepted.length === 0) {
+      setStatus(rejectedMessages[0] || "열 수 있는 파일이 없습니다.", "error");
+      return;
+    }
+
+    var tasks = accepted.map(function (f) {
+      return readFileAsUint8Array(f).then(function (bytes) {
+        return {
+          name: f.name,
+          ext: getFileExt(f.name),
+          bytes: bytes
+        };
+      });
+    });
+
+    Promise.all(tasks).then(function (loaded) {
+      var firstNewIdx = state.files.length;
+      for (var j = 0; j < loaded.length; j++) {
+        state.files.push(loaded[j]);
+      }
+      state.activeIndex = firstNewIdx;
+      renderFileList();
+      renderActiveView();
+      if (rejectedMessages.length > 0) {
+        setStatus(loaded.length + "개 파일을 열었습니다. 일부 파일은 제외되었습니다: " + rejectedMessages[0], "warn");
+      } else {
+        setStatus(loaded.length + "개 파일을 열었습니다.", "ok");
+      }
+    }).catch(function () {
+      setStatus("파일을 읽는 중 오류가 발생했습니다. 메모리 부족 또는 읽기 권한을 확인해 주세요.", "error");
+    });
+  }
+
+  function triggerDownloadBlob(blob, fileName) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () {
+      URL.revokeObjectURL(url);
+    }, 1000);
+  }
+
+  function exportTxt() {
+    if (state.activeIndex < 0) return;
+    var file = state.files[state.activeIndex];
+    var blob = new Blob([state.decodedText], { type: "text/plain;charset=utf-8" });
+    triggerDownloadBlob(blob, getBaseName(file.name) + ".txt");
+    setStatus("UTF-8 TXT 파일을 저장했습니다.", "ok");
+  }
+
+  function checkCanvasSize(width, height) {
+    if (width <= 0 || height <= 0) return { ok: false, reason: "잘못된 캔버스 크기입니다." };
+    if (width > MAX_CANVAS_DIM || height > MAX_CANVAS_DIM) {
+      return { ok: false, reason: "이미지 크기가 브라우저 안전 상한(" + MAX_CANVAS_DIM + "px)을 초과했습니다." };
+    }
+    if (width * height > MAX_CANVAS_PIXELS) {
+      return { ok: false, reason: "이미지 픽셀 수가 메모리 안전 상한을 초과했습니다." };
+    }
+    return { ok: true, reason: "OK" };
+  }
+
+  function exportPng() {
+    if (state.activeIndex < 0) return;
+    var file = state.files[state.activeIndex];
+    var lines = splitLinesNormalized(state.decodedText);
+    if (lines.length === 0) lines = [""];
+
+    var pad = 20;
+    var fontSize = state.fontSize;
+    var lineHeight = Math.round(fontSize * 1.25);
+    var tabSpaces = state.tab4 ? "    " : "        ";
+    var expanded = lines.map(function (ln) {
+      return ln.replace(/\t/g, tabSpaces);
+    });
+
+    var measureCanvas = document.createElement("canvas");
+    var mCtx = measureCanvas.getContext("2d");
+    if (!mCtx) {
+      setStatus("이 브라우저에서 캔버스 2D 컨텍스트를 생성할 수 없습니다.", "error");
+      return;
+    }
+    var fontSpec = fontSize + 'px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace';
+    mCtx.font = fontSpec;
+    var maxW = 0;
+    for (var i = 0; i < expanded.length; i++) {
+      var w = Math.ceil(mCtx.measureText(expanded[i]).width);
+      if (w > maxW) maxW = w;
+    }
+
+    var width = Math.max(240, maxW + pad * 2);
+    var height = Math.max(80, expanded.length * lineHeight + pad * 2);
+    var clipped = false;
+    if (width > MAX_CANVAS_DIM) {
+      width = MAX_CANVAS_DIM;
+      clipped = true;
+    }
+    var check = checkCanvasSize(width, height);
+    if (!check.ok) {
+      setStatus("PNG 저장 실패: " + check.reason, "error");
+      return;
+    }
+
+    var canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    var ctx = canvas.getContext("2d");
+    if (!ctx) {
+      setStatus("캔버스 그리기에 실패했습니다.", "error");
+      return;
+    }
+
+    var isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    ctx.fillStyle = isDark ? "#0b1120" : "#ffffff";
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = isDark ? "#e2e8f0" : "#111827";
+    ctx.font = fontSpec;
+    ctx.textBaseline = "top";
+
+    for (var j = 0; j < expanded.length; j++) {
+      ctx.fillText(expanded[j], pad, pad + j * lineHeight);
+    }
+
+    var outName = getBaseName(file.name) + ".png";
+    if (typeof canvas.toBlob === "function") {
+      canvas.toBlob(function (blob) {
+        if (!blob) {
+          setStatus("PNG 변환에 실패했습니다.", "error");
+          return;
+        }
+        triggerDownloadBlob(blob, outName);
+        setStatus(clipped ? "PNG를 저장했습니다. 최대 폭을 넘는 줄은 잘렸습니다." : "PNG 이미지를 저장했습니다.", clipped ? "warn" : "ok");
+      }, "image/png");
+    } else {
+      try {
+        var dataUrl = canvas.toDataURL("image/png");
+        var a = document.createElement("a");
+        a.href = dataUrl;
+        a.download = outName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setStatus(clipped ? "PNG를 저장했습니다. 최대 폭을 넘는 줄은 잘렸습니다." : "PNG 이미지를 저장했습니다.", clipped ? "warn" : "ok");
+      } catch (e) {
+        setStatus("PNG 변환 중 오류가 발생했습니다.", "error");
+      }
+    }
+  }
+
+  function runSelfTests() {
+    var results = [];
+    function addTest(name, fn) {
+      try {
+        var res = fn();
+        results.push({ name: name, pass: !!res.pass, detail: res.detail || "" });
+      } catch (e) {
+        results.push({ name: name, pass: false, detail: "예외: " + (e && e.message ? e.message : String(e)) });
+      }
+    }
+
+    addTest("1. UTF-8 BOM 디코딩 및 BOM 제거", function () {
+      var bytes = new Uint8Array([0xEF, 0xBB, 0xBF, 0x48, 0x69]);
+      var r = decodeBytes(bytes, "auto");
+      return { pass: r.text === "Hi" && r.text.charCodeAt(0) !== 0xFEFF, detail: "결과='" + r.text + "', 인코딩=" + r.encoding };
+    });
+
+    addTest("2. 엄격 UTF-8 정상 판별", function () {
+      var bytes = new TextEncoder().encode("한글 UTF-8");
+      var r = decodeBytes(bytes, "auto");
+      return { pass: r.encoding === "UTF-8" && r.text === "한글 UTF-8", detail: "인코딩=" + r.encoding };
+    });
+
+    addTest("3. 잘못된 UTF-8 바이트 엄격 판별 실패", function () {
+      var bytes = new Uint8Array([0xFF, 0xFE, 0x80]);
+      var r = decodeBytes(bytes, "auto");
+      return { pass: r.encoding !== "UTF-8", detail: "판별 결과=" + r.encoding };
+    });
+
+    addTest("4. CP949 한글 디코딩(지원 시)", function () {
+      if (!supportsCp949()) {
+        return { pass: true, detail: "브라우저 미지원으로 건너뜀" };
+      }
+      var bytes = new Uint8Array([0xC7, 0xD1, 0xB1, 0xDB]); // 한글
+      var r = decodeBytes(bytes, "cp949");
+      return { pass: r.text === "한글", detail: "결과='" + r.text + "'" };
+    });
+
+    addTest("5. CP437 박스 문자 매핑", function () {
+      var bytes = new Uint8Array([0xDA, 0xC4, 0xBF, 0xB3, 0xC0, 0xD9]);
+      var txt = decodeCp437(bytes);
+      var expected = "┌─┐│└┘";
+      return { pass: txt === expected, detail: "결과=" + txt };
+    });
+
+    addTest("6. CRLF/LF 줄 수 계산", function () {
+      var st1 = computeStats("a\r\nb\r\n");
+      var st2 = computeStats("a\nb\nc");
+      return { pass: st1.lines === 2 && st2.lines === 3, detail: "CRLF=" + st1.lines + ", LF=" + st2.lines };
+    });
+
+    addTest("7. 빈 파일 처리", function () {
+      var r = decodeBytes(new Uint8Array([]), "auto");
+      var st = computeStats(r.text);
+      return { pass: r.text === "" && st.lines === 0, detail: "줄 수=" + st.lines };
+    });
+
+    addTest("8. 확장자 대소문자 및 거부", function () {
+      var ok1 = isAllowedExtension("TEST.NFO");
+      var ok2 = isAllowedExtension("info.DiZ");
+      var bad = !isAllowedExtension("malware.exe");
+      return { pass: ok1 && ok2 && bad, detail: "NFO=" + ok1 + ", DiZ=" + ok2 + ", exe 거부=" + bad };
+    });
+
+    addTest("9. 검색 결과 개수", function () {
+      var r = countAndBuildHighlightNodes("abc ABC abc", "abc", false);
+      var rCase = countAndBuildHighlightNodes("abc ABC abc", "abc", true);
+      return { pass: r.count === 3 && rCase.count === 2, detail: "무시=" + r.count + ", 구분=" + rCase.count };
+    });
+
+    addTest("10. XSS 문자열 안전 렌더링", function () {
+      var payload = "<img src=x onerror=alert(1)>";
+      var holder = document.createElement("div");
+      var r = countAndBuildHighlightNodes(payload, "", false);
+      holder.appendChild(r.fragment);
+      var hasImg = holder.querySelectorAll("img").length > 0;
+      return { pass: !hasImg && holder.textContent === payload, detail: "img 생성=" + hasImg };
+    });
+
+    addTest("11. PNG 캔버스 크기 상한 검사", function () {
+      var okSmall = checkCanvasSize(800, 600).ok;
+      var failBig = !checkCanvasSize(99999, 99999).ok;
+      return { pass: okSmall && failBig, detail: "정상 통과=" + okSmall + ", 초과 차단=" + failBig };
+    });
+
+    clearNode(els.testList);
+    var passed = 0;
+    for (var i = 0; i < results.length; i++) {
+      var item = results[i];
+      if (item.pass) passed++;
+      var li = document.createElement("li");
+      li.className = "test-item " + (item.pass ? "is-pass" : "is-fail");
+      var badge = document.createElement("span");
+      badge.className = "test-badge";
+      badge.textContent = item.pass ? "[성공]" : "[실패]";
+      li.appendChild(badge);
+      li.appendChild(document.createTextNode(item.name + (item.detail ? " — " + item.detail : "")));
+      els.testList.appendChild(li);
+    }
+    els.testSummary.textContent = "테스트 완료: " + passed + " / " + results.length + "개 통과";
+  }
+
+  function bindEvents() {
+    els.themeToggle.addEventListener("click", function () {
+      var current = document.documentElement.getAttribute("data-theme");
+      applyTheme(current === "dark" ? "light" : "dark", true);
+    });
+
+    els.fileSelectBtn.addEventListener("click", function () {
+      els.fileInput.click();
+    });
+
+    els.fileInput.addEventListener("change", function () {
+      handleFiles(els.fileInput.files);
+      els.fileInput.value = "";
+    });
+
+    els.dropZone.addEventListener("dragover", function (e) {
+      e.preventDefault();
+      els.dropZone.classList.add("is-dragover");
+    });
+
+    els.dropZone.addEventListener("dragleave", function () {
+      els.dropZone.classList.remove("is-dragover");
+    });
+
+    els.dropZone.addEventListener("drop", function (e) {
+      e.preventDefault();
+      els.dropZone.classList.remove("is-dragover");
+      if (e.dataTransfer && e.dataTransfer.files) {
+        handleFiles(e.dataTransfer.files);
+      }
+    });
+
+    els.encodingSelect.addEventListener("change", function () {
+      state.encodingMode = els.encodingSelect.value;
+      renderActiveView();
+    });
+
+    els.fontSizeRange.addEventListener("input", function () {
+      state.fontSize = Number(els.fontSizeRange.value);
+      els.fontSizeValue.textContent = state.fontSize + "px";
+      els.previewPre.style.fontSize = state.fontSize + "px";
+    });
+
+    els.wrapToggle.addEventListener("change", function () {
+      state.wrap = els.wrapToggle.checked;
+      if (state.wrap) els.previewPre.classList.add("is-wrap");
+      else els.previewPre.classList.remove("is-wrap");
+    });
+
+    els.tabWidthToggle.addEventListener("change", function () {
+      state.tab4 = els.tabWidthToggle.checked;
+      els.previewPre.style.tabSize = state.tab4 ? "4" : "8";
+    });
+
+    els.searchInput.addEventListener("input", function () {
+      state.searchQuery = els.searchInput.value;
+      renderActiveView();
+    });
+
+    els.searchCase.addEventListener("change", function () {
+      state.searchCase = els.searchCase.checked;
+      renderActiveView();
+    });
+
+    els.exportTxtBtn.addEventListener("click", exportTxt);
+    els.exportPngBtn.addEventListener("click", exportPng);
+    els.runTestsBtn.addEventListener("click", runSelfTests);
+  }
+
+  loadInitialTheme();
+  bindEvents();
+  renderActiveView();
+})();
+</script>
+</body>
+</html>
