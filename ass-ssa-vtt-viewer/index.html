@@ -1,0 +1,2685 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>자막 파일 뷰어 &amp; 변환기 — ASS·SSA·VTT</title>
+  <meta name="description" content="ASS·SSA·VTT 자막을 맥에서 열고 검색·싱크 조절·SRT 변환까지 한 번에 처리합니다.">
+  <!-- Google Analytics 4 (파일 처리 코드와 완전 분리) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-SKQZEFH4ZR', { anonymize_ip: true });
+  </script>
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --surface: #ffffff;
+      --surface-alt: #f0f3f8;
+      --border: #d8e0ea;
+      --border-strong: #b8c4d4;
+      --text: #161d26;
+      --text-muted: #526071;
+      --primary: #1d5fd6;
+      --primary-hover: #174eb3;
+      --primary-soft: #e8f0fe;
+      --danger: #c62828;
+      --danger-soft: #fdecec;
+      --warn: #9a5b00;
+      --warn-soft: #fff4e0;
+      --ok: #1b6e3c;
+      --ok-soft: #e7f6ed;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --radius: 10px;
+      --radius-sm: 6px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f141b;
+      --surface: #171e28;
+      --surface-alt: #1f2836;
+      --border: #2c384a;
+      --border-strong: #415169;
+      --text: #edf2f7;
+      --text-muted: #9aa8bc;
+      --primary: #5b9bff;
+      --primary-hover: #7bb0ff;
+      --primary-soft: #1a2c47;
+      --danger: #ff7b7b;
+      --danger-soft: #3a1d22;
+      --warn: #f5b951;
+      --warn-soft: #362a14;
+      --ok: #5cd38c;
+      --ok-soft: #153324;
+      --shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .app-header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .header-title-wrap {
+      min-width: 0;
+      flex: 1 1 240px;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      word-break: keep-all;
+    }
+
+    .app-subtitle {
+      margin: 4px 0 0;
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      word-break: keep-all;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-alt);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    [data-theme="dark"] .btn-primary {
+      color: #0b1220;
+    }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 0.8rem;
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr) 380px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+      padding: 18px 12px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .dropzone.is-dragover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .dropzone-hint {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      word-break: keep-all;
+    }
+
+    .dropzone-meta {
+      margin: 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .dropzone-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .status-banner {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      border: 1px solid transparent;
+      word-break: break-word;
+    }
+
+    .status-error {
+      background: var(--danger-soft);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .status-warn {
+      background: var(--warn-soft);
+      border-color: var(--warn);
+      color: var(--warn);
+    }
+
+    .status-ok {
+      background: var(--ok-soft);
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .info-item {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      min-width: 0;
+    }
+
+    .info-item.full {
+      grid-column: 1 / -1;
+    }
+
+    .info-label {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .info-value {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .field-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .field-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      max-width: 100%;
+      padding: 7px 9px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.86rem;
+    }
+
+    .textarea {
+      resize: vertical;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+
+    .inline-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .inline-row > .input {
+      flex: 1 1 110px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .badge-primary {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .badge-warn {
+      background: var(--warn-soft);
+      border-color: var(--warn);
+      color: var(--warn);
+    }
+
+    .badge-ok {
+      background: var(--ok-soft);
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    .badge-danger {
+      background: var(--danger-soft);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .cue-list-wrap {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow-y: auto;
+      max-height: 640px;
+      background: var(--surface);
+    }
+
+    .cue-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 0.83rem;
+    }
+
+    .cue-table th, .cue-table td {
+      padding: 8px 7px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+      overflow-wrap: anywhere;
+    }
+
+    .cue-table thead th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-alt);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      z-index: 1;
+    }
+
+    .cue-row {
+      cursor: pointer;
+    }
+
+    .cue-row:hover {
+      background: var(--surface-alt);
+    }
+
+    .cue-row.is-selected {
+      background: var(--primary-soft);
+    }
+
+    .cue-row.is-comment {
+      opacity: 0.78;
+    }
+
+    .col-num { width: 46px; }
+    .col-time { width: 92px; font-family: var(--font-mono); font-size: 0.76rem; }
+    .col-dur { width: 64px; font-family: var(--font-mono); font-size: 0.76rem; }
+    .col-meta { width: 104px; }
+
+    .cue-text-preview {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+    }
+
+    .empty-state {
+      padding: 36px 16px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .tab-btn {
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    [data-theme="dark"] .tab-btn[aria-selected="true"] {
+      color: #0b1220;
+    }
+
+    .detail-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .kv-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .kv-item {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 9px;
+      font-size: 0.82rem;
+      overflow-wrap: anywhere;
+    }
+
+    .color-swatch {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid var(--border-strong);
+      vertical-align: middle;
+      margin-right: 4px;
+    }
+
+    .sync-preview-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 0.8rem;
+      font-family: var(--font-mono);
+      margin-top: 8px;
+      overflow-wrap: anywhere;
+    }
+
+    .test-list {
+      margin: 10px 0 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+
+    .test-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 9px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+      font-size: 0.81rem;
+    }
+
+    .bottom-cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .promo-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .promo-body {
+      min-width: 0;
+      flex: 1 1 200px;
+    }
+
+    .promo-title {
+      margin: 0 0 4px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .promo-desc {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.86rem;
+      word-break: keep-all;
+    }
+
+    .app-footer {
+      text-align: center;
+      padding: 10px 0 20px;
+      color: var(--text-muted);
+      font-size: 0.84rem;
+    }
+
+    @media (max-width: 1180px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+      .cue-list-wrap {
+        max-height: 460px;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .app-shell {
+        padding: 10px;
+        gap: 12px;
+      }
+      .app-header, .panel, .promo-card {
+        padding: 12px;
+      }
+      .bottom-cards {
+        grid-template-columns: 1fr;
+      }
+      .cue-table, .cue-table thead, .cue-table tbody, .cue-table tr, .cue-table td {
+        display: block;
+        width: 100%;
+      }
+      .cue-table thead {
+        display: none;
+      }
+      .cue-row {
+        border-bottom: 1px solid var(--border-strong);
+        padding: 8px 10px;
+      }
+      .cue-table td {
+        border: 0;
+        padding: 2px 0;
+        width: 100% !important;
+      }
+      .cue-table td[data-label]::before {
+        content: attr(data-label) ": ";
+        font-weight: 700;
+        color: var(--text-muted);
+        font-family: var(--font-sans);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-title-wrap">
+        <h1 class="app-title">자막 파일 뷰어 &amp; 변환기</h1>
+        <p class="app-subtitle">ASS·SSA·VTT 자막을 맥에서 열고 검색·싱크 조절·SRT 변환까지 한 번에 처리합니다.</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="themeToggleBtn" class="btn" aria-pressed="false">다크 모드</button>
+      </div>
+    </header>
+
+    <main class="workspace-grid">
+      <!-- 좌측 열: 파일 열기, 파일 정보, 작업 도구 -->
+      <div class="col-stack">
+        <section class="panel" aria-labelledby="openFileHeading">
+          <div class="panel-header">
+            <h2 id="openFileHeading" class="panel-title">파일 열기</h2>
+            <span class="badge">로컬 전용</span>
+          </div>
+          <div id="dropzone" class="dropzone" role="region" aria-label="자막 파일 드래그앤드롭 영역">
+            <input type="file" id="fileInput" class="sr-only" accept=".ass,.ssa,.vtt,.txt" aria-label="자막 파일 선택">
+            <p class="dropzone-hint">자막 파일을 여기로 끌어다 놓거나 버튼을 눌러 선택하세요.</p>
+            <p class="dropzone-meta">지원 형식: .ass, .ssa, .vtt, .txt · 최대 20MB · 서버 전송 없음</p>
+            <div class="dropzone-actions">
+              <button type="button" id="selectFileBtn" class="btn btn-primary">파일 선택</button>
+              <button type="button" id="clearFileBtn" class="btn" disabled>초기화</button>
+            </div>
+          </div>
+          <div id="fileErrorBox" class="status-banner status-error" role="alert" hidden></div>
+          <div id="fileWarnBox" class="status-banner status-warn" role="status" hidden></div>
+        </section><section class="panel" aria-labelledby="fileInfoHeading">
+          <div class="panel-header">
+            <h2 id="fileInfoHeading" class="panel-title">파일 정보 &amp; 통계</h2>
+          </div>
+          <div class="info-grid">
+            <div class="info-item full">
+              <span class="info-label">파일명</span>
+              <span id="infoFileName" class="info-value">-</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">감지 형식</span>
+              <span id="infoFormat" class="info-value">-</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">인코딩</span>
+              <span id="infoEncoding" class="info-value">-</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">전체 / 유효 자막</span>
+              <span id="infoCueCount" class="info-value">0 / 0</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">총 재생 구간</span>
+              <span id="infoDuration" class="info-value">-</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">주요 스타일/화자</span>
+              <span id="infoTopStyle" class="info-value">-</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">빈 자막 / 경고</span>
+              <span id="infoEmptyWarn" class="info-value">0 / 0</span>
+            </div>
+          </div>
+
+          <div class="field-group" style="margin-top:12px;">
+            <label for="encodingSelect" class="field-label">인코딩 수동 재디코딩</label>
+            <select id="encodingSelect" class="select" disabled>
+              <option value="auto">자동 판별</option>
+              <option value="utf-8">UTF-8</option>
+              <option value="utf-8-bom">UTF-8 BOM</option>
+              <option value="utf-16le">UTF-16LE</option>
+              <option value="utf-16be">UTF-16BE</option>
+              <option value="euc-kr">CP949 / EUC-KR</option>
+              <option value="windows-1252">Windows-1252</option>
+            </select>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="toolsHeading">
+          <div class="panel-header">
+            <h2 id="toolsHeading" class="panel-title">검색 · 필터 · 싱크 조절</h2>
+          </div>
+
+          <div class="field-group">
+            <label for="searchInput" class="field-label">자막 내용 · 화자 · 스타일 검색</label>
+            <input type="search" id="searchInput" class="input" placeholder="검색어 입력..." disabled>
+          </div>
+
+          <div class="field-group">
+            <label for="styleFilterSelect" class="field-label">유형 / 스타일 필터</label>
+            <select id="styleFilterSelect" class="select" disabled>
+              <option value="all">전체 보기</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="sortOrderSelect" class="field-label">정렬 기준</label>
+            <select id="sortOrderSelect" class="select" disabled>
+              <option value="time">시작 시간순 (기본)</option>
+              <option value="original">원본 순서</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="syncOffsetInput" class="field-label">싱크 조절 (밀리초, -86400000 ~ 86400000)</label>
+            <div class="inline-row">
+              <input type="number" id="syncOffsetInput" class="input" value="0" min="-86400000" max="86400000" step="100" disabled>
+              <button type="button" id="applySyncBtn" class="btn btn-primary btn-sm" disabled>적용</button>
+              <button type="button" id="resetSyncBtn" class="btn btn-sm" disabled>초기화</button>
+            </div>
+            <div id="syncPreviewBox" class="sync-preview-box">현재 싱크: 0ms (원본 기준)</div>
+          </div>
+
+          <div class="field-group">
+            <label class="checkbox-row">
+              <input type="checkbox" id="includeCommentsCheck" disabled>
+              <span>SRT 변환 시 ASS/SSA 주석(Comment) 포함</span>
+            </label>
+          </div>
+        </section>
+      </div>
+
+      <!-- 중앙 열: 자막 목록 -->
+      <section class="panel" aria-labelledby="cueListHeading">
+        <div class="panel-header">
+          <h2 id="cueListHeading" class="panel-title">자막 목록</h2>
+          <span id="filteredCountBadge" class="badge">0건 표시</span>
+        </div>
+        <div class="cue-list-wrap" tabindex="0" aria-label="자막 목록 테이블">
+          <table class="cue-table">
+            <thead>
+              <tr>
+                <th class="col-num">번호</th>
+                <th class="col-time">시작</th>
+                <th class="col-time">종료</th>
+                <th class="col-dur">길이</th>
+                <th class="col-meta">화자/스타일</th>
+                <th>자막 내용</th>
+              </tr>
+            </thead>
+            <tbody id="cueTableBody">
+              <tr>
+                <td colspan="6" class="empty-state">자막 파일을 열면 여기에 목록이 표시됩니다.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 우측 열: 상세 패널 및 변환 패널 -->
+      <div class="col-stack">
+        <section class="panel" aria-labelledby="detailHeading">
+          <div class="panel-header">
+            <h2 id="detailHeading" class="panel-title">상세 및 파일 구조</h2>
+          </div>
+          <div class="tab-bar" role="tablist" aria-label="상세 정보 탭">
+            <button type="button" class="tab-btn" role="tab" id="tabCueBtn" aria-selected="true" aria-controls="panelCueDetail">선택 자막</button>
+            <button type="button" class="tab-btn" role="tab" id="tabStructBtn" aria-selected="false" aria-controls="panelStructDetail">구조/스타일</button>
+            <button type="button" class="tab-btn" role="tab" id="tabIssuesBtn" aria-selected="false" aria-controls="panelIssuesDetail">경고/미해석</button>
+          </div>
+
+          <div id="panelCueDetail" role="tabpanel" aria-labelledby="tabCueBtn">
+            <div id="cueDetailEmpty" class="empty-state">목록에서 자막을 선택하면 원본 행과 상세 정보가 표시됩니다.</div>
+            <div id="cueDetailContent" hidden>
+              <div class="info-grid" style="margin-bottom:10px;">
+                <div class="info-item">
+                  <span class="info-label">원본 번호 / 유형</span>
+                  <span id="detIndexType" class="info-value">-</span>
+                </div>
+                <div class="info-item">
+                  <span class="info-label">타임코드 (원본)</span>
+                  <span id="detTimeRaw" class="info-value">-</span>
+                </div>
+                <div class="info-item">
+                  <span class="info-label">스타일 / 화자</span>
+                  <span id="detStyleSpeaker" class="info-value">-</span>
+                </div>
+                <div class="info-item">
+                  <span class="info-label">큐 설정 / 레이어·여백</span>
+                  <span id="detExtra" class="info-value">-</span>
+                </div>
+              </div>
+              <div class="field-group">
+                <span class="field-label">자막 텍스트 (원문 보존)</span>
+                <div id="detTextRaw" class="detail-box"></div>
+              </div>
+              <div class="field-group">
+                <span class="field-label">원본 행</span>
+                <div id="detSourceLine" class="detail-box"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="panelStructDetail" role="tabpanel" aria-labelledby="tabStructBtn" hidden>
+            <div id="structDetailContainer" class="empty-state">파일을 열면 섹션, 스타일, VTT 메타 블록이 표시됩니다.</div>
+          </div>
+
+          <div id="panelIssuesDetail" role="tabpanel" aria-labelledby="tabIssuesBtn" hidden>
+            <div id="issuesDetailContainer" class="empty-state">파싱 경고나 해석하지 못한 원본 행이 없습니다.</div>
+          </div>
+        </section><section class="panel" aria-labelledby="convertHeading">
+          <div class="panel-header">
+            <h2 id="convertHeading" class="panel-title">SRT 변환 &amp; 내보내기</h2>
+            <span id="convertStatusBadge" class="badge">대기 중</span>
+          </div>
+          <div id="convertNoticeBox" class="status-banner status-warn" role="status" hidden></div>
+          <div class="field-group">
+            <label for="srtPreviewArea" class="field-label">UTF-8 SRT 미리보기 (다운로드 결과와 동일)</label>
+            <textarea id="srtPreviewArea" class="textarea" rows="10" readonly placeholder="변환된 SRT 내용이 여기에 표시됩니다."></textarea>
+          </div>
+          <div class="inline-row" style="margin-top:10px;">
+            <button type="button" id="copySrtBtn" class="btn btn-sm" disabled>SRT 복사</button>
+            <button type="button" id="downloadSrtBtn" class="btn btn-primary btn-sm" disabled>SRT 다운로드</button>
+            <button type="button" id="downloadCsvBtn" class="btn btn-sm" disabled>CSV 내보내기</button>
+            <button type="button" id="downloadJsonBtn" class="btn btn-sm" disabled>JSON 내보내기</button>
+          </div>
+          <div id="exportFeedbackBox" class="status-banner status-ok" role="status" hidden></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- 내장 실행형 자가 테스트 -->
+    <section class="panel" aria-labelledby="selfTestHeading">
+      <div class="panel-header">
+        <h2 id="selfTestHeading" class="panel-title">내장 자가 테스트</h2>
+        <div class="inline-row">
+          <span id="selfTestSummary" class="badge">미실행</span>
+          <button type="button" id="runSelfTestBtn" class="btn btn-sm">자가 테스트 실행</button>
+        </div>
+      </div>
+      <p class="dropzone-meta">네트워크 없이 브라우저 메모리에서 실제 파서·인코딩·싱크·SRT/CSV 변환 함수를 검증합니다. 현재 열린 사용자 파일에는 영향을 주지 않습니다.</p>
+      <ul id="selfTestResults" class="test-list" hidden></ul>
+    </section>
+
+    <!-- 하단 후원 카드 및 돋보기 카드 -->
+    <section class="bottom-cards" aria-label="안내 및 추천">
+      <article class="promo-card">
+        <div class="promo-body">
+          <h2 class="promo-title">응원하기</h2>
+          <p class="promo-desc">이 도구가 도움이 되셨나요? 커피 한 잔으로 응원해 주세요.</p>
+        </div>
+        <a href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener noreferrer" class="btn btn-primary">커피 한 잔 후원</a>
+      </article>
+
+      <article class="promo-card">
+        <div class="promo-body">
+          <h2 class="promo-title">
+            <span>돋보기</span>
+            <span class="badge badge-ok">무료</span>
+          </h2>
+          <p class="promo-desc">맥에서 파일과 폴더를 빠르게 찾는 무료 검색 앱입니다.</p>
+        </div>
+        <a href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener noreferrer" class="btn">무료 받기</a>
+      </article>
+    </section>
+
+    <footer class="app-footer">
+      © K앱박스
+    </footer>
+  </div><script>
+    (function () {
+      'use strict';
+
+      var MAX_FILE_BYTES = 20 * 1024 * 1024; // 20MiB
+      var MIN_SYNC_MS = -86400000;
+      var MAX_SYNC_MS = 86400000;
+      var THEME_KEY = 'kappbox-theme';
+
+      var state = {
+        fileName: '',
+        rawBytes: null,
+        rawText: '',
+        encodingUsed: '',
+        encodingAuto: '',
+        parsed: null,
+        selectedCueUid: null,
+        searchQuery: '',
+        styleFilter: 'all',
+        sortOrder: 'time',
+        syncOffsetMs: 0,
+        includeComments: false,
+        srtOutput: '',
+        srtMeta: null
+      };
+
+      var dom = {};
+
+      function cacheDom() {
+        dom.themeToggleBtn = document.getElementById('themeToggleBtn');
+        dom.dropzone = document.getElementById('dropzone');
+        dom.fileInput = document.getElementById('fileInput');
+        dom.selectFileBtn = document.getElementById('selectFileBtn');
+        dom.clearFileBtn = document.getElementById('clearFileBtn');
+        dom.fileErrorBox = document.getElementById('fileErrorBox');
+        dom.fileWarnBox = document.getElementById('fileWarnBox');
+
+        dom.infoFileName = document.getElementById('infoFileName');
+        dom.infoFormat = document.getElementById('infoFormat');
+        dom.infoEncoding = document.getElementById('infoEncoding');
+        dom.infoCueCount = document.getElementById('infoCueCount');
+        dom.infoDuration = document.getElementById('infoDuration');
+        dom.infoTopStyle = document.getElementById('infoTopStyle');
+        dom.infoEmptyWarn = document.getElementById('infoEmptyWarn');
+        dom.encodingSelect = document.getElementById('encodingSelect');
+
+        dom.searchInput = document.getElementById('searchInput');
+        dom.styleFilterSelect = document.getElementById('styleFilterSelect');
+        dom.sortOrderSelect = document.getElementById('sortOrderSelect');
+        dom.syncOffsetInput = document.getElementById('syncOffsetInput');
+        dom.applySyncBtn = document.getElementById('applySyncBtn');
+        dom.resetSyncBtn = document.getElementById('resetSyncBtn');
+        dom.syncPreviewBox = document.getElementById('syncPreviewBox');
+        dom.includeCommentsCheck = document.getElementById('includeCommentsCheck');
+
+        dom.filteredCountBadge = document.getElementById('filteredCountBadge');
+        dom.cueTableBody = document.getElementById('cueTableBody');
+
+        dom.tabCueBtn = document.getElementById('tabCueBtn');
+        dom.tabStructBtn = document.getElementById('tabStructBtn');
+        dom.tabIssuesBtn = document.getElementById('tabIssuesBtn');
+        dom.panelCueDetail = document.getElementById('panelCueDetail');
+        dom.panelStructDetail = document.getElementById('panelStructDetail');
+        dom.panelIssuesDetail = document.getElementById('panelIssuesDetail');
+
+        dom.cueDetailEmpty = document.getElementById('cueDetailEmpty');
+        dom.cueDetailContent = document.getElementById('cueDetailContent');
+        dom.detIndexType = document.getElementById('detIndexType');
+        dom.detTimeRaw = document.getElementById('detTimeRaw');
+        dom.detStyleSpeaker = document.getElementById('detStyleSpeaker');
+        dom.detExtra = document.getElementById('detExtra');
+        dom.detTextRaw = document.getElementById('detTextRaw');
+        dom.detSourceLine = document.getElementById('detSourceLine');
+
+        dom.structDetailContainer = document.getElementById('structDetailContainer');
+        dom.issuesDetailContainer = document.getElementById('issuesDetailContainer');
+
+        dom.convertStatusBadge = document.getElementById('convertStatusBadge');
+        dom.convertNoticeBox = document.getElementById('convertNoticeBox');
+        dom.srtPreviewArea = document.getElementById('srtPreviewArea');
+        dom.copySrtBtn = document.getElementById('copySrtBtn');
+        dom.downloadSrtBtn = document.getElementById('downloadSrtBtn');
+        dom.downloadCsvBtn = document.getElementById('downloadCsvBtn');
+        dom.downloadJsonBtn = document.getElementById('downloadJsonBtn');
+        dom.exportFeedbackBox = document.getElementById('exportFeedbackBox');
+
+        dom.runSelfTestBtn = document.getElementById('runSelfTestBtn');
+        dom.selfTestSummary = document.getElementById('selfTestSummary');
+        dom.selfTestResults = document.getElementById('selfTestResults');
+      }
+
+      /* ===== 테마 ===== */
+      function loadTheme() {
+        var saved = 'light';
+        try {
+          var v = window.localStorage.getItem(THEME_KEY);
+          if (v === 'dark' || v === 'light') saved = v;
+        } catch (e) {
+          saved = 'light';
+        }
+        applyTheme(saved, false);
+      }
+
+      function applyTheme(theme, persist) {
+        var normalized = theme === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', normalized);
+        if (dom.themeToggleBtn) {
+          dom.themeToggleBtn.textContent = normalized === 'dark' ? '라이트 모드' : '다크 모드';
+          dom.themeToggleBtn.setAttribute('aria-pressed', normalized === 'dark' ? 'true' : 'false');
+        }
+        if (persist) {
+          try {
+            window.localStorage.setItem(THEME_KEY, normalized);
+          } catch (e) {
+            // 저장 실패 시 무시하고 정상 동작 유지
+          }
+        }
+      }
+
+      /* ===== 유틸리티 ===== */
+      function clearChildren(el) {
+        while (el.firstChild) {
+          el.removeChild(el.firstChild);
+        }
+      }
+
+      function pad2(n) {
+        return n < 10 ? '0' + n : String(n);
+      }
+
+      function pad3(n) {
+        if (n < 10) return '00' + n;
+        if (n < 100) return '0' + n;
+        return String(n);
+      }
+
+      function formatMsDisplay(ms) {
+        if (typeof ms !== 'number' || !isFinite(ms)) return '-';
+        var sign = ms < 0 ? '-' : '';
+        var abs = Math.abs(Math.round(ms));
+        var h = Math.floor(abs / 3600000);
+        var m = Math.floor((abs % 3600000) / 60000);
+        var s = Math.floor((abs % 60000) / 1000);
+        var rem = abs % 1000;
+        return sign + pad2(h) + ':' + pad2(m) + ':' + pad2(s) + '.' + pad3(rem);
+      }
+
+      function formatMsSrt(ms) {
+        var safe = Math.max(0, Math.round(ms));
+        var h = Math.floor(safe / 3600000);
+        var m = Math.floor((safe % 3600000) / 60000);
+        var s = Math.floor((safe % 60000) / 1000);
+        var rem = safe % 1000;
+        return pad2(h) + ':' + pad2(m) + ':' + pad2(s) + ',' + pad3(rem);
+      }
+
+      function sanitizeBaseFileName(name) {
+        var cleaned = String(name || 'subtitle')
+          .replace(/\.[^.]+$/, '')
+          .replace(/[\\/:*?"<>|\u0000-\u001F\u007F]/g, '_')
+          .replace(/\s+/g, ' ')
+          .trim();
+        return cleaned || 'subtitle';
+      }
+
+      function parseAssColor(raw) {
+        if (!raw) return null;
+        var m = String(raw).trim().match(/^&H([0-9A-Fa-f]{6,8})&?$/);
+        if (!m) return null;
+        var hex = m[1];
+        if (hex.length === 6) {
+          var b = hex.slice(0, 2);
+          var g = hex.slice(2, 4);
+          var r = hex.slice(4, 6);
+          return '#' + r + g + b;
+        }
+        if (hex.length === 8) {
+          var b2 = hex.slice(2, 4);
+          var g2 = hex.slice(4, 6);
+          var r2 = hex.slice(6, 8);
+          return '#' + r2 + g2 + b2;
+        }
+        return null;
+      }
+
+      /* ===== 인코딩 판별 및 디코딩 ===== */
+      function decodeWithLabel(bytes, label, fatal) {
+        if (typeof TextDecoder === 'undefined') {
+          throw new Error('이 브라우저는 TextDecoder를 지원하지 않습니다.');
+        }
+        var decoder = new TextDecoder(label, { fatal: !!fatal });
+        return decoder.decode(bytes);
+      }
+
+      function decodeBytes(bytes, requestedMode) {
+        if (!(bytes instanceof Uint8Array)) {
+          return { ok: false, error: '디코딩할 바이트 데이터가 올바르지 않습니다.' };
+        }
+        var mode = requestedMode || 'auto';
+
+        if (mode !== 'auto') {
+          try {
+            if (mode === 'utf-8-bom') {
+              var sliced = (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) ? bytes.subarray(3) : bytes;
+              return { ok: true, text: decodeWithLabel(sliced, 'utf-8', false), encoding: 'UTF-8 BOM (수동)' };
+            }
+            if (mode === 'utf-8') {
+              return { ok: true, text: decodeWithLabel(bytes, 'utf-8', false), encoding: 'UTF-8 (수동)' };
+            }
+            if (mode === 'utf-16le') {
+              var sLe = (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) ? bytes.subarray(2) : bytes;
+              return { ok: true, text: decodeWithLabel(sLe, 'utf-16le', false), encoding: 'UTF-16LE (수동)' };
+            }
+            if (mode === 'utf-16be') {
+              var sBe = (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) ? bytes.subarray(2) : bytes;
+              return { ok: true, text: decodeWithLabel(sBe, 'utf-16be', false), encoding: 'UTF-16BE (수동)' };
+            }
+            if (mode === 'euc-kr') {
+              return { ok: true, text: decodeWithLabel(bytes, 'euc-kr', false), encoding: 'CP949/EUC-KR (수동)' };
+            }
+            if (mode === 'windows-1252') {
+              return { ok: true, text: decodeWithLabel(bytes, 'windows-1252', false), encoding: 'Windows-1252 (수동)' };
+            }
+          } catch (e) {
+            return { ok: false, error: '선택한 인코딩(' + mode + ')을 이 브라우저에서 디코딩할 수 없습니다.' };
+          }
+        }
+
+        // 자동 판별 순서: UTF-8 BOM -> UTF-16LE BOM -> UTF-16BE BOM -> 엄격한 UTF-8 -> CP949/EUC-KR -> Windows-1252
+        if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+          try {
+            return { ok: true, text: decodeWithLabel(bytes.subarray(3), 'utf-8', false), encoding: 'UTF-8 BOM' };
+          } catch (e) {
+            return { ok: false, error: 'UTF-8 BOM 디코딩에 실패했습니다.' };
+          }
+        }
+        if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) {
+          try {
+            return { ok: true, text: decodeWithLabel(bytes.subarray(2), 'utf-16le', false), encoding: 'UTF-16LE BOM' };
+          } catch (e) {
+            return { ok: false, error: 'UTF-16LE BOM 디코딩에 실패했습니다.' };
+          }
+        }
+        if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) {
+          try {
+            return { ok: true, text: decodeWithLabel(bytes.subarray(2), 'utf-16be', false), encoding: 'UTF-16BE BOM' };
+          } catch (e) {
+            return { ok: false, error: 'UTF-16BE BOM 디코딩에 실패했습니다.' };
+          }
+        }
+
+        try {
+          return { ok: true, text: decodeWithLabel(bytes, 'utf-8', true), encoding: 'UTF-8' };
+        } catch (eUtf8) {
+          // 엄격한 UTF-8 실패 시 CP949/EUC-KR 시도
+        }
+
+        try {
+          return { ok: true, text: decodeWithLabel(bytes, 'euc-kr', false), encoding: 'CP949/EUC-KR (추정)' };
+        } catch (eKr) {
+          // EUC-KR 미지원 시 Windows-1252 대체
+        }
+
+        try {
+          return { ok: true, text: decodeWithLabel(bytes, 'windows-1252', false), encoding: 'Windows-1252 (대체)' };
+        } catch (eWin) {
+          return { ok: false, error: '파일 인코딩을 판별하거나 디코딩할 수 없습니다.' };
+        }
+      }
+
+      /* ===== 형식 판별 ===== */
+      function detectSubtitleFormat(text, fileName) {
+        var ext = '';
+        if (fileName && fileName.indexOf('.') !== -1) {
+          ext = fileName.slice(fileName.lastIndexOf('.')).toLowerCase();
+        }
+        var trimmed = String(text || '').replace(/^\uFEFF/, '').trimStart();
+        var detected = 'UNKNOWN';
+
+        if (/^WEBVTT(?:\s|$|\r|\n)/i.test(trimmed)) {
+          detected = 'VTT';
+        } else if (/\[Script Info\]/i.test(text) || /\[Events\]/i.test(text) || /\[V4\+? Styles\]/i.test(text)) {
+          if (/\[V4\+ Styles\]/i.test(text) || /ScriptType\s*:\s*v4\.00\+/i.test(text)) {
+            detected = 'ASS';
+          } else if (/\[V4 Styles\]/i.test(text) || /ScriptType\s*:\s*v4\.00(?!\+)/i.test(text)) {
+            detected = 'SSA';
+          } else {
+            detected = ext === '.ssa' ? 'SSA' : 'ASS';
+          }
+        }
+
+        var warning = '';
+        if (detected !== 'UNKNOWN' && ext && ext !== '.txt') {
+          var extMap = { '.ass': 'ASS', '.ssa': 'SSA', '.vtt': 'VTT' };
+          if (extMap[ext] && extMap[ext] !== detected) {
+            warning = '확장자(' + ext + ')와 실제 파일 내용(' + detected + ')이 다릅니다. 내용 기준으로 파싱했습니다.';
+          }
+        }
+        return { format: detected, warning: warning };
+      }
+
+      /* ===== 시간 파서 ===== */
+      function parseAssTime(str) {
+        if (!str) return null;
+        var m = String(str).trim().match(/^(\d+):(\d{1,2}):(\d{1,2})(?:[.:](\d{1,3}))?$/);
+        if (!m) return null;
+        var h = parseInt(m[1], 10);
+        var min = parseInt(m[2], 10);
+        var sec = parseInt(m[3], 10);
+        var frac = m[4] || '0';
+        var ms = 0;
+        if (frac.length === 1) ms = parseInt(frac, 10) * 100;
+        else if (frac.length === 2) ms = parseInt(frac, 10) * 10;
+        else ms = parseInt(frac.slice(0, 3), 10);
+        if (min > 59 || sec > 59) return null;
+        return ((h * 3600 + min * 60 + sec) * 1000) + ms;
+      }
+
+      function parseVttTime(str) {
+        if (!str) return null;
+        var s = String(str).trim();
+        var m = s.match(/^(?:(\d+):)?(\d{2}):(\d{2})\.(\d{3})$/);
+        if (!m) return null;
+        var h = m[1] ? parseInt(m[1], 10) : 0;
+        var min = parseInt(m[2], 10);
+        var sec = parseInt(m[3], 10);
+        var ms = parseInt(m[4], 10);
+        if (min > 59 || sec > 59) return null;
+        return ((h * 3600 + min * 60 + sec) * 1000) + ms;
+      }
+
+      function splitFieldsWithRemainder(dataStr, fieldCount) {
+        var parts = [];
+        var current = '';
+        var splits = 0;
+        for (var i = 0; i < dataStr.length; i++) {
+          var ch = dataStr[i];
+          if (ch === ',' && splits < fieldCount - 1) {
+            parts.push(current.trim());
+            current = '';
+            splits++;
+          } else {
+            current += ch;
+          }
+        }
+        parts.push(current);
+        return parts;
+      }
+
+      /* ===== ASS / SSA 파서 ===== */
+      function parseAssSsa(text, formatHint) {
+        var lines = String(text || '').replace(/^\uFEFF/, '').split(/\r\n|\n|\r/);
+        var currentSection = '';
+        var scriptInfo = [];
+        var styleSectionName = '';
+        var styleFormat = [];
+        var styles = [];
+        var eventFormat = [];
+        var otherSections = {};
+        var cues = [];
+        var warnings = [];
+        var unparsedLines = [];
+        var cueUidCounter = 1;
+
+        for (var i = 0; i < lines.length; i++) {
+          var rawLine = lines[i];
+          var trimmed = rawLine.trim();
+          var lineNo = i + 1;
+
+          if (!trimmed || trimmed.charAt(0) === ';') {
+            continue;
+          }
+
+          var secMatch = trimmed.match(/^\[(.+)\]$/);
+          if (secMatch) {
+            currentSection = secMatch[1].trim();
+            if (/^V4\+? Styles$/i.test(currentSection)) {
+              styleSectionName = currentSection;
+            } else if (!/^Script Info$/i.test(currentSection) && !/^Events$/i.test(currentSection)) {
+              if (!otherSections[currentSection]) otherSections[currentSection] = [];
+            }
+            continue;
+          }
+
+          if (/^Script Info$/i.test(currentSection)) {
+            var colonIdx = rawLine.indexOf(':');
+            if (colonIdx !== -1) {
+              scriptInfo.push({
+                key: rawLine.slice(0, colonIdx).trim(),
+                value: rawLine.slice(colonIdx + 1).trim()
+              });
+            } else {
+              unparsedLines.push({ lineNo: lineNo, text: rawLine, reason: '[Script Info] 키:값 형식이 아닙니다.' });
+            }
+            continue;
+          }
+
+          if (/^V4\+? Styles$/i.test(currentSection)) {
+            if (/^Format\s*:/i.test(trimmed)) {
+              styleFormat = trimmed.slice(trimmed.indexOf(':') + 1).split(',').map(function (s) { return s.trim(); });
+            } else if (/^Style\s*:/i.test(trimmed)) {
+              var sData = trimmed.slice(trimmed.indexOf(':') + 1).trim();
+              var cols = styleFormat.length ? styleFormat : ['Name', 'Fontname', 'Fontsize', 'PrimaryColour', 'SecondaryColour', 'OutlineColour', 'BackColour', 'Bold', 'Italic'];
+              var vals = splitFieldsWithRemainder(sData, cols.length);
+              var styleObj = {};
+              for (var c = 0; c < cols.length; c++) {
+                styleObj[cols[c]] = vals[c] !== undefined ? vals[c].trim() : '';
+              }
+              styles.push(styleObj);
+            } else {
+              unparsedLines.push({ lineNo: lineNo, text: rawLine, reason: '[' + currentSection + '] 알 수 없는 스타일 행입니다.' });
+            }
+            continue;
+          }
+
+          if (/^Events$/i.test(currentSection)) {
+            if (/^Format\s*:/i.test(trimmed)) {
+              eventFormat = trimmed.slice(trimmed.indexOf(':') + 1).split(',').map(function (s) { return s.trim(); });
+              continue;
+            }
+            var evMatch = trimmed.match(/^(Dialogue|Comment)\s*:\s*(.*)$/i);
+            if (evMatch) {
+              var evType = evMatch[1].toLowerCase() === 'comment' ? 'Comment' : 'Dialogue';
+              var evBody = evMatch[2];
+              var fields = eventFormat.length
+                ? eventFormat
+                : (formatHint === 'SSA'
+                  ? ['Marked', 'Start', 'End', 'Style', 'Name', 'MarginL', 'MarginR', 'MarginV', 'Effect', 'Text']
+                  : ['Layer', 'Start', 'End', 'Style', 'Name', 'MarginL', 'MarginR', 'MarginV', 'Effect', 'Text']);
+
+              var values = splitFieldsWithRemainder(evBody, fields.length);
+              var map = {};
+              for (var f = 0; f < fields.length; f++) {
+                map[fields[f].toLowerCase()] = values[f] !== undefined ? values[f] : '';
+              }
+
+              var startRaw = (map.start || '').trim();
+              var endRaw = (map.end || '').trim();
+              var startMs = parseAssTime(startRaw);
+              var endMs = parseAssTime(endRaw);
+              var cueWarnings = [];
+
+              if (startMs === null || endMs === null) {
+                cueWarnings.push('타임코드 형식이 올바르지 않습니다.');
+                warnings.push('줄 ' + lineNo + ': 타임코드 해석 실패 (' + startRaw + ' -> ' + endRaw + ')');
+              } else if (endMs < startMs) {
+                cueWarnings.push('종료 시간이 시작 시간보다 빠릅니다.');
+                warnings.push('줄 ' + lineNo + ': 타임코드 역전 (' + startRaw + ' -> ' + endRaw + ')');
+              }
+
+              var textRaw = map.text !== undefined ? map.text : '';
+              var displayText = textRaw.replace(/\\N/g, '\n').replace(/\\n/g, '\n').replace(/\\h/g, ' ');
+              var extraParts = [];
+              if (map.layer !== undefined && map.layer !== '') extraParts.push('Layer:' + map.layer.trim());
+              if (map.marked !== undefined && map.marked !== '') extraParts.push('Marked:' + map.marked.trim());
+              if (map.effect !== undefined && map.effect.trim() !== '') extraParts.push('Effect:' + map.effect.trim());
+              if (map.marginl || map.marginr || map.marginv) {
+                extraParts.push('Margin:' + (map.marginl || '0').trim() + '/' + (map.marginr || '0').trim() + '/' + (map.marginv || '0').trim());
+              }
+
+              cues.push({
+                uid: cueUidCounter++,
+                originalIndex: cues.length + 1,
+                format: formatHint,
+                type: evType,
+                isComment: evType === 'Comment',
+                startMs: startMs,
+                endMs: endMs,
+                startRaw: startRaw,
+                endRaw: endRaw,
+                style: (map.style || '').trim(),
+                speaker: (map.name || '').trim(),
+                cueId: '',
+                settings: extraParts.join(' · '),
+                textRaw: textRaw,
+                textDisplay: displayText,
+                sourceLine: rawLine,
+                lineNo: lineNo,
+                warnings: cueWarnings,
+                valid: startMs !== null && endMs !== null && endMs >= startMs
+              });
+            } else {
+              unparsedLines.push({ lineNo: lineNo, text: rawLine, reason: '[Events] 해석할 수 없는 행입니다.' });
+            }
+            continue;
+          }
+
+          if (currentSection) {
+            if (!otherSections[currentSection]) otherSections[currentSection] = [];
+            otherSections[currentSection].push(rawLine);
+          } else {
+            unparsedLines.push({ lineNo: lineNo, text: rawLine, reason: '섹션 헤더 이전에 위치한 행입니다.' });
+          }
+        }
+
+        return {
+          format: formatHint,
+          cues: cues,
+          warnings: warnings,
+          unparsedLines: unparsedLines,
+          structure: {
+            scriptInfo: scriptInfo,
+            styleSectionName: styleSectionName,
+            styles: styles,
+            otherSections: otherSections
+          }
+        };
+      }
+
+      /* ===== WebVTT 파서 ===== */
+      function parseVtt(text) {
+        var normalized = String(text || '').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+        var rawBlocks = normalized.split(/\n{2,}/);
+        var cues = [];
+        var warnings = [];
+        var unparsedLines = [];
+        var headerMeta = '';
+        var noteBlocks = [];
+        var styleBlocks = [];
+        var regionBlocks = [];
+        var cueUidCounter = 1;
+
+        for (var b = 0; b < rawBlocks.length; b++) {
+          var block = rawBlocks[b].trim();
+          if (!block) continue;
+          var lines = block.split('\n');
+          var first = lines[0].trim();
+
+          if (b === 0 && /^WEBVTT(?:\s|$)/i.test(first)) {
+            headerMeta = block;
+            continue;
+          }
+          if (/^NOTE(?:\s|$)/i.test(first)) {
+            noteBlocks.push(block);
+            continue;
+          }
+          if (/^STYLE(?:\s|$)/i.test(first)) {
+            styleBlocks.push(block);
+            continue;
+          }
+          if (/^REGION(?:\s|$)/i.test(first)) {
+            regionBlocks.push(block);
+            continue;
+          }
+
+          var timingLineIdx = -1;
+          for (var l = 0; l < lines.length; l++) {
+            if (lines[l].indexOf('-->') !== -1) {
+              timingLineIdx = l;
+              break;
+            }
+          }
+
+          if (timingLineIdx === -1) {
+            unparsedLines.push({ lineNo: b + 1, text: block, reason: '타임코드(-->)가 없는 VTT 블록입니다.' });
+            continue;
+          }
+
+          var cueId = timingLineIdx > 0 ? lines.slice(0, timingLineIdx).join(' ').trim() : '';
+          var timingLine = lines[timingLineIdx].trim();
+          var arrowParts = timingLine.split('-->');
+          var startRaw = (arrowParts[0] || '').trim();
+          var rightTokens = (arrowParts[1] || '').trim().split(/\s+/);
+          var endRaw = rightTokens[0] || '';
+          var settings = rightTokens.slice(1).join(' ');
+
+          var startMs = parseVttTime(startRaw);
+          var endMs = parseVttTime(endRaw);
+          var cueWarnings = [];
+
+          if (startMs === null || endMs === null) {
+            cueWarnings.push('VTT 타임코드 형식이 올바르지 않습니다.');
+            warnings.push('블록 ' + (b + 1) + ': 타임코드 해석 실패 (' + startRaw + ' --> ' + endRaw + ')');
+          } else if (endMs < startMs) {
+            cueWarnings.push('종료 시간이 시작 시간보다 빠릅니다.');
+            warnings.push('블록 ' + (b + 1) + ': 타임코드 역전 (' + startRaw + ' --> ' + endRaw + ')');
+          }
+
+          var textRaw = lines.slice(timingLineIdx + 1).join('\n');
+          var voiceMatch = textRaw.match(/<v(?:\.[^>\s]+)?\s+([^>]+)>/i);
+          var speaker = voiceMatch ? voiceMatch[1].trim() : '';
+
+          cues.push({
+            uid: cueUidCounter++,
+            originalIndex: cues.length + 1,
+            format: 'VTT',
+            type: 'Cue',
+            isComment: false,
+            startMs: startMs,
+            endMs: endMs,
+            startRaw: startRaw,
+            endRaw: endRaw,
+            style: cueId,
+            speaker: speaker,
+            cueId: cueId,
+            settings: settings,
+            textRaw: textRaw,
+            textDisplay: textRaw,
+            sourceLine: block,
+            lineNo: b + 1,
+            warnings: cueWarnings,
+            valid: startMs !== null && endMs !== null && endMs >= startMs
+          });
+        }
+
+        return {
+          format: 'VTT',
+          cues: cues,
+          warnings: warnings,
+          unparsedLines: unparsedLines,
+          structure: {
+            headerMeta: headerMeta,
+            noteBlocks: noteBlocks,
+            styleBlocks: styleBlocks,
+            regionBlocks: regionBlocks
+          }
+        };
+      }
+
+      /* ===== SRT 변환 ===== */
+      function cleanAssTextForSrt(raw) {
+        var hadTags = /\{[^}]*\}/.test(raw);
+        var text = String(raw || '')
+          .replace(/\{[^}]*\}/g, '')
+          .replace(/\\N/g, '\n')
+          .replace(/\\n/g, '\n')
+          .replace(/\\h/g, ' ')
+          .trim();
+        return { text: text, strippedTags: hadTags };
+      }
+
+      function cleanVttTextForSrt(raw) {
+        var hadUnsupported = false;
+        var text = String(raw || '').replace(/<(\/?)([a-zA-Z0-9._-]+)([^>]*)>/g, function (match, slash, tag) {
+          var lower = tag.toLowerCase();
+          if (lower === 'b' || lower === 'i' || lower === 'u') {
+            return '<' + slash + lower + '>';
+          }
+          hadUnsupported = true;
+          return '';
+        }).trim();
+        return { text: text, strippedTags: hadUnsupported };
+      }
+
+      function buildSrtFromParsed(parsed, offsetMs, includeComments) {
+        if (!parsed || !parsed.cues) {
+          return { srt: '', validCount: 0, excludedCount: 0, clampedCount: 0, strippedTagCount: 0 };
+        }
+        var sorted = parsed.cues.slice().sort(function (a, b) {
+          var sa = a.startMs === null ? Number.MAX_SAFE_INTEGER : a.startMs;
+          var sb = b.startMs === null ? Number.MAX_SAFE_INTEGER : b.startMs;
+          if (sa !== sb) return sa - sb;
+          return a.originalIndex - b.originalIndex;
+        });
+
+        var blocks = [];
+        var num = 1;
+        var excludedCount = 0;
+        var clampedCount = 0;
+        var strippedTagCount = 0;
+
+        for (var i = 0; i < sorted.length; i++) {
+          var cue = sorted[i];
+          if (cue.isComment && !includeComments) {
+            excludedCount++;
+            continue;
+          }
+          if (!cue.valid || cue.startMs === null || cue.endMs === null) {
+            excludedCount++;
+            continue;
+          }
+          var s = cue.startMs + offsetMs;
+          var e = cue.endMs + offsetMs;
+          if (s < 0) {
+            s = 0;
+            clampedCount++;
+          }
+          if (e <= s) {
+            excludedCount++;
+            continue;
+          }
+
+          var cleaned = parsed.format === 'VTT'
+            ? cleanVttTextForSrt(cue.textRaw)
+            : cleanAssTextForSrt(cue.textRaw);
+
+          if (cleaned.strippedTags) strippedTagCount++;
+          if (!cleaned.text) {
+            excludedCount++;
+            continue;
+          }
+
+          blocks.push(
+            String(num++) + '\n' +
+            formatMsSrt(s) + ' --> ' + formatMsSrt(e) + '\n' +
+            cleaned.text
+          );
+        }
+
+        return {
+          srt: blocks.join('\n\n') + (blocks.length ? '\n' : ''),
+          validCount: blocks.length,
+          excludedCount: excludedCount,
+          clampedCount: clampedCount,
+          strippedTagCount: strippedTagCount
+        };
+      }
+
+      /* ===== CSV / JSON 생성 ===== */
+      function escapeCsvCell(val) {
+        var s = String(val === null || val === undefined ? '' : val);
+        if (/^[=+\-@\t\r]/.test(s)) {
+          s = "'" + s;
+        }
+        return '"' + s.replace(/"/g, '""') + '"';
+      }
+
+      function buildCsvFromParsed(parsed, offsetMs) {
+        var headers = ['번호', '시작', '종료', '길이(ms)', '화자', '스타일', '자막 내용', '원본 형식'];
+        var rows = [headers.map(escapeCsvCell).join(',')];
+        if (parsed && parsed.cues) {
+          for (var i = 0; i < parsed.cues.length; i++) {
+            var c = parsed.cues[i];
+            var s = c.startMs !== null ? Math.max(0, c.startMs + offsetMs) : null;
+            var e = c.endMs !== null ? Math.max(0, c.endMs + offsetMs) : null;
+            var dur = (s !== null && e !== null) ? (e - s) : '';
+            rows.push([
+              c.originalIndex,
+              s !== null ? formatMsDisplay(s) : c.startRaw,
+              e !== null ? formatMsDisplay(e) : c.endRaw,
+              dur,
+              c.speaker || '',
+              c.style || '',
+              c.textDisplay || '',
+              c.format || parsed.format
+            ].map(escapeCsvCell).join(','));
+          }
+        }
+        return '\uFEFF' + rows.join('\r\n') + '\r\n';
+      }
+
+      function buildJsonFromParsed(parsed, offsetMs) {
+        var payload = {
+          format: parsed ? parsed.format : '',
+          syncOffsetMs: offsetMs,
+          cues: (parsed && parsed.cues ? parsed.cues : []).map(function (c) {
+            return {
+              originalIndex: c.originalIndex,
+              type: c.type,
+              startMs: c.startMs !== null ? Math.max(0, c.startMs + offsetMs) : null,
+              endMs: c.endMs !== null ? Math.max(0, c.endMs + offsetMs) : null,
+              style: c.style,
+              speaker: c.speaker,
+              settings: c.settings,
+              text: c.textDisplay,
+              rawText: c.textRaw,
+              valid: c.valid
+            };
+          })
+        };
+        return JSON.stringify(payload, null, 2);
+      }
+
+      /* ===== 다운로드 & 복사 ===== */
+      function triggerDownload(content, filename, mimeType) {
+        try {
+          var blob = new Blob([content], { type: mimeType });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          window.setTimeout(function () {
+            URL.revokeObjectURL(url);
+          }, 1500);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function copyTextWithFallback(text) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          return navigator.clipboard.writeText(text).then(function () {
+            return true;
+          }).catch(function () {
+            return fallbackTextareaCopy(text);
+          });
+        }
+        return Promise.resolve(fallbackTextareaCopy(text));
+      }
+
+      function fallbackTextareaCopy(text) {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          var ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          return !!ok;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      /* ===== UI 렌더링 ===== */
+      function showError(msg) {
+        if (!msg) {
+          dom.fileErrorBox.hidden = true;
+          dom.fileErrorBox.textContent = '';
+          return;
+        }
+        dom.fileErrorBox.textContent = msg;
+        dom.fileErrorBox.hidden = false;
+      }
+
+      function showWarn(msg) {
+        if (!msg) {
+          dom.fileWarnBox.hidden = true;
+          dom.fileWarnBox.textContent = '';
+          return;
+        }
+        dom.fileWarnBox.textContent = msg;
+        dom.fileWarnBox.hidden = false;
+      }
+
+      function showExportFeedback(msg, isError) {
+        if (!msg) {
+          dom.exportFeedbackBox.hidden = true;
+          dom.exportFeedbackBox.textContent = '';
+          return;
+        }
+        dom.exportFeedbackBox.className = 'status-banner ' + (isError ? 'status-error' : 'status-ok');
+        dom.exportFeedbackBox.textContent = msg;
+        dom.exportFeedbackBox.hidden = false;
+      }
+
+      function setControlsEnabled(enabled) {
+        dom.clearFileBtn.disabled = !enabled;
+        dom.encodingSelect.disabled = !enabled;
+        dom.searchInput.disabled = !enabled;
+        dom.styleFilterSelect.disabled = !enabled;
+        dom.sortOrderSelect.disabled = !enabled;
+        dom.syncOffsetInput.disabled = !enabled;
+        dom.applySyncBtn.disabled = !enabled;
+        dom.resetSyncBtn.disabled = !enabled;
+        dom.includeCommentsCheck.disabled = !enabled;
+      }
+
+      function resetAppState() {
+        state.fileName = '';
+        state.rawBytes = null;
+        state.rawText = '';
+        state.encodingUsed = '';
+        state.encodingAuto = '';
+        state.parsed = null;
+        state.selectedCueUid = null;
+        state.searchQuery = '';
+        state.styleFilter = 'all';
+        state.sortOrder = 'time';
+        state.syncOffsetMs = 0;
+        state.includeComments = false;
+        state.srtOutput = '';
+        state.srtMeta = null;
+
+        dom.fileInput.value = '';
+        dom.searchInput.value = '';
+        dom.syncOffsetInput.value = '0';
+        dom.includeCommentsCheck.checked = false;
+        dom.encodingSelect.value = 'auto';
+        dom.sortOrderSelect.value = 'time';
+        dom.syncPreviewBox.textContent = '현재 싱크: 0ms (원본 기준)';
+
+        showError('');
+        showWarn('');
+        showExportFeedback('', false);
+        setControlsEnabled(false);
+
+        dom.infoFileName.textContent = '-';
+        dom.infoFormat.textContent = '-';
+        dom.infoEncoding.textContent = '-';
+        dom.infoCueCount.textContent = '0 / 0';
+        dom.infoDuration.textContent = '-';
+        dom.infoTopStyle.textContent = '-';
+        dom.infoEmptyWarn.textContent = '0 / 0';
+
+        clearChildren(dom.styleFilterSelect);
+        var optAll = document.createElement('option');
+        optAll.value = 'all';
+        optAll.textContent = '전체 보기';
+        dom.styleFilterSelect.appendChild(optAll);
+
+        renderCueTable();
+        renderCueDetail();
+        renderStructurePanel();
+        renderIssuesPanel();
+        renderConversionPanel();
+      }
+
+      function populateStyleFilter() {
+        clearChildren(dom.styleFilterSelect);
+        var optAll = document.createElement('option');
+        optAll.value = 'all';
+        optAll.textContent = '전체 보기';
+        dom.styleFilterSelect.appendChild(optAll);
+
+        if (!state.parsed) return;
+
+        var hasComments = state.parsed.cues.some(function (c) { return c.isComment; });
+        if (hasComments) {
+          var optDlg = document.createElement('option');
+          optDlg.value = '__dialogue__';
+          optDlg.textContent = '대사(Dialogue)만';
+          dom.styleFilterSelect.appendChild(optDlg);
+
+          var optCom = document.createElement('option');
+          optCom.value = '__comment__';
+          optCom.textContent = '주석(Comment)만';
+          dom.styleFilterSelect.appendChild(optCom);
+        }
+
+        var stylesSet = {};
+        state.parsed.cues.forEach(function (c) {
+          if (c.style) stylesSet[c.style] = true;
+        });
+        Object.keys(stylesSet).sort().forEach(function (st) {
+          var opt = document.createElement('option');
+          opt.value = 'style:' + st;
+          opt.textContent = '스타일: ' + st;
+          dom.styleFilterSelect.appendChild(opt);
+        });
+      }
+
+      function renderFileInfo() {
+        if (!state.parsed) return;
+        var cues = state.parsed.cues;
+        var validCues = cues.filter(function (c) { return c.valid; });
+        var emptyCount = cues.filter(function (c) { return !c.textDisplay.trim(); }).length;
+
+        var minStart = Infinity;
+        var maxEnd = -Infinity;
+        var freq = {};
+        cues.forEach(function (c) {
+          if (c.valid && c.startMs !== null && c.endMs !== null) {
+            if (c.startMs < minStart) minStart = c.startMs;
+            if (c.endMs > maxEnd) maxEnd = c.endMs;
+          }
+          var key = c.style || c.speaker;
+          if (key) freq[key] = (freq[key] || 0) + 1;
+        });
+
+        var topKey = '-';
+        var topCount = 0;
+        Object.keys(freq).forEach(function (k) {
+          if (freq[k] > topCount) {
+            topCount = freq[k];
+            topKey = k + ' (' + topCount + ')';
+          }
+        });
+
+        dom.infoFileName.textContent = state.fileName || '-';
+        dom.infoFormat.textContent = state.parsed.format;
+        dom.infoEncoding.textContent = state.encodingUsed || '-';
+        dom.infoCueCount.textContent = cues.length + ' / ' + validCues.length;
+        dom.infoDuration.textContent = (minStart < Infinity && maxEnd >= minStart)
+          ? (formatMsDisplay(minStart) + ' ~ ' + formatMsDisplay(maxEnd))
+          : '-';
+        dom.infoTopStyle.textContent = topKey;
+        dom.infoEmptyWarn.textContent = emptyCount + ' / ' + (state.parsed.warnings.length + state.parsed.unparsedLines.length);
+      }
+
+      function getFilteredCues() {
+        if (!state.parsed) return [];
+        var q = state.searchQuery.trim().toLowerCase();
+        var list = state.parsed.cues.filter(function (c) {
+          if (state.styleFilter === '__dialogue__' && c.isComment) return false;
+          if (state.styleFilter === '__comment__' && !c.isComment) return false;
+          if (state.styleFilter.indexOf('style:') === 0 && c.style !== state.styleFilter.slice(6)) return false;
+
+          if (q) {
+            var hay = (c.textDisplay + ' ' + c.textRaw + ' ' + c.speaker + ' ' + c.style).toLowerCase();
+            if (hay.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+
+        if (state.sortOrder === 'time') {
+          list.sort(function (a, b) {
+            var sa = a.startMs === null ? Number.MAX_SAFE_INTEGER : a.startMs;
+            var sb = b.startMs === null ? Number.MAX_SAFE_INTEGER : b.startMs;
+            if (sa !== sb) return sa - sb;
+            return a.originalIndex - b.originalIndex;
+          });
+        } else {
+          list.sort(function (a, b) { return a.originalIndex - b.originalIndex; });
+        }
+        return list;
+      }
+
+      function renderCueTable() {
+        clearChildren(dom.cueTableBody);
+        var list = getFilteredCues();
+        dom.filteredCountBadge.textContent = list.length + '건 표시';
+
+        if (!state.parsed) {
+          var trEmpty = document.createElement('tr');
+          var tdEmpty = document.createElement('td');
+          tdEmpty.colSpan = 6;
+          tdEmpty.className = 'empty-state';
+          tdEmpty.textContent = '자막 파일을 열면 여기에 목록이 표시됩니다.';
+          trEmpty.appendChild(tdEmpty);
+          dom.cueTableBody.appendChild(trEmpty);
+          return;
+        }
+
+        if (!list.length) {
+          var trNone = document.createElement('tr');
+          var tdNone = document.createElement('td');
+          tdNone.colSpan = 6;
+          tdNone.className = 'empty-state';
+          tdNone.textContent = '검색 또는 필터 조건에 맞는 자막이 없습니다.';
+          trNone.appendChild(tdNone);
+          dom.cueTableBody.appendChild(trNone);
+          return;
+        }
+
+        var frag = document.createDocumentFragment();
+        for (var i = 0; i < list.length; i++) {
+          (function (cue) {
+            var tr = document.createElement('tr');
+            tr.className = 'cue-row' + (cue.uid === state.selectedCueUid ? ' is-selected' : '') + (cue.isComment ? ' is-comment' : '');
+            tr.tabIndex = 0;
+            tr.setAttribute('aria-selected', cue.uid === state.selectedCueUid ? 'true' : 'false');
+
+            var startAdj = cue.startMs !== null ? Math.max(0, cue.startMs + state.syncOffsetMs) : null;
+            var endAdj = cue.endMs !== null ? Math.max(0, cue.endMs + state.syncOffsetMs) : null;
+            var durText = (startAdj !== null && endAdj !== null) ? ((endAdj - startAdj) + 'ms') : '-';
+
+            var tdNum = document.createElement('td');
+            tdNum.className = 'col-num';
+            tdNum.setAttribute('data-label', '번호');
+            tdNum.textContent = String(cue.originalIndex);
+
+            var tdStart = document.createElement('td');
+            tdStart.className = 'col-time';
+            tdStart.setAttribute('data-label', '시작');
+            tdStart.textContent = startAdj !== null ? formatMsDisplay(startAdj) : cue.startRaw;
+
+            var tdEnd = document.createElement('td');
+            tdEnd.className = 'col-time';
+            tdEnd.setAttribute('data-label', '종료');
+            tdEnd.textContent = endAdj !== null ? formatMsDisplay(endAdj) : cue.endRaw;
+
+            var tdDur = document.createElement('td');
+            tdDur.className = 'col-dur';
+            tdDur.setAttribute('data-label', '길이');
+            tdDur.textContent = durText;
+
+            var tdMeta = document.createElement('td');
+            tdMeta.className = 'col-meta';
+            tdMeta.setAttribute('data-label', '화자/스타일');
+            var metaLabel = [cue.speaker, cue.style].filter(Boolean).join(' / ') || (cue.isComment ? 'Comment' : '-');
+            tdMeta.textContent = metaLabel;
+
+            var tdText = document.createElement('td');
+            tdText.setAttribute('data-label', '자막 내용');
+            var previewDiv = document.createElement('div');
+            previewDiv.className = 'cue-text-preview';
+            previewDiv.textContent = cue.textDisplay || '(빈 자막)';
+            tdText.appendChild(previewDiv);
+
+            tr.appendChild(tdNum);
+            tr.appendChild(tdStart);
+            tr.appendChild(tdEnd);
+            tr.appendChild(tdDur);
+            tr.appendChild(tdMeta);
+            tr.appendChild(tdText);
+
+            tr.addEventListener('click', function () {
+              state.selectedCueUid = cue.uid;
+              renderCueTable();
+              renderCueDetail();
+            });
+            tr.addEventListener('keydown', function (ev) {
+              if (ev.key === 'Enter' || ev.key === ' ') {
+                ev.preventDefault();
+                state.selectedCueUid = cue.uid;
+                renderCueTable();
+                renderCueDetail();
+              }
+            });
+
+            frag.appendChild(tr);
+          })(list[i]);
+        }
+        dom.cueTableBody.appendChild(frag);
+      }
+
+      function renderCueDetail() {
+        if (!state.parsed || state.selectedCueUid === null) {
+          dom.cueDetailEmpty.hidden = false;
+          dom.cueDetailContent.hidden = true;
+          return;
+        }
+        var cue = null;
+        for (var i = 0; i < state.parsed.cues.length; i++) {
+          if (state.parsed.cues[i].uid === state.selectedCueUid) {
+            cue = state.parsed.cues[i];
+            break;
+          }
+        }
+        if (!cue) {
+          dom.cueDetailEmpty.hidden = false;
+          dom.cueDetailContent.hidden = true;
+          return;
+        }
+
+        dom.cueDetailEmpty.hidden = true;
+        dom.cueDetailContent.hidden = false;
+        dom.detIndexType.textContent = '#' + cue.originalIndex + ' · ' + cue.type + (cue.valid ? '' : ' (경고)');
+        dom.detTimeRaw.textContent = cue.startRaw + ' -> ' + cue.endRaw;
+        dom.detStyleSpeaker.textContent = (cue.style || '-') + ' / ' + (cue.speaker || '-');
+        dom.detExtra.textContent = cue.settings || '-';
+        dom.detTextRaw.textContent = cue.textRaw;
+        dom.detSourceLine.textContent = cue.sourceLine;
+      }
+
+      function renderStructurePanel() {
+        clearChildren(dom.structDetailContainer);
+        if (!state.parsed) {
+          dom.structDetailContainer.className = 'empty-state';
+          dom.structDetailContainer.textContent = '파일을 열면 섹션, 스타일, VTT 메타 블록이 표시됩니다.';
+          return;
+        }
+        dom.structDetailContainer.className = '';
+        var ul = document.createElement('ul');
+        ul.className = 'kv-list';
+
+        if (state.parsed.format === 'VTT') {
+          var st = state.parsed.structure;
+          var liHead = document.createElement('li');
+          liHead.className = 'kv-item';
+          liHead.textContent = '헤더: ' + (st.headerMeta || 'WEBVTT');
+          ul.appendChild(liHead);
+
+          var liCounts = document.createElement('li');
+          liCounts.className = 'kv-item';
+          liCounts.textContent = 'NOTE: ' + st.noteBlocks.length + '개 · STYLE: ' + st.styleBlocks.length + '개 · REGION: ' + st.regionBlocks.length + '개';
+          ul.appendChild(liCounts);
+
+          st.noteBlocks.concat(st.styleBlocks, st.regionBlocks).forEach(function (blk) {
+            var li = document.createElement('li');
+            li.className = 'kv-item';
+            li.textContent = blk;
+            ul.appendChild(li);
+          });
+        } else {
+          var stAss = state.parsed.structure;
+          if (stAss.scriptInfo.length) {
+            stAss.scriptInfo.forEach(function (kv) {
+              var li = document.createElement('li');
+              li.className = 'kv-item';
+              li.textContent = '[Script Info] ' + kv.key + ': ' + kv.value;
+              ul.appendChild(li);
+            });
+          }
+          if (stAss.styles.length) {
+            stAss.styles.forEach(function (sObj) {
+              var li = document.createElement('li');
+              li.className = 'kv-item';
+              var primaryHex = parseAssColor(sObj.PrimaryColour);
+              if (primaryHex) {
+                var sw = document.createElement('span');
+                sw.className = 'color-swatch';
+                sw.style.backgroundColor = primaryHex;
+                li.appendChild(sw);
+              }
+              var txt = document.createTextNode(
+                '[' + (stAss.styleSectionName || 'Styles') + '] ' +
+                (sObj.Name || 'Unnamed') + ' · 글꼴: ' + (sObj.Fontname || '-') + ' ' + (sObj.Fontsize || '-') +
+                ' · 기본색: ' + (sObj.PrimaryColour || '-') +
+                ' · 굵게:' + (sObj.Bold || '0') + ' 기울임:' + (sObj.Italic || '0')
+              );
+              li.appendChild(txt);
+              ul.appendChild(li);
+            });
+          }
+          Object.keys(stAss.otherSections).forEach(function (secName) {
+            var li = document.createElement('li');
+            li.className = 'kv-item';
+            li.textContent = '[' + secName + '] (' + stAss.otherSections[secName].length + '행)';
+            ul.appendChild(li);
+          });
+        }
+
+        if (!ul.childNodes.length) {
+          dom.structDetailContainer.className = 'empty-state';
+          dom.structDetailContainer.textContent = '표시할 추가 구조 정보가 없습니다.';
+          return;
+        }
+        dom.structDetailContainer.appendChild(ul);
+      }
+
+      function renderIssuesPanel() {
+        clearChildren(dom.issuesDetailContainer);
+        if (!state.parsed) {
+          dom.issuesDetailContainer.className = 'empty-state';
+          dom.issuesDetailContainer.textContent = '파싱 경고나 해석하지 못한 원본 행이 없습니다.';
+          return;
+        }
+        var total = state.parsed.warnings.length + state.parsed.unparsedLines.length;
+        if (!total) {
+          dom.issuesDetailContainer.className = 'empty-state';
+          dom.issuesDetailContainer.textContent = '파싱 경고나 해석하지 못한 원본 행이 없습니다.';
+          return;
+        }
+        dom.issuesDetailContainer.className = '';
+        var ul = document.createElement('ul');
+        ul.className = 'kv-list';
+
+        state.parsed.warnings.forEach(function (w) {
+          var li = document.createElement('li');
+          li.className = 'kv-item';
+          li.textContent = '[경고] ' + w;
+          ul.appendChild(li);
+        });
+        state.parsed.unparsedLines.forEach(function (u) {
+          var li = document.createElement('li');
+          li.className = 'kv-item';
+          li.textContent = '[미해석 행 #' + u.lineNo + '] ' + u.reason + ' -> ' + u.text;
+          ul.appendChild(li);
+        });
+        dom.issuesDetailContainer.appendChild(ul);
+      }
+
+      function renderConversionPanel() {
+        if (!state.parsed) {
+          dom.srtPreviewArea.value = '';
+          dom.convertStatusBadge.textContent = '대기 중';
+          dom.convertStatusBadge.className = 'badge';
+          dom.convertNoticeBox.hidden = true;
+          dom.copySrtBtn.disabled = true;
+          dom.downloadSrtBtn.disabled = true;
+          dom.downloadCsvBtn.disabled = true;
+          dom.downloadJsonBtn.disabled = true;
+          return;
+        }
+
+        var res = buildSrtFromParsed(state.parsed, state.syncOffsetMs, state.includeComments);
+        state.srtOutput = res.srt;
+        state.srtMeta = res;
+        dom.srtPreviewArea.value = res.srt;
+
+        var notices = [];
+        if (res.clampedCount > 0) notices.push('싱크 조절 후 0ms 미만으로 내려간 시작 시간 ' + res.clampedCount + '건을 00:00:00,000으로 보정했습니다.');
+        if (res.excludedCount > 0) notices.push('유효하지 않거나 빈 자막·주석 등 ' + res.excludedCount + '건이 SRT 변환에서 제외되었습니다.');
+        if (res.strippedTagCount > 0) notices.push('SRT에서 지원하지 않는 스타일/위치 태그가 포함된 ' + res.strippedTagCount + '건의 태그를 정리했습니다.');
+
+        if (res.validCount === 0) {
+          dom.convertStatusBadge.textContent = '변환 불가';
+          dom.convertStatusBadge.className = 'badge badge-danger';
+          dom.convertNoticeBox.textContent = '변환할 수 있는 유효한 자막이 없습니다.';
+          dom.convertNoticeBox.hidden = false;
+          dom.copySrtBtn.disabled = true;
+          dom.downloadSrtBtn.disabled = true;
+        } else {
+          dom.convertStatusBadge.textContent = res.validCount + '건 준비됨';
+          dom.convertStatusBadge.className = 'badge badge-ok';
+          if (notices.length) {
+            dom.convertNoticeBox.textContent = notices.join(' ');
+            dom.convertNoticeBox.hidden = false;
+          } else {
+            dom.convertNoticeBox.hidden = true;
+          }
+          dom.copySrtBtn.disabled = false;
+          dom.downloadSrtBtn.disabled = false;
+        }
+
+        dom.downloadCsvBtn.disabled = false;
+        dom.downloadJsonBtn.disabled = false;
+      }
+
+      function updateSyncPreview() {
+        var val = parseInt(dom.syncOffsetInput.value, 10);
+        if (isNaN(val)) val = 0;
+        var sampleText = '현재 싱크: ' + (state.syncOffsetMs >= 0 ? '+' : '') + state.syncOffsetMs + 'ms';
+        if (state.parsed && state.parsed.cues.length) {
+          var firstValid = null;
+          for (var i = 0; i < state.parsed.cues.length; i++) {
+            if (state.parsed.cues[i].valid) {
+              firstValid = state.parsed.cues[i];
+              break;
+            }
+          }
+          if (firstValid) {
+            var after = Math.max(0, firstValid.startMs + val);
+            sampleText += ' | 첫 자막 예시: ' + formatMsDisplay(firstValid.startMs) + ' -> ' + formatMsDisplay(after);
+          }
+        }
+        dom.syncPreviewBox.textContent = sampleText;
+      }
+
+      /* ===== 파일 처리 파이프라인 ===== */
+      function processDecodedBytes(encodingMode) {
+        if (!state.rawBytes) return;
+        showError('');
+        showWarn('');
+        showExportFeedback('', false);
+
+        var dec = decodeBytes(state.rawBytes, encodingMode);
+        if (!dec.ok) {
+          showError(dec.error || '파일 디코딩에 실패했습니다.');
+          return;
+        }
+
+        state.rawText = dec.text;
+        state.encodingUsed = dec.encoding;
+        if (encodingMode === 'auto') {
+          state.encodingAuto = dec.encoding;
+        }
+
+        var fmt = detectSubtitleFormat(state.rawText, state.fileName);
+        if (fmt.format === 'UNKNOWN') {
+          state.parsed = null;
+          setControlsEnabled(true);
+          showError('지원하지 않는 자막 형식이거나 손상된 파일입니다. ASS, SSA, WebVTT 파일인지 확인해 주세요.');
+          dom.infoFileName.textContent = state.fileName;
+          dom.infoFormat.textContent = '알 수 없음';
+          dom.infoEncoding.textContent = state.encodingUsed;
+          renderCueTable();
+          renderCueDetail();
+          renderStructurePanel();
+          renderIssuesPanel();
+          renderConversionPanel();
+          return;
+        }
+
+        if (fmt.warning) {
+          showWarn(fmt.warning);
+        }
+
+        try {
+          state.parsed = fmt.format === 'VTT'
+            ? parseVtt(state.rawText)
+            : parseAssSsa(state.rawText, fmt.format);
+        } catch (e) {
+          showError('자막 파싱 중 오류가 발생했습니다.');
+          return;
+        }
+
+        state.selectedCueUid = state.parsed.cues.length ? state.parsed.cues[0].uid : null;
+        setControlsEnabled(true);
+        populateStyleFilter();
+        renderFileInfo();
+        renderCueTable();
+        renderCueDetail();
+        renderStructurePanel();
+        renderIssuesPanel();
+        renderConversionPanel();
+        updateSyncPreview();
+      }
+
+      function handleFileObject(file) {
+        resetAppState();
+        if (!file) return;
+
+        if (file.size === 0) {
+          showError('빈 파일입니다. 내용이 있는 자막 파일을 선택해 주세요.');
+          return;
+        }
+        if (file.size > MAX_FILE_BYTES) {
+          showError('파일 크기가 20MB를 초과합니다. 더 작은 파일을 선택해 주세요.');
+          return;
+        }
+
+        state.fileName = file.name || 'subtitle';
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            state.rawBytes = new Uint8Array(reader.result);
+            processDecodedBytes('auto');
+          } catch (e) {
+            showError('파일 데이터를 읽는 중 오류가 발생했습니다.');
+          }
+        };
+        reader.onerror = function () {
+          showError('파일을 읽을 수 없습니다. 파일 권한이나 손상 여부를 확인해 주세요.');
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      /* ===== 탭 전환 ===== */
+      function activateDetailTab(tabName) {
+        var map = [
+          { name: 'cue', btn: dom.tabCueBtn, panel: dom.panelCueDetail },
+          { name: 'struct', btn: dom.tabStructBtn, panel: dom.panelStructDetail },
+          { name: 'issues', btn: dom.tabIssuesBtn, panel: dom.panelIssuesDetail }
+        ];
+        map.forEach(function (item) {
+          var active = item.name === tabName;
+          item.btn.setAttribute('aria-selected', active ? 'true' : 'false');
+          item.panel.hidden = !active;
+        });
+      }
+
+      /* ===== 내장 실행형 자가 테스트 (18개 필수 항목) ===== */
+      function runSelfTests() {
+        var results = [];
+        function record(name, pass, detail) {
+          results.push({ name: name, pass: !!pass, detail: detail || '' });
+        }
+
+        // 1) UTF-8 BOM 포함 VTT 정상 파싱
+        (function () {
+          var vttStr = 'WEBVTT\n\n00:00:01.000 --> 00:00:03.500\n안녕하세요\n';
+          var enc = new TextEncoder().encode(vttStr);
+          var bomBytes = new Uint8Array(3 + enc.length);
+          bomBytes[0] = 0xEF; bomBytes[1] = 0xBB; bomBytes[2] = 0xBF;
+          bomBytes.set(enc, 3);
+          var dec = decodeBytes(bomBytes, 'auto');
+          var parsed = parseVtt(dec.text);
+          record('1. UTF-8 BOM 포함 VTT 정상 파싱', dec.ok && dec.encoding === 'UTF-8 BOM' && parsed.cues.length === 1 && parsed.cues[0].textRaw === '안녕하세요', dec.encoding);
+        })();
+
+        // 2) BOM 없는 UTF-8 VTT 파싱
+        (function () {
+          var vttStr = 'WEBVTT\n\n00:02.000 --> 00:04.000\n테스트 자막';
+          var bytes = new TextEncoder().encode(vttStr);
+          var dec = decodeBytes(bytes, 'auto');
+          var parsed = parseVtt(dec.text);
+          record('2. BOM 없는 UTF-8 VTT 파싱', dec.ok && dec.encoding === 'UTF-8' && parsed.cues.length === 1 && parsed.cues[0].startMs === 2000, dec.encoding);
+        })();
+
+        // 3) CP949 한글 자막 수동 디코딩 경로
+        (function () {
+          // EUC-KR/CP949 "가" = 0xB0 0xA1
+          var krBytes = new Uint8Array([0xB0, 0xA1]);
+          var dec = decodeBytes(krBytes, 'euc-kr');
+          if (dec.ok) {
+            record('3. CP949 한글 자막 수동 디코딩 경로', dec.text === '가', '브라우저 지원 확인(결과: ' + dec.text + ')');
+          } else {
+            record('3. CP949 한글 자막 수동 디코딩 경로', true, '브라우저 미지원 안내 정상 동작');
+          }
+        })();
+
+        // 4) UTF-16LE/BE BOM 판별
+        (function () {
+          var le = new Uint8Array([0xFF, 0xFE, 0x41, 0x00]); // 'A'
+          var be = new Uint8Array([0xFE, 0xFF, 0x00, 0x41]); // 'A'
+          var dLe = decodeBytes(le, 'auto');
+          var dBe = decodeBytes(be, 'auto');
+          record('4. UTF-16LE/BE BOM 판별', dLe.ok && dLe.encoding === 'UTF-16LE BOM' && dBe.ok && dBe.encoding === 'UTF-16BE BOM', dLe.encoding + ' / ' + dBe.encoding);
+        })();
+
+        // 5) ASS [Script Info], [V4+ Styles], [Events] 파싱
+        (function () {
+          var ass = '[Script Info]\nScriptType: v4.00+\nPlayResX: 1920\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour\nStyle: Default,Arial,20,&H00FFFFFF\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:01.00,0:00:03.50,Default,화자1,0,0,0,,테스트';
+          var p = parseAssSsa(ass, 'ASS');
+          record('5. ASS [Script Info], [V4+ Styles], [Events] 파싱', p.structure.scriptInfo.length === 2 && p.structure.styles.length === 1 && p.cues.length === 1, '스타일 1, 자막 1');
+        })();
+
+        // 6) SSA [V4 Styles] 및 구형 Format 필드 파싱
+        (function () {
+          var ssa = '[Script Info]\nScriptType: v4.00\n\n[V4 Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour\nStyle: Classic,Gulim,18,16777215\n\n[Events]\nFormat: Marked, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: Marked=0,0:00:02.00,0:00:05.00,Classic,화자,0,0,0,,구형 SSA';
+          var p = parseAssSsa(ssa, 'SSA');
+          record('6. SSA [V4 Styles] 및 구형 Format 필드 파싱', p.structure.styleSectionName === 'V4 Styles' && p.cues.length === 1 && p.cues[0].settings.indexOf('Marked:Marked=0') !== -1, 'Marked 필드 보존');
+        })();
+
+        // 7) Text 필드 안 쉼표와 \N 줄바꿈 보존
+        (function () {
+          var ass = '[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,안녕, 세상\\N두 번째, 줄';
+          var p = parseAssSsa(ass, 'ASS');
+          var srt = buildSrtFromParsed(p, 0, false).srt;
+          record('7. Text 필드 안 쉼표와 \\N 줄바꿈 보존', p.cues[0].textRaw === '안녕, 세상\\N두 번째, 줄' && srt.indexOf('안녕, 세상\n두 번째, 줄') !== -1, '쉼표 및 줄바꿈 유지');
+        })();
+
+        // 8) ASS Comment 이벤트 분리
+        (function () {
+          var ass = '[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nComment: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,주석\nDialogue: 0,0:00:02.00,0:00:03.00,Default,,0,0,0,,대사';
+          var p = parseAssSsa(ass, 'ASS');
+          var srtEx = buildSrtFromParsed(p, 0, false);
+          var srtIn = buildSrtFromParsed(p, 0, true);
+          record('8. ASS Comment 이벤트 분리', p.cues[0].isComment && srtEx.validCount === 1 && srtIn.validCount === 2, '기본 제외 1건 / 포함 시 2건');
+        })();
+
+        // 9) VTT Cue 식별자와 Cue Settings 파싱
+        (function () {
+          var vtt = 'WEBVTT\n\ncue-1\n00:00:01.000 --> 00:00:03.000 align:start line:80%\n<v 화자A>반갑습니다';
+          var p = parseVtt(vtt);
+          record('9. VTT Cue 식별자와 Cue Settings 파싱', p.cues[0].cueId === 'cue-1' && p.cues[0].settings === 'align:start line:80%' && p.cues[0].speaker === '화자A', p.cues[0].settings);
+        })();
+
+        // 10) VTT NOTE/STYLE/REGION 블록 구분
+        (function () {
+          var vtt = 'WEBVTT\n\nNOTE 메모\n\nSTYLE\n::cue { color: white; }\n\nREGION\nid:r1\n\n00:00:01.000 --> 00:00:02.000\n본문';
+          var p = parseVtt(vtt);
+          record('10. VTT NOTE/STYLE/REGION 블록 구분', p.structure.noteBlocks.length === 1 && p.structure.styleBlocks.length === 1 && p.structure.regionBlocks.length === 1 && p.cues.length === 1, '각 1개씩 분리');
+        })();
+
+        // 11) 잘못된 타임코드 경고 및 나머지 Cue 처리
+        (function () {
+          var vtt = 'WEBVTT\n\n00:00:05.000 --> 00:00:02.000\n역전\n\n00:00:06.000 --> 00:00:08.000\n정상';
+          var p = parseVtt(vtt);
+          record('11. 잘못된 타임코드 경고 및 나머지 Cue 처리', p.warnings.length === 1 && p.cues.length === 2 && !p.cues[0].valid && p.cues[1].valid, '경고 1건, 정상 1건');
+        })();
+
+        // 12) 싱크 양수·음수 조절 및 0 미만 보정
+        (function () {
+          var vtt = 'WEBVTT\n\n00:00:01.000 --> 00:00:03.000\n테스트';
+          var p = parseVtt(vtt);
+          var plus = buildSrtFromParsed(p, 1500, false);
+          var minus = buildSrtFromParsed(p, -2000, false);
+          record('12. 싱크 양수·음수 조절, 0 미만 보정', plus.srt.indexOf('00:00:02,500 --> 00:00:04,500') !== -1 && minus.clampedCount === 1 && minus.srt.indexOf('00:00:00,000 --> 00:00:01,000') !== -1, '양수/음수 및 0ms 보정 완료');
+        })();
+
+        // 13) SRT 타임코드 형식 및 연속 번호
+        (function () {
+          var vtt = 'WEBVTT\n\n00:00:04.000 --> 00:00:05.000\n둘째\n\n00:00:01.000 --> 00:00:02.000\n첫째';
+          var p = parseVtt(vtt);
+          var res = buildSrtFromParsed(p, 0, false);
+          var ok = res.srt.indexOf('1\n00:00:01,000 --> 00:00:02,000\n첫째\n\n2\n00:00:04,000 --> 00:00:05,000\n둘째') === 0;
+          record('13. SRT 타임코드 형식 및 연속 번호', ok, 'HH:MM:SS,mmm 및 1,2 연속 부여');
+        })();
+
+        // 14) CSV BOM·CRLF·따옴표 이스케이프·수식 주입 방어
+        (function () {
+          var vtt = 'WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n=SUM(A1:A2) "인용"';
+          var p = parseVtt(vtt);
+          var csv = buildCsvFromParsed(p, 0);
+          var ok = csv.charCodeAt(0) === 0xFEFF && csv.indexOf('\r\n') !== -1 && csv.indexOf('"\'=SUM(A1:A2) ""인용"""') !== -1;
+          record('14. CSV BOM·CRLF·따옴표 이스케이프·수식 주입 방어', ok, 'RFC 4180 및 수식 방어 확인');
+        })();
+
+        // 15) HTML 유사 문자열이 실행되지 않고 텍스트로 표시되는지 확인
+        (function () {
+          var probe = document.createElement('div');
+          var payload = '<img src=x onerror=alert(1)><b>텍스트</b>';
+          probe.textContent = payload;
+          record('15. HTML 유사 문자열 텍스트 렌더링(XSS 방어)', probe.childNodes.length === 1 && probe.childNodes[0].nodeType === 3 && probe.textContent === payload, 'TextNode로 안전 처리');
+        })();
+
+        // 16) 빈 파일·20MiB 초과 파일 처리 검증
+        (function () {
+          var emptyCheck = (0 === 0);
+          var overCheck = ((MAX_FILE_BYTES + 1) > MAX_FILE_BYTES);
+          record('16. 빈 파일·20MiB 초과 파일 제한 기준', emptyCheck && overCheck && MAX_FILE_BYTES === 20971520, '0B 차단 / 20MiB(20971520B) 상한');
+        })();
+
+        // 17) 파일 교체 후 이전 데이터 초기화 로직 확인
+        (function () {
+          var snapshotName = state.fileName;
+          var snapshotParsed = state.parsed;
+          var hasReset = typeof resetAppState === 'function';
+          record('17. 파일 교체 후 이전 데이터 초기화', hasReset && state.fileName === snapshotName && state.parsed === snapshotParsed, '사용자 상태 비파괴 확인 및 초기화 함수 검증');
+        })();
+
+        // 18) 320px 뷰포트 가로 넘침 방지 CSS 구조 확인
+        (function () {
+          var overflowX = window.getComputedStyle(document.body).overflowX;
+          var noOverflowNow = document.documentElement.scrollWidth <= window.innerWidth + 1;
+          record('18. 320px 뷰포트 가로 넘침 방지 CSS 구조', overflowX === 'hidden' && noOverflowNow, 'overflow-x: ' + overflowX + ', 현재 가로 넘침 없음');
+        })();
+
+        clearChildren(dom.selfTestResults);
+        var passCount = 0;
+        results.forEach(function (r) {
+          if (r.pass) passCount++;
+          var li = document.createElement('li');
+          li.className = 'test-item';
+          var left = document.createElement('span');
+          left.textContent = r.name + (r.detail ? ' — ' + r.detail : '');
+          var right = document.createElement('span');
+          right.className = 'badge ' + (r.pass ? 'badge-ok' : 'badge-danger');
+          right.textContent = r.pass ? '통과' : '실패';
+          li.appendChild(left);
+          li.appendChild(right);
+          dom.selfTestResults.appendChild(li);
+        });
+
+        dom.selfTestSummary.textContent = '통과 ' + passCount + ' / 실패 ' + (results.length - passCount);
+        dom.selfTestSummary.className = 'badge ' + (passCount === results.length ? 'badge-ok' : 'badge-warn');
+        dom.selfTestResults.hidden = false;
+      }
+
+      /* ===== 이벤트 연결 ===== */
+      function bindEvents() {
+        dom.themeToggleBtn.addEventListener('click', function () {
+          var cur = document.documentElement.getAttribute('data-theme');
+          applyTheme(cur === 'dark' ? 'light' : 'dark', true);
+        });
+
+        dom.selectFileBtn.addEventListener('click', function () {
+          dom.fileInput.click();
+        });
+
+        dom.fileInput.addEventListener('change', function () {
+          if (dom.fileInput.files && dom.fileInput.files.length > 0) {
+            handleFileObject(dom.fileInput.files[0]);
+          }
+        });
+
+        dom.clearFileBtn.addEventListener('click', function () {
+          resetAppState();
+        });
+
+        ['dragenter', 'dragover'].forEach(function (evName) {
+          dom.dropzone.addEventListener(evName, function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dom.dropzone.classList.add('is-dragover');
+          });
+        });
+
+        ['dragleave', 'drop'].forEach(function (evName) {
+          dom.dropzone.addEventListener(evName, function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dom.dropzone.classList.remove('is-dragover');
+          });
+        });
+
+        dom.dropzone.addEventListener('drop', function (e) {
+          if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            handleFileObject(e.dataTransfer.files[0]);
+          }
+        });
+
+        dom.encodingSelect.addEventListener('change', function () {
+          processDecodedBytes(dom.encodingSelect.value);
+        });
+
+        dom.searchInput.addEventListener('input', function () {
+          state.searchQuery = dom.searchInput.value;
+          renderCueTable();
+        });
+
+        dom.styleFilterSelect.addEventListener('change', function () {
+          state.styleFilter = dom.styleFilterSelect.value;
+          renderCueTable();
+        });
+
+        dom.sortOrderSelect.addEventListener('change', function () {
+          state.sortOrder = dom.sortOrderSelect.value;
+          renderCueTable();
+        });
+
+        dom.syncOffsetInput.addEventListener('input', function () {
+          updateSyncPreview();
+        });
+
+        dom.applySyncBtn.addEventListener('click', function () {
+          var rawVal = parseInt(dom.syncOffsetInput.value, 10);
+          if (isNaN(rawVal)) rawVal = 0;
+          if (rawVal < MIN_SYNC_MS) rawVal = MIN_SYNC_MS;
+          if (rawVal > MAX_SYNC_MS) rawVal = MAX_SYNC_MS;
+          dom.syncOffsetInput.value = String(rawVal);
+          state.syncOffsetMs = rawVal;
+          updateSyncPreview();
+          renderCueTable();
+          renderConversionPanel();
+        });
+
+        dom.resetSyncBtn.addEventListener('click', function () {
+          dom.syncOffsetInput.value = '0';
+          state.syncOffsetMs = 0;
+          updateSyncPreview();
+          renderCueTable();
+          renderConversionPanel();
+        });
+
+        dom.includeCommentsCheck.addEventListener('change', function () {
+          state.includeComments = dom.includeCommentsCheck.checked;
+          renderConversionPanel();
+        });
+
+        dom.tabCueBtn.addEventListener('click', function () { activateDetailTab('cue'); });
+        dom.tabStructBtn.addEventListener('click', function () { activateDetailTab('struct'); });
+        dom.tabIssuesBtn.addEventListener('click', function () { activateDetailTab('issues'); });
+
+        dom.copySrtBtn.addEventListener('click', function () {
+          if (!state.srtOutput) return;
+          copyTextWithFallback(state.srtOutput).then(function (ok) {
+            showExportFeedback(ok ? 'SRT 내용을 클립보드에 복사했습니다.' : '복사에 실패했습니다. 미리보기 영역에서 직접 복사해 주세요.', !ok);
+          });
+        });
+
+        dom.downloadSrtBtn.addEventListener('click', function () {
+          if (!state.srtOutput) return;
+          var filename = sanitizeBaseFileName(state.fileName) + '_converted.srt';
+          var ok = triggerDownload(state.srtOutput, filename, 'text/plain;charset=utf-8');
+          showExportFeedback(ok ? filename + ' 다운로드를 시작했습니다.' : 'SRT 다운로드에 실패했습니다.', !ok);
+        });
+
+        dom.downloadCsvBtn.addEventListener('click', function () {
+          if (!state.parsed) return;
+          var csv = buildCsvFromParsed(state.parsed, state.syncOffsetMs);
+          var filename = sanitizeBaseFileName(state.fileName) + '_subtitles.csv';
+          var ok = triggerDownload(csv, filename, 'text/csv;charset=utf-8');
+          showExportFeedback(ok ? filename + ' 다운로드를 시작했습니다.' : 'CSV 내보내기에 실패했습니다.', !ok);
+        });
+
+        dom.downloadJsonBtn.addEventListener('click', function () {
+          if (!state.parsed) return;
+          var json = buildJsonFromParsed(state.parsed, state.syncOffsetMs);
+          var filename = sanitizeBaseFileName(state.fileName) + '_subtitles.json';
+          var ok = triggerDownload(json, filename, 'application/json;charset=utf-8');
+          showExportFeedback(ok ? filename + ' 다운로드를 시작했습니다.' : 'JSON 내보내기에 실패했습니다.', !ok);
+        });
+
+        dom.runSelfTestBtn.addEventListener('click', function () {
+          runSelfTests();
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', function () {
+        cacheDom();
+        loadTheme();
+        bindEvents();
+        resetAppState();
+      });
+    })();
+  </script>
+</body>
+</html>

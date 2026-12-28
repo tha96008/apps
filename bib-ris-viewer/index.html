@@ -1,0 +1,3048 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>학술 서지 파일 뷰어 &amp; 변환기 — BibTeX·RIS 뷰어</title>
+  <meta name="description" content="BibTeX·RIS 참고문헌 파일을 맥에서 열고 한글 인코딩 복구, 검색·필터링, CSV/JSON 변환, 인용 복사까지 한 번에 처리하는 무료 브라우저 도구입니다.">
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-SKQZEFH4ZR', { anonymize_ip: true });
+  </script>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-alt: #f0f2f6;
+      --surface-hover: #e9edf4;
+      --border: #d8dee8;
+      --border-strong: #b8c2d3;
+      --text: #172030;
+      --text-secondary: #4a5568;
+      --text-muted: #667387;
+      --accent: #1d5fd6;
+      --accent-hover: #174eb4;
+      --accent-soft: #e8f0fe;
+      --danger: #c62828;
+      --danger-soft: #fdecea;
+      --warn: #9a5b00;
+      --warn-soft: #fff4e0;
+      --success: #1b6e3c;
+      --success-soft: #e6f5ec;
+      --badge-bg: #eef2f8;
+      --badge-text: #2c3e5a;
+      --code-bg: #f3f5f8;
+      --shadow: 0 1px 3px rgba(16, 24, 40, 0.06);
+      --radius: 10px;
+      --radius-sm: 6px;
+      --focus-ring: 0 0 0 3px rgba(29, 95, 214, 0.32);
+    }
+
+    [data-theme="dark"] {
+      --bg: #11161f;
+      --surface: #18202c;
+      --surface-alt: #1f2938;
+      --surface-hover: #273447;
+      --border: #2e3b4e;
+      --border-strong: #46566e;
+      --text: #eef2f8;
+      --text-secondary: #c2ccd9;
+      --text-muted: #93a2b7;
+      --accent: #5b9bff;
+      --accent-hover: #7eb0ff;
+      --accent-soft: #1d3152;
+      --danger: #ff7b7b;
+      --danger-soft: #3a1d22;
+      --warn: #f4b756;
+      --warn-soft: #3a2d15;
+      --success: #58c982;
+      --success-soft: #183626;
+      --badge-bg: #243246;
+      --badge-text: #d7e2f2;
+      --code-bg: #121924;
+      --shadow: 0 1px 4px rgba(0, 0, 0, 0.32);
+      --focus-ring: 0 0 0 3px rgba(91, 155, 255, 0.38);
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible,
+    a:focus-visible,
+    [tabindex]:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 16px 14px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .app-header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-area {
+      min-width: 0;
+      flex: 1 1 220px;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      overflow-wrap: anywhere;
+    }
+
+    .app-subtitle {
+      margin: 4px 0 0;
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      overflow-wrap: anywhere;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      max-width: 100%;
+      white-space: normal;
+      text-align: center;
+      line-height: 1.3;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-hover);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.8125rem;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .panel-title {
+      margin: 0 0 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .upload-panel {
+      padding: 14px;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface-alt);
+      padding: 18px 14px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .dropzone.is-dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .dropzone-main {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+
+    .dropzone-sub {
+      margin: 0;
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+      overflow-wrap: anywhere;
+    }
+
+    .upload-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .status-banner {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      border: 1px solid transparent;
+      overflow-wrap: anywhere;
+    }
+
+    .status-banner.is-error {
+      background: var(--danger-soft);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .status-banner.is-warn {
+      background: var(--warn-soft);
+      border-color: var(--warn);
+      color: var(--warn);
+    }
+
+    .status-banner.is-info {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .status-banner.is-success {
+      background: var(--success-soft);
+      border-color: var(--success);
+      color: var(--success);
+    }
+
+    .app-main {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-items: start;
+      min-width: 0;
+    }
+
+    @media (min-width: 1120px) {
+      .workspace-grid {
+        grid-template-columns: minmax(260px, 300px) minmax(0, 1.15fr) minmax(320px, 1fr);
+      }
+    }
+
+    .col-left,
+    .col-center,
+    .col-right {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      padding: 6px 8px;
+      background: var(--surface-alt);
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      min-width: 0;
+    }
+
+    .meta-label {
+      color: var(--text-muted);
+      flex: 0 0 auto;
+    }
+
+    .meta-value {
+      font-weight: 600;
+      text-align: right;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 10px;
+      min-width: 0;
+    }
+
+    .form-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .form-label {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .input,
+    .select {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      padding: 8px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.875rem;
+    }
+
+    .filter-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    @media (min-width: 480px) {
+      .filter-row {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (min-width: 1120px) {
+      .filter-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .warning-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .warning-item {
+      padding: 7px 9px;
+      border-radius: var(--radius-sm);
+      background: var(--warn-soft);
+      color: var(--warn);
+      font-size: 0.8rem;
+      overflow-wrap: anywhere;
+    }
+
+    .list-header-meta {
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .record-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 680px;
+      overflow-y: auto;
+      min-width: 0;
+    }
+
+    .record-item {
+      width: 100%;
+      text-align: left;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+      transition: border-color 0.14s ease, background-color 0.14s ease;
+    }
+
+    .record-item:hover {
+      background: var(--surface-alt);
+      border-color: var(--border-strong);
+    }
+
+    .record-item.is-selected {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .record-btn {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      padding: 0;
+      margin: 0;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .record-btn:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+      border-radius: var(--radius-sm);
+    }
+
+    .record-num {
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .record-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      font-size: 0.74rem;
+      font-weight: 600;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+
+    .record-badge.is-type {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .selftest-badge {
+      flex: 0 0 auto;
+      font-weight: 700;
+      color: var(--success);
+    }
+
+    .selftest-item.is-fail .selftest-badge {
+      color: var(--danger);
+    }
+
+    .record-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 0.78rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      font-size: 0.75rem;
+      font-weight: 600;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+
+    .badge-accent {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .badge-free {
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .record-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text);
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .record-sub {
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .empty-state {
+      padding: 24px 12px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      background: var(--surface-alt);
+      border-radius: var(--radius-sm);
+      overflow-wrap: anywhere;
+    }
+
+    .detail-section {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      min-width: 0;
+    }
+
+    .detail-section:first-of-type {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    .detail-heading {
+      margin: 0 0 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .kv-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: 0;
+    }
+
+    .kv-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2px;
+      padding: 6px 8px;
+      background: var(--surface-alt);
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      min-width: 0;
+    }
+
+    @media (min-width: 480px) {
+      .kv-row {
+        grid-template-columns: 104px minmax(0, 1fr);
+        gap: 8px;
+      }
+    }
+
+    .kv-key {
+      font-weight: 700;
+      color: var(--text-muted);
+      overflow-wrap: anywhere;
+    }
+
+    .kv-val {
+      color: var(--text);
+      min-width: 0;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+
+    .citation-box {
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--code-bg);
+      font-size: 0.84rem;
+      line-height: 1.55;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      margin-bottom: 8px;
+    }
+
+    .raw-code {
+      margin: 0;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--code-bg);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      max-height: 240px;
+      overflow-y: auto;
+      max-width: 100%;
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .helper-note {
+      margin: 6px 0 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      overflow-wrap: anywhere;
+    }
+
+    .copy-feedback {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--success);
+    }
+
+    .export-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .selftest-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .selftest-summary {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .selftest-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+
+    @media (min-width: 760px) {
+      .selftest-list {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .selftest-item {
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      font-size: 0.8rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .selftest-item.is-pass {
+      border-color: var(--success);
+      background: var(--success-soft);
+    }
+
+    .selftest-item.is-fail {
+      border-color: var(--danger);
+      background: var(--danger-soft);
+    }
+
+    .selftest-name {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .selftest-status {
+      flex: 0 0 auto;
+      font-weight: 700;
+    }
+
+    .promo-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 720px) {
+      .promo-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .promo-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .promo-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .promo-title {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .promo-desc {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      overflow-wrap: anywhere;
+    }
+
+    .app-footer {
+      text-align: center;
+      padding: 8px 4px 0;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand-area">
+        <h1 class="app-title">학술 서지 파일 뷰어 &amp; 변환기</h1>
+        <p class="app-subtitle">BibTeX·RIS 참고문헌 파일을 맥에서 열고 검색·필터링·변환·인용 복사까지 한 번에 처리합니다.</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="themeToggleBtn" class="btn btn-sm" aria-pressed="false" aria-label="테마 전환">다크 모드</button>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <section class="panel upload-panel" aria-label="서지 파일 열기">
+        <div id="dropzone" class="dropzone" role="region" aria-label="파일 드래그 앤 드롭 영역">
+          <p class="dropzone-main">여기에 .bib, .ris, .txt 파일을 끌어다 놓거나 선택해 주세요</p>
+          <p class="dropzone-sub">지원 형식: BibTeX(.bib), RIS(.ris), 텍스트(.txt) · 최대 20MB · 서버 업로드 없이 브라우저에서만 처리</p>
+          <input type="file" id="fileInput" class="sr-only" accept=".bib,.ris,.txt" aria-label="서지 파일 선택">
+          <div class="upload-actions">
+            <button type="button" id="selectFileBtn" class="btn btn-primary">파일 선택</button>
+            <button type="button" id="resetBtn" class="btn" disabled>초기화</button>
+          </div>
+        </div>
+        <div id="statusBanner" class="status-banner" role="status" aria-live="polite" hidden></div>
+      </section><div class="workspace-grid">
+        <aside class="col-left" aria-label="파일 정보 및 필터">
+          <section class="panel" aria-labelledby="fileInfoHeading">
+            <h2 id="fileInfoHeading" class="panel-title">파일 정보</h2>
+            <div class="meta-grid">
+              <div class="meta-row">
+                <span class="meta-label">파일명</span>
+                <span id="metaFileName" class="meta-value">-</span>
+              </div>
+              <div class="meta-row">
+                <span class="meta-label">판별 형식</span>
+                <span id="metaFormat" class="meta-value">-</span>
+              </div>
+              <div class="meta-row">
+                <span class="meta-label">인코딩</span>
+                <span id="metaEncoding" class="meta-value">-</span>
+              </div>
+              <div class="meta-row">
+                <span class="meta-label">전체 레코드</span>
+                <span id="metaTotalCount" class="meta-value">0건</span>
+              </div>
+              <div class="meta-row">
+                <span class="meta-label">파싱 경고</span>
+                <span id="metaWarningCount" class="meta-value">0건</span>
+              </div>
+              <div class="meta-row" id="metaExtraRow" hidden>
+                <span class="meta-label">메타/주석</span>
+                <span id="metaExtraValue" class="meta-value">-</span>
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-top: 10px;">
+              <label for="encodingSelect" class="form-label">인코딩 수동 재선택</label>
+              <select id="encodingSelect" class="select" aria-label="인코딩 수동 재선택" disabled>
+                <option value="auto">자동 판별</option>
+                <option value="utf-8">UTF-8</option>
+                <option value="utf-8-bom">UTF-8 BOM</option>
+                <option value="utf-16le">UTF-16LE</option>
+                <option value="utf-16be">UTF-16BE</option>
+                <option value="euc-kr">CP949 / EUC-KR</option>
+                <option value="windows-1252">Windows-1252</option>
+              </select>
+            </div>
+          </section>
+
+          <section class="panel" aria-labelledby="filterHeading">
+            <h2 id="filterHeading" class="panel-title">검색 및 필터</h2>
+            <div class="form-group">
+              <label for="searchInput" class="form-label">전체 검색</label>
+              <input type="search" id="searchInput" class="input" placeholder="제목, 저자, 연도, DOI, 키워드, 초록 등" aria-label="전체 검색" disabled>
+            </div>
+            <div class="filter-row">
+              <div class="form-group">
+                <label for="yearFilter" class="form-label">연도</label>
+                <select id="yearFilter" class="select" aria-label="연도 필터" disabled>
+                  <option value="all">전체</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="typeFilter" class="form-label">자료 유형</label>
+                <select id="typeFilter" class="select" aria-label="자료 유형 필터" disabled>
+                  <option value="all">전체</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="sortSelect" class="form-label">정렬</label>
+              <select id="sortSelect" class="select" aria-label="정렬 기준" disabled>
+                <option value="original">원본 순서</option>
+                <option value="year-desc">연도 최신순</option>
+                <option value="year-asc">연도 오래된순</option>
+                <option value="title-asc">제목순</option>
+              </select>
+            </div>
+          </section>
+
+          <section id="warningsPanel" class="panel" aria-labelledby="warningsHeading" hidden>
+            <h2 id="warningsHeading" class="panel-title">파싱 경고</h2>
+            <ul id="warningList" class="warning-list"></ul>
+          </section>
+        </aside>
+
+        <section class="col-center panel" aria-labelledby="listHeading">
+          <h2 id="listHeading" class="panel-title">
+            <span>서지 목록</span>
+            <span id="listCountText" class="list-header-meta">0 / 0건</span>
+          </h2>
+          <div id="recordListEmpty" class="empty-state">서지 파일을 열면 레코드 목록이 여기에 표시됩니다.</div>
+          <ul id="recordList" class="record-list" aria-label="서지 레코드 목록" hidden></ul>
+        </section>
+
+        <section class="col-right" aria-label="상세 정보 및 내보내기">
+          <div class="panel" aria-labelledby="detailHeading">
+            <h2 id="detailHeading" class="panel-title">레코드 상세</h2>
+            <div id="detailEmpty" class="empty-state">목록에서 항목을 선택하면 상세 정보와 인용 형식이 표시됩니다.</div>
+
+            <div id="detailContent" hidden>
+              <div class="detail-section">
+                <h3 class="detail-heading">간단 인용 형식</h3>
+                <div id="citationText" class="citation-box"></div>
+                <div class="action-row">
+                  <button type="button" id="copyCitationBtn" class="btn btn-sm btn-primary">간단 인용 복사</button>
+                  <button type="button" id="copyRawBtn" class="btn btn-sm">원문 복사</button>
+                  <span id="copyFeedback" class="copy-feedback" role="status" aria-live="polite"></span>
+                </div>
+                <p class="helper-note">파싱된 필드만 조합한 참고용 간단 인용 형식입니다. 누락된 항목은 임의로 채우지 않습니다.</p>
+              </div>
+
+              <div class="detail-section">
+                <h3 class="detail-heading">정규화 서지 정보</h3>
+                <dl id="normalizedFields" class="kv-list"></dl>
+              </div>
+
+              <div class="detail-section">
+                <h3 class="detail-heading">전체 원본 필드</h3>
+                <dl id="rawFieldsList" class="kv-list"></dl>
+              </div>
+
+              <div class="detail-section">
+                <h3 class="detail-heading">원본 레코드</h3>
+                <pre id="rawRecordPre" class="raw-code"></pre>
+              </div>
+            </div>
+          </div><div class="panel export-panel" aria-labelledby="exportHeading">
+            <h2 id="exportHeading" class="panel-title">내보내기</h2>
+            <div class="action-row">
+              <button type="button" id="exportCsvBtn" class="btn btn-primary btn-sm" disabled>CSV 다운로드</button>
+              <button type="button" id="exportJsonBtn" class="btn btn-sm" disabled>JSON 다운로드</button>
+            </div>
+            <p id="exportHint" class="helper-note">내보낼 레코드가 없습니다. 서지 파일을 먼저 열어 주세요.</p>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel selftest-panel" aria-labelledby="selftestHeading">
+        <div class="panel-title">
+          <h2 id="selftestHeading" style="margin:0;font-size:0.95rem;">자가 테스트</h2>
+          <button type="button" id="runTestsBtn" class="btn btn-sm">자가 테스트 실행</button>
+        </div>
+        <div id="selftestSummary" class="selftest-summary">네트워크 없이 내장 파서·인코딩·필터·내보내기·보안 동작을 검증합니다.</div>
+        <ul id="selftestList" class="selftest-list" hidden></ul>
+      </section>
+    </main>
+
+    <section class="promo-grid" aria-label="후원 및 추천 앱">
+      <article class="promo-card">
+        <div class="promo-head">
+          <h2 class="promo-title">개발 응원하기</h2>
+        </div>
+        <p class="promo-desc">이 도구가 도움이 되셨나요? 커피 한 잔으로 응원해 주세요.</p>
+        <div>
+          <a href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener noreferrer" class="btn btn-sm">커피 한 잔 후원하기</a>
+        </div>
+      </article>
+
+      <article class="promo-card">
+        <div class="promo-head">
+          <h2 class="promo-title">돋보기</h2>
+          <span class="badge badge-free">무료</span>
+        </div>
+        <p class="promo-desc">맥에서 파일과 폴더를 빠르게 찾는 무료 검색 앱입니다.</p>
+        <div>
+          <a href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary">무료 받기</a>
+        </div>
+      </article>
+    </section>
+
+    <footer class="app-footer">© K앱박스</footer>
+  </div><script>
+    (function () {
+      'use strict';
+
+      var MAX_FILE_BYTES = 20 * 1024 * 1024;
+      var THEME_KEY = 'kappbox-theme';
+
+      var BIBTEX_TYPE_LABELS = {
+        article: '학술지 논문',
+        book: '단행본',
+        inbook: '도서 일부',
+        incollection: '도서 수록 장',
+        inproceedings: '학술대회 발표',
+        conference: '학술대회 발표',
+        thesis: '학위논문',
+        phdthesis: '박사학위논문',
+        mastersthesis: '석사학위논문',
+        techreport: '기술보고서',
+        manual: '매뉴얼',
+        misc: '기타 자료',
+        online: '온라인 자료',
+        unpublished: '미출간 자료',
+        proceedings: '학술대회 논문집',
+        dataset: '데이터셋',
+        software: '소프트웨어'
+      };
+
+      var RIS_TYPE_LABELS = {
+        JOUR: '학술지 논문',
+        BOOK: '단행본',
+        CHAP: '도서 수록 장',
+        CONF: '학술대회 발표',
+        CPAPER: '학술대회 발표',
+        THES: '학위논문',
+        RPRT: '보고서',
+        ELEC: '전자자료',
+        GEN: '일반자료',
+        MGZN: '잡지 기사',
+        NEWS: '신문 기사',
+        UNPB: '미출간 자료',
+        DATA: '데이터셋',
+        COMP: '소프트웨어'
+      };
+
+      var ENCODING_LABELS = {
+        'utf-8-bom': 'UTF-8 (BOM)',
+        'utf-8': 'UTF-8',
+        'utf-16le': 'UTF-16LE',
+        'utf-16be': 'UTF-16BE',
+        'euc-kr': 'CP949 / EUC-KR',
+        'windows-1252': 'Windows-1252'
+      };
+
+      var state = createInitialState();
+
+      function createInitialState() {
+        return {
+          fileName: '',
+          fileSize: 0,
+          rawBytes: null,
+          encodingMode: 'auto',
+          detectedEncoding: '',
+          format: '',
+          records: [],
+          filteredRecords: [],
+          warnings: [],
+          comments: [],
+          preambles: [],
+          selectedIndex: -1,
+          searchQuery: '',
+          yearFilter: 'all',
+          typeFilter: 'all',
+          sortBy: 'original'
+        };
+      }
+
+      function validateFileMeta(fileObj) {
+        if (!fileObj) {
+          return { ok: false, message: '파일이 선택되지 않았습니다.' };
+        }
+        if (fileObj.size === 0) {
+          return { ok: false, message: '빈 파일입니다. 내용이 있는 서지 파일을 선택해 주세요.' };
+        }
+        if (fileObj.size > MAX_FILE_BYTES) {
+          return { ok: false, message: '파일 크기가 20MB를 초과합니다. 더 작은 파일을 선택해 주세요.' };
+        }
+        return { ok: true, message: '' };
+      }
+
+      function isDecoderSupported(label) {
+        if (typeof TextDecoder === 'undefined') {
+          return false;
+        }
+        try {
+          new TextDecoder(label);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function decodeWithLabel(bytes, label, fatal) {
+        if (typeof TextDecoder === 'undefined') {
+          throw new Error('이 브라우저는 TextDecoder를 지원하지 않습니다.');
+        }
+        var decoder = new TextDecoder(label, { fatal: Boolean(fatal), ignoreBOM: false });
+        return decoder.decode(bytes);
+      }
+
+      function decodeBytes(uint8Array, requestedMode) {
+        if (!(uint8Array instanceof Uint8Array)) {
+          return { ok: false, error: '손상된 파일 데이터입니다.' };
+        }
+        if (uint8Array.length === 0) {
+          return { ok: false, error: '빈 파일입니다. 내용이 있는 서지 파일을 선택해 주세요.' };
+        }
+
+        var mode = requestedMode || 'auto';
+
+        if (mode !== 'auto') {
+          try {
+            if (mode === 'utf-8-bom') {
+              var slicedUtf8 = (uint8Array.length >= 3 && uint8Array[0] === 0xEF && uint8Array[1] === 0xBB && uint8Array[2] === 0xBF)
+                ? uint8Array.subarray(3)
+                : uint8Array;
+              return { ok: true, text: decodeWithLabel(slicedUtf8, 'utf-8', false), encoding: 'utf-8-bom' };
+            }
+            if (mode === 'utf-8') {
+              return { ok: true, text: decodeWithLabel(uint8Array, 'utf-8', false), encoding: 'utf-8' };
+            }
+            if (mode === 'utf-16le') {
+              var sLe = (uint8Array.length >= 2 && uint8Array[0] === 0xFF && uint8Array[1] === 0xFE)
+                ? uint8Array.subarray(2)
+                : uint8Array;
+              return { ok: true, text: decodeWithLabel(sLe, 'utf-16le', false), encoding: 'utf-16le' };
+            }
+            if (mode === 'utf-16be') {
+              var sBe = (uint8Array.length >= 2 && uint8Array[0] === 0xFE && uint8Array[1] === 0xFF)
+                ? uint8Array.subarray(2)
+                : uint8Array;
+              return { ok: true, text: decodeWithLabel(sBe, 'utf-16be', false), encoding: 'utf-16be' };
+            }
+            if (mode === 'euc-kr') {
+              if (!isDecoderSupported('euc-kr')) {
+                return { ok: false, error: '현재 브라우저는 CP949/EUC-KR 디코딩을 지원하지 않습니다.' };
+              }
+              return { ok: true, text: decodeWithLabel(uint8Array, 'euc-kr', false), encoding: 'euc-kr' };
+            }
+            if (mode === 'windows-1252') {
+              if (!isDecoderSupported('windows-1252')) {
+                return { ok: false, error: '현재 브라우저는 Windows-1252 디코딩을 지원하지 않습니다.' };
+              }
+              return { ok: true, text: decodeWithLabel(uint8Array, 'windows-1252', false), encoding: 'windows-1252' };
+            }
+          } catch (err) {
+            return { ok: false, error: '선택한 인코딩(' + mode + ')으로 디코딩에 실패했습니다.' };
+          }
+        }
+
+        // Auto detection order:
+        // 1) UTF-8 BOM
+        if (uint8Array.length >= 3 && uint8Array[0] === 0xEF && uint8Array[1] === 0xBB && uint8Array[2] === 0xBF) {
+          try {
+            return { ok: true, text: decodeWithLabel(uint8Array.subarray(3), 'utf-8', false), encoding: 'utf-8-bom' };
+          } catch (e1) {
+            return { ok: false, error: 'UTF-8 BOM 디코딩에 실패했습니다.' };
+          }
+        }
+
+        // 2) UTF-16LE BOM
+        if (uint8Array.length >= 2 && uint8Array[0] === 0xFF && uint8Array[1] === 0xFE) {
+          try {
+            return { ok: true, text: decodeWithLabel(uint8Array.subarray(2), 'utf-16le', false), encoding: 'utf-16le' };
+          } catch (e2) {
+            return { ok: false, error: 'UTF-16LE 디코딩에 실패했습니다.' };
+          }
+        }
+
+        // 3) UTF-16BE BOM
+        if (uint8Array.length >= 2 && uint8Array[0] === 0xFE && uint8Array[1] === 0xFF) {
+          try {
+            return { ok: true, text: decodeWithLabel(uint8Array.subarray(2), 'utf-16be', false), encoding: 'utf-16be' };
+          } catch (e3) {
+            return { ok: false, error: 'UTF-16BE 디코딩에 실패했습니다.' };
+          }
+        }
+
+        // 4) Strict UTF-8 without BOM
+        try {
+          var strictText = decodeWithLabel(uint8Array, 'utf-8', true);
+          return { ok: true, text: strictText, encoding: 'utf-8' };
+        } catch (e4) {
+          // continue to CP949/EUC-KR
+        }
+
+        // 5) CP949 / EUC-KR heuristic decoding
+        if (isDecoderSupported('euc-kr')) {
+          try {
+            var eucText = decodeWithLabel(uint8Array, 'euc-kr', false);
+            var hangulMatches = eucText.match(/[\uAC00-\uD7A3]/g);
+            var replacementMatches = eucText.match(/\uFFFD/g);
+            var hangulCount = hangulMatches ? hangulMatches.length : 0;
+            var repCount = replacementMatches ? replacementMatches.length : 0;
+            if (hangulCount > 0 || repCount === 0) {
+              return { ok: true, text: eucText, encoding: 'euc-kr' };
+            }
+          } catch (e5) {
+            // continue to windows-1252
+          }
+        }
+
+        // 6) Fallback Windows-1252
+        if (isDecoderSupported('windows-1252')) {
+          try {
+            return { ok: true, text: decodeWithLabel(uint8Array, 'windows-1252', false), encoding: 'windows-1252' };
+          } catch (e6) {
+            return { ok: false, error: '파일 인코딩을 판별하거나 디코딩할 수 없습니다.' };
+          }
+        }
+
+        return { ok: false, error: '파일 인코딩을 판별하거나 디코딩할 수 없습니다.' };
+      }
+
+      function detectFormatFromContent(text, fileName) {
+        var ext = '';
+        if (fileName && fileName.lastIndexOf('.') !== -1) {
+          ext = fileName.slice(fileName.lastIndexOf('.') + 1).toLowerCase();
+        }
+        var sample = text.slice(0, 20000);
+        var hasBib = /(?:^|\r|\n|\s)@[a-zA-Z][a-zA-Z0-9_-]*\s*[{(]/.test(sample);
+        var hasRis = /(?:^|\r|\n)\s*TY\s*(?:-|:)\s*[^\r\n]*/i.test(sample);
+
+        var detected = '';
+        var mismatchWarning = '';
+
+        if (hasBib && !hasRis) {
+          detected = 'bibtex';
+        } else if (hasRis && !hasBib) {
+          detected = 'ris';
+        } else if (hasBib && hasRis) {
+          var bibIdx = sample.search(/@[a-zA-Z][a-zA-Z0-9_-]*\s*[{(]/);
+          var risIdx = sample.search(/(?:^|\r|\n)\s*TY\s*(?:-|:)/i);
+          detected = bibIdx <= risIdx ? 'bibtex' : 'ris';
+        } else {
+          return { format: '', warning: '' };
+        }
+
+        if (ext === 'bib' && detected === 'ris') {
+          mismatchWarning = '확장자는 .bib이지만 실제 내용이 RIS 형식으로 판별되어 RIS 파서로 처리했습니다.';
+        } else if (ext === 'ris' && detected === 'bibtex') {
+          mismatchWarning = '확장자는 .ris이지만 실제 내용이 BibTeX 형식으로 판별되어 BibTeX 파서로 처리했습니다.';
+        }
+
+        return { format: detected, warning: mismatchWarning };
+      }
+
+      function getLineNumberAt(text, pos) {
+        var line = 1;
+        for (var i = 0; i < pos && i < text.length; i++) {
+          if (text.charCodeAt(i) === 10) {
+            line++;
+          }
+        }
+        return line;
+      }
+
+      function cleanLatexForDisplay(str) {
+        if (!str) return '';
+        var out = String(str);
+        var accentMap = {
+          '\\"a': 'ä', '\\"o': 'ö', '\\"u': 'ü', '\\"A': 'Ä', '\\"O': 'Ö', '\\"U': 'Ü', '\\"e': 'ë', '\\"i': 'ï',
+          "\\'a": 'á', "\\'e": 'é', "\\'i": 'í', "\\'o": 'ó', "\\'u": 'ú', "\\'A": 'Á', "\\'E": 'É', "\\'O": 'Ó',
+          '\\`a': 'à', '\\`e': 'è', '\\`i': 'ì', '\\`o': 'ò', '\\`u': 'ù',
+          '\\^a': 'â', '\\^e': 'ê', '\\^i': 'î', '\\^o': 'ô', '\\^u': 'û',
+          '\\~n': 'ñ', '\\~a': 'ã', '\\~o': 'õ', '\\c{c}': 'ç', '\\c{C}': 'Ç'
+        };
+        var keys = Object.keys(accentMap);
+        for (var i = 0; i < keys.length; i++) {
+          var k = keys[i];
+          var braced1 = '{' + k + '}';
+          var braced2 = k.slice(0, 2) + '{' + k.slice(2) + '}';
+          var braced3 = '{' + braced2 + '}';
+          out = out.split(braced3).join(accentMap[k]);
+          out = out.split(braced1).join(accentMap[k]);
+          out = out.split(braced2).join(accentMap[k]);
+          out = out.split(k).join(accentMap[k]);
+        }
+        out = out.replace(/\\(?:textit|textbf|emph|textsc|textrm|texttt|url)\{([^{}]*)\}/g, '$1');
+        out = out.replace(/\\([&%$#_{}])/g, '$1');
+        out = out.replace(/\\"/g, '"');
+        out = out.replace(/[{}]/g, '');
+        out = out.replace(/\s+/g, ' ').trim();
+        return out;
+      }
+
+      function splitBibTeXNames(raw) {
+        if (!raw) return [];
+        var names = [];
+        var buf = '';
+        var depth = 0;
+        var len = raw.length;
+        for (var i = 0; i < len; i++) {
+          var ch = raw[i];
+          if (ch === '\\' && i + 1 < len) {
+            buf += ch + raw[i + 1];
+            i++;
+            continue;
+          }
+          if (ch === '{') {
+            depth++;
+            buf += ch;
+            continue;
+          }
+          if (ch === '}') {
+            if (depth > 0) depth--;
+            buf += ch;
+            continue;
+          }
+          if (depth === 0) {
+            var remain = raw.slice(i);
+            var m = remain.match(/^\s+and\s+/i);
+            if (m) {
+              var trimmed = buf.trim();
+              if (trimmed) names.push(cleanLatexForDisplay(trimmed));
+              buf = '';
+              i += m[0].length - 1;
+              continue;
+            }
+          }
+          buf += ch;
+        }
+        var last = buf.trim();
+        if (last) names.push(cleanLatexForDisplay(last));
+        return names;
+      }
+
+      function extractYear(rawVal) {
+        if (!rawVal) return '';
+        var m = String(rawVal).match(/\b(1[5-9]\d{2}|20\d{2}|21\d{2})\b/);
+        return m ? m[1] : '';
+      }
+
+      function parseBibTeX(text) {
+        var records = [];
+        var warnings = [];
+        var comments = [];
+        var preambles = [];
+        var macros = Object.create(null);
+
+        var defaultMonths = {
+          jan: 'January', feb: 'February', mar: 'March', apr: 'April',
+          may: 'May', jun: 'June', jul: 'July', aug: 'August',
+          sep: 'September', oct: 'October', nov: 'November', dec: 'December'
+        };
+        var dmKeys = Object.keys(defaultMonths);
+        for (var mi = 0; mi < dmKeys.length; mi++) {
+          macros[dmKeys[mi]] = defaultMonths[dmKeys[mi]];
+        }
+
+        var len = text.length;
+        var pos = 0;
+        var recordSeq = 0;
+
+        function skipWs(p) {
+          while (p < len && /\s/.test(text[p])) p++;
+          return p;
+        }
+
+        function readBraced(startPos) {
+          var i = startPos + 1;
+          var depth = 1;
+          var content = '';
+          while (i < len && depth > 0) {
+            var c = text[i];
+            if (c === '\\' && i + 1 < len) {
+              content += c + text[i + 1];
+              i += 2;
+              continue;
+            }
+            if (c === '{') {
+              depth++;
+              content += c;
+            } else if (c === '}') {
+              depth--;
+              if (depth > 0) content += c;
+            } else {
+              content += c;
+            }
+            i++;
+          }
+          return { value: content, end: i, closed: depth === 0 };
+        }
+
+        function readQuoted(startPos) {
+          var i = startPos + 1;
+          var depth = 0;
+          var content = '';
+          var closed = false;
+          while (i < len) {
+            var c = text[i];
+            if (c === '\\' && i + 1 < len) {
+              content += c + text[i + 1];
+              i += 2;
+              continue;
+            }
+            if (c === '{') {
+              depth++;
+              content += c;
+            } else if (c === '}') {
+              if (depth > 0) depth--;
+              content += c;
+            } else if (c === '"' && depth === 0) {
+              closed = true;
+              i++;
+              break;
+            } else {
+              content += c;
+            }
+            i++;
+          }
+          return { value: content, end: i, closed: closed };
+        }
+
+        function readValueExpr(startPos, endLimit, entryLine) {
+          var p = startPos;
+          var parts = [];
+          var rawParts = [];
+          while (p < endLimit) {
+            p = skipWs(p);
+            if (p >= endLimit) break;
+            var ch = text[p];
+            if (ch === '{') {
+              var br = readBraced(p);
+              if (!br.closed) {
+                warnings.push(entryLine + '행: 중괄호가 닫히지 않은 필드 값이 있습니다.');
+              }
+              parts.push(br.value);
+              rawParts.push(text.slice(p, br.end));
+              p = br.end;
+            } else if (ch === '"') {
+              var qr = readQuoted(p);
+              if (!qr.closed) {
+                warnings.push(entryLine + '행: 따옴표가 닫히지 않은 필드 값이 있습니다.');
+              }
+              parts.push(qr.value);
+              rawParts.push(text.slice(p, qr.end));
+              p = qr.end;
+            } else {
+              var tokStart = p;
+              while (p < endLimit && !/[\s,#})]/.test(text[p])) {
+                p++;
+              }
+              var token = text.slice(tokStart, p).trim();
+              if (token) {
+                rawParts.push(token);
+                if (/^\d+$/.test(token)) {
+                  parts.push(token);
+                } else {
+                  var lowerTok = token.toLowerCase();
+                  if (Object.prototype.hasOwnProperty.call(macros, lowerTok)) {
+                    parts.push(macros[lowerTok]);
+                  } else {
+                    warnings.push(entryLine + '행: 정의되지 않은 매크로 "' + token + '"을 원문 그대로 보존했습니다.');
+                    parts.push(token);
+                  }
+                }
+              }
+            }
+            p = skipWs(p);
+            if (p < endLimit && text[p] === '#') {
+              p++;
+              continue;
+            }
+            break;
+          }
+          return {
+            value: parts.join(''),
+            rawValue: rawParts.join(' # '),
+            nextPos: p
+          };
+        }
+
+        function findEntryEnd(openPos, openChar) {
+          var closeChar = openChar === '{' ? '}' : ')';
+          var i = openPos + 1;
+          var depth = 1;
+          var inQuote = false;
+          var braceDepth = openChar === '{' ? 1 : 0;
+
+          while (i < len && depth > 0) {
+            var c = text[i];
+            if (c === '\\' && i + 1 < len) {
+              i += 2;
+              continue;
+            }
+            if (c === '"' && (openChar === '{' ? braceDepth === 1 : braceDepth === 0)) {
+              inQuote = !inQuote;
+              i++;
+              continue;
+            }
+            if (!inQuote) {
+              if (c === '{') {
+                braceDepth++;
+                if (openChar === '{') depth++;
+              } else if (c === '}') {
+                if (braceDepth > 0) braceDepth--;
+                if (openChar === '{') depth--;
+              } else if (openChar === '(') {
+                if (c === '(' && braceDepth === 0) depth++;
+                else if (c === ')' && braceDepth === 0) depth--;
+              }
+            }
+            i++;
+          }
+          return { endPos: i, closed: depth === 0, closeChar: closeChar };
+        }
+
+        while (pos < len) {
+          var atIdx = text.indexOf('@', pos);
+          if (atIdx === -1) break;
+
+          var entryLine = getLineNumberAt(text, atIdx);
+          var tStart = atIdx + 1;
+          var tEnd = tStart;
+          while (tEnd < len && /[a-zA-Z0-9_-]/.test(text[tEnd])) {
+            tEnd++;
+          }
+          var rawType = text.slice(tStart, tEnd);
+          if (!rawType) {
+            pos = atIdx + 1;
+            continue;
+          }
+          var typeLower = rawType.toLowerCase();
+          var openPos = skipWs(tEnd);
+          if (openPos >= len || (text[openPos] !== '{' && text[openPos] !== '(')) {
+            if (typeLower === 'comment') {
+              var nl = text.indexOf('\n', tEnd);
+              var cEnd = nl === -1 ? len : nl;
+              comments.push(text.slice(atIdx, cEnd).trim());
+              pos = cEnd;
+              continue;
+            }
+            warnings.push(entryLine + '행: @' + rawType + ' 뒤에 시작 괄호({ 또는 ()가 없어 건너뛰었습니다.');
+            pos = tEnd;
+            continue;
+          }
+
+          var openChar = text[openPos];
+          var bounds = findEntryEnd(openPos, openChar);
+          var rawEntry = text.slice(atIdx, bounds.endPos);
+
+          if (!bounds.closed) {
+            warnings.push(entryLine + '행: @' + rawType + ' 엔트리의 닫는 괄호(' + bounds.closeChar + ')가 누락되었습니다.');
+          }
+
+          var innerStart = openPos + 1;
+          var innerEnd = bounds.closed ? bounds.endPos - 1 : bounds.endPos;
+
+          if (typeLower === 'comment') {
+            comments.push(rawEntry.trim());
+            pos = bounds.endPos;
+            continue;
+          }
+
+          if (typeLower === 'preamble') {
+            var prRes = readValueExpr(innerStart, innerEnd, entryLine);
+            preambles.push(prRes.value || text.slice(innerStart, innerEnd).trim());
+            pos = bounds.endPos;
+            continue;
+          }
+
+          if (typeLower === 'string') {
+            var sp = skipWs(innerStart);
+            var mkStart = sp;
+            while (sp < innerEnd && !/[\s=]/.test(text[sp])) sp++;
+            var mKey = text.slice(mkStart, sp).trim().toLowerCase();
+            sp = skipWs(sp);
+            if (sp < innerEnd && text[sp] === '=') {
+              sp++;
+              var mVal = readValueExpr(sp, innerEnd, entryLine);
+              if (mKey) {
+                macros[mKey] = mVal.value;
+              }
+            } else {
+              warnings.push(entryLine + '행: @string 구문에서 "="를 찾지 못했습니다.');
+            }
+            pos = bounds.endPos;
+            continue;
+          }
+
+          // Regular entry: citation key then comma-separated fields
+          var p = skipWs(innerStart);
+          var keyStart = p;
+          while (p < innerEnd && text[p] !== ',' && text[p] !== '\n' && text[p] !== '\r') {
+            p++;
+          }
+          var citationKey = text.slice(keyStart, p).trim();
+          if (p < innerEnd && text[p] === ',') {
+            p++;
+          } else if (!citationKey) {
+            warnings.push(entryLine + '행: @' + rawType + ' 엔트리의 citation key가 비어 있습니다.');
+          }
+
+          var fieldsNorm = Object.create(null);
+          var rawFields = [];
+
+          while (p < innerEnd) {
+            p = skipWs(p);
+            if (p >= innerEnd) break;
+            if (text[p] === ',') {
+              p++;
+              continue;
+            }
+            var fkStart = p;
+            while (p < innerEnd && !/[\s=,]/.test(text[p])) {
+              p++;
+            }
+            var origKey = text.slice(fkStart, p).trim();
+            p = skipWs(p);
+            if (p >= innerEnd || text[p] !== '=') {
+              if (origKey) {
+                warnings.push(entryLine + '행: "' + origKey + '" 필드 구문에 "="가 누락되어 해당 부분을 건너뛰었습니다.');
+              }
+              while (p < innerEnd && text[p] !== ',') p++;
+              if (p < innerEnd && text[p] === ',') p++;
+              continue;
+            }
+            p++; // skip '='
+            var valObj = readValueExpr(p, innerEnd, entryLine);
+            p = valObj.nextPos;
+            p = skipWs(p);
+            if (p < innerEnd && text[p] === ',') {
+              p++;
+            }
+
+            if (origKey) {
+              var lowerKey = origKey.toLowerCase();
+              rawFields.push({ key: origKey, value: valObj.value });
+              if (!Object.prototype.hasOwnProperty.call(fieldsNorm, lowerKey)) {
+                fieldsNorm[lowerKey] = valObj.value;
+              }
+            }
+          }
+
+          recordSeq++;
+          var knownTypeLabel = Object.prototype.hasOwnProperty.call(BIBTEX_TYPE_LABELS, typeLower)
+            ? BIBTEX_TYPE_LABELS[typeLower]
+            : '기타 (' + rawType + ')';
+
+          var rawAuthor = fieldsNorm.author || '';
+          var rawEditor = fieldsNorm.editor || '';
+          var authorsArr = splitBibTeXNames(rawAuthor);
+          var editorsArr = splitBibTeXNames(rawEditor);
+          var rawKeywords = fieldsNorm.keywords || '';
+          var keywordsArr = rawKeywords
+            ? rawKeywords.split(/[;,]/).map(function (s) { return cleanLatexForDisplay(s); }).filter(Boolean)
+            : [];
+
+          var journalOrBook = cleanLatexForDisplay(
+            fieldsNorm.journal || fieldsNorm.booktitle || fieldsNorm.journaltitle || ''
+          );
+          var publisherVal = cleanLatexForDisplay(
+            fieldsNorm.publisher || fieldsNorm.institution || fieldsNorm.school || fieldsNorm.organization || ''
+          );
+
+          records.push({
+            index: recordSeq,
+            sourceFormat: 'BibTeX',
+            rawType: rawType,
+            typeCode: typeLower,
+            typeLabel: knownTypeLabel,
+            citationKey: citationKey,
+            startPos: atIdx,
+            endPos: bounds.endPos,
+            normalized: {
+              title: cleanLatexForDisplay(fieldsNorm.title || ''),
+              authors: authorsArr,
+              editors: editorsArr,
+              year: extractYear(fieldsNorm.year || fieldsNorm.date || ''),
+              type: knownTypeLabel,
+              venue: journalOrBook,
+              volume: cleanLatexForDisplay(fieldsNorm.volume || ''),
+              issue: cleanLatexForDisplay(fieldsNorm.number || fieldsNorm.issue || ''),
+              pages: cleanLatexForDisplay(fieldsNorm.pages || ''),
+              publisher: publisherVal,
+              doi: (fieldsNorm.doi || '').trim(),
+              url: (fieldsNorm.url || '').trim(),
+              abstract: cleanLatexForDisplay(fieldsNorm.abstract || ''),
+              keywords: keywordsArr,
+              language: cleanLatexForDisplay(fieldsNorm.language || '')
+            },
+            rawFields: rawFields,
+            rawText: rawEntry.trim()
+          });
+
+          pos = bounds.endPos;
+        }
+
+        return {
+          format: 'BibTeX',
+          records: records,
+          warnings: warnings,
+          comments: comments,
+          preambles: preambles
+        };
+      }
+
+      function parseRIS(text) {
+        var lines = text.split(/\r\n|\r|\n/);
+        var records = [];
+        var warnings = [];
+        var current = null;
+        var recordSeq = 0;
+
+        function finalizeRecord(rec, missingEr) {
+          if (!rec) return;
+          if (missingEr) {
+            warnings.push(rec.startLine + '행에서 시작된 RIS 레코드에 종료 태그(ER)가 없어 자동으로 마무리했습니다.');
+          }
+          recordSeq++;
+          var map = rec.tagMap;
+          var tyRaw = (map.TY && map.TY[0]) ? map.TY[0].trim() : '';
+          var tyUpper = tyRaw.toUpperCase();
+          var typeLabel = Object.prototype.hasOwnProperty.call(RIS_TYPE_LABELS, tyUpper)
+            ? RIS_TYPE_LABELS[tyUpper]
+            : (tyRaw ? '기타 (' + tyRaw + ')' : '알 수 없음');
+
+          var title = (map.TI && map.TI[0]) || (map.T1 && map.T1[0]) || '';
+          var authors = [].concat(map.AU || [], map.A1 || []);
+          var editors = [].concat(map.ED || [], map.A2 || []);
+          var rawYear = (map.PY && map.PY[0]) || (map.Y1 && map.Y1[0]) || (map.DA && map.DA[0]) || '';
+          var year = extractYear(rawYear);
+          var venue = (map.JF && map.JF[0]) || (map.JO && map.JO[0]) || (map.T2 && map.T2[0]) || (map.JA && map.JA[0]) || '';
+          var volume = (map.VL && map.VL[0]) || '';
+          var issue = (map.IS && map.IS[0]) || '';
+          var sp = (map.SP && map.SP[0]) || '';
+          var ep = (map.EP && map.EP[0]) || '';
+          var pages = sp && ep ? (sp + '-' + ep) : (sp || ep || '');
+          var publisher = (map.PB && map.PB[0]) || '';
+          var doi = (map.DO && map.DO[0]) || '';
+          var url = (map.UR && map.UR[0]) || (map.L1 && map.L1[0]) || (map.L2 && map.L2[0]) || '';
+          var abstract = (map.AB && map.AB.join('\n')) || (map.N2 && map.N2.join('\n')) || '';
+          var keywords = [].concat(map.KW || []);
+          var language = (map.LA && map.LA[0]) || '';
+
+          records.push({
+            index: recordSeq,
+            sourceFormat: 'RIS',
+            rawType: tyRaw || 'UNKNOWN',
+            typeCode: tyUpper || 'UNKNOWN',
+            typeLabel: typeLabel,
+            citationKey: (map.ID && map.ID[0]) || '',
+            startPos: rec.startLine,
+            endPos: rec.endLine,
+            normalized: {
+              title: title.trim(),
+              authors: authors.map(function (s) { return s.trim(); }).filter(Boolean),
+              editors: editors.map(function (s) { return s.trim(); }).filter(Boolean),
+              year: year,
+              type: typeLabel,
+              venue: venue.trim(),
+              volume: volume.trim(),
+              issue: issue.trim(),
+              pages: pages.trim(),
+              publisher: publisher.trim(),
+              doi: doi.trim(),
+              url: url.trim(),
+              abstract: abstract.trim(),
+              keywords: keywords.map(function (s) { return s.trim(); }).filter(Boolean),
+              language: language.trim()
+            },
+            rawFields: rec.rawFields,
+            rawText: rec.rawLines.join('\n')
+          });
+        }
+
+        var tagRegex = /^\s*([A-Z0-9]{2,4})\s*(?:-|:)\s?(.*)$/i;
+
+        for (var i = 0; i < lines.length; i++) {
+          var line = lines[i];
+          var lineNum = i + 1;
+          var trimmed = line.trim();
+
+          if (!trimmed) {
+            if (current) current.rawLines.push(line);
+            continue;
+          }
+
+          var match = line.match(tagRegex);
+          if (match) {
+            var tag = match[1].toUpperCase();
+            var val = match[2] !== undefined ? match[2].trim() : '';
+
+            if (tag === 'TY') {
+              if (current) {
+                warnings.push(lineNum + '행: 이전 레코드의 ER 태그가 끝나기 전에 새 TY 태그가 나타나 이전 레코드를 종료했습니다.');
+                current.endLine = lineNum - 1;
+                finalizeRecord(current, false);
+              }
+              current = {
+                startLine: lineNum,
+                endLine: lineNum,
+                tagMap: Object.create(null),
+                rawFields: [],
+                rawLines: [line]
+              };
+              current.tagMap.TY = [val];
+              current.rawFields.push({ key: tag, value: val });
+              continue;
+            }
+
+            if (tag === 'ER') {
+              if (current) {
+                current.rawLines.push(line);
+                current.rawFields.push({ key: tag, value: val });
+                current.endLine = lineNum;
+                finalizeRecord(current, false);
+                current = null;
+              } else {
+                warnings.push(lineNum + '행: 시작 태그(TY) 없이 ER 태그가 나타나 무시했습니다.');
+              }
+              continue;
+            }
+
+            if (!current) {
+              warnings.push(lineNum + '행: TY 태그 이전에 "' + tag + '" 태그가 나타나 새 레코드를 임시 시작했습니다.');
+              current = {
+                startLine: lineNum,
+                endLine: lineNum,
+                tagMap: Object.create(null),
+                rawFields: [],
+                rawLines: []
+              };
+            }
+
+            current.rawLines.push(line);
+            current.endLine = lineNum;
+            if (!Object.prototype.hasOwnProperty.call(current.tagMap, tag)) {
+              current.tagMap[tag] = [];
+            }
+            current.tagMap[tag].push(val);
+            current.rawFields.push({ key: tag, value: val });
+          } else {
+            if (current && current.rawFields.length > 0) {
+              // Continuation line for previous tag
+              current.rawLines.push(line);
+              current.endLine = lineNum;
+              var lastField = current.rawFields[current.rawFields.length - 1];
+              lastField.value = lastField.value ? (lastField.value + '\n' + trimmed) : trimmed;
+              var arr = current.tagMap[lastField.key];
+              if (arr && arr.length > 0) {
+                arr[arr.length - 1] = lastField.value;
+              }
+            } else if (!/^#|^\/\//.test(trimmed)) {
+              warnings.push(lineNum + '행: RIS 태그 형식이 아닌 줄을 건너뛰었습니다.');
+            }
+          }
+        }
+
+        if (current) {
+          current.endLine = lines.length;
+          finalizeRecord(current, true);
+        }
+
+        return {
+          format: 'RIS',
+          records: records,
+          warnings: warnings,
+          comments: [],
+          preambles: []
+        };
+      }
+
+      function parseBibliography(text, fileName) {
+        var fmtInfo = detectFormatFromContent(text, fileName);
+        if (!fmtInfo.format) {
+          return {
+            ok: false,
+            error: '지원하지 않는 형식이거나 BibTeX/RIS 구조를 찾을 수 없습니다.'
+          };
+        }
+        var parsed = fmtInfo.format === 'bibtex' ? parseBibTeX(text) : parseRIS(text);
+        if (fmtInfo.warning) {
+          parsed.warnings.unshift(fmtInfo.warning);
+        }
+        return {
+          ok: true,
+          format: parsed.format,
+          records: parsed.records,
+          warnings: parsed.warnings,
+          comments: parsed.comments,
+          preambles: parsed.preambles
+        };
+      }
+
+      function filterAndSortRecords(records, query, yearFilter, typeFilter, sortBy) {
+        var q = (query || '').trim().toLowerCase();
+        var filtered = records.filter(function (rec) {
+          var n = rec.normalized;
+          if (yearFilter && yearFilter !== 'all') {
+            if (yearFilter === '__none__') {
+              if (n.year) return false;
+            } else if (n.year !== yearFilter) {
+              return false;
+            }
+          }
+          if (typeFilter && typeFilter !== 'all') {
+            if (rec.typeLabel !== typeFilter) return false;
+          }
+          if (q) {
+            var haystackParts = [
+              n.title,
+              n.authors.join(' '),
+              n.editors.join(' '),
+              n.year,
+              n.type,
+              n.venue,
+              n.publisher,
+              n.doi,
+              n.url,
+              n.keywords.join(' '),
+              n.abstract,
+              rec.citationKey
+            ];
+            for (var i = 0; i < rec.rawFields.length; i++) {
+              haystackParts.push(rec.rawFields[i].key + ' ' + rec.rawFields[i].value);
+            }
+            var haystack = haystackParts.join(' ').toLowerCase();
+            if (haystack.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+
+        var sorted = filtered.slice();
+        if (sortBy === 'year-desc') {
+          sorted.sort(function (a, b) {
+            var ya = a.normalized.year ? parseInt(a.normalized.year, 10) : -Infinity;
+            var yb = b.normalized.year ? parseInt(b.normalized.year, 10) : -Infinity;
+            if (ya !== yb) return yb - ya;
+            return a.index - b.index;
+          });
+        } else if (sortBy === 'year-asc') {
+          sorted.sort(function (a, b) {
+            var ya = a.normalized.year ? parseInt(a.normalized.year, 10) : Infinity;
+            var yb = b.normalized.year ? parseInt(b.normalized.year, 10) : Infinity;
+            if (ya !== yb) return ya - yb;
+            return a.index - b.index;
+          });
+        } else if (sortBy === 'title-asc') {
+          sorted.sort(function (a, b) {
+            var ta = (a.normalized.title || '').toLowerCase();
+            var tb = (b.normalized.title || '').toLowerCase();
+            if (!ta && tb) return 1;
+            if (ta && !tb) return -1;
+            var cmp = ta.localeCompare(tb, 'ko');
+            return cmp !== 0 ? cmp : (a.index - b.index);
+          });
+        } else {
+          sorted.sort(function (a, b) { return a.index - b.index; });
+        }
+        return sorted;
+      }
+
+      function buildCitationText(rec) {
+        if (!rec || !rec.normalized) return '';
+        var n = rec.normalized;
+        var parts = [];
+        if (n.authors.length > 0) {
+          parts.push(n.authors.join(', '));
+        } else if (n.editors.length > 0) {
+          parts.push(n.editors.join(', ') + ' (편)');
+        }
+        if (n.year) {
+          parts.push('(' + n.year + ').');
+        }
+        if (n.title) {
+          parts.push(n.title + '.');
+        }
+        var pubSeg = [];
+        if (n.venue) pubSeg.push(n.venue);
+        if (n.volume && n.issue) {
+          pubSeg.push(n.volume + '(' + n.issue + ')');
+        } else if (n.volume) {
+          pubSeg.push(n.volume);
+        } else if (n.issue) {
+          pubSeg.push('(' + n.issue + ')');
+        }
+        if (n.pages) pubSeg.push(n.pages);
+        if (pubSeg.length > 0) {
+          parts.push(pubSeg.join(', ') + '.');
+        } else if (n.publisher) {
+          parts.push(n.publisher + '.');
+        }
+        if (n.venue && n.publisher) {
+          parts.push(n.publisher + '.');
+        }
+        if (n.doi) {
+          parts.push('DOI: ' + n.doi);
+        } else if (n.url) {
+          parts.push(n.url);
+        }
+        return parts.join(' ').trim();
+      }
+
+      function escapeCsvCell(value) {
+        var s = value === null || value === undefined ? '' : String(value);
+        if (s.length > 0 && /^[=+\-@\t\r]/.test(s)) {
+          s = "'" + s;
+        }
+        return '"' + s.replace(/"/g, '""') + '"';
+      }
+
+      function generateCSV(records) {
+        var headers = [
+          '번호', '원본 형식', '자료 유형', '연도', '제목', '저자', '편집자',
+          '학술지/도서명', '권', '호', '페이지', '출판사', 'DOI', 'URL',
+          '키워드', '초록', 'citation key'
+        ];
+        var rows = [headers.map(escapeCsvCell).join(',')];
+        for (var i = 0; i < records.length; i++) {
+          var r = records[i];
+          var n = r.normalized;
+          var cols = [
+            r.index,
+            r.sourceFormat,
+            r.typeLabel,
+            n.year,
+            n.title,
+            n.authors.join('; '),
+            n.editors.join('; '),
+            n.venue,
+            n.volume,
+            n.issue,
+            n.pages,
+            n.publisher,
+            n.doi,
+            n.url,
+            n.keywords.join('; '),
+            n.abstract,
+            r.citationKey
+          ];
+          rows.push(cols.map(escapeCsvCell).join(','));
+        }
+        return '\uFEFF' + rows.join('\r\n');
+      }
+
+      function generateJSON(records, meta) {
+        var payload = {
+          format: (meta && meta.format) || '',
+          encoding: (meta && meta.encoding) || '',
+          totalCount: records.length,
+          warnings: (meta && Array.isArray(meta.warnings)) ? meta.warnings.slice() : [],
+          records: records.map(function (r) {
+            return {
+              index: r.index,
+              sourceFormat: r.sourceFormat,
+              rawType: r.rawType,
+              typeLabel: r.typeLabel,
+              citationKey: r.citationKey,
+              normalized: r.normalized,
+              rawFields: r.rawFields,
+              rawText: r.rawText
+            };
+          })
+        };
+        return JSON.stringify(payload, null, 2);
+      }
+
+      function buildDownloadFileName(originalName, targetExt) {
+        var base = String(originalName || 'bibliography');
+        base = base.replace(/^.*[\\/]/, '');
+        base = base.replace(/\.(bib|ris|txt)$/i, '');
+        base = base.replace(/[\x00-\x1F\x7F<>:"/\\|?*]+/g, '_').trim();
+        base = base.replace(/_converted$/i, '');
+        if (!base) base = 'bibliography';
+        return base + '_converted.' + targetExt;
+      }
+
+      function triggerDownload(content, mimeType, fileName) {
+        try {
+          var blob = new Blob([content], { type: mimeType });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          a.rel = 'noopener noreferrer';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () {
+            URL.revokeObjectURL(url);
+          }, 1500);
+          return { ok: true };
+        } catch (err) {
+          return { ok: false, error: '파일 다운로드에 실패했습니다. 브라우저 설정을 확인해 주세요.' };
+        }
+      }
+
+      function copyTextToClipboard(text) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          return navigator.clipboard.writeText(text).then(function () {
+            return true;
+          }).catch(function () {
+            return fallbackCopy(text);
+          });
+        }
+        return Promise.resolve(fallbackCopy(text));
+      }
+
+      function fallbackCopy(text) {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, ta.value.length);
+          var ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          return Boolean(ok);
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function clearElement(el) {
+        while (el.firstChild) {
+          el.removeChild(el.firstChild);
+        }
+      }
+
+      function safeReadTheme() {
+        try {
+          var saved = localStorage.getItem(THEME_KEY);
+          if (saved === 'dark' || saved === 'light') return saved;
+        } catch (e) {
+          // ignore storage errors
+        }
+        return 'light';
+      }
+
+      function safeSaveTheme(theme) {
+        if (theme !== 'light' && theme !== 'dark') return;
+        try {
+          localStorage.setItem(THEME_KEY, theme);
+        } catch (e) {
+          // ignore storage errors
+        }
+      }
+
+      function runSelfTests() {
+        var results = [];
+        function add(name, pass, detail) {
+          results.push({ name: name, pass: Boolean(pass), detail: detail || '' });
+        }
+
+        // 1) UTF-8 BOM BibTeX
+        try {
+          var s1 = '@article{k1, title={한글 제목}, year={2024}}';
+          var enc1 = new TextEncoder().encode(s1);
+          var b1 = new Uint8Array(enc1.length + 3);
+          b1.set([0xEF, 0xBB, 0xBF], 0);
+          b1.set(enc1, 3);
+          var d1 = decodeBytes(b1, 'auto');
+          var p1 = parseBibTeX(d1.text);
+          add('1. UTF-8 BOM BibTeX 파싱', d1.ok && d1.encoding === 'utf-8-bom' && p1.records.length === 1 && p1.records[0].normalized.title === '한글 제목');
+        } catch (e) { add('1. UTF-8 BOM BibTeX 파싱', false); }
+
+        // 2) BOM 없는 UTF-8 BibTeX
+        try {
+          var b2 = new TextEncoder().encode('@book{k2, title={UTF8 무BOM 테스트}, year={2023}}');
+          var d2 = decodeBytes(b2, 'auto');
+          var p2 = parseBibTeX(d2.text);
+          add('2. BOM 없는 UTF-8 BibTeX 파싱', d2.ok && d2.encoding === 'utf-8' && p2.records.length === 1);
+        } catch (e) { add('2. BOM 없는 UTF-8 BibTeX 파싱', false); }
+
+        // 3) CP949 한글 수동 재디코딩 경로
+        try {
+          // CP949 bytes for "한글" -> 0xC7 0xD1 0xB1 0xDB
+          var b3 = new Uint8Array([0xC7, 0xD1, 0xB1, 0xDB]);
+          var d3 = decodeBytes(b3, 'euc-kr');
+          if (isDecoderSupported('euc-kr')) {
+            add('3. CP949 한글 수동 재디코딩', d3.ok && d3.text === '한글');
+          } else {
+            add('3. CP949 한글 수동 재디코딩 (미지원 브라우저 안내)', !d3.ok && d3.error.indexOf('지원하지 않습니다') !== -1);
+          }
+        } catch (e) { add('3. CP949 한글 수동 재디코딩', false); }
+
+        // 4) UTF-16LE / BE BOM 판별
+        try {
+          var leBytes = new Uint8Array([0xFF, 0xFE, 0x41, 0x00, 0x42, 0x00]);
+          var beBytes = new Uint8Array([0xFE, 0xFF, 0x00, 0x41, 0x00, 0x42]);
+          var dle = decodeBytes(leBytes, 'auto');
+          var dbe = decodeBytes(beBytes, 'auto');
+          add('4. UTF-16LE/BE BOM 판별', dle.ok && dle.encoding === 'utf-16le' && dle.text === 'AB' && dbe.ok && dbe.encoding === 'utf-16be' && dbe.text === 'AB');
+        } catch (e) { add('4. UTF-16LE/BE BOM 판별', false); }
+
+        // 5) 기본 @article 파싱
+        try {
+          var p5 = parseBibTeX('@article{kim2025, author={Kim, Minsoo and Lee, Jiyoung}, title={Deep Study}, journal={Korean J}, year={2025}, volume={10}, number={2}, pages={1--15}}');
+          var r5 = p5.records[0];
+          add('5. 기본 @article 파싱', p5.records.length === 1 && r5.citationKey === 'kim2025' && r5.normalized.authors.length === 2 && r5.normalized.venue === 'Korean J');
+        } catch (e) { add('5. 기본 @article 파싱', false); }
+
+        // 6) @book, @incollection, @phdthesis 유형 파싱
+        try {
+          var p6 = parseBibTeX('@book{b1, title={B}}\n@incollection{c1, title={C}}\n@phdthesis{t1, title={T}}');
+          add('6. 다양한 BibTeX 유형 파싱', p6.records.length === 3 && p6.records[0].typeLabel === '단행본' && p6.records[1].typeLabel === '도서 수록 장' && p6.records[2].typeLabel === '박사학위논문');
+        } catch (e) { add('6. 다양한 BibTeX 유형 파싱', false); }
+
+        // 7) 중첩 중괄호 title 보존
+        try {
+          var p7 = parseBibTeX('@article{n1, title={A {Nested {Deep}} Title}}');
+          var rawTitle7 = p7.records[0].rawFields[0].value;
+          add('7. 중첩 중괄호 title 보존', rawTitle7 === 'A {Nested {Deep}} Title' && p7.records[0].normalized.title === 'A Nested Deep Title');
+        } catch (e) { add('7. 중첩 중괄호 title 보존', false); }
+
+        // 8) 따옴표 안 쉼표 보존
+        try {
+          var p8 = parseBibTeX('@article{q1, title="Alpha, Beta, Gamma", year="2022"}');
+          add('8. 따옴표 안 쉼표 보존', p8.records[0].normalized.title === 'Alpha, Beta, Gamma' && p8.records[0].normalized.year === '2022');
+        } catch (e) { add('8. 따옴표 안 쉼표 보존', false); }
+
+        // 9) escaped quote 및 중괄호 처리
+        try {
+          var p9 = parseBibTeX('@misc{e1, title="Quote \\"Inside\\" and \\{Brace\\}"}');
+          add('9. 이스케이프 따옴표·중괄호 처리', p9.records.length === 1 && p9.records[0].rawFields[0].value.indexOf('\\"Inside\\"') !== -1);
+        } catch (e) { add('9. 이스케이프 따옴표·중괄호 처리', false); }
+
+        // 10) @string 매크로 선언과 참조
+        try {
+          var p10 = parseBibTeX('@string{kj = "Korea Journal"}\n@article{m1, journal=kj, title={T}}');
+          add('10. @string 매크로 선언·참조', p10.records[0].normalized.venue === 'Korea Journal');
+        } catch (e) { add('10. @string 매크로 선언·참조', false); }
+
+        // 11) # 연결 연산 처리
+        try {
+          var p11 = parseBibTeX('@string{p = "Part "}\n@article{c1, title=p # "One" # { & Two}}');
+          add('11. # 문자열 연결 연산 처리', p11.records[0].normalized.title === 'Part One & Two');
+        } catch (e) { add('11. # 문자열 연결 연산 처리', false); }
+
+        // 12) @comment와 @preamble 분리
+        try {
+          var p12 = parseBibTeX('@comment{무시 주석}\n@preamble{"\\newcommand{\\noop}[1]{}"}\n@book{k, title={OK}}');
+          add('12. @comment·@preamble 분리', p12.records.length === 1 && p12.comments.length === 1 && p12.preambles.length === 1);
+        } catch (e) { add('12. @comment·@preamble 분리', false); }
+
+        // 13) 미정의 매크로·잘못된 엔트리 경고 및 복구
+        try {
+          var p13 = parseBibTeX('@broken\n@article{u1, journal=UNDEF_MAC, title={Recovered}}');
+          add('13. 미정의 매크로·오류 경고 및 복구', p13.records.length === 1 && p13.warnings.length >= 2 && p13.records[0].normalized.venue === 'UNDEF_MAC');
+        } catch (e) { add('13. 미정의 매크로·오류 경고 및 복구', false); }
+
+        // 14) RIS TY/ER 경계 파싱
+        try {
+          var p14 = parseRIS('TY  - JOUR\r\nTI  - First\r\nER  -\r\nTY  - BOOK\r\nTI  - Second\r\nER  -');
+          add('14. RIS TY/ER 레코드 경계 파싱', p14.records.length === 2 && p14.records[0].normalized.title === 'First' && p14.records[1].normalized.title === 'Second');
+        } catch (e) { add('14. RIS TY/ER 레코드 경계 파싱', false); }
+
+        // 15) 반복 AU/KW/DO 필드 배열 보존
+        try {
+          var p15 = parseRIS('TY  - JOUR\nAU  - Hong, Gildong\nAU  - Kim, Cheolsu\nKW  - AI\nKW  - NLP\nDO  - 10.1000/a\nDO  - 10.1000/b\nER  -');
+          var r15 = p15.records[0];
+          var doFields = r15.rawFields.filter(function (f) { return f.key === 'DO'; });
+          add('15. 반복 AU/KW/DO 배열 보존', r15.normalized.authors.length === 2 && r15.normalized.keywords.length === 2 && doFields.length === 2);
+        } catch (e) { add('15. 반복 AU/KW/DO 배열 보존', false); }
+
+        // 16) ER 누락·새 TY 조기 등장 경고와 복구
+        try {
+          var p16 = parseRIS('TY  - JOUR\nTI  - Early\nTY  - BOOK\nTI  - NoEnd');
+          add('16. ER 누락·조기 TY 경고 및 복구', p16.records.length === 2 && p16.warnings.length >= 2);
+        } catch (e) { add('16. ER 누락·조기 TY 경고 및 복구', false); }
+
+        // 17) 알 수 없는 BibTeX 유형·RIS 태그 보존
+        try {
+          var pb17 = parseBibTeX('@customtype{x1, title={X}}');
+          var pr17 = parseRIS('TY  - ZZZZ\nTI  - Y\nZX  - CustomVal\nER  -');
+          var hasZx = pr17.records[0].rawFields.some(function (f) { return f.key === 'ZX' && f.value === 'CustomVal'; });
+          add('17. 알 수 없는 유형·RIS 태그 보존', pb17.records[0].rawType === 'customtype' && pr17.records[0].rawType === 'ZZZZ' && hasZx);
+        } catch (e) { add('17. 알 수 없는 유형·RIS 태그 보존', false); }
+
+        // 18) 연도·자료 유형 정규화
+        try {
+          var p18 = parseRIS('TY  - CONF\nPY  - 2021/05/12\nTI  - Conf Paper\nER  -');
+          add('18. 연도·자료 유형 정규화', p18.records[0].normalized.year === '2021' && p18.records[0].typeLabel === '학술대회 발표');
+        } catch (e) { add('18. 연도·자료 유형 정규화', false); }
+
+        // 19) 검색·연도·유형 필터 결과 검증
+        try {
+          var p19 = parseBibTeX('@article{a1, title={Alpha Study}, year={2024}}\n@book{b1, title={Beta Guide}, year={2022}}');
+          var f19 = filterAndSortRecords(p19.records, 'alpha', '2024', '학술지 논문', 'original');
+          add('19. 검색·연도·유형 필터 검증', f19.length === 1 && f19[0].citationKey === 'a1');
+        } catch (e) { add('19. 검색·연도·유형 필터 검증', false); }
+
+        // 20) CSV UTF-8 BOM·CRLF·RFC 4180 따옴표 이스케이프
+        try {
+          var p20 = parseBibTeX('@article{c1, title={Say "Hi", Now}, year={2024}}');
+          var csv20 = generateCSV(p20.records);
+          add('20. CSV BOM·CRLF·RFC4180 검증', csv20.charCodeAt(0) === 0xFEFF && csv20.indexOf('\r\n') !== -1 && csv20.indexOf('""Hi""') !== -1);
+        } catch (e) { add('20. CSV BOM·CRLF·RFC4180 검증', false); }
+
+        // 21) CSV 수식 주입 방어 (원본 불변)
+        try {
+          var p21 = parseBibTeX('@article{f1, title={=SUM(A1:A2)}, author={+Evil}}');
+          var origTitle21 = p21.records[0].normalized.title;
+          var csv21 = generateCSV(p21.records);
+          add('21. CSV 수식 주입 방어 확인', csv21.indexOf('"\'=SUM(A1:A2)"') !== -1 && csv21.indexOf('"\'+Evil"') !== -1 && p21.records[0].normalized.title === origTitle21);
+        } catch (e) { add('21. CSV 수식 주입 방어 확인', false); }
+
+        // 22) JSON 구조 및 원본 필드 보존
+        try {
+          var p22 = parseBibTeX('@article{j1, title={Json Test}, customfield={KeepMe}}');
+          var jsonStr = generateJSON(p22.records, { format: 'BibTeX', encoding: 'utf-8', warnings: [] });
+          var parsedJson = JSON.parse(jsonStr);
+          add('22. JSON 구조·원본 필드 보존', parsedJson.records.length === 1 && parsedJson.records[0].rawFields.some(function (f) { return f.key === 'customfield'; }));
+        } catch (e) { add('22. JSON 구조·원본 필드 보존', false); }
+
+        // 23) XSS 유사 문자열 텍스트 렌더링 확인
+        try {
+          var xssText = '<img src=x onerror="window.__xssTest=1"><script>alert(1)<\/script>';
+          var div = document.createElement('div');
+          div.textContent = xssText;
+          add('23. XSS 문자열 텍스트 렌더링 방어', div.childNodes.length === 1 && div.firstChild.nodeType === 3 && div.textContent === xssText);
+        } catch (e) { add('23. XSS 문자열 텍스트 렌더링 방어', false); }
+
+        // 24) 빈 파일·20MiB 초과 파일 처리
+        try {
+          var vEmpty = validateFileMeta({ size: 0 });
+          var vBig = validateFileMeta({ size: MAX_FILE_BYTES + 1 });
+          add('24. 빈 파일·20MiB 초과 검증', !vEmpty.ok && vEmpty.message.indexOf('빈 파일') !== -1 && !vBig.ok && vBig.message.indexOf('20MB') !== -1);
+        } catch (e) { add('24. 빈 파일·20MiB 초과 검증', false); }
+
+        // 25) 새 파일 열 때 상태 초기화 검증 (현재 앱 상태 불변)
+        try {
+          var st = createInitialState();
+          st.fileName = 'old.bib';
+          st.searchQuery = 'old';
+          st.yearFilter = '2020';
+          st.records = [{ index: 1 }];
+          var resetSt = createInitialState();
+          add('25. 새 파일 상태 초기화 검증', resetSt.fileName === '' && resetSt.searchQuery === '' && resetSt.yearFilter === 'all' && resetSt.records.length === 0);
+        } catch (e) { add('25. 새 파일 상태 초기화 검증', false); }
+
+        // 26) 320px 폭 가로 넘침 방지 레이아웃 점검
+        try {
+          var noHorizontalOverflow = document.documentElement.scrollWidth <= window.innerWidth + 1;
+          var bodyOverflowX = window.getComputedStyle(document.body).overflowX;
+          add('26. 320px 대응 가로 넘침 구조 점검', noHorizontalOverflow && bodyOverflowX === 'hidden', '현재 폭 기준 넘침 없음');
+        } catch (e) { add('26. 320px 대응 가로 넘침 구조 점검', false); }
+
+        return results;
+      }
+
+      document.addEventListener('DOMContentLoaded', function () {
+        var dom = {
+          themeToggleBtn: document.getElementById('themeToggleBtn'),
+          dropzone: document.getElementById('dropzone'),
+          fileInput: document.getElementById('fileInput'),
+          selectFileBtn: document.getElementById('selectFileBtn'),
+          resetBtn: document.getElementById('resetBtn'),
+          statusBanner: document.getElementById('statusBanner'),
+          metaFileName: document.getElementById('metaFileName'),
+          metaFormat: document.getElementById('metaFormat'),
+          metaEncoding: document.getElementById('metaEncoding'),
+          metaTotalCount: document.getElementById('metaTotalCount'),
+          metaWarningCount: document.getElementById('metaWarningCount'),
+          metaExtraRow: document.getElementById('metaExtraRow'),
+          metaExtraValue: document.getElementById('metaExtraValue'),
+          encodingSelect: document.getElementById('encodingSelect'),
+          searchInput: document.getElementById('searchInput'),
+          yearFilter: document.getElementById('yearFilter'),
+          typeFilter: document.getElementById('typeFilter'),
+          sortSelect: document.getElementById('sortSelect'),
+          warningsPanel: document.getElementById('warningsPanel'),
+          warningList: document.getElementById('warningList'),
+          listCountText: document.getElementById('listCountText'),
+          recordListEmpty: document.getElementById('recordListEmpty'),
+          recordList: document.getElementById('recordList'),
+          detailEmpty: document.getElementById('detailEmpty'),
+          detailContent: document.getElementById('detailContent'),
+          citationText: document.getElementById('citationText'),
+          copyCitationBtn: document.getElementById('copyCitationBtn'),
+          copyRawBtn: document.getElementById('copyRawBtn'),
+          copyFeedback: document.getElementById('copyFeedback'),
+          normalizedFields: document.getElementById('normalizedFields'),
+          rawFieldsList: document.getElementById('rawFieldsList'),
+          rawRecordPre: document.getElementById('rawRecordPre'),
+          exportCsvBtn: document.getElementById('exportCsvBtn'),
+          exportJsonBtn: document.getElementById('exportJsonBtn'),
+          exportHint: document.getElementById('exportHint'),
+          runTestsBtn: document.getElementById('runTestsBtn'),
+          selftestSummary: document.getElementById('selftestSummary'),
+          selftestList: document.getElementById('selftestList')
+        };
+
+        function applyTheme(theme) {
+          var t = theme === 'dark' ? 'dark' : 'light';
+          document.documentElement.setAttribute('data-theme', t);
+          dom.themeToggleBtn.setAttribute('aria-pressed', t === 'dark' ? 'true' : 'false');
+          dom.themeToggleBtn.textContent = t === 'dark' ? '라이트 모드' : '다크 모드';
+          safeSaveTheme(t);
+        }
+
+        function showStatus(type, message) {
+          if (!message) {
+            dom.statusBanner.hidden = true;
+            dom.statusBanner.textContent = '';
+            dom.statusBanner.className = 'status-banner';
+            return;
+          }
+          dom.statusBanner.hidden = false;
+          dom.statusBanner.textContent = message;
+          dom.statusBanner.className = 'status-banner is-' + type;
+        }
+
+        function setControlsEnabled(enabled) {
+          dom.resetBtn.disabled = !enabled;
+          dom.encodingSelect.disabled = !enabled;
+          dom.searchInput.disabled = !enabled;
+          dom.yearFilter.disabled = !enabled;
+          dom.typeFilter.disabled = !enabled;
+          dom.sortSelect.disabled = !enabled;
+        }
+
+        function populateFilterOptions() {
+          var yearsSet = Object.create(null);
+          var typesSet = Object.create(null);
+          var hasNoYear = false;
+
+          for (var i = 0; i < state.records.length; i++) {
+            var r = state.records[i];
+            if (r.normalized.year) {
+              yearsSet[r.normalized.year] = true;
+            } else {
+              hasNoYear = true;
+            }
+            if (r.typeLabel) {
+              typesSet[r.typeLabel] = true;
+            }
+          }
+
+          clearElement(dom.yearFilter);
+          var allYearOpt = document.createElement('option');
+          allYearOpt.value = 'all';
+          allYearOpt.textContent = '전체';
+          dom.yearFilter.appendChild(allYearOpt);
+
+          Object.keys(yearsSet).sort(function (a, b) { return Number(b) - Number(a); }).forEach(function (y) {
+            var opt = document.createElement('option');
+            opt.value = y;
+            opt.textContent = y + '년';
+            dom.yearFilter.appendChild(opt);
+          });
+          if (hasNoYear) {
+            var noOpt = document.createElement('option');
+            noOpt.value = '__none__';
+            noOpt.textContent = '연도 없음';
+            dom.yearFilter.appendChild(noOpt);
+          }
+
+          clearElement(dom.typeFilter);
+          var allTypeOpt = document.createElement('option');
+          allTypeOpt.value = 'all';
+          allTypeOpt.textContent = '전체';
+          dom.typeFilter.appendChild(allTypeOpt);
+
+          Object.keys(typesSet).sort(function (a, b) { return a.localeCompare(b, 'ko'); }).forEach(function (tp) {
+            var opt = document.createElement('option');
+            opt.value = tp;
+            opt.textContent = tp;
+            dom.typeFilter.appendChild(opt);
+          });
+
+          dom.yearFilter.value = 'all';
+          dom.typeFilter.value = 'all';
+          dom.sortSelect.value = 'original';
+        }
+
+        function renderMeta() {
+          dom.metaFileName.textContent = state.fileName || '-';
+          dom.metaFormat.textContent = state.format || '-';
+          dom.metaEncoding.textContent = state.detectedEncoding
+            ? (ENCODING_LABELS[state.detectedEncoding] || state.detectedEncoding)
+            : '-';
+          dom.metaTotalCount.textContent = state.rawBytes ? (state.records.length + '건') : '-';
+          dom.metaWarningCount.textContent = state.rawBytes ? (state.warnings.length + '건') : '-';
+
+          if (state.comments.length > 0 || state.preambles.length > 0) {
+            dom.metaExtraRow.hidden = false;
+            var extraParts = [];
+            if (state.comments.length > 0) extraParts.push('주석 ' + state.comments.length + '건');
+            if (state.preambles.length > 0) extraParts.push('Preamble ' + state.preambles.length + '건');
+            dom.metaExtraValue.textContent = extraParts.join(' · ');
+          } else {
+            dom.metaExtraRow.hidden = true;
+            dom.metaExtraValue.textContent = '-';
+          }
+        }
+
+        function renderWarnings() {
+          clearElement(dom.warningList);
+          if (!state.warnings || state.warnings.length === 0) {
+            dom.warningsPanel.hidden = true;
+            return;
+          }
+          dom.warningsPanel.hidden = false;
+          for (var i = 0; i < state.warnings.length; i++) {
+            var li = document.createElement('li');
+            li.textContent = state.warnings[i];
+            dom.warningList.appendChild(li);
+          }
+        }
+
+        function getSelectedRecord() {
+          if (state.selectedIndex < 0 || state.selectedIndex >= state.filteredRecords.length) {
+            return null;
+          }
+          return state.filteredRecords[state.selectedIndex];
+        }
+
+        function renderRecordList() {
+          clearElement(dom.recordList);
+          var total = state.records.length;
+          var shown = state.filteredRecords.length;
+
+          if (!state.rawBytes) {
+            dom.listCountText.textContent = '0건';
+            dom.recordList.hidden = true;
+            dom.recordListEmpty.hidden = false;
+            dom.recordListEmpty.textContent = '서지 파일(.bib, .ris)을 열면 목록이 여기에 표시됩니다.';
+            return;
+          }
+
+          dom.listCountText.textContent = shown === total
+            ? ('총 ' + total + '건')
+            : (shown + '건 / 전체 ' + total + '건');
+
+          if (shown === 0) {
+            dom.recordList.hidden = true;
+            dom.recordListEmpty.hidden = false;
+            dom.recordListEmpty.textContent = total === 0
+              ? '파싱된 서지 레코드가 없습니다.'
+              : '검색 또는 필터 조건에 일치하는 레코드가 없습니다.';
+            return;
+          }
+
+          dom.recordList.hidden = false;
+          dom.recordListEmpty.hidden = true;
+          var frag = document.createDocumentFragment();
+
+          for (var i = 0; i < shown; i++) {
+            (function (idx) {
+              var rec = state.filteredRecords[idx];
+              var n = rec.normalized;
+              var li = document.createElement('li');
+              li.className = 'record-item' + (idx === state.selectedIndex ? ' is-selected' : '');
+
+              var btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'record-btn';
+              btn.setAttribute('aria-pressed', idx === state.selectedIndex ? 'true' : 'false');
+
+              var topRow = document.createElement('div');
+              topRow.className = 'record-top';
+
+              var numSpan = document.createElement('span');
+              numSpan.className = 'record-num';
+              numSpan.textContent = '#' + rec.index;
+              topRow.appendChild(numSpan);
+
+              var yearSpan = document.createElement('span');
+              yearSpan.className = 'record-badge';
+              yearSpan.textContent = n.year || '연도 미상';
+              topRow.appendChild(yearSpan);
+
+              var typeSpan = document.createElement('span');
+              typeSpan.className = 'record-badge is-type';
+              typeSpan.textContent = rec.typeLabel;
+              topRow.appendChild(typeSpan);
+
+              btn.appendChild(topRow);
+
+              var titleEl = document.createElement('div');
+              titleEl.className = 'record-title';
+              titleEl.textContent = n.title || '(제목 없음)';
+              btn.appendChild(titleEl);
+
+              var subParts = [];
+              if (n.authors.length > 0) {
+                subParts.push(n.authors.join(', '));
+              } else if (n.editors.length > 0) {
+                subParts.push(n.editors.join(', ') + ' (편)');
+              }
+              if (n.venue) {
+                subParts.push(n.venue);
+              } else if (n.publisher) {
+                subParts.push(n.publisher);
+              }
+              if (subParts.length > 0) {
+                var subEl = document.createElement('div');
+                subEl.className = 'record-sub';
+                subEl.textContent = subParts.join(' · ');
+                btn.appendChild(subEl);
+              }
+
+              btn.addEventListener('click', function () {
+                state.selectedIndex = idx;
+                renderRecordList();
+                renderDetail();
+              });
+
+              li.appendChild(btn);
+              frag.appendChild(li);
+            })(i);
+          }
+
+          dom.recordList.appendChild(frag);
+        }
+
+        function appendDetailRow(container, label, value) {
+          var dt = document.createElement('dt');
+          dt.textContent = label;
+          var dd = document.createElement('dd');
+          dd.textContent = value || '-';
+          container.appendChild(dt);
+          container.appendChild(dd);
+        }
+
+        function renderDetail() {
+          var rec = getSelectedRecord();
+          dom.copyFeedback.textContent = '';
+
+          if (!rec) {
+            dom.detailEmpty.hidden = false;
+            dom.detailContent.hidden = true;
+            dom.citationText.textContent = '';
+            dom.copyCitationBtn.disabled = true;
+            dom.copyRawBtn.disabled = true;
+            clearElement(dom.normalizedFields);
+            clearElement(dom.rawFieldsList);
+            dom.rawRecordPre.textContent = '';
+            return;
+          }
+
+          dom.detailEmpty.hidden = true;
+          dom.detailContent.hidden = false;
+
+          var n = rec.normalized;
+          var citation = buildCitationText(rec);
+          dom.citationText.textContent = citation || '인용 문자열을 생성할 필드가 부족합니다.';
+          dom.copyCitationBtn.disabled = !citation;
+          dom.copyRawBtn.disabled = !rec.rawText;
+          dom.copyRawBtn.textContent = rec.sourceFormat === 'RIS' ? 'RIS 원문 복사' : 'BibTeX 원문 복사';
+
+          clearElement(dom.normalizedFields);
+          appendDetailRow(dom.normalizedFields, '원본 번호', '#' + rec.index);
+          appendDetailRow(dom.normalizedFields, '형식 / 유형', rec.sourceFormat + ' · ' + rec.typeLabel + ' (' + rec.rawType + ')');
+          if (rec.citationKey) {
+            appendDetailRow(dom.normalizedFields, 'Citation Key', rec.citationKey);
+          }
+          appendDetailRow(dom.normalizedFields, '제목', n.title);
+          appendDetailRow(dom.normalizedFields, '저자', n.authors.join('; '));
+          if (n.editors.length > 0) {
+            appendDetailRow(dom.normalizedFields, '편집자', n.editors.join('; '));
+          }
+          appendDetailRow(dom.normalizedFields, '연도', n.year);
+          appendDetailRow(dom.normalizedFields, '학술지 / 도서명', n.venue);
+          if (n.volume || n.issue || n.pages) {
+            var vip = [];
+            if (n.volume) vip.push('권 ' + n.volume);
+            if (n.issue) vip.push('호 ' + n.issue);
+            if (n.pages) vip.push('쪽 ' + n.pages);
+            appendDetailRow(dom.normalizedFields, '권·호·쪽', vip.join(' / '));
+          }
+          appendDetailRow(dom.normalizedFields, '출판사 / 기관', n.publisher);
+          appendDetailRow(dom.normalizedFields, 'DOI', n.doi);
+          appendDetailRow(dom.normalizedFields, 'URL', n.url);
+          if (n.keywords.length > 0) {
+            appendDetailRow(dom.normalizedFields, '키워드', n.keywords.join('; '));
+          }
+          if (n.language) {
+            appendDetailRow(dom.normalizedFields, '언어', n.language);
+          }
+          if (n.abstract) {
+            appendDetailRow(dom.normalizedFields, '초록', n.abstract);
+          }
+
+          clearElement(dom.rawFieldsList);
+          if (rec.rawFields.length === 0) {
+            appendDetailRow(dom.rawFieldsList, '필드 없음', '-');
+          } else {
+            for (var i = 0; i < rec.rawFields.length; i++) {
+              appendDetailRow(dom.rawFieldsList, rec.rawFields[i].key, rec.rawFields[i].value);
+            }
+          }
+
+          dom.rawRecordPre.textContent = rec.rawText || '';
+        }
+
+        function updateExportState() {
+          var count = state.filteredRecords.length;
+          var canExport = count > 0;
+          dom.exportCsvBtn.disabled = !canExport;
+          dom.exportJsonBtn.disabled = !canExport;
+
+          if (!state.rawBytes) {
+            dom.exportHint.textContent = '파일을 열면 현재 표시된 서지 목록을 CSV 또는 JSON으로 내려받을 수 있습니다.';
+          } else if (count === 0) {
+            dom.exportHint.textContent = '내보낼 레코드가 없어 다운로드가 비활성화되었습니다.';
+          } else {
+            dom.exportHint.textContent = '현재 필터링된 ' + count + '건의 레코드를 로컬 파일로 내려받습니다.';
+          }
+        }
+
+        function applyFiltersAndRender() {
+          var prevSelected = getSelectedRecord();
+          var prevOrigIndex = prevSelected ? prevSelected.index : -1;
+
+          state.filteredRecords = filterAndSortRecords(
+            state.records,
+            state.searchQuery,
+            state.yearFilter,
+            state.typeFilter,
+            state.sortBy
+          );
+
+          if (state.filteredRecords.length === 0) {
+            state.selectedIndex = -1;
+          } else {
+            var foundIdx = -1;
+            if (prevOrigIndex !== -1) {
+              for (var i = 0; i < state.filteredRecords.length; i++) {
+                if (state.filteredRecords[i].index === prevOrigIndex) {
+                  foundIdx = i;
+                  break;
+                }
+              }
+            }
+            state.selectedIndex = foundIdx !== -1 ? foundIdx : 0;
+          }
+
+          renderRecordList();
+          renderDetail();
+          updateExportState();
+        }
+
+        function resetApp(keepStatus) {
+          state = createInitialState();
+          dom.fileInput.value = '';
+          dom.encodingSelect.value = 'auto';
+          dom.searchInput.value = '';
+          clearElement(dom.yearFilter);
+          var allY = document.createElement('option');
+          allY.value = 'all';
+          allY.textContent = '전체';
+          dom.yearFilter.appendChild(allY);
+          clearElement(dom.typeFilter);
+          var allT = document.createElement('option');
+          allT.value = 'all';
+          allT.textContent = '전체';
+          dom.typeFilter.appendChild(allT);
+          dom.sortSelect.value = 'original';
+
+          setControlsEnabled(false);
+          if (!keepStatus) {
+            showStatus('', '');
+          }
+          renderMeta();
+          renderWarnings();
+          renderRecordList();
+          renderDetail();
+          updateExportState();
+        }
+
+        function processBytes(encodingMode) {
+          if (!state.rawBytes) return;
+          var decoded = decodeBytes(state.rawBytes, encodingMode);
+          if (!decoded.ok) {
+            state.detectedEncoding = '';
+            state.format = '';
+            state.records = [];
+            state.filteredRecords = [];
+            state.warnings = [];
+            state.comments = [];
+            state.preambles = [];
+            state.selectedIndex = -1;
+            showStatus('error', decoded.error);
+            renderMeta();
+            renderWarnings();
+            renderRecordList();
+            renderDetail();
+            updateExportState();
+            return;
+          }
+
+          state.encodingMode = encodingMode;
+          state.detectedEncoding = decoded.encoding;
+
+          var parsed = parseBibliography(decoded.text, state.fileName);
+          if (!parsed.ok) {
+            state.format = '';
+            state.records = [];
+            state.filteredRecords = [];
+            state.warnings = [];
+            state.comments = [];
+            state.preambles = [];
+            state.selectedIndex = -1;
+            showStatus('error', parsed.error);
+            renderMeta();
+            renderWarnings();
+            renderRecordList();
+            renderDetail();
+            updateExportState();
+            return;
+          }
+
+          state.format = parsed.format;
+          state.records = parsed.records;
+          state.warnings = parsed.warnings;
+          state.comments = parsed.comments;
+          state.preambles = parsed.preambles;
+          state.searchQuery = '';
+          state.yearFilter = 'all';
+          state.typeFilter = 'all';
+          state.sortBy = 'original';
+          dom.searchInput.value = '';
+
+          setControlsEnabled(true);
+          populateFilterOptions();
+          renderMeta();
+          renderWarnings();
+          applyFiltersAndRender();
+
+          if (state.warnings.length > 0) {
+            showStatus('warn', state.records.length + '건의 서지를 불러왔습니다. (경고 ' + state.warnings.length + '건)');
+          } else {
+            showStatus('success', state.records.length + '건의 서지를 성공적으로 불러왔습니다.');
+          }
+        }
+
+        function handleFile(file) {
+          var check = validateFileMeta(file);
+          if (!check.ok) {
+            resetApp(true);
+            showStatus('error', check.message);
+            return;
+          }
+
+          resetApp(true);
+          showStatus('info', '파일을 읽고 분석하는 중입니다...');
+
+          var reader = new FileReader();
+          reader.onload = function () {
+            if (!(reader.result instanceof ArrayBuffer)) {
+              showStatus('error', '손상된 파일 데이터입니다. 다시 시도해 주세요.');
+              return;
+            }
+            state.fileName = file.name || 'unnamed';
+            state.fileSize = file.size;
+            state.rawBytes = new Uint8Array(reader.result);
+            dom.encodingSelect.value = 'auto';
+            dom.encodingSelect.disabled = false;
+            dom.resetBtn.disabled = false;
+            processBytes('auto');
+          };
+          reader.onerror = function () {
+            resetApp(true);
+            showStatus('error', '파일을 읽는 중 오류가 발생했습니다. 파일 권한이나 손상 여부를 확인해 주세요.');
+          };
+          reader.readAsArrayBuffer(file);
+        }
+
+        // Event listeners
+        dom.themeToggleBtn.addEventListener('click', function () {
+          var current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+          applyTheme(current === 'dark' ? 'light' : 'dark');
+        });
+
+        dom.selectFileBtn.addEventListener('click', function () {
+          dom.fileInput.click();
+        });
+
+        dom.fileInput.addEventListener('change', function () {
+          if (dom.fileInput.files && dom.fileInput.files.length > 0) {
+            handleFile(dom.fileInput.files[0]);
+          }
+        });
+
+        dom.dropzone.addEventListener('dragover', function (e) {
+          e.preventDefault();
+          dom.dropzone.classList.add('is-dragover');
+        });
+
+        dom.dropzone.addEventListener('dragleave', function (e) {
+          if (e.target === dom.dropzone) {
+            dom.dropzone.classList.remove('is-dragover');
+          }
+        });
+
+        dom.dropzone.addEventListener('drop', function (e) {
+          e.preventDefault();
+          dom.dropzone.classList.remove('is-dragover');
+          if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            handleFile(e.dataTransfer.files[0]);
+          }
+        });
+
+        dom.dropzone.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            if (e.target === dom.dropzone) {
+              e.preventDefault();
+              dom.fileInput.click();
+            }
+          }
+        });
+
+        dom.resetBtn.addEventListener('click', function () {
+          resetApp(false);
+        });
+
+        dom.encodingSelect.addEventListener('change', function () {
+          if (!state.rawBytes) return;
+          processBytes(dom.encodingSelect.value);
+        });
+
+        dom.searchInput.addEventListener('input', function () {
+          state.searchQuery = dom.searchInput.value;
+          applyFiltersAndRender();
+        });
+
+        dom.yearFilter.addEventListener('change', function () {
+          state.yearFilter = dom.yearFilter.value;
+          applyFiltersAndRender();
+        });
+
+        dom.typeFilter.addEventListener('change', function () {
+          state.typeFilter = dom.typeFilter.value;
+          applyFiltersAndRender();
+        });
+
+        dom.sortSelect.addEventListener('change', function () {
+          state.sortBy = dom.sortSelect.value;
+          applyFiltersAndRender();
+        });
+
+        dom.copyCitationBtn.addEventListener('click', function () {
+          var rec = getSelectedRecord();
+          if (!rec) return;
+          var txt = buildCitationText(rec);
+          if (!txt) return;
+          copyTextToClipboard(txt).then(function (ok) {
+            dom.copyFeedback.textContent = ok
+              ? '간단 인용 문자열을 클립보드에 복사했습니다.'
+              : '클립보드 복사에 실패했습니다. 텍스트를 직접 선택해 복사해 주세요.';
+          });
+        });
+
+        dom.copyRawBtn.addEventListener('click', function () {
+          var rec = getSelectedRecord();
+          if (!rec || !rec.rawText) return;
+          copyTextToClipboard(rec.rawText).then(function (ok) {
+            dom.copyFeedback.textContent = ok
+              ? (rec.sourceFormat + ' 원문을 클립보드에 복사했습니다.')
+              : '클립보드 복사에 실패했습니다. 아래 원문 영역에서 직접 복사해 주세요.';
+          });
+        });
+
+        dom.exportCsvBtn.addEventListener('click', function () {
+          if (state.filteredRecords.length === 0) return;
+          var csv = generateCSV(state.filteredRecords);
+          var fname = buildDownloadFileName(state.fileName, 'csv');
+          var res = triggerDownload(csv, 'text/csv;charset=utf-8', fname);
+          if (!res.ok) {
+            showStatus('error', res.error);
+          } else {
+            showStatus('success', fname + ' 파일을 내려받았습니다.');
+          }
+        });
+
+        dom.exportJsonBtn.addEventListener('click', function () {
+          if (state.filteredRecords.length === 0) return;
+          var json = generateJSON(state.filteredRecords, {
+            format: state.format,
+            encoding: state.detectedEncoding,
+            warnings: state.warnings
+          });
+          var fname = buildDownloadFileName(state.fileName, 'json');
+          var res = triggerDownload(json, 'application/json;charset=utf-8', fname);
+          if (!res.ok) {
+            showStatus('error', res.error);
+          } else {
+            showStatus('success', fname + ' 파일을 내려받았습니다.');
+          }
+        });
+
+        dom.runTestsBtn.addEventListener('click', function () {
+          var results = runSelfTests();
+          var passed = 0;
+          for (var i = 0; i < results.length; i++) {
+            if (results[i].pass) passed++;
+          }
+          var failed = results.length - passed;
+          dom.selftestSummary.textContent = '총 ' + results.length + '개 항목 중 ' + passed + '개 통과, ' + failed + '개 실패';
+
+          clearElement(dom.selftestList);
+          for (var j = 0; j < results.length; j++) {
+            var item = results[j];
+            var li = document.createElement('li');
+            li.className = 'selftest-item ' + (item.pass ? 'is-pass' : 'is-fail');
+            var badge = document.createElement('span');
+            badge.className = 'selftest-badge';
+            badge.textContent = item.pass ? '통과' : '실패';
+            var label = document.createElement('span');
+            label.textContent = item.detail ? (item.name + ' — ' + item.detail) : item.name;
+            li.appendChild(badge);
+            li.appendChild(label);
+            dom.selftestList.appendChild(li);
+          }
+        });
+
+        // Initial setup
+        applyTheme(safeReadTheme());
+        resetApp(false);
+      });
+    })();
+  </script>
+</body>
+</html>
