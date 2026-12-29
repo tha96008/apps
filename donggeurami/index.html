@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>동그라미 — 완벽한 동그라미 그릴 수 있어?</title>
+<meta name="description" content="손가락으로 가운데 점을 둘러 완벽한 동그라미를 그려보세요. 몇 % 완벽한지 바로 알려줘요.">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#10131a;color:#fff;height:100dvh;overflow:hidden;display:flex;flex-direction:column;align-items:center;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}
+h1{margin:0;font-size:15px;letter-spacing:.35em;color:#8b93a7;font-weight:700}
+.hook{margin:8px 0 2px;font-size:clamp(24px,6.5vw,34px);font-weight:900;text-align:center;line-height:1.25}
+.hook b{color:#ffd43b}
+.sub{margin:0;color:#aab2c5;font-size:14px;text-align:center;min-height:20px}
+#stage{position:relative;flex:1;width:min(94vw,520px);min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#result{text-align:center;min-height:86px;display:flex;flex-direction:column;justify-content:center}
+#score{font-size:52px;font-weight:900;line-height:1;color:#ffd43b}
+#grade{font-size:19px;font-weight:800;margin-top:4px}
+#best{color:#8b93a7;font-size:13px;margin-top:2px}
+.row{display:flex;gap:10px}
+button{border:0;border-radius:999px;padding:14px 26px;font-size:16px;font-weight:800;cursor:pointer}
+#share{background:#ffd43b;color:#191300}
+#again{background:#262c3a;color:#fff}
+button:active{transform:scale(.97)}
+</style></head><body>
+<h1>동 그 라 미</h1>
+<p class="hook">완벽한 <b>동그라미</b>,<br>손가락으로 그릴 수 있어?</p>
+<p class="sub" id="hint">가운데 점을 둘러서 한 바퀴 그어봐요</p>
+<div id="stage"><canvas id="cv"></canvas></div>
+<div id="result"><div id="score"></div><div id="grade"></div><div id="best"></div></div>
+<div class="row"><button id="again">다시 그리기</button><button id="share">결과 공유</button></div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const hint=document.getElementById('hint'),scoreEl=document.getElementById('score'),
+gradeEl=document.getElementById('grade'),bestEl=document.getElementById('best');
+let W,H,cx,cy,pts=[],drawing=false,last=null,finished=false;
+let best=+(localStorage.getItem('donggeurami-best')||0);
+function showBest(){bestEl.textContent=best?('내 최고 기록 '+best.toFixed(1)+'% 완벽'):''}
+function resize(){const r=cv.parentElement.getBoundingClientRect(),d=devicePixelRatio||1;
+W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);cx=W/2;cy=H/2;draw();}
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ // guide ring (faint)
+ ctx.strokeStyle='rgba(255,255,255,.10)';ctx.lineWidth=2;ctx.setLineDash([4,8]);
+ ctx.beginPath();ctx.arc(cx,cy,Math.min(W,H)*0.36,0,7);ctx.stroke();ctx.setLineDash([]);
+ // perfect circle overlay after finish
+ if(finished&&last){
+   ctx.strokeStyle='rgba(81,207,102,.85)';ctx.lineWidth=3;
+   ctx.beginPath();ctx.arc(last.fx,last.fy,last.meanR,0,7);ctx.stroke();
+ }
+ if(pts.length>1){ctx.strokeStyle='#ffd43b';ctx.lineWidth=6;ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);for(const p of pts)ctx.lineTo(p.x,p.y);ctx.stroke();}
+ // center dot
+ ctx.fillStyle='#ff6b6b';ctx.beginPath();ctx.arc(cx,cy,7,0,7);ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.arc(cx,cy,2.5,0,7);ctx.fill();
+}
+function pos(e){const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);
+ pts=[pos(e)];drawing=true;finished=false;last=null;scoreEl.textContent='';gradeEl.textContent='';
+ hint.textContent='한 바퀴 쭉—';draw();});
+cv.addEventListener('pointermove',e=>{if(!drawing)return;const p=pos(e);
+ const q=pts[pts.length-1];if(Math.hypot(p.x-q.x,p.y-q.y)>2){pts.push(p);draw();}});
+function end(){if(!drawing)return;drawing=false;judge();}
+cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+
+function judge(){
+ if(pts.length<20){hint.textContent='조금 더 크게, 한 바퀴 그어봐요';pts=[];draw();return;}
+ // 그린 원의 실제 중심(둘러싼 상자의 가운데)으로 채점 — 위치보다 모양의 동그람을 봄
+ const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);
+ const fx=(Math.min(...xs)+Math.max(...xs))/2, fy=(Math.min(...ys)+Math.max(...ys))/2;
+ // 각도 72구간별 평균 반지름으로 계산 — 손 속도가 느린 구간에 점이 몰려도 안 흔들림
+ const binSum=new Array(72).fill(0),binCnt=new Array(72).fill(0);
+ for(const p of pts){let a=Math.atan2(p.y-fy,p.x-fx);if(a<0)a+=Math.PI*2;
+   const b=Math.min(71,Math.floor(a/(Math.PI*2)*72));
+   binSum[b]+=Math.hypot(p.x-fx,p.y-fy);binCnt[b]++;}
+ const rs=[];for(let i=0;i<72;i++)if(binCnt[i])rs.push(binSum[i]/binCnt[i]);
+ const meanR=rs.reduce((a,b)=>a+b,0)/rs.length;
+ if(meanR<40){hint.textContent='너무 작아요. 크게 그어봐요';pts=[];draw();return;}
+ const coverage=rs.length/72;
+ if(coverage<0.8){hint.textContent='아직 한 바퀴가 안 됐어요 ('+Math.round(coverage*100)+'%)';pts=[];draw();return;}
+ const sd=Math.sqrt(rs.reduce((a,r)=>a+(r-meanR)**2,0)/rs.length);
+ const cvr=sd/meanR;
+ let score=100*Math.exp(-4*cvr)*Math.min(1,coverage/0.97);
+ score=Math.min(99.9,Math.round(score*10)/10);
+ const grade=score>=95?'인간 컴퍼스 📐':score>=90?'동그라미 장인 ⭕':score>=82?'꽤 동그랗네 👍':
+   score>=72?'동그라미 인정 🙂':score>=60?'찌그러진 달걀 🥚':'이건 감자 아닌가요? 🥔';
+ last={score,grade,meanR,fx,fy};finished=true;
+ scoreEl.textContent=score.toFixed(1)+'% 완벽';
+ gradeEl.textContent=grade;
+ hint.textContent='초록색이 진짜 동그라미예요';
+ if(score>best){best=score;localStorage.setItem('donggeurami-best',best);}
+ showBest();draw();
+ if(navigator.vibrate)navigator.vibrate(score>=90?[30,40,30]:20);
+}
+document.getElementById('again').onclick=()=>{pts=[];finished=false;last=null;
+ scoreEl.textContent='';gradeEl.textContent='';hint.textContent='가운데 점을 둘러서 한 바퀴 그어봐요';draw();};
+document.getElementById('share').onclick=async()=>{
+ const text=last?('⭕ 내 동그라미는 '+last.score.toFixed(1)+'% 완벽! ('+last.grade+') 너는 몇 %야?\nhttps://tha96008.github.io/apps/donggeurami/')
+   :('⭕ 완벽한 동그라미, 손가락으로 그릴 수 있어?\nhttps://tha96008.github.io/apps/donggeurami/');
+ try{if(navigator.share){await navigator.share({text});return;}}catch(e){if(e.name==='AbortError')return;}
+ try{await navigator.clipboard.writeText(text);hint.textContent='복사됐어요! 붙여넣어 공유해요';}
+ catch(e){hint.textContent=text;}
+};
+addEventListener('resize',resize);resize();showBest();
+</script></body></html>
