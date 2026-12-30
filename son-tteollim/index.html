@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>손떨림 — 10초 동안 안 흔들릴 수 있어?</title>
+<meta name="description" content="10초 동안 손가락을 얼마나 안 흔들고 버틸 수 있는지 재는 앱">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:#10131f;color:#fff;display:flex;flex-direction:column;align-items:center;padding:20px 18px calc(16px + env(safe-area-inset-bottom));touch-action:none;user-select:none;-webkit-user-select:none}
+h1{font-size:15px;letter-spacing:.35em;color:#8b93b8;font-weight:700}
+.hook{font-size:clamp(24px,6.4vw,32px);font-weight:800;text-align:center;line-height:1.3;margin-top:10px}
+.hook b{color:#ffd166}
+.stage{position:relative;flex:1;width:100%;max-width:420px;display:flex;align-items:center;justify-content:center;min-height:0}
+#pad{position:relative;width:min(78vw,340px);height:min(78vw,340px);border-radius:50%;background:radial-gradient(circle at 50% 42%,#232a47,#171c30 70%);border:2px solid #2e3760;box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 0 0 14px rgba(255,255,255,.02);cursor:pointer}
+#pad::before,#pad::after{content:"";position:absolute;background:rgba(255,255,255,.07);left:50%;top:8%;width:1px;height:84%}
+#pad::after{left:8%;top:50%;width:84%;height:1px}
+#ring{position:absolute;inset:-8px;border-radius:50%;background:conic-gradient(#ffd166 calc(var(--p,0)*1turn),rgba(255,255,255,.08) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));pointer-events:none}
+#dot{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border-radius:50%;background:#ff5d73;box-shadow:0 0 0 8px rgba(255,93,115,.18),0 4px 14px rgba(0,0,0,.4);pointer-events:none;z-index:3}
+.trail{position:absolute;width:7px;height:7px;margin:-3.5px;border-radius:50%;background:rgba(255,209,102,.75);pointer-events:none;z-index:2}
+#centerLabel{position:absolute;left:0;right:0;top:calc(50% + 34px);text-align:center;font-size:15px;color:#aab2d5;font-weight:600;pointer-events:none;z-index:3}
+#timer{position:absolute;left:0;right:0;top:calc(50% - 92px);text-align:center;font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;pointer-events:none;z-index:3}
+#result{text-align:center;min-height:118px;display:flex;flex-direction:column;justify-content:flex-start;gap:4px}
+#big{font-size:clamp(34px,9vw,46px);font-weight:900;line-height:1.15}
+#grade{font-size:19px;font-weight:800;color:#ffd166}
+#sub{font-size:14px;color:#aab2d5;line-height:1.5}
+.btns{display:flex;gap:10px;width:100%;max-width:420px}
+button{flex:1;border:0;border-radius:16px;padding:16px 10px;font-size:16px;font-weight:800;font-family:inherit;cursor:pointer}
+#share{background:#ffd166;color:#221a00}
+#retry{background:#232a47;color:#fff}
+button:active{transform:scale(.98)}
+#best{font-size:13px;color:#8b93b8;margin-top:10px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<h1>손 떨 림</h1>
+<p class="hook">10초 동안 손가락,<br><b>하나도 안 흔들릴</b> 수 있어?</p>
+<div class="stage">
+  <div id="pad">
+    <div id="ring"></div>
+    <div id="timer"></div>
+    <div id="dot"></div>
+    <div id="centerLabel">여기를 꾹 누르고<br>가만히 있어봐</div>
+  </div>
+</div>
+<div id="result">
+  <div id="big"></div>
+  <div id="grade"></div>
+  <div id="sub">손가락이 흔들린 자취가 그대로 남아요</div>
+</div>
+<div class="btns">
+  <button id="share" class="hidden">결과 공유하기</button>
+  <button id="retry" class="hidden">다시 재기</button>
+</div>
+<div id="best"></div>
+<script>
+const pad=document.getElementById('pad'),ring=document.getElementById('ring'),dot=document.getElementById('dot'),
+timerEl=document.getElementById('timer'),label=document.getElementById('centerLabel'),
+big=document.getElementById('big'),gradeEl=document.getElementById('grade'),sub=document.getElementById('sub'),
+shareBtn=document.getElementById('share'),retryBtn=document.getElementById('retry'),bestEl=document.getElementById('best');
+const DUR=10000, MM_PER_PX=0.16;
+let state='ready',startT=0,raf=0,samples=[],origin=null,lastTrail=0,lastResult=null;
+function showBest(){const b=localStorage.getItem('son-tteollim-best');bestEl.textContent=b?('내 최고 기록  흔들림 약 '+b+'mm'):''}
+showBest();
+function gradeOf(mm){
+  if(mm<0.6)return['인간 바위','바위도 너보단 흔들리겠다'];
+  if(mm<1.1)return['외과의사 손','수술실 가도 되겠는데?'];
+  if(mm<1.8)return['꽤 단단하네','커피 한 잔 정도는 거뜬해'];
+  if(mm<2.8)return['살짝 흔들','긴장했지? 솔직히 말해봐'];
+  if(mm<4.5)return['커피 세 잔','오늘 카페인 좀 마셨구나'];
+  return['지진 손','손이 혼자 춤추고 있어'];
+}
+function stability(mm){return Math.max(5,Math.min(99,Math.round(100-mm*10)))}
+function clearTrail(){pad.querySelectorAll('.trail').forEach(e=>e.remove())}
+function reset(){
+  state='ready';cancelAnimationFrame(raf);samples=[];origin=null;
+  ring.style.setProperty('--p',0);timerEl.textContent='';
+  label.innerHTML='여기를 꾹 누르고<br>가만히 있어봐';label.style.display='';
+  dot.style.left='50%';dot.style.top='50%';clearTrail();
+  big.textContent='';gradeEl.textContent='';sub.textContent='손가락이 흔들린 자취가 그대로 남아요';
+  shareBtn.classList.add('hidden');retryBtn.classList.add('hidden');
+}
+function pos(e){const r=pad.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top,w:r.width}}
+function tick(now){
+  if(state!=='holding')return;
+  const el=now-startT;
+  ring.style.setProperty('--p',Math.min(1,el/DUR));
+  timerEl.textContent=Math.max(0,(DUR-el)/1000).toFixed(1);
+  if(el>=DUR){finish();return}
+  raf=requestAnimationFrame(tick);
+}
+pad.addEventListener('pointerdown',e=>{
+  if(state==='done')return;
+  e.preventDefault();pad.setPointerCapture(e.pointerId);
+  clearTrail();samples=[];origin=pos(e);state='holding';startT=performance.now();lastTrail=0;
+  label.style.display='none';big.textContent='';gradeEl.textContent='';sub.textContent='숨 참고… 가만히…';
+  shareBtn.classList.add('hidden');retryBtn.classList.add('hidden');
+  moveDot(origin);raf=requestAnimationFrame(tick);
+});
+function moveDot(p){dot.style.left=p.x+'px';dot.style.top=p.y+'px'}
+pad.addEventListener('pointermove',e=>{
+  if(state!=='holding')return;
+  const p=pos(e);moveDot(p);
+  const now=performance.now();
+  samples.push({dx:p.x-origin.x,dy:p.y-origin.y});
+  if(now-lastTrail>90){lastTrail=now;const t=document.createElement('div');t.className='trail';t.style.left=p.x+'px';t.style.top=p.y+'px';pad.appendChild(t)}
+});
+function endEarly(){
+  if(state!=='holding')return;
+  state='done';cancelAnimationFrame(raf);
+  const held=((performance.now()-startT)/1000).toFixed(1);
+  timerEl.textContent='';ring.style.setProperty('--p',0);
+  big.textContent=held+'초에서 놓쳤다';
+  gradeEl.textContent='10초를 못 버텼어';
+  sub.textContent='끝까지 꾹 누르고 있어야 재줄 수 있어';
+  retryBtn.classList.remove('hidden');
+  if(navigator.vibrate)navigator.vibrate(60);
+}
+pad.addEventListener('pointerup',endEarly);
+pad.addEventListener('pointercancel',endEarly);
+function finish(){
+  state='done';timerEl.textContent='';ring.style.setProperty('--p',1);
+  let mm;
+  if(samples.length<3){mm=0.1}
+  else{
+    const rms=Math.sqrt(samples.reduce((s,p)=>s+p.dx*p.dx+p.dy*p.dy,0)/samples.length);
+    const max=Math.max(...samples.map(p=>Math.hypot(p.dx,p.dy)));
+    mm=(rms*0.75+max*0.25)*MM_PER_PX;
+  }
+  mm=Math.max(0.1,Math.round(mm*10)/10);
+  const[g,comment]=gradeOf(mm),stab=stability(mm);
+  lastResult={mm,g,stab};
+  big.textContent='흔들림 약 '+mm.toFixed(1)+'mm';
+  gradeEl.textContent=g+' · 안정도 '+stab+'%';
+  sub.textContent=comment;
+  const prev=parseFloat(localStorage.getItem('son-tteollim-best')||'999');
+  if(mm<prev)localStorage.setItem('son-tteollim-best',mm.toFixed(1));
+  showBest();
+  shareBtn.classList.remove('hidden');retryBtn.classList.remove('hidden');
+  if(navigator.vibrate)navigator.vibrate([40,60,40]);
+}
+retryBtn.addEventListener('click',reset);
+shareBtn.addEventListener('click',async()=>{
+  if(!lastResult)return;
+  const text='내 손떨림은 약 '+lastResult.mm.toFixed(1)+'mm, "'+lastResult.g+'" (안정도 '+lastResult.stab+'%)\n10초 동안 안 흔들릴 수 있어? https://tha96008.github.io/apps/son-tteollim/';
+  if(navigator.share){try{await navigator.share({text})}catch(e){}}
+  else{try{await navigator.clipboard.writeText(text);shareBtn.textContent='복사됐어요!';setTimeout(()=>shareBtn.textContent='결과 공유하기',1600)}catch(e){}}
+});
+</script>
+</body>
+</html>
