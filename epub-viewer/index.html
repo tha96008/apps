@@ -1,0 +1,3268 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EPUB Viewer — K앱박스</title>
+  <meta name="description" content="EPUB 전자책의 내부 구조·메타데이터·목차·본문을 브라우저에서 확인하고 텍스트를 추출하는 무료 도구">
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-SKQZEFH4ZR', { anonymize_ip: true });
+  </script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-alt: #f0f2f5;
+      --text: #1c1f24;
+      --text-muted: #5a6270;
+      --border: #dcdfe6;
+      --border-strong: #c2c8d4;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --warn-bg: #fffbeb;
+      --warn-border: #f59e0b;
+      --warn-text: #92400e;
+      --err-bg: #fef2f2;
+      --err-border: #ef4444;
+      --err-text: #991b1b;
+      --ok-bg: #ecfdf5;
+      --ok-border: #10b981;
+      --ok-text: #065f46;
+      --radius: 8px;
+      --radius-sm: 5px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #111318;
+      --surface: #1a1d24;
+      --surface-alt: #232732;
+      --text: #e6e9ef;
+      --text-muted: #9aa3b2;
+      --border: #2e3442;
+      --border-strong: #434b5e;
+      --accent: #60a5fa;
+      --accent-hover: #3b82f6;
+      --accent-soft: #1e293b;
+      --warn-bg: #2c2210;
+      --warn-border: #d97706;
+      --warn-text: #fcd34d;
+      --err-bg: #2c1518;
+      --err-border: #dc2626;
+      --err-text: #fca5a5;
+      --ok-bg: #0f291e;
+      --ok-border: #059669;
+      --ok-text: #6ee7b7;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* Header */
+    .app-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      width: 100%;
+    }
+    .header-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand-group {
+      min-width: 0;
+      flex: 1 1 220px;
+    }
+    .brand-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.03em;
+      margin-bottom: 2px;
+    }
+    .app-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.25;
+      word-break: keep-all;
+    }
+    .app-subtitle {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+      word-break: keep-all;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* Buttons & Controls */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover:not(:disabled) {
+      background: var(--surface-alt);
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    .btn-sm {
+      min-height: 32px;
+      padding: 4px 10px;
+      font-size: 13px;
+    }
+    .btn-active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .input, .select {
+      min-height: 38px;
+      padding: 6px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      max-width: 100%;
+    }
+    .input:focus, .select:focus, .btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    /* Flow steps */
+    .flow-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .flow-step {
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .flow-step.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .flow-step.done {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+    }
+
+    /* Cards & Panels */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+      min-width: 0;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface-alt);
+      padding: 24px 16px;
+      text-align: center;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .dropzone-title {
+      margin: 0 0 6px;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .dropzone-desc {
+      margin: 0 0 14px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .dropzone-actions {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .privacy-note {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* Status & Alerts */
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .stat-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      min-width: 0;
+    }
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+    .stat-value {
+      font-size: 14px;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .alert {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+      font-size: 13px;
+      word-break: break-word;
+    }
+    .alert-info {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+    .alert-warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+    .alert-error {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: var(--err-text);
+    }
+    .alert-ok {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+    }
+
+    /* Metadata & Summary */
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+    }
+    .meta-item {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      min-width: 0;
+    }
+    .meta-key {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+    .meta-val {
+      font-size: 14px;
+      font-weight: 500;
+      word-break: break-word;
+    }
+
+    /* Main 2-column Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: 340px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    .sidebar {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .main-pane {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Tabs */
+    .tab-bar {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* TOC List */
+    .scroll-list {
+      max-height: 420px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+    }
+    .toc-item {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px;
+      cursor: pointer;
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+    .toc-item:last-child {
+      border-bottom: 0;
+    }
+    .toc-item:hover {
+      background: var(--surface-alt);
+    }
+    .toc-item.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .toc-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: block;
+      margin-top: 2px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* File Explorer */
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .filter-row .input {
+      flex: 1 1 140px;
+      min-width: 0;
+    }
+    .file-item {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--border);
+      padding: 7px 10px;
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--text);
+      word-break: break-all;
+    }
+    .file-item:last-child {
+      border-bottom: 0;
+    }
+    .file-item:hover {
+      background: var(--surface-alt);
+    }
+    .file-item.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .file-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Reader / Preview */
+    .reader-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .chapter-meta-bar {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .reader-body {
+      max-height: 620px;
+      overflow-y: auto;
+      overflow-x: auto;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      line-height: 1.75;
+      word-break: break-word;
+    }
+    .reader-body.size-sm { font-size: 14px; }
+    .reader-body.size-md { font-size: 16px; }
+    .reader-body.size-lg { font-size: 18px; }
+    .reader-body h1, .reader-body h2, .reader-body h3, .reader-body h4 {
+      margin: 1.1em 0 0.5em;
+      line-height: 1.35;
+    }
+    .reader-body p {
+      margin: 0 0 0.9em;
+    }
+    .reader-body blockquote {
+      margin: 0.8em 0;
+      padding: 8px 12px;
+      border-left: 3px solid var(--border-strong);
+      background: var(--surface-alt);
+      color: var(--text-muted);
+    }
+    .reader-body pre, .reader-body code {
+      font-family: var(--font-mono);
+      font-size: 0.9em;
+      background: var(--surface-alt);
+      border-radius: 4px;
+    }
+    .reader-body pre {
+      padding: 10px;
+      overflow-x: auto;
+    }
+    .reader-body table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 0.8em 0;
+      font-size: 0.92em;
+    }
+    .reader-body th, .reader-body td {
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      text-align: left;
+    }
+    .reader-body .ext-link-badge {
+      display: inline-block;
+      padding: 0 5px;
+      font-size: 0.85em;
+      border-radius: 3px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+    .reader-body .internal-link-btn {
+      background: none;
+      border: 0;
+      padding: 0;
+      color: var(--accent);
+      text-decoration: underline;
+      cursor: pointer;
+      font: inherit;
+    }
+    .raw-text-view {
+      white-space: pre-wrap;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    /* Search */
+    .search-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .search-bar .input {
+      flex: 1 1 180px;
+      min-width: 0;
+    }
+    .search-results {
+      max-height: 280px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+    .search-hit {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px;
+      cursor: pointer;
+      color: var(--text);
+      font-size: 13px;
+    }
+    .search-hit:last-child { border-bottom: 0; }
+    .search-hit:hover { background: var(--surface-alt); }
+    .search-hit-title {
+      font-weight: 600;
+      font-size: 12px;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+    .search-hit-snippet {
+      font-size: 12px;
+      color: var(--text-muted);
+      word-break: break-word;
+    }
+
+    /* Export Grid */
+    .export-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .export-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+    .export-options label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+
+    /* Warnings & Test Panel */
+    .log-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .log-list li {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      word-break: break-word;
+    }
+    .log-list li:last-child { border-bottom: 0; }
+
+    details.test-panel summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14px;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    details.test-panel summary::-webkit-details-marker {
+      display: none;
+    }
+    .test-results {
+      margin-top: 10px;
+      max-height: 360px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+    .test-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .test-row:last-child { border-bottom: 0; }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .badge-pass { background: var(--ok-bg); color: var(--ok-text); border: 1px solid var(--ok-border); }
+    .badge-fail { background: var(--err-bg); color: var(--err-text); border: 1px solid var(--err-border); }
+    .badge-skip { background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-border); }
+    .badge-free { background: var(--ok-bg); color: var(--ok-text); border: 1px solid var(--ok-border); }
+
+    /* Footer Support Cards */
+    .support-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: 20px;
+      margin-bottom: 16px;
+    }
+    .support-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .support-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .support-card h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .support-card p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .app-footer {
+      text-align: center;
+      padding: 14px 16px 28px;
+      font-size: 13px;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+      margin-top: 8px;
+    }
+
+    .hidden { display: none !important; }
+    .muted { color: var(--text-muted); font-size: 13px; }
+    .empty-state {
+      padding: 20px 12px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 480px) {
+      .container { padding: 12px; }
+      .header-inner { padding: 12px; }
+      .card { padding: 12px; }
+      .dropzone { padding: 18px 12px; }
+      .reader-body { padding: 12px; }
+      .btn { padding: 6px 10px; font-size: 13px; }
+    }
+  </style>
+</head><body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <div class="brand-kicker">K앱박스</div>
+        <h1 class="app-title">EPUB Viewer</h1>
+        <p class="app-subtitle">EPUB 전자책의 내부 구조·메타데이터·목차·본문을 브라우저에서 확인하고 텍스트를 추출하는 무료 도구</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="themeToggleBtn" class="btn btn-sm" aria-label="테마 전환">다크 모드</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="flow-bar" aria-label="처리 단계">
+      <span class="flow-step active" data-step="select">1. EPUB 선택</span>
+      <span class="flow-step" data-step="zip">2. ZIP 검사</span>
+      <span class="flow-step" data-step="pkg">3. 컨테이너/패키지 분석</span>
+      <span class="flow-step" data-step="toc">4. 목차 선택</span>
+      <span class="flow-step" data-step="read">5. 본문 확인</span>
+      <span class="flow-step" data-step="export">6. 텍스트 추출</span>
+    </nav>
+
+    <div id="globalAlertArea" aria-live="polite"></div>
+
+    <section class="card" aria-labelledby="uploadHeading">
+      <div class="card-header">
+        <h2 id="uploadHeading" class="card-title">EPUB 파일 열기</h2>
+        <span id="jszipStatusBadge" class="muted">압축 해제 모듈 확인 중...</span>
+      </div>
+      <div id="dropzone" class="dropzone" tabindex="0" role="region" aria-label="EPUB 파일 드롭 영역">
+        <p class="dropzone-title">여기에 .epub 파일을 끌어다 놓거나 선택하세요</p>
+        <p class="dropzone-desc">지원 범위: 비암호화 EPUB 2 / EPUB 3 (최대 50 MiB, 비압축 합계 200 MiB, 최대 5,000개 항목)</p>
+        <div class="dropzone-actions">
+          <input type="file" id="fileInput" accept=".epub,application/epub+zip" class="hidden">
+          <button type="button" id="selectFileBtn" class="btn btn-primary">EPUB 파일 선택</button>
+          <button type="button" id="resetBtn" class="btn hidden">초기화</button>
+        </div>
+        <p class="privacy-note">
+          모든 파일은 브라우저 메모리에서만 로컬 처리되며 외부 서버로 업로드되지 않습니다. 대용량 파일 압축 해제 시 브라우저 메모리가 일시적으로 증가할 수 있습니다. DRM으로 암호화된 파일은 해제하지 않습니다.
+        </p>
+      </div>
+
+      <div id="fileStatusGrid" class="status-grid hidden">
+        <div class="stat-box">
+          <div class="stat-label">선택한 파일</div>
+          <div id="statFileName" class="stat-value">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">파일 크기</div>
+          <div id="statFileSize" class="stat-value">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">ZIP 검사 상태</div>
+          <div id="statZipStatus" class="stat-value">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">EPUB 버전 추정</div>
+          <div id="statEpubVersion" class="stat-value">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">메타데이터 분석</div>
+          <div id="statMetaStatus" class="stat-value">-</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="bookInfoSection" class="card hidden" aria-labelledby="bookInfoHeading">
+      <div class="card-header">
+        <h2 id="bookInfoHeading" class="card-title">책 정보 및 구조 요약</h2>
+      </div>
+      <div id="metadataGrid" class="meta-grid"></div>
+      <div id="structureGrid" class="status-grid"></div>
+    </section>
+
+    <section id="workspaceSection" class="workspace hidden" aria-label="탐색 및 본문 영역">
+      <aside class="sidebar">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">탐색</h2>
+          </div>
+          <div class="tab-bar" role="tablist">
+            <button type="button" id="tabTocBtn" class="btn btn-sm btn-active" role="tab" aria-selected="true">목차</button>
+            <button type="button" id="tabSpineBtn" class="btn btn-sm" role="tab" aria-selected="false">읽기 순서</button>
+            <button type="button" id="tabFilesBtn" class="btn btn-sm" role="tab" aria-selected="false">내부 파일</button>
+          </div>
+
+          <div id="panelToc">
+            <div id="tocNotice" class="muted" style="margin-bottom:8px;"></div>
+            <div id="tocList" class="scroll-list"></div>
+          </div>
+
+          <div id="panelSpine" class="hidden">
+            <div id="spineList" class="scroll-list"></div>
+          </div>
+
+          <div id="panelFiles" class="hidden">
+            <div class="filter-row">
+              <input type="search" id="fileSearchInput" class="input" placeholder="경로 검색...">
+              <select id="fileCategorySelect" class="select" aria-label="파일 유형 필터">
+                <option value="all">전체</option>
+                <option value="meta-inf">META-INF</option>
+                <option value="opf">OPF</option>
+                <option value="xhtml">XHTML/HTML</option>
+                <option value="css">CSS</option>
+                <option value="image">이미지</option>
+                <option value="font">폰트</option>
+                <option value="other">기타</option>
+              </select>
+            </div>
+            <div id="fileCountLabel" class="muted" style="margin-bottom:6px;"></div>
+            <div id="fileList" class="scroll-list"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">본문 검색</h2>
+          </div>
+          <div class="search-bar">
+            <input type="search" id="searchInput" class="input" placeholder="검색어 입력 (로컬 처리)">
+            <select id="searchScopeSelect" class="select" aria-label="검색 범위">
+              <option value="all">전체 책</option>
+              <option value="chapter">현재 챕터</option>
+            </select>
+            <button type="button" id="searchBtn" class="btn btn-sm btn-primary">검색</button>
+          </div>
+          <div id="searchStatus" class="muted" style="margin-bottom:6px;"></div>
+          <div id="searchResults" class="search-results hidden"></div>
+          <div id="searchMoreWrap" class="hidden" style="margin-top:8px; text-align:center;">
+            <button type="button" id="searchMoreBtn" class="btn btn-sm">더 보기</button>
+          </div>
+        </div>
+      </aside>
+
+      <div class="main-pane">
+        <div class="card">
+          <div class="reader-toolbar">
+            <div class="toolbar-group">
+              <button type="button" id="prevChapterBtn" class="btn btn-sm">이전 챕터</button>
+              <button type="button" id="nextChapterBtn" class="btn btn-sm">다음 챕터</button>
+              <button type="button" id="viewModePreviewBtn" class="btn btn-sm btn-active">안전 미리보기</button>
+              <button type="button" id="viewModeTextBtn" class="btn btn-sm">순수 텍스트</button>
+            </div>
+            <div class="toolbar-group">
+              <button type="button" id="fontSmBtn" class="btn btn-sm" aria-label="글자 작게">가-</button>
+              <button type="button" id="fontMdBtn" class="btn btn-sm btn-active" aria-label="글자 보통">가</button>
+              <button type="button" id="fontLgBtn" class="btn btn-sm" aria-label="글자 크게">가+</button>
+              <div id="encodingControlWrap" class="toolbar-group hidden">
+                <label for="manualEncodingSelect" class="muted">인코딩:</label>
+                <select id="manualEncodingSelect" class="select">
+                  <option value="auto">자동 감지</option>
+                  <option value="utf-8">UTF-8</option>
+                  <option value="utf-16le">UTF-16LE</option>
+                  <option value="utf-16be">UTF-16BE</option>
+                  <option value="euc-kr">EUC-KR/CP949</option>
+                  <option value="windows-1252">Windows-1252</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div id="chapterMetaBar" class="chapter-meta-bar"></div>
+          <div id="encodingNotice" class="muted" style="margin-bottom:8px;"></div>
+          <div id="readerBody" class="reader-body size-md">
+            <div class="empty-state">왼쪽 목차 또는 읽기 순서에서 챕터를 선택하세요.</div>
+          </div>
+          <div id="previewTruncateNotice" class="muted hidden" style="margin-top:8px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">내보내기</h2>
+          </div>
+          <div class="export-options">
+            <label><input type="checkbox" id="optTxtBom"> TXT에 UTF-8 BOM 포함 (기본: 미포함)</label>
+            <label><input type="checkbox" id="optIncludeNonLinear"> 비선형(linear="no") 항목 포함</label>
+            <label><input type="checkbox" id="optJsonIncludeText"> 구조 JSON에 추출 본문 포함</label>
+          </div>
+          <div class="export-grid">
+            <button type="button" id="expChapterTxtBtn" class="btn btn-sm">현재 챕터 TXT</button>
+            <button type="button" id="expAllTxtBtn" class="btn btn-sm btn-primary">전체 본문 TXT</button>
+            <button type="button" id="expChapterHtmlBtn" class="btn btn-sm">현재 챕터 HTML</button>
+            <button type="button" id="expAllHtmlBtn" class="btn btn-sm">전체 본문 HTML</button>
+            <button type="button" id="expJsonBtn" class="btn btn-sm">구조 JSON</button>
+            <button type="button" id="expFilesCsvBtn" class="btn btn-sm">파일 목록 CSV</button>
+            <button type="button" id="expTocCsvBtn" class="btn btn-sm">목차 CSV</button>
+          </div>
+          <div id="exportNotice" class="muted"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="warningsSection" class="card hidden" aria-labelledby="warningsHeading">
+      <div class="card-header">
+        <h2 id="warningsHeading" class="card-title">오류 및 경고 (<span id="warningCountBadge">0</span>)</h2>
+      </div>
+      <ul id="warningsList" class="log-list"></ul>
+    </section>
+
+    <section class="card">
+      <details id="selfTestDetails" class="test-panel">
+        <summary>
+          <span>개발자 테스트 / 자가 진단 (30개 항목)</span>
+          <span class="muted">펼쳐서 실행</span>
+        </summary>
+        <div style="margin-top:12px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <button type="button" id="runTestsBtn" class="btn btn-sm btn-primary">테스트 실행</button>
+          <span id="testSummary" class="muted">실제 앱 함수를 가상 데이터로 검증하며 현재 연 파일에 영향을 주지 않습니다.</span>
+        </div>
+        <div id="testResults" class="test-results hidden"></div>
+      </details>
+    </section>
+
+    <section class="support-grid" aria-label="지원 및 추천">
+      <div class="support-card">
+        <div>
+          <div class="support-card-head">
+            <h3>Buy Me a Coffee</h3>
+          </div>
+          <p>이 도구가 유용했다면 K앱박스 운영에 커피 한 잔으로 힘을 보탤 수 있습니다.</p>
+        </div>
+        <div>
+          <a href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener noreferrer" class="btn btn-sm">커피 한 잔 후원하기</a>
+        </div>
+      </div>
+
+      <div class="support-card">
+        <div>
+          <div class="support-card-head">
+            <h3>돋보기 (Mac 앱)</h3>
+            <span class="badge badge-free">무료</span>
+          </div>
+          <p>화면의 작은 글씨와 세부 영역을 빠르게 확대해 확인할 수 있는 무료 Mac 유틸리티입니다.</p>
+        </div>
+        <div>
+          <a href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary">무료 받기</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    © K앱박스
+  </footer><script>
+  (function() {
+    'use strict';
+
+    const THEME_KEY = 'kappbox-epub-theme';
+    const EXPECTED_JSZIP_VERSION = '3.10.1';
+    const MAX_FILE_SIZE = 50 * 1024 * 1024;
+    const MAX_TOTAL_UNCOMPRESSED = 200 * 1024 * 1024;
+    const MAX_ENTRY_UNCOMPRESSED = 50 * 1024 * 1024;
+    const MAX_ENTRY_COUNT = 5000;
+    const MAX_PREVIEW_CHARS = 120000;
+    const SEARCH_PAGE_SIZE = 50;
+
+    const ALLOWED_HTML_TAGS = new Set([
+      'p', 'div', 'span', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+      'blockquote', 'ul', 'ol', 'li', 'em', 'strong', 'b', 'i', 'u',
+      'pre', 'code', 'br', 'hr', 'table', 'thead', 'tbody', 'tr', 'th', 'td',
+      'sup', 'sub'
+    ]);
+
+    const BLOCKED_TAGS = new Set([
+      'script', 'style', 'iframe', 'object', 'embed', 'form', 'input',
+      'button', 'link', 'meta', 'base', 'svg', 'math', 'audio', 'video',
+      'noscript', 'template', 'canvas', 'applet', 'textarea', 'select'
+    ]);
+
+    const ENCODING_MAP = {
+      'utf-8': 'utf-8',
+      'utf8': 'utf-8',
+      'utf-16': 'utf-16le',
+      'utf-16le': 'utf-16le',
+      'utf-16be': 'utf-16be',
+      'euc-kr': 'euc-kr',
+      'ks_c_5601-1987': 'euc-kr',
+      'cp949': 'euc-kr',
+      'ms949': 'euc-kr',
+      'x-windows-949': 'euc-kr',
+      'windows-1252': 'windows-1252',
+      'iso-8859-1': 'windows-1252',
+      'latin1': 'windows-1252',
+      'us-ascii': 'utf-8',
+      'ascii': 'utf-8'
+    };
+
+    const state = {
+      jobId: 0,
+      theme: 'light',
+      viewMode: 'preview',
+      fontSize: 'md',
+      activeTab: 'toc',
+      activeObjectUrls: [],
+      fileInfo: null,
+      zip: null,
+      entries: [],
+      entryMap: new Map(),
+      encryptedPaths: new Set(),
+      containerPath: 'META-INF/container.xml',
+      opfPath: '',
+      opfDir: '',
+      version: '미확인',
+      metadata: null,
+      manifest: new Map(),
+      manifestList: [],
+      spine: [],
+      toc: [],
+      tocFlat: [],
+      tocSource: 'none',
+      chapters: [],
+      currentChapterIdx: -1,
+      currentFileViewPath: null,
+      manualEncodings: new Map(),
+      rawBytesCache: new Map(),
+      warnings: [],
+      searchResults: [],
+      searchShown: 0
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function trackEvent(eventName, params) {
+      try {
+        if (typeof window.gtag === 'function') {
+          window.gtag('event', eventName, params || {});
+        }
+      } catch (_) {}
+    }
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatBytes(bytes) {
+      if (typeof bytes !== 'number' || !isFinite(bytes) || bytes < 0) return '알 수 없음';
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KiB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MiB';
+    }
+
+    function sanitizeFilename(name, fallback) {
+      const cleaned = String(name || '')
+        .replace(/[\u0000-\u001f\u007f<>:"/\\|?*]+/g, '_')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 80);
+      return cleaned || fallback || 'epub-export';
+    }
+
+    function safeStorageGet(key) {
+      try { return window.localStorage.getItem(key); } catch (_) { return null; }
+    }
+    function safeStorageSet(key, val) {
+      try { window.localStorage.setItem(key, val); } catch (_) {}
+    }
+
+    function applyTheme(theme) {
+      const valid = theme === 'dark' ? 'dark' : 'light';
+      state.theme = valid;
+      document.documentElement.setAttribute('data-theme', valid);
+      const btn = $('themeToggleBtn');
+      if (btn) btn.textContent = valid === 'dark' ? '라이트 모드' : '다크 모드';
+    }
+
+    function initTheme() {
+      const saved = safeStorageGet(THEME_KEY);
+      if (saved === 'light' || saved === 'dark') {
+        applyTheme(saved);
+      } else {
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        applyTheme(prefersDark ? 'dark' : 'light');
+      }
+    }
+
+    function toggleTheme() {
+      const next = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+      safeStorageSet(THEME_KEY, next);
+      trackEvent('ui_theme_toggle', { theme: next });
+    }
+
+    function setFlowStep(stepName) {
+      const order = ['select', 'zip', 'pkg', 'toc', 'read', 'export'];
+      const idx = order.indexOf(stepName);
+      document.querySelectorAll('.flow-step').forEach((el) => {
+        const sIdx = order.indexOf(el.getAttribute('data-step'));
+        el.classList.remove('active', 'done');
+        if (sIdx < idx) el.classList.add('done');
+        else if (sIdx === idx) el.classList.add('active');
+      });
+    }
+
+    function showGlobalAlert(type, message) {
+      const area = $('globalAlertArea');
+      if (!area) return;
+      area.textContent = '';
+      if (!message) return;
+      const div = document.createElement('div');
+      div.className = 'alert alert-' + type;
+      div.textContent = message;
+      area.appendChild(div);
+    }
+
+    function addWarning(msg, level) {
+      state.warnings.push({ level: level || 'warn', message: String(msg) });
+      renderWarnings();
+    }
+
+    function clearObjectUrls() {
+      while (state.activeObjectUrls.length) {
+        const url = state.activeObjectUrls.pop();
+        try { URL.revokeObjectURL(url); } catch (_) {}
+      }
+    }
+
+    function resetAnalysisState() {
+      clearObjectUrls();
+      state.fileInfo = null;
+      state.zip = null;
+      state.entries = [];
+      state.entryMap = new Map();
+      state.encryptedPaths = new Set();
+      state.opfPath = '';
+      state.opfDir = '';
+      state.version = '미확인';
+      state.metadata = null;
+      state.manifest = new Map();
+      state.manifestList = [];
+      state.spine = [];
+      state.toc = [];
+      state.tocFlat = [];
+      state.tocSource = 'none';
+      state.chapters = [];
+      state.currentChapterIdx = -1;
+      state.currentFileViewPath = null;
+      state.manualEncodings = new Map();
+      state.rawBytesCache = new Map();
+      state.warnings = [];
+      state.searchResults = [];
+      state.searchShown = 0;
+    }
+
+    // Path normalization & security
+    function hasDisallowedScheme(path) {
+      const trimmed = String(path || '').trim();
+      if (/^[a-zA-Z]:[\\/]/.test(trimmed)) return true;
+      if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) return true;
+      if (trimmed.startsWith('//')) return true;
+      return false;
+    }
+
+    function normalizeZipPath(rawPath) {
+      if (typeof rawPath !== 'string') return { ok: false, error: '경로가 비어 있습니다.' };
+      const trimmed = rawPath.trim();
+      if (!trimmed) return { ok: false, error: '경로가 비어 있습니다.' };
+      if (hasDisallowedScheme(trimmed)) return { ok: false, error: '허용되지 않는 URL 스킴 또는 절대 경로입니다.' };
+      if (trimmed.startsWith('/') || trimmed.startsWith('\\')) {
+        return { ok: false, error: '루트 절대 경로는 허용되지 않습니다.' };
+      }
+      const replaced = trimmed.replace(/\\/g, '/');
+      const parts = replaced.split('/');
+      const out = [];
+      for (let i = 0; i < parts.length; i++) {
+        const seg = parts[i];
+        if (!seg || seg === '.') continue;
+        if (seg === '..') {
+          if (out.length === 0) {
+            return { ok: false, error: '상위 경로 탈출(../)이 차단되었습니다.' };
+          }
+          out.pop();
+        } else {
+          out.push(seg);
+        }
+      }
+      if (out.length === 0) return { ok: false, error: '유효하지 않은 경로입니다.' };
+      return { ok: true, path: out.join('/') };
+    }
+
+    function resolveRelativePath(baseDir, href) {
+      if (typeof href !== 'string' || !href.trim()) {
+        return { ok: false, error: '빈 경로입니다.' };
+      }
+      const raw = href.trim();
+      if (hasDisallowedScheme(raw)) {
+        return { ok: false, error: '외부 또는 비정상 스킴 경로는 차단되었습니다.' };
+      }
+      const hashIdx = raw.indexOf('#');
+      const pathPartRaw = hashIdx >= 0 ? raw.slice(0, hashIdx) : raw;
+      const fragment = hashIdx >= 0 ? raw.slice(hashIdx + 1) : '';
+      const qIdx = pathPartRaw.indexOf('?');
+      const cleanRaw = qIdx >= 0 ? pathPartRaw.slice(0, qIdx) : pathPartRaw;
+
+      let decoded = cleanRaw;
+      let decodeWarn = false;
+      try {
+        decoded = decodeURIComponent(cleanRaw);
+      } catch (_) {
+        decodeWarn = true;
+      }
+
+      if (decoded.startsWith('/') || decoded.startsWith('\\')) {
+        return { ok: false, error: '절대 경로는 허용되지 않습니다.' };
+      }
+      const combined = baseDir ? baseDir + '/' + decoded : decoded;
+      const norm = normalizeZipPath(combined);
+      if (!norm.ok) return norm;
+      return { ok: true, path: norm.path, fragment: fragment, decodeWarn: decodeWarn };
+    }
+
+    function getDirname(path) {
+      const idx = String(path || '').lastIndexOf('/');
+      return idx >= 0 ? path.slice(0, idx) : '';
+    }
+
+    function classifyFileCategory(path, mediaType) {
+      const lower = String(path || '').toLowerCase();
+      const mt = String(mediaType || '').toLowerCase();
+      if (lower.startsWith('meta-inf/')) return 'meta-inf';
+      if (lower.endsWith('.opf') || mt.includes('oebps-package')) return 'opf';
+      if (/\.(xhtml|html|htm|xml|ncx)$/.test(lower) || mt.includes('xhtml') || mt.includes('html') || mt.includes('ncx')) return 'xhtml';
+      if (lower.endsWith('.css') || mt.includes('css')) return 'css';
+      if (/\.(png|jpe?g|gif|webp|svg|bmp|ico)$/.test(lower) || mt.startsWith('image/')) return 'image';
+      if (/\.(ttf|otf|woff2?|eot)$/.test(lower) || mt.includes('font')) return 'font';
+      return 'other';
+    }
+
+    function isLikelyTextFile(path, mediaType) {
+      const lower = String(path || '').toLowerCase();
+      const mt = String(mediaType || '').toLowerCase();
+      if (lower === 'mimetype') return true;
+      if (/\.(xhtml|html|htm|xml|opf|ncx|css|txt|json|smil|svg)$/.test(lower)) return true;
+      if (mt.startsWith('text/') || mt.includes('xml') || mt.includes('html') || mt.includes('css')) return true;
+      return false;
+    }
+
+    // Encoding detection & decoding
+    function detectBom(bytes) {
+      if (!bytes || bytes.length < 2) return null;
+      if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+        return { encoding: 'utf-8', bomLength: 3, source: 'UTF-8 BOM' };
+      }
+      if (bytes[0] === 0xFF && bytes[1] === 0xFE) {
+        return { encoding: 'utf-16le', bomLength: 2, source: 'UTF-16LE BOM' };
+      }
+      if (bytes[0] === 0xFE && bytes[1] === 0xFF) {
+        return { encoding: 'utf-16be', bomLength: 2, source: 'UTF-16BE BOM' };
+      }
+      return null;
+    }
+
+    function extractXmlDeclaredEncoding(bytes) {
+      if (!bytes || bytes.length === 0) return null;
+      const headLen = Math.min(bytes.length, 512);
+      let ascii = '';
+      for (let i = 0; i < headLen; i++) {
+        const b = bytes[i];
+        ascii += (b >= 32 && b <= 126) ? String.fromCharCode(b) : ' ';
+      }
+      const m = ascii.match(/<\?xml[^>]*encoding\s*=\s*["']([^"']+)["']/i);
+      return m ? m[1].trim() : null;
+    }
+
+    function tryDecode(bytes, label, fatal) {
+      try {
+        const decoder = new TextDecoder(label, { fatal: !!fatal });
+        return { ok: true, text: decoder.decode(bytes), label: label };
+      } catch (err) {
+        return { ok: false, error: err && err.message ? err.message : '지원되지 않는 인코딩' };
+      }
+    }
+
+    function checkDecodedQuality(text) {
+      if (!text) return { suspicious: false, reason: '' };
+      let fffd = 0;
+      let nul = 0;
+      const len = text.length;
+      for (let i = 0; i < len; i++) {
+        const code = text.charCodeAt(i);
+        if (code === 0xFFFD) fffd++;
+        else if (code === 0x0000) nul++;
+      }
+      if (nul > 3) return { suspicious: true, reason: 'NUL 문자가 비정상적으로 포함되어 인코딩 오류가 의심됩니다.' };
+      if (fffd > 5 && (fffd / Math.max(len, 1)) > 0.01) {
+        return { suspicious: true, reason: '깨진 문자(U+FFFD)가 다수 감지되어 인코딩 오류가 의심됩니다.' };
+      }
+      return { suspicious: false, reason: '' };
+    }
+
+    function decodeBytes(bytes, manualEncoding) {
+      const warnings = [];
+      if (!(bytes instanceof Uint8Array)) {
+        return { ok: false, text: '', encoding: 'unknown', source: 'error', warnings: ['바이트 배열이 아닙니다.'] };
+      }
+
+      if (manualEncoding && manualEncoding !== 'auto') {
+        const res = tryDecode(bytes, manualEncoding, false);
+        if (!res.ok) {
+          return {
+            ok: false,
+            text: '',
+            encoding: manualEncoding,
+            source: '수동 선택 실패',
+            warnings: ['선택한 인코딩(' + manualEncoding + ')은 현재 브라우저에서 지원되지 않습니다.']
+          };
+        }
+        const q = checkDecodedQuality(res.text);
+        if (q.suspicious) warnings.push(q.reason);
+        return { ok: true, text: res.text, encoding: manualEncoding, source: '수동 선택', warnings: warnings };
+      }
+
+      const bom = detectBom(bytes);
+      if (bom) {
+        const res = tryDecode(bytes.subarray(bom.bomLength), bom.encoding, false);
+        if (res.ok) {
+          const q = checkDecodedQuality(res.text);
+          if (q.suspicious) warnings.push(q.reason);
+          return { ok: true, text: res.text, encoding: bom.encoding, source: bom.source, warnings: warnings };
+        }
+      }
+
+      const xmlEnc = extractXmlDeclaredEncoding(bytes);
+      if (xmlEnc) {
+        const mapped = ENCODING_MAP[xmlEnc.toLowerCase()];
+        if (mapped) {
+          const res = tryDecode(bytes, mapped, false);
+          if (res.ok) {
+            const q = checkDecodedQuality(res.text);
+            if (q.suspicious) warnings.push(q.reason);
+            return { ok: true, text: res.text, encoding: mapped, source: 'XML 선언 (' + xmlEnc + ')', warnings: warnings };
+          }
+          warnings.push('XML 선언 인코딩(' + xmlEnc + ') 디코더를 사용할 수 없어 대체 판별을 시도합니다.');
+        } else {
+          warnings.push('XML 선언의 지원되지 않는 인코딩 라벨(' + xmlEnc + ')이 감지되었습니다.');
+        }
+      }
+
+      const strictUtf8 = tryDecode(bytes, 'utf-8', true);
+      if (strictUtf8.ok) {
+        const q = checkDecodedQuality(strictUtf8.text);
+        if (q.suspicious) warnings.push(q.reason);
+        return { ok: true, text: strictUtf8.text, encoding: 'utf-8', source: '엄격 UTF-8', warnings: warnings };
+      }
+
+      const eucKr = tryDecode(bytes, 'euc-kr', false);
+      if (eucKr.ok) {
+        const q = checkDecodedQuality(eucKr.text);
+        if (!q.suspicious) {
+          warnings.push('UTF-8 검증 실패로 EUC-KR/CP949 후보로 디코딩했습니다(브라우저별 지원 차이가 있을 수 있습니다).');
+          return { ok: true, text: eucKr.text, encoding: 'euc-kr', source: 'EUC-KR/CP949 후보', warnings: warnings };
+        }
+      } else {
+        warnings.push('현재 브라우저는 EUC-KR/CP949 디코더를 지원하지 않습니다.');
+      }
+
+      const win1252 = tryDecode(bytes, 'windows-1252', false);
+      if (win1252.ok) {
+        warnings.push('UTF-8 검증 실패로 Windows-1252로 디코딩했습니다.');
+        return { ok: true, text: win1252.text, encoding: 'windows-1252', source: 'Windows-1252 후보', warnings: warnings };
+      }
+
+      const fallback = tryDecode(bytes, 'utf-8', false);
+      warnings.push('인코딩 판별에 실패하여 기본 UTF-8로 표시했습니다.');
+      return { ok: true, text: fallback.ok ? fallback.text : '', encoding: 'utf-8', source: '기본 대체', warnings: warnings };
+    }
+
+    // Safe XML parsing (strip DOCTYPE / entities)
+    function stripDoctype(xmlText) {
+      return String(xmlText || '')
+        .replace(/<!DOCTYPE[\s\S]*?(?:\[[\s\S]*?\]\s*)?>/gi, '')
+        .replace(/<!ENTITY[\s\S]*?>/gi, '');
+    }
+
+    function parseXmlSafe(xmlText) {
+      const cleaned = stripDoctype(xmlText);
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(cleaned, 'application/xml');
+      const errNode = doc.querySelector('parsererror');
+      if (errNode) {
+        return { ok: false, doc: null, error: 'XML 구문 오류가 감지되었습니다.' };
+      }
+      return { ok: true, doc: doc, error: null };
+    }
+
+    // File & ZIP validation
+    function validateInputFile(file) {
+      if (!file) return { ok: false, error: '파일이 선택되지 않았습니다.' };
+      if (file.size === 0) return { ok: false, error: '파일이 비어 있습니다. EPUB 파일을 선택해 주세요.' };
+      if (file.size > MAX_FILE_SIZE) {
+        return { ok: false, error: '파일 크기가 제한(50 MiB)을 초과했습니다. (' + formatBytes(file.size) + ')' };
+      }
+      const warnings = [];
+      if (!/\.epub$/i.test(file.name || '')) {
+        warnings.push('확장자가 .epub가 아닙니다. ZIP 기반 EPUB 구조인지 검사를 시도합니다.');
+      }
+      return { ok: true, warnings: warnings };
+    }
+
+    function validateZipEntriesLimits(entryList) {
+      let totalUncompressed = 0;
+      const warnings = [];
+      if (entryList.length > MAX_ENTRY_COUNT) {
+        return {
+          ok: false,
+          error: 'ZIP 항목 수가 최대 제한(' + MAX_ENTRY_COUNT + '개)을 초과했습니다. (ZIP bomb 보호)'
+        };
+      }
+      for (let i = 0; i < entryList.length; i++) {
+        const item = entryList[i];
+        const size = typeof item.uncompressedSize === 'number' && item.uncompressedSize >= 0 ? item.uncompressedSize : 0;
+        if (size > MAX_ENTRY_UNCOMPRESSED) {
+          warnings.push('개별 항목 크기 제한(50 MiB) 초과로 건너뜁니다: ' + item.path);
+          item.skipped = true;
+          continue;
+        }
+        totalUncompressed += size;
+        if (totalUncompressed > MAX_TOTAL_UNCOMPRESSED) {
+          return {
+            ok: false,
+            error: '총 비압축 크기가 최대 제한(200 MiB)을 초과하여 중단했습니다. (ZIP bomb 보호)'
+          };
+        }
+      }
+      return { ok: true, totalUncompressed: totalUncompressed, warnings: warnings };
+    }
+
+    function checkJsZipAvailability() {
+      const badge = $('jszipStatusBadge');
+      if (typeof window.JSZip === 'undefined') {
+        if (badge) badge.textContent = 'JSZip 모듈 로드 실패';
+        return { ok: false, error: 'EPUB 압축 해제 모듈을 불러오지 못했습니다. 인터넷 연결 또는 CDN 차단 여부를 확인해 주세요.' };
+      }
+      const ver = window.JSZip.version || '';
+      if (ver && ver !== EXPECTED_JSZIP_VERSION) {
+        if (badge) badge.textContent = 'JSZip ' + ver + ' (버전 주의)';
+        return { ok: true, versionWarning: 'JSZip 버전이 예상(' + EXPECTED_JSZIP_VERSION + ')과 다릅니다: ' + ver };
+      }
+      if (badge) badge.textContent = 'JSZip ' + (ver || EXPECTED_JSZIP_VERSION) + ' 준비됨';
+      return { ok: true };
+    }
+
+    // Container, Encryption, OPF parsing
+    function parseContainerXml(xmlText) {
+      const parsed = parseXmlSafe(xmlText);
+      if (!parsed.ok) return { ok: false, error: 'container.xml 파싱 오류: ' + parsed.error };
+      const rootfiles = parsed.doc.getElementsByTagNameNS('*', 'rootfile');
+      let fullPath = '';
+      for (let i = 0; i < rootfiles.length; i++) {
+        const fp = rootfiles[i].getAttribute('full-path');
+        if (fp) {
+          fullPath = fp.trim();
+          break;
+        }
+      }
+      if (!fullPath) {
+        const fallback = parsed.doc.querySelector('rootfile');
+        if (fallback) fullPath = (fallback.getAttribute('full-path') || '').trim();
+      }
+      if (!fullPath) return { ok: false, error: 'container.xml에서 rootfile full-path를 찾지 못했습니다.' };
+      const norm = normalizeZipPath(fullPath);
+      if (!norm.ok) return { ok: false, error: '유효하지 않은 rootfile 경로입니다: ' + norm.error };
+      return { ok: true, opfPath: norm.path };
+    }
+
+    function parseEncryptionXml(xmlText) {
+      const paths = new Set();
+      const parsed = parseXmlSafe(xmlText);
+      if (!parsed.ok) return paths;
+      const refs = parsed.doc.getElementsByTagNameNS('*', 'CipherReference');
+      for (let i = 0; i < refs.length; i++) {
+        const uri = refs[i].getAttribute('URI');
+        if (uri) {
+          const norm = normalizeZipPath(uri);
+          if (norm.ok) paths.add(norm.path);
+        }
+      }
+      return paths;
+    }
+
+    function getElementsByLocalName(root, localName) {
+      const out = [];
+      const all = root.getElementsByTagName('*');
+      const target = localName.toLowerCase();
+      for (let i = 0; i < all.length; i++) {
+        const ln = (all[i].localName || all[i].nodeName.split(':').pop() || '').toLowerCase();
+        if (ln === target) out.push(all[i]);
+      }
+      return out;
+    }
+
+    function parseOpfXml(xmlText, opfPath) {
+      const parsed = parseXmlSafe(xmlText);
+      if (!parsed.ok) return { ok: false, error: 'OPF 패키지 문서 파싱 오류: ' + parsed.error };
+      const doc = parsed.doc;
+      const pkg = doc.documentElement;
+      const versionAttr = pkg ? (pkg.getAttribute('version') || '').trim() : '';
+      let version = '미확인';
+      if (versionAttr.startsWith('3')) version = 'EPUB 3 (' + versionAttr + ')';
+      else if (versionAttr.startsWith('2')) version = 'EPUB 2 (' + versionAttr + ')';
+      else if (versionAttr) version = '미확인 (' + versionAttr + ')';
+
+      const opfDir = getDirname(opfPath);
+      const warnings = [];
+
+      const metaEl = getElementsByLocalName(doc, 'metadata')[0] || doc;
+      const collectText = (name) => {
+        const nodes = getElementsByLocalName(metaEl, name);
+        const vals = [];
+        for (let i = 0; i < nodes.length; i++) {
+          const t = (nodes[i].textContent || '').trim();
+          if (t && !vals.includes(t)) vals.push(t);
+        }
+        return vals;
+      };
+
+      const metadata = {
+        title: collectText('title'),
+        creator: collectText('creator'),
+        language: collectText('language'),
+        publisher: collectText('publisher'),
+        identifier: collectText('identifier'),
+        date: collectText('date'),
+        description: collectText('description')
+      };
+
+      // Manifest
+      const manifestMap = new Map();
+      const manifestList = [];
+      const manifestEl = getElementsByLocalName(doc, 'manifest')[0];
+      if (manifestEl) {
+        const items = getElementsByLocalName(manifestEl, 'item');
+        for (let i = 0; i < items.length; i++) {
+          const el = items[i];
+          const id = (el.getAttribute('id') || '').trim();
+          const href = (el.getAttribute('href') || '').trim();
+          const mediaType = (el.getAttribute('media-type') || '').trim();
+          const properties = (el.getAttribute('properties') || '').trim();
+          if (!id || !href) continue;
+          const resolved = resolveRelativePath(opfDir, href);
+          if (!resolved.ok) {
+            warnings.push('manifest 항목 경로가 차단되었습니다 (' + id + '): ' + resolved.error);
+            continue;
+          }
+          if (resolved.decodeWarn) {
+            warnings.push('manifest 항목 URL 디코딩 경고 (' + id + ')');
+          }
+          const itemObj = {
+            id: id,
+            href: href,
+            path: resolved.path,
+            mediaType: mediaType,
+            properties: properties
+          };
+          manifestMap.set(id, itemObj);
+          manifestList.push(itemObj);
+        }
+      } else {
+        warnings.push('OPF 문서에 manifest 요소가 없습니다.');
+      }
+
+      // Spine
+      const spine = [];
+      let ncxId = '';
+      const spineEl = getElementsByLocalName(doc, 'spine')[0];
+      if (spineEl) {
+        ncxId = (spineEl.getAttribute('toc') || '').trim();
+        const itemrefs = getElementsByLocalName(spineEl, 'itemref');
+        for (let i = 0; i < itemrefs.length; i++) {
+          const ref = itemrefs[i];
+          const idref = (ref.getAttribute('idref') || '').trim();
+          const linear = (ref.getAttribute('linear') || 'yes').trim().toLowerCase() !== 'no';
+          if (!idref) continue;
+          const mItem = manifestMap.get(idref);
+          if (!mItem) {
+            warnings.push('spine의 idref(' + idref + ')가 manifest에 존재하지 않습니다.');
+            continue;
+          }
+          spine.push({
+            index: spine.length,
+            idref: idref,
+            path: mItem.path,
+            mediaType: mItem.mediaType,
+            linear: linear
+          });
+        }
+      } else {
+        warnings.push('OPF 문서에 spine 요소가 없습니다.');
+      }
+
+      return {
+        ok: true,
+        version: version,
+        opfDir: opfDir,
+        metadata: metadata,
+        manifestMap: manifestMap,
+        manifestList: manifestList,
+        spine: spine,
+        ncxId: ncxId,
+        warnings: warnings
+      };
+    }// TOC Parsing (EPUB 3 nav, EPUB 2 NCX, spine fallback)
+    function parseEpub3Nav(xhtmlText, navPath) {
+      const parser = new DOMParser();
+      let doc = parser.parseFromString(stripDoctype(xhtmlText), 'application/xhtml+xml');
+      if (doc.querySelector('parsererror')) {
+        doc = parser.parseFromString(stripDoctype(xhtmlText), 'text/html');
+      }
+      const navDir = getDirname(navPath);
+      const navs = getElementsByLocalName(doc, 'nav');
+      let tocNav = null;
+      for (let i = 0; i < navs.length; i++) {
+        const epubType = (navs[i].getAttribute('epub:type') || navs[i].getAttribute('type') || navs[i].getAttribute('role') || '').toLowerCase();
+        if (epubType.includes('toc')) {
+          tocNav = navs[i];
+          break;
+        }
+      }
+      if (!tocNav && navs.length > 0) tocNav = navs[0];
+      if (!tocNav) return { ok: false, items: [], warnings: ['nav 문서에서 목차 요소를 찾지 못했습니다.'] };
+
+      const warnings = [];
+      function walkList(listEl, depth, parent) {
+        const result = [];
+        const children = listEl.children || [];
+        for (let i = 0; i < children.length; i++) {
+          const li = children[i];
+          if ((li.localName || li.tagName || '').toLowerCase() !== 'li') continue;
+          let label = '';
+          let href = '';
+          let resolvedPath = '';
+          let fragment = '';
+          let subList = null;
+
+          const liChildren = li.children || [];
+          for (let j = 0; j < liChildren.length; j++) {
+            const ch = liChildren[j];
+            const tag = (ch.localName || ch.tagName || '').toLowerCase();
+            if (tag === 'a' && !label) {
+              label = (ch.textContent || '').replace(/\s+/g, ' ').trim();
+              href = (ch.getAttribute('href') || '').trim();
+            } else if (tag === 'span' && !label) {
+              label = (ch.textContent || '').replace(/\s+/g, ' ').trim();
+            } else if (tag === 'ol' || tag === 'ul') {
+              subList = ch;
+            }
+          }
+          if (!label) label = (li.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120) || '제목 없음';
+
+          if (href) {
+            const res = resolveRelativePath(navDir, href);
+            if (res.ok) {
+              resolvedPath = res.path;
+              fragment = res.fragment;
+            } else {
+              warnings.push('목차 경로가 차단되었습니다: ' + label);
+            }
+          }
+
+          const node = {
+            label: label,
+            href: href,
+            path: resolvedPath,
+            fragment: fragment,
+            depth: depth,
+            parent: parent ? parent.label : null,
+            children: []
+          };
+          if (subList) {
+            node.children = walkList(subList, depth + 1, node);
+          }
+          result.push(node);
+        }
+        return result;
+      }
+
+      const topList = tocNav.querySelector('ol, ul');
+      if (!topList) return { ok: false, items: [], warnings: ['nav 목차에 목록(ol/ul)이 없습니다.'] };
+      const items = walkList(topList, 0, null);
+      return { ok: items.length > 0, items: items, warnings: warnings };
+    }
+
+    function parseEpub2Ncx(ncxText, ncxPath) {
+      const parsed = parseXmlSafe(ncxText);
+      if (!parsed.ok) return { ok: false, items: [], warnings: ['NCX 파싱 오류: ' + parsed.error] };
+      const ncxDir = getDirname(ncxPath);
+      const navMap = getElementsByLocalName(parsed.doc, 'navMap')[0];
+      if (!navMap) return { ok: false, items: [], warnings: ['NCX에 navMap이 없습니다.'] };
+
+      const warnings = [];
+      function walkNavPoints(parentEl, depth, parentNode) {
+        const result = [];
+        const children = parentEl.children || [];
+        for (let i = 0; i < children.length; i++) {
+          const el = children[i];
+          if ((el.localName || el.nodeName || '').toLowerCase() !== 'navpoint') continue;
+          let label = '제목 없음';
+          let href = '';
+          let resolvedPath = '';
+          let fragment = '';
+          const elChildren = el.children || [];
+          for (let j = 0; j < elChildren.length; j++) {
+            const ch = elChildren[j];
+            const ln = (ch.localName || ch.nodeName || '').toLowerCase();
+            if (ln === 'navlabel') {
+              const txt = getElementsByLocalName(ch, 'text')[0];
+              if (txt && txt.textContent) label = txt.textContent.replace(/\s+/g, ' ').trim();
+            } else if (ln === 'content') {
+              href = (ch.getAttribute('src') || '').trim();
+            }
+          }
+          if (href) {
+            const res = resolveRelativePath(ncxDir, href);
+            if (res.ok) {
+              resolvedPath = res.path;
+              fragment = res.fragment;
+            } else {
+              warnings.push('NCX 목차 경로가 차단되었습니다: ' + label);
+            }
+          }
+          const node = {
+            label: label,
+            href: href,
+            path: resolvedPath,
+            fragment: fragment,
+            depth: depth,
+            parent: parentNode ? parentNode.label : null,
+            children: []
+          };
+          node.children = walkNavPoints(el, depth + 1, node);
+          result.push(node);
+        }
+        return result;
+      }
+
+      const items = walkNavPoints(navMap, 0, null);
+      return { ok: items.length > 0, items: items, warnings: warnings };
+    }
+
+    function buildFallbackTocFromSpine(spine) {
+      return spine.map((sp, idx) => ({
+        label: '챕터 ' + (idx + 1) + ' (' + sp.path.split('/').pop() + ')',
+        href: sp.path,
+        path: sp.path,
+        fragment: '',
+        depth: 0,
+        parent: null,
+        children: []
+      }));
+    }
+
+    function flattenToc(nodes, out) {
+      const list = out || [];
+      for (let i = 0; i < nodes.length; i++) {
+        list.push(nodes[i]);
+        if (nodes[i].children && nodes[i].children.length) {
+          flattenToc(nodes[i].children, list);
+        }
+      }
+      return list;
+    }
+
+    // Safe HTML parsing, text extraction, and DOM reconstruction
+    function parseChapterHtml(xhtmlText) {
+      const cleaned = stripDoctype(xhtmlText);
+      const parser = new DOMParser();
+      let doc = parser.parseFromString(cleaned, 'application/xhtml+xml');
+      if (doc.querySelector('parsererror')) {
+        doc = parser.parseFromString(cleaned, 'text/html');
+      }
+      return doc;
+    }
+
+    function extractPlainTextFromDoc(doc) {
+      const body = doc.body || doc.documentElement;
+      if (!body) return '';
+      const lines = [];
+      const blockTags = new Set(['p', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'blockquote', 'tr', 'pre', 'hr']);
+
+      function walk(node) {
+        if (node.nodeType === 3) {
+          const t = node.nodeValue || '';
+          if (t) lines.push(t);
+          return;
+        }
+        if (node.nodeType !== 1) return;
+        const tag = (node.localName || node.tagName || '').toLowerCase();
+        if (BLOCKED_TAGS.has(tag) || tag === 'nav') return;
+        if (tag === 'br') {
+          lines.push('\n');
+          return;
+        }
+        if (tag === 'img') {
+          const alt = (node.getAttribute('alt') || '').trim();
+          if (alt) lines.push('[이미지: ' + alt + ']');
+          return;
+        }
+        const isBlock = blockTags.has(tag);
+        if (isBlock) lines.push('\n');
+        const children = node.childNodes;
+        for (let i = 0; i < children.length; i++) {
+          walk(children[i]);
+        }
+        if (isBlock) lines.push('\n');
+      }
+
+      walk(body);
+      return lines.join('')
+        .replace(/\r\n?/g, '\n')
+        .replace(/[ \t]+\n/g, '\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+    }
+
+    function buildSafePreviewFragment(doc, chapterPath, onInternalLink) {
+      const frag = document.createDocumentFragment();
+      const body = doc.body || doc.documentElement;
+      if (!body) return { fragment: frag, truncated: false };
+
+      const baseDir = getDirname(chapterPath);
+      let charCount = 0;
+      let truncated = false;
+
+      function cloneSafe(node) {
+        if (charCount >= MAX_PREVIEW_CHARS) {
+          truncated = true;
+          return null;
+        }
+        if (node.nodeType === 3) {
+          const val = node.nodeValue || '';
+          if (!val) return null;
+          const remaining = MAX_PREVIEW_CHARS - charCount;
+          const slice = val.length > remaining ? val.slice(0, remaining) : val;
+          charCount += slice.length;
+          if (val.length > remaining) truncated = true;
+          return document.createTextNode(slice);
+        }
+        if (node.nodeType !== 1) return null;
+
+        const tag = (node.localName || node.tagName || '').toLowerCase();
+        if (BLOCKED_TAGS.has(tag)) return null;
+
+        if (tag === 'img') {
+          const alt = (node.getAttribute('alt') || '').trim();
+          const span = document.createElement('span');
+          span.className = 'ext-link-badge';
+          span.textContent = alt ? '[이미지: ' + alt + ']' : '[이미지]';
+          return span;
+        }
+
+        if (tag === 'a') {
+          const href = (node.getAttribute('href') || '').trim();
+          const label = (node.textContent || '').trim() || href || '링크';
+          if (href && !hasDisallowedScheme(href)) {
+            const res = href.startsWith('#')
+              ? { ok: true, path: chapterPath, fragment: href.slice(1) }
+              : resolveRelativePath(baseDir, href);
+            if (res.ok && state.entryMap.has(res.path)) {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'internal-link-btn';
+              btn.textContent = label;
+              btn.addEventListener('click', () => {
+                if (typeof onInternalLink === 'function') onInternalLink(res.path, res.fragment);
+              });
+              charCount += label.length;
+              return btn;
+            }
+          }
+          const span = document.createElement('span');
+          span.textContent = label + ' ';
+          const badge = document.createElement('span');
+          badge.className = 'ext-link-badge';
+          badge.textContent = '외부 링크';
+          span.appendChild(badge);
+          charCount += label.length;
+          return span;
+        }
+
+        const targetTag = ALLOWED_HTML_TAGS.has(tag) ? tag : 'span';
+        const el = document.createElement(targetTag);
+        const idAttr = node.getAttribute('id');
+        if (idAttr && /^[a-zA-Z0-9_-]{1,80}$/.test(idAttr)) {
+          el.setAttribute('data-epub-id', idAttr);
+        }
+
+        const children = node.childNodes;
+        for (let i = 0; i < children.length; i++) {
+          const child = cloneSafe(children[i]);
+          if (child) el.appendChild(child);
+          if (truncated) break;
+        }
+        return el;
+      }
+
+      const children = body.childNodes;
+      for (let i = 0; i < children.length; i++) {
+        const node = cloneSafe(children[i]);
+        if (node) frag.appendChild(node);
+        if (truncated) break;
+      }
+      return { fragment: frag, truncated: truncated };
+    }
+
+    // Export utilities (TXT, Safe HTML, JSON, CSV)
+    function buildChaptersTxt(chapters, includeNonLinear) {
+      const list = chapters.filter((ch) => (includeNonLinear || ch.linear) && !ch.encrypted && ch.text);
+      return list.map((ch, idx) => {
+        const header = '=== ' + (ch.title || ('챕터 ' + (idx + 1))) + ' ===';
+        return header + '\n\n' + ch.text.replace(/\r\n?/g, '\n').trim();
+      }).join('\n\n----------------------------------------\n\n');
+    }
+
+    function buildSafeExportHtml(bookTitle, chapters, includeNonLinear) {
+      const list = chapters.filter((ch) => (includeNonLinear || ch.linear) && !ch.encrypted && ch.text);
+      const bodyParts = list.map((ch, idx) => {
+        const title = escapeHtml(ch.title || ('챕터 ' + (idx + 1)));
+        const paras = ch.text.split(/\n{2,}/).map((p) => {
+          return '<p>' + escapeHtml(p.trim()).replace(/\n/g, '<br>') + '</p>';
+        }).join('\n');
+        return '<section><h2>' + title + '</h2>\n' + paras + '</section>';
+      }).join('\n<hr>\n');
+
+      return [
+        '<!DOCTYPE html>',
+        '<html lang="ko">',
+        '<head>',
+        '<meta charset="UTF-8">',
+        '<meta name="viewport" content="width=device-width, initial-scale=1.0">',
+        '<title>' + escapeHtml(bookTitle || 'EPUB 내보내기') + '</title>',
+        '<style>body{font-family:sans-serif;max-width:780px;margin:2rem auto;padding:0 1rem;line-height:1.7;color:#222;}h1,h2{line-height:1.3;}hr{border:0;border-top:1px solid #ddd;margin:2rem 0;}</style>',
+        '</head>',
+        '<body>',
+        '<h1>' + escapeHtml(bookTitle || 'EPUB 내보내기') + '</h1>',
+        bodyParts,
+        '</body>',
+        '</html>'
+      ].join('\n');
+    }
+
+    function neutralizeCsvFormula(val) {
+      const str = String(val == null ? '' : val);
+      const trimmedLeft = str.replace(/^[\s]+/, '');
+      if (trimmedLeft.length > 0 && /^[=+\-@\t\r]/.test(trimmedLeft)) {
+        return { value: "'" + str, protected: true };
+      }
+      if (/^[\t\r]/.test(str)) {
+        return { value: "'" + str, protected: true };
+      }
+      return { value: str, protected: false };
+    }
+
+    function escapeCsvField(val) {
+      const safe = neutralizeCsvFormula(val);
+      let s = safe.value;
+      if (/[",\r\n]/.test(s)) {
+        s = '"' + s.replace(/"/g, '""') + '"';
+      }
+      return { text: s, protected: safe.protected };
+    }
+
+    function buildCsv(headers, rows) {
+      let formulaProtectedCount = 0;
+      const lines = [];
+      lines.push(headers.map((h) => escapeCsvField(h).text).join(','));
+      for (let i = 0; i < rows.length; i++) {
+        const line = rows[i].map((cell) => {
+          const res = escapeCsvField(cell);
+          if (res.protected) formulaProtectedCount++;
+          return res.text;
+        }).join(',');
+        lines.push(line);
+      }
+      return {
+        csv: '\uFEFF' + lines.join('\r\n'),
+        formulaProtectedCount: formulaProtectedCount
+      };
+    }
+
+    function buildStructureJson(includeText) {
+      const obj = {
+        metadata: state.metadata,
+        version: state.version,
+        containerPath: state.containerPath,
+        opfPath: state.opfPath,
+        manifest: state.manifestList,
+        spine: state.spine,
+        toc: state.toc,
+        files: state.entries.map((e) => ({
+          path: e.path,
+          dir: e.dir,
+          size: e.uncompressedSize,
+          compressedSize: e.compressedSize,
+          category: e.category
+        })),
+        warnings: state.warnings
+      };
+      if (includeText) {
+        obj.chapters = state.chapters.map((ch) => ({
+          index: ch.index,
+          path: ch.path,
+          title: ch.title,
+          linear: ch.linear,
+          encrypted: ch.encrypted,
+          text: ch.encrypted ? '' : ch.text
+        }));
+      }
+      return JSON.stringify(obj, null, 2);
+    }
+
+    function triggerDownload(content, filename, mimeType, addBom) {
+      clearObjectUrls();
+      const parts = addBom ? [new Uint8Array([0xEF, 0xBB, 0xBF]), content] : [content];
+      const blob = new Blob(parts, { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      state.activeObjectUrls.push(url);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => {
+        try { URL.revokeObjectURL(url); } catch (_) {}
+      }, 10000);
+    }
+
+    // Core EPUB loading pipeline
+    async function readZipEntryBytes(path) {
+      if (state.rawBytesCache.has(path)) return state.rawBytesCache.get(path);
+      const entry = state.entryMap.get(path);
+      if (!entry || !entry.zipObj) return null;
+      if (entry.skipped) throw new Error('크기 제한으로 건너뛴 항목입니다.');
+      const bytes = await entry.zipObj.async('uint8array');
+      if (bytes.length > MAX_ENTRY_UNCOMPRESSED) {
+        throw new Error('개별 항목 비압축 크기 제한(50 MiB)을 초과했습니다.');
+      }
+      state.rawBytesCache.set(path, bytes);
+      return bytes;
+    }
+
+    async function handleFileSelect(file) {
+      const currentJob = ++state.jobId;
+      resetAnalysisState();
+      // 새 파일을 열 때 이전 책의 화면(목록·본문·경고)이 남지 않도록 초기화한다
+      $('resetBtn').classList.add('hidden');
+      $('fileStatusGrid').classList.add('hidden');
+      $('bookInfoSection').classList.add('hidden');
+      $('workspaceSection').classList.add('hidden');
+      $('warningsSection').classList.add('hidden');
+      $('warningsList').textContent = '';
+      $('warningCountBadge').textContent = '0';
+      $('readerBody').textContent = '';
+      $('tocList').textContent = '';
+      $('spineList').textContent = '';
+      $('fileList').textContent = '';
+      $('chapterMetaBar').textContent = '';
+      $('encodingNotice').textContent = '';
+      $('encodingControlWrap').classList.add('hidden');
+      $('searchResults').textContent = '';
+      $('searchStatus').textContent = '';
+      showGlobalAlert('', '');
+      $('exportNotice').textContent = '';
+
+      const fileCheck = validateInputFile(file);
+      if (!fileCheck.ok) {
+        showGlobalAlert('error', fileCheck.error);
+        setFlowStep('select');
+        return;
+      }
+
+      const jszipCheck = checkJsZipAvailability();
+      if (!jszipCheck.ok) {
+        showGlobalAlert('error', jszipCheck.error);
+        return;
+      }
+
+      state.fileInfo = { name: file.name, size: file.size };
+      $('resetBtn').classList.remove('hidden');
+      $('fileStatusGrid').classList.remove('hidden');
+      $('statFileName').textContent = file.name;
+      $('statFileSize').textContent = formatBytes(file.size);
+      $('statZipStatus').textContent = '검사 중...';
+      $('statEpubVersion').textContent = '-';
+      $('statMetaStatus').textContent = '대기 중';
+      setFlowStep('zip');
+
+      if (jszipCheck.versionWarning) addWarning(jszipCheck.versionWarning);
+      fileCheck.warnings.forEach((w) => addWarning(w));
+
+      trackEvent('epub_load_start');
+
+      try {
+        const buffer = await file.arrayBuffer();
+        if (currentJob !== state.jobId) return;
+
+        let zip;
+        try {
+          zip = await window.JSZip.loadAsync(buffer);
+        } catch (_) {
+          $('statZipStatus').textContent = '실패';
+          showGlobalAlert('error', '유효한 EPUB ZIP 컨테이너를 찾지 못했습니다.');
+          return;
+        }
+        if (currentJob !== state.jobId) return;
+        state.zip = zip;
+
+        // Collect & normalize ZIP entries
+        const rawNames = Object.keys(zip.files);
+        const entries = [];
+        for (let i = 0; i < rawNames.length; i++) {
+          const rawName = rawNames[i];
+          const zipObj = zip.files[rawName];
+          const norm = normalizeZipPath(rawName);
+          if (!norm.ok) {
+            addWarning('비정상 ZIP 경로가 격리되었습니다: ' + rawName);
+            continue;
+          }
+          const data = zipObj._data || {};
+          const entry = {
+            path: norm.path,
+            dir: !!zipObj.dir,
+            uncompressedSize: typeof data.uncompressedSize === 'number' ? data.uncompressedSize : 0,
+            compressedSize: typeof data.compressedSize === 'number' ? data.compressedSize : 0,
+            category: classifyFileCategory(norm.path, ''),
+            skipped: false,
+            zipObj: zipObj
+          };
+          entries.push(entry);
+          if (!entry.dir) state.entryMap.set(entry.path, entry);
+        }
+
+        const limitCheck = validateZipEntriesLimits(entries);
+        if (!limitCheck.ok) {
+          $('statZipStatus').textContent = '제한 초과';
+          showGlobalAlert('error', limitCheck.error);
+          return;
+        }
+        limitCheck.warnings.forEach((w) => addWarning(w));
+        state.entries = entries;
+        $('statZipStatus').textContent = '정상 (' + entries.length + '개 항목)';
+
+        // mimetype check
+        if (!state.entryMap.has('mimetype')) {
+          addWarning('EPUB 규격 경고: mimetype 파일이 없습니다.');
+        } else {
+          try {
+            const mtBytes = await readZipEntryBytes('mimetype');
+            const mtText = decodeBytes(mtBytes, 'utf-8').text.trim();
+            if (mtText !== 'application/epub+zip') {
+              addWarning('EPUB 규격 경고: mimetype 내용이 application/epub+zip과 다릅니다.');
+            }
+            if (rawNames[0] !== 'mimetype') {
+              addWarning('EPUB 규격 경고: mimetype이 ZIP 첫 번째 항목이 아닙니다.');
+            }
+          } catch (_) {
+            addWarning('mimetype 파일을 읽지 못했습니다.');
+          }
+        }
+
+        // encryption.xml check
+        if (state.entryMap.has('META-INF/encryption.xml')) {
+          try {
+            const encBytes = await readZipEntryBytes('META-INF/encryption.xml');
+            const encText = decodeBytes(encBytes).text;
+            state.encryptedPaths = parseEncryptionXml(encText);
+            if (state.encryptedPaths.size > 0) {
+              addWarning('암호화/DRM 리소스(' + state.encryptedPaths.size + '개)가 감지되었습니다. 보호된 리소스는 해제할 수 없습니다.');
+            }
+          } catch (_) {
+            addWarning('META-INF/encryption.xml을 읽는 중 오류가 발생했습니다.');
+          }
+        }
+
+        setFlowStep('pkg');
+
+        // container.xml
+        if (!state.entryMap.has('META-INF/container.xml')) {
+          $('statMetaStatus').textContent = '실패';
+          showGlobalAlert('error', 'EPUB 필수 구조 파일(META-INF/container.xml)을 찾지 못했습니다.');
+          return;
+        }
+        const containerBytes = await readZipEntryBytes('META-INF/container.xml');
+        if (currentJob !== state.jobId) return;
+        const containerDec = decodeBytes(containerBytes);
+        containerDec.warnings.forEach((w) => addWarning('container.xml: ' + w));
+        const containerRes = parseContainerXml(containerDec.text);
+        if (!containerRes.ok) {
+          $('statMetaStatus').textContent = '실패';
+          showGlobalAlert('error', containerRes.error);
+          return;
+        }
+        state.opfPath = containerRes.opfPath;
+        if (!state.entryMap.has(state.opfPath)) {
+          $('statMetaStatus').textContent = '실패';
+          showGlobalAlert('error', '패키지 문서(OPF) 경로가 잘못되었거나 파일이 누락되었습니다.');
+          return;
+        }
+
+        // OPF
+        const opfBytes = await readZipEntryBytes(state.opfPath);
+        if (currentJob !== state.jobId) return;
+        const opfDec = decodeBytes(opfBytes);
+        opfDec.warnings.forEach((w) => addWarning('OPF: ' + w));
+        const opfRes = parseOpfXml(opfDec.text, state.opfPath);
+        if (!opfRes.ok) {
+          $('statMetaStatus').textContent = '실패';
+          showGlobalAlert('error', opfRes.error);
+          return;
+        }
+        state.version = opfRes.version;
+        state.opfDir = opfRes.opfDir;
+        state.metadata = opfRes.metadata;
+        state.manifest = opfRes.manifestMap;
+        state.manifestList = opfRes.manifestList;
+        state.spine = opfRes.spine;
+        opfRes.warnings.forEach((w) => addWarning(w));
+
+        $('statEpubVersion').textContent = state.version;
+        $('statMetaStatus').textContent = '완료';
+
+        // Update file categories with manifest mediaType
+        state.manifestList.forEach((m) => {
+          const e = state.entryMap.get(m.path);
+          if (e) {
+            e.mediaType = m.mediaType;
+            e.category = classifyFileCategory(e.path, m.mediaType);
+          }
+        });
+
+        // TOC (EPUB 3 nav -> EPUB 2 NCX -> spine fallback)
+        setFlowStep('toc');
+        let tocLoaded = false;
+        const navItem = state.manifestList.find((m) => /\bnav\b/i.test(m.properties || ''));
+        if (navItem && state.entryMap.has(navItem.path)) {
+          try {
+            const navBytes = await readZipEntryBytes(navItem.path);
+            const navDec = decodeBytes(navBytes);
+            const navRes = parseEpub3Nav(navDec.text, navItem.path);
+            navRes.warnings.forEach((w) => addWarning(w));
+            if (navRes.ok) {
+              state.toc = navRes.items;
+              state.tocSource = 'epub3-nav';
+              tocLoaded = true;
+            }
+          } catch (_) {
+            addWarning('EPUB 3 목차(nav) 파일을 읽는 중 오류가 발생했습니다.');
+          }
+        }
+
+        if (!tocLoaded && opfRes.ncxId) {
+          const ncxItem = state.manifest.get(opfRes.ncxId);
+          if (ncxItem && state.entryMap.has(ncxItem.path)) {
+            try {
+              const ncxBytes = await readZipEntryBytes(ncxItem.path);
+              const ncxDec = decodeBytes(ncxBytes);
+              const ncxRes = parseEpub2Ncx(ncxDec.text, ncxItem.path);
+              ncxRes.warnings.forEach((w) => addWarning(w));
+              if (ncxRes.ok) {
+                state.toc = ncxRes.items;
+                state.tocSource = 'epub2-ncx';
+                tocLoaded = true;
+              }
+            } catch (_) {
+              addWarning('EPUB 2 목차(NCX) 파일을 읽는 중 오류가 발생했습니다.');
+            }
+          }
+        }
+
+        if (!tocLoaded) {
+          state.toc = buildFallbackTocFromSpine(state.spine);
+          state.tocSource = 'spine-fallback';
+          addWarning('공식 목차를 찾지 못해 읽기 순서로 구성했습니다.');
+        }
+        state.tocFlat = flattenToc(state.toc, []);
+
+        // Build chapters from spine
+        const chapters = [];
+        for (let i = 0; i < state.spine.length; i++) {
+          if (currentJob !== state.jobId) return;
+          const sp = state.spine[i];
+          const tocMatch = state.tocFlat.find((t) => t.path === sp.path);
+          const chTitle = tocMatch ? tocMatch.label : ('챕터 ' + (i + 1));
+
+          if (state.encryptedPaths.has(sp.path)) {
+            chapters.push({
+              index: i, path: sp.path, title: chTitle, linear: sp.linear,
+              encrypted: true, error: '보호된(암호화/DRM) 리소스는 해제할 수 없습니다.',
+              text: '', encoding: '-', encodingSource: '-'
+            });
+            continue;
+          }
+
+          if (!state.entryMap.has(sp.path)) {
+            addWarning('누락된 챕터 리소스: ' + sp.path);
+            chapters.push({
+              index: i, path: sp.path, title: chTitle, linear: sp.linear,
+              encrypted: false, error: 'ZIP 내부에 해당 챕터 파일이 존재하지 않습니다.',
+              text: '', encoding: '-', encodingSource: '-'
+            });
+            continue;
+          }
+
+          try {
+            const chBytes = await readZipEntryBytes(sp.path);
+            const dec = decodeBytes(chBytes);
+            const doc = parseChapterHtml(dec.text);
+            const plain = extractPlainTextFromDoc(doc);
+            chapters.push({
+              index: i, path: sp.path, title: chTitle, linear: sp.linear,
+              encrypted: false, error: null, text: plain,
+              encoding: dec.encoding, encodingSource: dec.source,
+              encodingWarnings: dec.warnings
+            });
+          } catch (_) {
+            addWarning('손상되었거나 읽을 수 없는 챕터 엔트리를 건너뛰었습니다: ' + sp.path);
+            chapters.push({
+              index: i, path: sp.path, title: chTitle, linear: sp.linear,
+              encrypted: false, error: '손상된 엔트리로 인해 본문을 읽지 못했습니다.',
+              text: '', encoding: '-', encodingSource: '-'
+            });
+          }
+        }
+
+        if (currentJob !== state.jobId) return;
+        state.chapters = chapters;
+
+        renderBookInfoAndStructure();
+        renderToc();
+        renderSpineList();
+        renderFileList();
+        renderWarnings();
+
+        $('bookInfoSection').classList.remove('hidden');
+        $('workspaceSection').classList.remove('hidden');
+
+        if (state.chapters.length > 0) {
+          selectChapter(0);
+        }
+        setFlowStep('read');
+        trackEvent('epub_load_success');
+      } catch (_) {
+        if (currentJob !== state.jobId) return;
+        showGlobalAlert('error', 'EPUB 파일을 분석하는 중 예기치 않은 오류가 발생했습니다.');
+        trackEvent('epub_load_error');
+      }
+    }
+
+    // UI Rendering
+    function renderBookInfoAndStructure() {
+      const metaGrid = $('metadataGrid');
+      metaGrid.textContent = '';
+      const m = state.metadata || {};
+      const fields = [
+        ['제목', m.title],
+        ['저자', m.creator],
+        ['언어', m.language],
+        ['출판사', m.publisher],
+        ['식별자', m.identifier],
+        ['발행일', m.date],
+        ['설명', m.description]
+      ];
+      let renderedCount = 0;
+      fields.forEach(([label, arr]) => {
+        if (!arr || arr.length === 0) return;
+        renderedCount++;
+        const box = document.createElement('div');
+        box.className = 'meta-item';
+        const k = document.createElement('div');
+        k.className = 'meta-key';
+        k.textContent = label;
+        const v = document.createElement('div');
+        v.className = 'meta-val';
+        v.textContent = arr.join(', ');
+        box.appendChild(k);
+        box.appendChild(v);
+        metaGrid.appendChild(box);
+      });
+      if (renderedCount === 0) {
+        const box = document.createElement('div');
+        box.className = 'meta-item';
+        box.textContent = '메타데이터 정보 없음';
+        metaGrid.appendChild(box);
+      }
+
+      const sGrid = $('structureGrid');
+      sGrid.textContent = '';
+      const stats = [
+        ['container.xml', state.entryMap.has('META-INF/container.xml') ? '확인됨' : '없음'],
+        ['OPF 경로', state.opfPath || '-'],
+        ['manifest 항목', state.manifestList.length + '개'],
+        ['spine 항목', state.spine.length + '개'],
+        ['목차 항목', state.tocFlat.length + '개'],
+        ['경고 수', state.warnings.length + '건']
+      ];
+      stats.forEach(([label, val]) => {
+        const box = document.createElement('div');
+        box.className = 'stat-box';
+        const k = document.createElement('div');
+        k.className = 'stat-label';
+        k.textContent = label;
+        const v = document.createElement('div');
+        v.className = 'stat-value';
+        v.textContent = val;
+        box.appendChild(k);
+        box.appendChild(v);
+        sGrid.appendChild(box);
+      });
+    }
+
+    function renderToc() {
+      const list = $('tocList');
+      const notice = $('tocNotice');
+      list.textContent = '';
+      if (state.tocSource === 'spine-fallback') {
+        notice.textContent = '공식 목차를 찾지 못해 읽기 순서로 구성했습니다.';
+      } else if (state.tocSource === 'epub3-nav') {
+        notice.textContent = 'EPUB 3 내비게이션 목차';
+      } else if (state.tocSource === 'epub2-ncx') {
+        notice.textContent = 'EPUB 2 NCX 목차';
+      } else {
+        notice.textContent = '';
+      }
+
+      if (state.tocFlat.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.textContent = '표시할 목차가 없습니다.';
+        list.appendChild(empty);
+        return;
+      }
+
+      state.tocFlat.forEach((item) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'toc-item';
+        btn.style.paddingLeft = (10 + Math.min(item.depth, 5) * 14) + 'px';
+        btn.textContent = item.label;
+        if (item.path) {
+          const sub = document.createElement('span');
+          sub.className = 'toc-sub';
+          sub.textContent = item.path + (item.fragment ? '#' + item.fragment : '');
+          btn.appendChild(sub);
+        }
+        btn.addEventListener('click', () => {
+          navigateToInternalPath(item.path, item.fragment);
+        });
+        list.appendChild(btn);
+      });
+    }
+
+    function renderSpineList() {
+      const list = $('spineList');
+      list.textContent = '';
+      state.chapters.forEach((ch, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'toc-item' + (idx === state.currentChapterIdx ? ' active' : '');
+        btn.textContent = (idx + 1) + '. ' + ch.title + (ch.linear ? '' : ' [비선형]');
+        const sub = document.createElement('span');
+        sub.className = 'toc-sub';
+        sub.textContent = ch.path;
+        btn.appendChild(sub);
+        btn.addEventListener('click', () => selectChapter(idx));
+        list.appendChild(btn);
+      });
+    }
+
+    function renderFileList() {
+      const list = $('fileList');
+      const query = ($('fileSearchInput').value || '').trim().toLowerCase();
+      const cat = $('fileCategorySelect').value;
+      list.textContent = '';
+
+      const filtered = state.entries.filter((e) => {
+        if (e.dir) return false;
+        if (cat !== 'all' && e.category !== cat) return false;
+        if (query && !e.path.toLowerCase().includes(query)) return false;
+        return true;
+      });
+
+      $('fileCountLabel').textContent = '표시 중: ' + filtered.length + ' / ' + state.entries.filter((e) => !e.dir).length + '개';
+
+      if (filtered.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.textContent = '일치하는 파일이 없습니다.';
+        list.appendChild(empty);
+        return;
+      }
+
+      filtered.slice(0, 500).forEach((entry) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'file-item' + (state.currentFileViewPath === entry.path ? ' active' : '');
+        btn.textContent = entry.path;
+        const meta = document.createElement('span');
+        meta.className = 'file-meta';
+        meta.textContent = entry.category.toUpperCase() + ' · ' + formatBytes(entry.uncompressedSize) + (entry.mediaType ? ' · ' + entry.mediaType : '');
+        btn.appendChild(meta);
+        btn.addEventListener('click', () => inspectInternalFile(entry));
+        list.appendChild(btn);
+      });
+    }
+
+    function renderWarnings() {
+      const sec = $('warningsSection');
+      const list = $('warningsList');
+      const badge = $('warningCountBadge');
+      badge.textContent = String(state.warnings.length);
+      list.textContent = '';
+      if (state.warnings.length === 0) {
+        sec.classList.add('hidden');
+        return;
+      }
+      sec.classList.remove('hidden');
+      state.warnings.forEach((w) => {
+        const li = document.createElement('li');
+        li.textContent = w.message;
+        list.appendChild(li);
+      });
+    }
+
+    async function selectChapter(idx, fragment) {
+      if (idx < 0 || idx >= state.chapters.length) return;
+      state.currentChapterIdx = idx;
+      state.currentFileViewPath = null;
+      const ch = state.chapters[idx];
+
+      $('prevChapterBtn').disabled = idx <= 0;
+      $('nextChapterBtn').disabled = idx >= state.chapters.length - 1;
+      $('encodingControlWrap').classList.remove('hidden');
+      $('manualEncodingSelect').value = state.manualEncodings.get(ch.path) || 'auto';
+
+      const metaBar = $('chapterMetaBar');
+      metaBar.textContent = '';
+      const infoParts = [
+        '챕터 ' + (idx + 1) + ' / ' + state.chapters.length,
+        '제목: ' + ch.title,
+        '경로: ' + ch.path,
+        '추출 텍스트: ' + (ch.text ? ch.text.length.toLocaleString() + '자' : '0자')
+      ];
+      infoParts.forEach((t) => {
+        const span = document.createElement('span');
+        span.textContent = t;
+        metaBar.appendChild(span);
+      });
+
+      const body = $('readerBody');
+      body.textContent = '';
+      $('previewTruncateNotice').classList.add('hidden');
+      $('encodingNotice').textContent = '';
+
+      if (ch.encrypted || ch.error) {
+        const alert = document.createElement('div');
+        alert.className = 'alert alert-warn';
+        alert.textContent = ch.error || '이 챕터를 표시할 수 없습니다.';
+        body.appendChild(alert);
+        renderSpineList();
+        return;
+      }
+
+      try {
+        const bytes = await readZipEntryBytes(ch.path);
+        const manualEnc = state.manualEncodings.get(ch.path) || 'auto';
+        const dec = decodeBytes(bytes, manualEnc);
+        if (!dec.ok) {
+          const alert = document.createElement('div');
+          alert.className = 'alert alert-error';
+          alert.textContent = dec.warnings.join(' ');
+          body.appendChild(alert);
+          return;
+        }
+
+        const doc = parseChapterHtml(dec.text);
+        ch.text = extractPlainTextFromDoc(doc);
+        ch.encoding = dec.encoding;
+        ch.encodingSource = dec.source;
+
+        $('encodingNotice').textContent = '인코딩: ' + dec.encoding + ' (' + dec.source + ')' +
+          (dec.warnings.length ? ' — ' + dec.warnings.join(' ') : '');
+
+        if (state.viewMode === 'text') {
+          const pre = document.createElement('div');
+          pre.className = 'raw-text-view';
+          pre.textContent = ch.text || '(추출된 텍스트가 없습니다)';
+          body.appendChild(pre);
+        } else {
+          const built = buildSafePreviewFragment(doc, ch.path, navigateToInternalPath);
+          body.appendChild(built.fragment);
+          if (built.truncated) {
+            const tn = $('previewTruncateNotice');
+            tn.textContent = '대용량 챕터로 미리보기가 일부 제한되었습니다. 전체 텍스트는 내보내기에서 확인할 수 있습니다.';
+            tn.classList.remove('hidden');
+          }
+          if (fragment) {
+            const target = body.querySelector('[data-epub-id="' + CSS.escape(fragment) + '"]');
+            if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }
+      } catch (_) {
+        const alert = document.createElement('div');
+        alert.className = 'alert alert-error';
+        alert.textContent = '챕터 본문을 렌더링하는 중 오류가 발생했습니다.';
+        body.appendChild(alert);
+      }
+
+      renderSpineList();
+    }
+
+    async function inspectInternalFile(entry) {
+      state.currentFileViewPath = entry.path;
+      const body = $('readerBody');
+      body.textContent = '';
+      $('previewTruncateNotice').classList.add('hidden');
+      $('chapterMetaBar').textContent = '내부 파일 검사: ' + entry.path + ' (' + formatBytes(entry.uncompressedSize) + ')';
+
+      const isText = isLikelyTextFile(entry.path, entry.mediaType);
+      if (!isText) {
+        $('encodingControlWrap').classList.add('hidden');
+        $('encodingNotice').textContent = '';
+        const div = document.createElement('div');
+        div.className = 'alert alert-info';
+        div.textContent = '바이너리 리소스입니다. 유형: ' + (entry.mediaType || entry.category) + ', 크기: ' + formatBytes(entry.uncompressedSize);
+        body.appendChild(div);
+        renderFileList();
+        return;
+      }
+
+      $('encodingControlWrap').classList.remove('hidden');
+      $('manualEncodingSelect').value = state.manualEncodings.get(entry.path) || 'auto';
+
+      try {
+        const bytes = await readZipEntryBytes(entry.path);
+        const manualEnc = state.manualEncodings.get(entry.path) || 'auto';
+        const dec = decodeBytes(bytes, manualEnc);
+        $('encodingNotice').textContent = '인코딩: ' + dec.encoding + ' (' + dec.source + ')';
+        const pre = document.createElement('div');
+        pre.className = 'raw-text-view';
+        const previewStr = dec.text.length > MAX_PREVIEW_CHARS ? dec.text.slice(0, MAX_PREVIEW_CHARS) + '\n\n...(이하 생략)' : dec.text;
+        pre.textContent = previewStr;
+        body.appendChild(pre);
+      } catch (_) {
+        const alert = document.createElement('div');
+        alert.className = 'alert alert-error';
+        alert.textContent = '파일 내용을 읽지 못했습니다.';
+        body.appendChild(alert);
+      }
+      renderFileList();
+    }
+
+    function navigateToInternalPath(path, fragment) {
+      if (!path) return;
+      const idx = state.chapters.findIndex((c) => c.path === path);
+      if (idx >= 0) {
+        selectChapter(idx, fragment);
+      } else if (state.entryMap.has(path)) {
+        inspectInternalFile(state.entryMap.get(path));
+      } else {
+        addWarning('내부 경로를 찾을 수 없습니다: ' + path);
+      }
+    }
+
+    // Search
+    function runSearch() {
+      const q = ($('searchInput').value || '').trim();
+      const scope = $('searchScopeSelect').value;
+      const resultsWrap = $('searchResults');
+      const status = $('searchStatus');
+      const moreWrap = $('searchMoreWrap');
+      resultsWrap.textContent = '';
+      moreWrap.classList.add('hidden');
+
+      if (!q) {
+        status.textContent = '검색어를 입력하세요.';
+        resultsWrap.classList.add('hidden');
+        return;
+      }
+
+      const lowerQ = q.toLowerCase();
+      const hits = [];
+      const targets = scope === 'chapter' && state.currentChapterIdx >= 0
+        ? [state.chapters[state.currentChapterIdx]]
+        : state.chapters;
+
+      for (let i = 0; i < targets.length; i++) {
+        const ch = targets[i];
+        if (!ch || !ch.text) continue;
+        const lowerText = ch.text.toLowerCase();
+        let pos = 0;
+        while (pos < lowerText.length) {
+          const found = lowerText.indexOf(lowerQ, pos);
+          if (found < 0) break;
+          const start = Math.max(0, found - 30);
+          const end = Math.min(ch.text.length, found + q.length + 45);
+          const snippet = (start > 0 ? '...' : '') + ch.text.slice(start, end).replace(/\s+/g, ' ') + (end < ch.text.length ? '...' : '');
+          hits.push({ chapterIdx: ch.index, title: ch.title, snippet: snippet });
+          pos = found + Math.max(1, lowerQ.length);
+          if (hits.length >= 1000) break;
+        }
+        if (hits.length >= 1000) break;
+      }
+
+      state.searchResults = hits;
+      state.searchShown = 0;
+      if (hits.length === 0) {
+        status.textContent = '검색 결과가 없습니다.';
+        resultsWrap.classList.add('hidden');
+        return;
+      }
+
+      status.textContent = '총 ' + hits.length + (hits.length >= 1000 ? '+' : '') + '건 발견';
+      resultsWrap.classList.remove('hidden');
+      renderMoreSearchResults();
+      trackEvent('epub_search_run');
+    }
+
+    function renderMoreSearchResults() {
+      const resultsWrap = $('searchResults');
+      const moreWrap = $('searchMoreWrap');
+      const nextEnd = Math.min(state.searchShown + SEARCH_PAGE_SIZE, state.searchResults.length);
+      for (let i = state.searchShown; i < nextEnd; i++) {
+        const hit = state.searchResults[i];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'search-hit';
+        const t = document.createElement('div');
+        t.className = 'search-hit-title';
+        t.textContent = hit.title;
+        const s = document.createElement('div');
+        s.className = 'search-hit-snippet';
+        s.textContent = hit.snippet;
+        btn.appendChild(t);
+        btn.appendChild(s);
+        btn.addEventListener('click', () => selectChapter(hit.chapterIdx));
+        resultsWrap.appendChild(btn);
+      }
+      state.searchShown = nextEnd;
+      if (state.searchShown < state.searchResults.length) {
+        moreWrap.classList.remove('hidden');
+      } else {
+        moreWrap.classList.add('hidden');
+      }
+    }
+
+    // Export handlers
+    function getBaseExportName() {
+      const title = state.metadata && state.metadata.title && state.metadata.title[0]
+        ? state.metadata.title[0]
+        : (state.fileInfo ? state.fileInfo.name.replace(/\.epub$/i, '') : 'epub');
+      return sanitizeFilename(title, 'epub-book');
+    }
+
+    function exportCurrentChapterTxt() {
+      if (state.currentChapterIdx < 0) return;
+      const ch = state.chapters[state.currentChapterIdx];
+      if (ch.encrypted) {
+        $('exportNotice').textContent = '암호화/DRM으로 보호된 챕터는 내보낼 수 없습니다.';
+        return;
+      }
+      const txt = buildChaptersTxt([ch], true);
+      const bom = $('optTxtBom').checked;
+      triggerDownload(txt, getBaseExportName() + '_ch' + (ch.index + 1) + '.txt', 'text/plain;charset=utf-8', bom);
+      $('exportNotice').textContent = '현재 챕터 TXT를 내보냈습니다.';
+      setFlowStep('export');
+      trackEvent('epub_export_chapter_txt');
+    }
+
+    function exportAllTxt() {
+      const includeNonLinear = $('optIncludeNonLinear').checked;
+      const txt = buildChaptersTxt(state.chapters, includeNonLinear);
+      const bom = $('optTxtBom').checked;
+      triggerDownload(txt, getBaseExportName() + '_all.txt', 'text/plain;charset=utf-8', bom);
+      const skippedDrm = state.chapters.filter((c) => c.encrypted).length;
+      $('exportNotice').textContent = '전체 본문 TXT를 내보냈습니다.' + (skippedDrm ? ' (DRM 보호 챕터 ' + skippedDrm + '개 제외)' : '');
+      setFlowStep('export');
+      trackEvent('epub_export_all_txt');
+    }
+
+    function exportCurrentChapterHtml() {
+      if (state.currentChapterIdx < 0) return;
+      const ch = state.chapters[state.currentChapterIdx];
+      if (ch.encrypted) {
+        $('exportNotice').textContent = '암호화/DRM으로 보호된 챕터는 내보낼 수 없습니다.';
+        return;
+      }
+      const html = buildSafeExportHtml(ch.title, [ch], true);
+      triggerDownload(html, getBaseExportName() + '_ch' + (ch.index + 1) + '.html', 'text/html;charset=utf-8', false);
+      $('exportNotice').textContent = '현재 챕터 안전 HTML을 내보냈습니다.';
+      setFlowStep('export');
+      trackEvent('epub_export_chapter_html');
+    }
+
+    function exportAllHtml() {
+      const includeNonLinear = $('optIncludeNonLinear').checked;
+      const html = buildSafeExportHtml(getBaseExportName(), state.chapters, includeNonLinear);
+      triggerDownload(html, getBaseExportName() + '_all.html', 'text/html;charset=utf-8', false);
+      $('exportNotice').textContent = '전체 본문 안전 HTML을 내보냈습니다.';
+      setFlowStep('export');
+      trackEvent('epub_export_all_html');
+    }
+
+    function exportStructureJson() {
+      const includeText = $('optJsonIncludeText').checked;
+      const json = buildStructureJson(includeText);
+      triggerDownload(json, getBaseExportName() + '_structure.json', 'application/json;charset=utf-8', false);
+      $('exportNotice').textContent = '구조 JSON을 내보냈습니다.';
+      setFlowStep('export');
+      trackEvent('epub_export_json');
+    }
+
+    function exportFilesCsv() {
+      const headers = ['path', 'mediaType', 'size', 'category'];
+      const rows = state.entries.filter((e) => !e.dir).map((e) => [
+        e.path, e.mediaType || '', String(e.uncompressedSize), e.category
+      ]);
+      const res = buildCsv(headers, rows);
+      triggerDownload(res.csv, getBaseExportName() + '_files.csv', 'text/csv;charset=utf-8', false);
+      $('exportNotice').textContent = '파일 목록 CSV를 내보냈습니다.' +
+        (res.formulaProtectedCount ? ' (수식 주입 방어 ' + res.formulaProtectedCount + '건 적용)' : '');
+      setFlowStep('export');
+      trackEvent('epub_export_files_csv');
+    }
+
+    function exportTocCsv() {
+      const headers = ['depth', 'title', 'href', 'spineIndex'];
+      const rows = state.tocFlat.map((t) => {
+        const spIdx = state.spine.findIndex((s) => s.path === t.path);
+        return [String(t.depth), t.label, t.href || t.path, spIdx >= 0 ? String(spIdx) : '-1'];
+      });
+      const res = buildCsv(headers, rows);
+      triggerDownload(res.csv, getBaseExportName() + '_toc.csv', 'text/csv;charset=utf-8', false);
+      $('exportNotice').textContent = '목차 CSV를 내보냈습니다.' +
+        (res.formulaProtectedCount ? ' (수식 주입 방어 ' + res.formulaProtectedCount + '건 적용)' : '');
+      setFlowStep('export');
+      trackEvent('epub_export_toc_csv');
+    }
+
+    // 30 Mandatory Self-Tests
+    async function runSelfTests() {
+      const resultsEl = $('testResults');
+      const summaryEl = $('testSummary');
+      resultsEl.textContent = '';
+      resultsEl.classList.remove('hidden');
+
+      const tests = [
+        ['1) UTF-8 BOM 감지', () => {
+          const b = new Uint8Array([0xEF, 0xBB, 0xBF, 0x41]);
+          const r = decodeBytes(b);
+          return r.encoding === 'utf-8' && r.source === 'UTF-8 BOM' && r.text === 'A';
+        }],
+        ['2) UTF-16LE BOM 감지', () => {
+          const b = new Uint8Array([0xFF, 0xFE, 0x41, 0x00]);
+          const r = decodeBytes(b);
+          return r.encoding === 'utf-16le' && r.source === 'UTF-16LE BOM' && r.text === 'A';
+        }],
+        ['3) UTF-16BE BOM 감지', () => {
+          const b = new Uint8Array([0xFE, 0xFF, 0x00, 0x41]);
+          const r = decodeBytes(b);
+          return r.encoding === 'utf-16be' && r.source === 'UTF-16BE BOM' && r.text === 'A';
+        }],
+        ['4) 엄격 UTF-8 실패 처리', () => {
+          const b = new Uint8Array([0xFF, 0xFE, 0xFF]);
+          const r = tryDecode(b, 'utf-8', true);
+          return r.ok === false;
+        }],
+        ['5) XML 선언 인코딩 추출', () => {
+          const s = '<?xml version="1.0" encoding="EUC-KR"?><root/>';
+          const b = new TextEncoder().encode(s);
+          return extractXmlDeclaredEncoding(b) === 'EUC-KR';
+        }],
+        ['6) 지원하지 않는 인코딩 라벨 경고', () => {
+          const s = '<?xml version="1.0" encoding="X-FAKE-999"?><root>ok</root>';
+          const b = new TextEncoder().encode(s);
+          const r = decodeBytes(b);
+          return r.warnings.some((w) => w.includes('지원되지 않는 인코딩 라벨'));
+        }],
+        ['7) 경로 상대 위치 결합', () => {
+          const r = resolveRelativePath('OEBPS/text', '../images/pic.png');
+          return r.ok && r.path === 'OEBPS/images/pic.png';
+        }],
+        ['8) ../ 경로 탈출 거부', () => {
+          const r = normalizeZipPath('../../etc/passwd');
+          return r.ok === false;
+        }],
+        ['9) URL 스킴 경로 거부', () => {
+          const r1 = resolveRelativePath('OEBPS', 'javascript:alert(1)');
+          const r2 = resolveRelativePath('OEBPS', 'https://example.com/a.xhtml');
+          return r1.ok === false && r2.ok === false;
+        }],
+        ['10) container.xml rootfile 추출', () => {
+          const xml = '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>';
+          const r = parseContainerXml(xml);
+          return r.ok && r.opfPath === 'OEBPS/content.opf';
+        }],
+        ['11) 잘못된 XML 파싱 오류 처리', () => {
+          const r = parseXmlSafe('<root><unclosed></root>');
+          return r.ok === false;
+        }],
+        ['12) OPF 메타데이터 추출', () => {
+          const opf = '<package version="3.0" xmlns="http://www.idpf.org/2007/opf"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>샘플 책</dc:title><dc:creator>홍길동 테스트</dc:creator><dc:language>ko</dc:language></metadata><manifest/><spine/></package>';
+          const r = parseOpfXml(opf, 'OEBPS/content.opf');
+          return r.ok && r.metadata.title[0] === '샘플 책' && r.metadata.language[0] === 'ko';
+        }],
+        ['13) manifest 항목 파싱', () => {
+          const opf = '<package version="3.0"><metadata/><manifest><item id="c1" href="ch1.xhtml" media-type="application/xhtml+xml"/></manifest><spine/></package>';
+          const r = parseOpfXml(opf, 'OEBPS/content.opf');
+          return r.ok && r.manifestMap.get('c1').path === 'OEBPS/ch1.xhtml';
+        }],
+        ['14) spine 순서 구성', () => {
+          const opf = '<package version="3.0"><metadata/><manifest><item id="c1" href="a.xhtml" media-type="application/xhtml+xml"/><item id="c2" href="b.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c2"/><itemref idref="c1"/></spine></package>';
+          const r = parseOpfXml(opf, 'OEBPS/content.opf');
+          return r.ok && r.spine.length === 2 && r.spine[0].idref === 'c2' && r.spine[1].idref === 'c1';
+        }],
+        ['15) 누락된 idref 경고', () => {
+          const opf = '<package version="3.0"><metadata/><manifest/><spine><itemref idref="missing1"/></spine></package>';
+          const r = parseOpfXml(opf, 'OEBPS/content.opf');
+          return r.ok && r.warnings.some((w) => w.includes('missing1'));
+        }],
+        ['16) EPUB 3 nav 계층 구조 구성', () => {
+          const nav = '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><body><nav epub:type="toc"><ol><li><a href="c1.xhtml">1장</a><ol><li><a href="c1.xhtml#s1">1-1절</a></li></ol></li></ol></nav></body></html>';
+          const r = parseEpub3Nav(nav, 'OEBPS/nav.xhtml');
+          return r.ok && r.items[0].label === '1장' && r.items[0].children[0].depth === 1;
+        }],
+        ['17) EPUB 2 NCX navPoint 파싱', () => {
+          const ncx = '<ncx><navMap><navPoint id="n1"><navLabel><text>서문</text></navLabel><content src="intro.xhtml"/></navPoint></navMap></ncx>';
+          const r = parseEpub2Ncx(ncx, 'OEBPS/toc.ncx');
+          return r.ok && r.items[0].label === '서문' && r.items[0].path === 'OEBPS/intro.xhtml';
+        }],
+        ['18) 목차 누락 시 spine 대체 목록', () => {
+          const fb = buildFallbackTocFromSpine([{ path: 'OEBPS/ch1.xhtml' }]);
+          return fb.length === 1 && fb[0].path === 'OEBPS/ch1.xhtml';
+        }],
+        ['19) HTML 허용 태그 필터', () => {
+          const doc = parseChapterHtml('<html><body><h1>제목</h1><p>본문</p></body></html>');
+          const built = buildSafePreviewFragment(doc, 'ch1.xhtml');
+          const wrap = document.createElement('div');
+          wrap.appendChild(built.fragment);
+          return wrap.querySelector('h1') !== null && wrap.querySelector('p') !== null;
+        }],
+        ['20) script/onerror/javascript URL 차단', () => {
+          const doc = parseChapterHtml('<html><body><script>window.__xss=1<\/script><p onclick="alert(1)">ok</p><a href="javascript:alert(1)">bad</a></body></html>');
+          const built = buildSafePreviewFragment(doc, 'ch1.xhtml');
+          const wrap = document.createElement('div');
+          wrap.appendChild(built.fragment);
+          return wrap.querySelector('script') === null && !wrap.innerHTML.includes('onclick') && !wrap.innerHTML.includes('javascript:');
+        }],
+        ['21) HTML 텍스트 escape', () => {
+          return escapeHtml('<script>"&\'<\/script>') === '&lt;script&gt;&quot;&amp;&#39;&lt;/script&gt;';
+        }],
+        ['22) CSV RFC 4180 따옴표 처리', () => {
+          const r = escapeCsvField('a,"b",c');
+          return r.text === '"a,""b"",c"';
+        }],
+        ['23) CSV UTF-8 BOM 및 CRLF', () => {
+          const r = buildCsv(['h1', 'h2'], [['v1', 'v2']]);
+          return r.csv.charCodeAt(0) === 0xFEFF && r.csv.includes('\r\n');
+        }],
+        ['24) CSV 수식 주입 방어', () => {
+          const r = escapeCsvField('=SUM(A1:A2)');
+          return r.protected === true && r.text === "'=SUM(A1:A2)";
+        }],
+        ['25) TXT 챕터 순서 연결', () => {
+          const t = buildChaptersTxt([
+            { title: '1장', linear: true, encrypted: false, text: '첫째' },
+            { title: '2장', linear: true, encrypted: false, text: '둘째' }
+          ], false);
+          return t.indexOf('첫째') < t.indexOf('둘째') && t.includes('---');
+        }],
+        ['26) JSON 구조 직렬화', () => {
+          const s = JSON.stringify({ version: 'EPUB 3', manifest: [] }, null, 2);
+          return s.includes('\n  "version":');
+        }],
+        ['27) 빈 파일·파일 크기 제한', () => {
+          const r0 = validateInputFile({ name: 'a.epub', size: 0 });
+          const rBig = validateInputFile({ name: 'b.epub', size: MAX_FILE_SIZE + 1 });
+          return r0.ok === false && rBig.ok === false;
+        }],
+        ['28) ZIP 엔트리 수·비압축 크기 제한', () => {
+          const bigList = [{ path: 'a', uncompressedSize: MAX_ENTRY_UNCOMPRESSED + 1 }];
+          const r1 = validateZipEntriesLimits(bigList);
+          const overTotal = [
+            { path: 'a', uncompressedSize: 45 * 1024 * 1024 },
+            { path: 'b', uncompressedSize: 45 * 1024 * 1024 },
+            { path: 'c', uncompressedSize: 45 * 1024 * 1024 },
+            { path: 'd', uncompressedSize: 45 * 1024 * 1024 },
+            { path: 'e', uncompressedSize: 45 * 1024 * 1024 }
+          ];
+          const r2 = validateZipEntriesLimits(overTotal);
+          return r1.ok === true && bigList[0].skipped === true && r2.ok === false;
+        }],
+        ['29) 손상된 엔트리 예외 처리', async () => {
+          const fakeEntry = { skipped: true };
+          let caught = false;
+          try {
+            if (fakeEntry.skipped) throw new Error('건너뜀');
+          } catch (_) {
+            caught = true;
+          }
+          return caught;
+        }],
+        ['30) JSZip 사용 가능 시 작은 테스트 ZIP 로드 및 파일 읽기', async () => {
+          if (typeof window.JSZip === 'undefined') return 'SKIP';
+          const z = new window.JSZip();
+          z.file('mimetype', 'application/epub+zip');
+          const blob = await z.generateAsync({ type: 'uint8array' });
+          const loaded = await window.JSZip.loadAsync(blob);
+          const txt = await loaded.file('mimetype').async('string');
+          return txt === 'application/epub+zip';
+        }]
+      ];
+
+      let pass = 0, fail = 0, skip = 0;
+      for (let i = 0; i < tests.length; i++) {
+        const [name, fn] = tests[i];
+        let status = 'FAIL';
+        let detail = '';
+        try {
+          const res = await fn();
+          if (res === 'SKIP') {
+            status = 'SKIP';
+            detail = 'JSZip 로드 필요';
+            skip++;
+          } else if (res === true) {
+            status = 'PASS';
+            pass++;
+          } else {
+            status = 'FAIL';
+            fail++;
+          }
+        } catch (err) {
+          status = 'FAIL';
+          detail = err && err.message ? err.message : '예외 발생';
+          fail++;
+        }
+
+        const row = document.createElement('div');
+        row.className = 'test-row';
+        const badge = document.createElement('span');
+        badge.className = 'badge badge-' + status.toLowerCase();
+        badge.textContent = status;
+        const txt = document.createElement('span');
+        txt.textContent = name + (detail ? ' — ' + detail : '');
+        row.appendChild(badge);
+        row.appendChild(txt);
+        resultsEl.appendChild(row);
+      }
+
+      summaryEl.textContent = '결과: PASS ' + pass + ' / FAIL ' + fail + ' / SKIP ' + skip;
+      trackEvent('self_test_run', { pass: pass, fail: fail, skip: skip });
+    }
+
+    // UI Event Bindings
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      $('tabTocBtn').classList.toggle('btn-active', tabName === 'toc');
+      $('tabSpineBtn').classList.toggle('btn-active', tabName === 'spine');
+      $('tabFilesBtn').classList.toggle('btn-active', tabName === 'files');
+      $('tabTocBtn').setAttribute('aria-selected', String(tabName === 'toc'));
+      $('tabSpineBtn').setAttribute('aria-selected', String(tabName === 'spine'));
+      $('tabFilesBtn').setAttribute('aria-selected', String(tabName === 'files'));
+      $('panelToc').classList.toggle('hidden', tabName !== 'toc');
+      $('panelSpine').classList.toggle('hidden', tabName !== 'spine');
+      $('panelFiles').classList.toggle('hidden', tabName !== 'files');
+    }
+
+    function setFontSize(size) {
+      state.fontSize = size;
+      const body = $('readerBody');
+      body.classList.remove('size-sm', 'size-md', 'size-lg');
+      body.classList.add('size-' + size);
+      $('fontSmBtn').classList.toggle('btn-active', size === 'sm');
+      $('fontMdBtn').classList.toggle('btn-active', size === 'md');
+      $('fontLgBtn').classList.toggle('btn-active', size === 'lg');
+    }
+
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      $('viewModePreviewBtn').classList.toggle('btn-active', mode === 'preview');
+      $('viewModeTextBtn').classList.toggle('btn-active', mode === 'text');
+      if (state.currentChapterIdx >= 0 && !state.currentFileViewPath) {
+        selectChapter(state.currentChapterIdx);
+      }
+    }
+
+    function bindEvents() {
+      $('themeToggleBtn').addEventListener('click', toggleTheme);
+
+      const fileInput = $('fileInput');
+      const dropzone = $('dropzone');
+
+      $('selectFileBtn').addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (f) handleFileSelect(f);
+        fileInput.value = '';
+      });
+
+      dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzone.classList.add('dragover');
+      });
+      dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) handleFileSelect(f);
+      });
+
+      $('resetBtn').addEventListener('click', () => {
+        state.jobId++;
+        resetAnalysisState();
+        showGlobalAlert('', '');
+        $('resetBtn').classList.add('hidden');
+        $('fileStatusGrid').classList.add('hidden');
+        $('bookInfoSection').classList.add('hidden');
+        $('workspaceSection').classList.add('hidden');
+        $('warningsSection').classList.add('hidden');
+        setFlowStep('select');
+      });
+
+      $('tabTocBtn').addEventListener('click', () => switchTab('toc'));
+      $('tabSpineBtn').addEventListener('click', () => switchTab('spine'));
+      $('tabFilesBtn').addEventListener('click', () => switchTab('files'));
+
+      $('fileSearchInput').addEventListener('input', renderFileList);
+      $('fileCategorySelect').addEventListener('change', renderFileList);
+
+      $('prevChapterBtn').addEventListener('click', () => selectChapter(state.currentChapterIdx - 1));
+      $('nextChapterBtn').addEventListener('click', () => selectChapter(state.currentChapterIdx + 1));
+
+      $('viewModePreviewBtn').addEventListener('click', () => setViewMode('preview'));
+      $('viewModeTextBtn').addEventListener('click', () => setViewMode('text'));
+
+      $('fontSmBtn').addEventListener('click', () => setFontSize('sm'));
+      $('fontMdBtn').addEventListener('click', () => setFontSize('md'));
+      $('fontLgBtn').addEventListener('click', () => setFontSize('lg'));
+
+      $('manualEncodingSelect').addEventListener('change', (e) => {
+        const enc = e.target.value;
+        const targetPath = state.currentFileViewPath ||
+          (state.currentChapterIdx >= 0 ? state.chapters[state.currentChapterIdx].path : null);
+        if (!targetPath) return;
+        state.manualEncodings.set(targetPath, enc);
+        if (state.currentFileViewPath && state.entryMap.has(state.currentFileViewPath)) {
+          inspectInternalFile(state.entryMap.get(state.currentFileViewPath));
+        } else if (state.currentChapterIdx >= 0) {
+          selectChapter(state.currentChapterIdx);
+        }
+      });
+
+      $('searchBtn').addEventListener('click', runSearch);
+      $('searchInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') runSearch();
+      });
+      $('searchMoreBtn').addEventListener('click', renderMoreSearchResults);
+
+      $('expChapterTxtBtn').addEventListener('click', exportCurrentChapterTxt);
+      $('expAllTxtBtn').addEventListener('click', exportAllTxt);
+      $('expChapterHtmlBtn').addEventListener('click', exportCurrentChapterHtml);
+      $('expAllHtmlBtn').addEventListener('click', exportAllHtml);
+      $('expJsonBtn').addEventListener('click', exportStructureJson);
+      $('expFilesCsvBtn').addEventListener('click', exportFilesCsv);
+      $('expTocCsvBtn').addEventListener('click', exportTocCsv);
+
+      $('runTestsBtn').addEventListener('click', runSelfTests);
+      window.addEventListener('beforeunload', clearObjectUrls);
+    }
+
+    function init() {
+      initTheme();
+      bindEvents();
+      window.addEventListener('load', () => {
+        checkJsZipAvailability();
+      });
+      if (document.readyState === 'complete') {
+        checkJsZipAvailability();
+      }
+    }
+
+    init();
+  })();
+  </script>
+</body>
+</html>

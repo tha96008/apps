@@ -1,0 +1,2938 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SQL Dump Viewer — K앱박스</title>
+  <meta name="description" content="SQL 데이터베이스 덤프 파일을 브라우저에서 안전하게 열어 테이블·레코드를 확인하고 CSV/JSON으로 추출하는 무료 도구">
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-SKQZEFH4ZR', { anonymize_ip: true });
+  </script>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-alt: #f0f2f5;
+      --text: #1a1d21;
+      --text-muted: #5a6270;
+      --border: #d8dde6;
+      --border-strong: #bcc4d2;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-soft: #eff6ff;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+      --warn: #92400e;
+      --warn-soft: #fffbeb;
+      --ok: #166534;
+      --ok-soft: #f0fdf4;
+      --null-bg: #e5e7eb;
+      --null-text: #4b5563;
+      --focus: #2563eb;
+      --radius: 8px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    [data-theme="dark"] {
+      --bg: #111318;
+      --surface: #1a1e26;
+      --surface-alt: #232833;
+      --text: #eef1f6;
+      --text-muted: #9aa3b2;
+      --border: #2e3545;
+      --border-strong: #434d63;
+      --accent: #60a5fa;
+      --accent-hover: #93c5fd;
+      --accent-soft: #172554;
+      --danger: #f87171;
+      --danger-soft: #3b1518;
+      --warn: #fbbf24;
+      --warn-soft: #33250b;
+      --ok: #4ade80;
+      --ok-soft: #0f2e1d;
+      --null-bg: #2e3545;
+      --null-text: #cbd5e1;
+      --focus: #93c5fd;
+    }
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.55;
+      overflow-x: hidden;
+      -webkit-text-size-adjust: 100%;
+    }
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .app-wrap {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+    header.app-header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand-group {
+      min-width: 0;
+      flex: 1 1 240px;
+    }
+    .brand-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+    .app-title {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.25;
+      word-break: break-word;
+    }
+    .app-desc {
+      margin: 4px 0 0;
+      font-size: 14px;
+      color: var(--text-muted);
+      word-break: keep-all;
+    }
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 7px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) {
+      background: var(--surface-alt);
+    }
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    [data-theme="dark"] .btn-primary {
+      color: #0b1120;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    .btn-sm {
+      min-height: 32px;
+      padding: 4px 10px;
+      font-size: 13px;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      min-width: 0;
+    }
+    .panel-title {
+      margin: 0 0 10px;
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .trust-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+    .trust-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .drop-zone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface-alt);
+      padding: 24px 16px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .drop-zone.drag-over {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .drop-zone-main {
+      font-size: 15px;
+      font-weight: 600;
+      margin: 0;
+    }
+    .drop-zone-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 0;
+      max-width: 620px;
+    }
+    .file-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+    }
+    .file-meta-bar {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+    .file-meta-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      min-width: 0;
+    }
+    .meta-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .meta-label {
+      color: var(--text-muted);
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .meta-value {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      word-break: break-all;
+    }
+    .encoding-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    select, input[type="search"], input[type="text"] {
+      min-height: 36px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      max-width: 100%;
+    }
+    .status-banner {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 13.5px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      word-break: break-word;
+    }
+    .status-banner[data-level="error"] {
+      background: var(--danger-soft);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+    .status-banner[data-level="warn"] {
+      background: var(--warn-soft);
+      border-color: var(--warn);
+      color: var(--warn);
+    }
+    .status-banner[data-level="ok"] {
+      background: var(--ok-soft);
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .summary-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      min-width: 0;
+    }
+    .summary-label {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .summary-value {
+      font-size: 20px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      word-break: break-word;
+    }
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    .table-list-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .table-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 540px;
+      overflow-y: auto;
+    }
+    .table-item-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-family: inherit;
+    }
+    .table-item-btn:hover {
+      border-color: var(--accent);
+    }
+    .table-item-btn[aria-current="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+    .table-item-name {
+      font-weight: 700;
+      font-size: 14px;
+      font-family: var(--font-mono);
+      word-break: break-all;
+    }
+    .table-item-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+    }
+    .badge-warn {
+      background: var(--warn-soft);
+      border-color: var(--warn);
+      color: var(--warn);
+    }
+    .badge-ok {
+      background: var(--ok-soft);
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+    .badge-accent {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .preview-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      min-width: 0;
+    }
+    .schema-box {
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-alt);
+      padding: 8px 12px;
+      font-size: 13px;
+    }
+    .schema-box summary {
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .schema-list {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      word-break: break-word;
+    }
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+    }
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      min-width: 100%;
+    }
+    table.data-table th, table.data-table td {
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+      max-width: 280px;
+      word-break: break-word;
+    }
+    table.data-table th:last-child, table.data-table td:last-child {
+      border-right: none;
+    }
+    table.data-table thead th {
+      background: var(--surface-alt);
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .sort-btn {
+      background: none;
+      border: none;
+      color: inherit;
+      font: inherit;
+      font-weight: 700;
+      padding: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      text-align: left;
+    }
+    .cell-null {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--null-bg);
+      color: var(--null-text);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .cell-special {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent);
+    }
+    .cell-trunc {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+    .cell-more-btn {
+      margin-top: 4px;
+      padding: 2px 6px;
+      font-size: 11.5px;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-alt);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .pagination-bar {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+    .export-bar {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .export-note {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin: 0;
+    }
+    .warning-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+    .warning-item {
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: var(--warn-soft);
+      border: 1px solid var(--warn);
+      color: var(--warn);
+      font-size: 13px;
+      word-break: break-word;
+    }
+    .empty-state {
+      padding: 24px 16px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 14px;
+      background: var(--surface-alt);
+      border: 1px dashed var(--border);
+      border-radius: 6px;
+    }
+    .test-details summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .test-controls {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .test-results {
+      list-style: none;
+      margin: 12px 0 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .test-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: baseline;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      font-size: 13px;
+    }
+    .test-pass {
+      color: var(--ok);
+      font-weight: 700;
+      font-family: var(--font-mono);
+    }
+    .test-fail {
+      color: var(--danger);
+      font-weight: 700;
+      font-family: var(--font-mono);
+    }
+    .support-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .support-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .support-card-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .support-card h3 {
+      margin: 0;
+      font-size: 16px;
+    }
+    .support-card p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+    footer.app-footer {
+      text-align: center;
+      padding: 12px 0 20px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    dialog.cell-dialog {
+      max-width: 640px;
+      width: calc(100% - 32px);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--text);
+      padding: 16px;
+    }
+    dialog.cell-dialog::backdrop {
+      background: rgba(0, 0, 0, 0.55);
+    }
+    .dialog-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .dialog-pre {
+      margin: 0;
+      padding: 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 55vh;
+      overflow: auto;
+    }
+    @media (max-width: 960px) {
+      .workspace-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .table-list {
+        max-height: 260px;
+      }
+      .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 640px) {
+      .app-wrap {
+        padding: 10px;
+        gap: 12px;
+      }
+      header.app-header, .panel {
+        padding: 12px;
+      }
+      .app-title {
+        font-size: 19px;
+      }
+      .support-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .btn {
+        min-height: 40px;
+      }
+      .preview-toolbar, .pagination-bar, .export-bar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .toolbar-group {
+        width: 100%;
+      }
+      .toolbar-group input[type="search"] {
+        flex: 1 1 140px;
+      }
+    }
+  </style>
+</head><body>
+  <div class="app-wrap">
+    <header class="app-header">
+      <div class="brand-group">
+        <div class="brand-kicker">K앱박스</div>
+        <h1 class="app-title">SQL Dump Viewer</h1>
+        <p class="app-desc">SQL 데이터베이스 덤프 파일을 브라우저에서 안전하게 열어 테이블·레코드를 확인하고 CSV/JSON으로 추출하는 무료 도구</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="resetBtn" class="btn" disabled>초기화</button>
+        <button type="button" id="themeToggleBtn" class="btn" aria-pressed="false">다크 모드</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="panel" aria-labelledby="uploadHeading">
+        <h2 id="uploadHeading" class="panel-title">1. SQL 덤프 파일 열기</h2>
+        <div class="trust-bar">
+          <span class="trust-item">파일은 이 브라우저 안에서만 처리됩니다.</span>
+          <span class="trust-item">SQL을 실행하지 않습니다.</span>
+          <span class="trust-item">지원 범위: MySQL/MariaDB 일반 덤프 중심(CREATE TABLE, INSERT INTO)</span>
+        </div>
+
+        <div id="dropZone" class="drop-zone" role="region" aria-label="SQL 파일 드래그 앤 드롭 영역">
+          <p class="drop-zone-main">SQL 덤프 파일을 여기에 끌어다 놓거나 선택하세요</p>
+          <p class="drop-zone-sub">지원 확장자: .sql, .txt (최대 20 MiB). 지원하지 않는 구문은 건너뛰고 경고로 표시합니다.</p>
+          <div class="file-controls">
+            <input type="file" id="fileInput" class="sr-only" accept=".sql,.txt,text/plain,application/sql" aria-label="SQL 덤프 파일 선택">
+            <button type="button" id="selectFileBtn" class="btn btn-primary">파일 선택</button>
+          </div>
+        </div>
+
+        <div class="file-meta-bar">
+          <div class="file-meta-items">
+            <span class="meta-chip"><span class="meta-label">파일명:</span><span id="metaFileName" class="meta-value">-</span></span>
+            <span class="meta-chip"><span class="meta-label">크기:</span><span id="metaFileSize" class="meta-value">-</span></span>
+            <span class="meta-chip"><span class="meta-label">판별 인코딩:</span><span id="metaEncoding" class="meta-value">-</span></span>
+            <span class="meta-chip"><span class="meta-label">상태:</span><span id="metaStatus" class="meta-value">대기 중</span></span>
+          </div>
+          <div class="encoding-control">
+            <label for="encodingSelect" class="meta-label">인코딩 수동 선택:</label>
+            <select id="encodingSelect" aria-label="문자 인코딩 수동 선택" disabled>
+              <option value="auto">자동 판별</option>
+              <option value="utf-8">UTF-8</option>
+              <option value="utf-8-bom">UTF-8 BOM</option>
+              <option value="utf-16le">UTF-16LE</option>
+              <option value="utf-16be">UTF-16BE</option>
+              <option value="euc-kr">EUC-KR / CP949</option>
+              <option value="windows-1252">Windows-1252</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="statusBanner" class="status-banner" role="status" aria-live="polite">
+          SQL 덤프 파일을 선택하면 브라우저 메모리에서 읽기 전용으로 분석합니다.
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="summaryHeading" style="margin-top: 16px;">
+        <h2 id="summaryHeading" class="panel-title">2. 분석 요약</h2>
+        <div class="summary-grid">
+          <div class="summary-card">
+            <div class="summary-label">발견 테이블</div>
+            <div id="sumTables" class="summary-value">0</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label">전체 INSERT 행</div>
+            <div id="sumRows" class="summary-value">0</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label">파싱된 CREATE TABLE</div>
+            <div id="sumCreates" class="summary-value">0</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label">경고 수</div>
+            <div id="sumWarnings" class="summary-value">0</div>
+          </div>
+        </div>
+      </section>
+
+      <div class="workspace-grid" style="margin-top: 16px;">
+        <aside class="panel table-list-panel" aria-labelledby="tableListHeading">
+          <h2 id="tableListHeading" class="panel-title">3. 테이블 목록</h2>
+          <label for="tableSearchInput" class="sr-only">테이블명 검색</label>
+          <input type="search" id="tableSearchInput" placeholder="테이블명 필터..." disabled>
+          <ul id="tableList" class="table-list" aria-label="추출된 테이블 목록"></ul>
+          <div id="tableListEmpty" class="empty-state">파일을 열면 추출된 테이블 목록이 표시됩니다.</div>
+        </aside>
+
+        <section class="panel" aria-labelledby="previewHeading">
+          <h2 id="previewHeading" class="panel-title">
+            <span id="previewTitle">4. 데이터 미리보기</span>
+            <span id="previewBadges" class="toolbar-group"></span>
+          </h2>
+
+          <details id="schemaBox" class="schema-box" hidden>
+            <summary>테이블 스키마 및 컬럼 정의 보기</summary>
+            <div id="schemaMeta" style="margin-top:6px; color: var(--text-muted);"></div>
+            <ul id="schemaList" class="schema-list"></ul>
+          </details>
+
+          <div class="preview-toolbar">
+            <div class="toolbar-group">
+              <label for="rowSearchInput" class="sr-only">현재 테이블 행 검색</label>
+              <input type="search" id="rowSearchInput" placeholder="현재 테이블 내 검색..." disabled>
+              <span id="searchCountInfo" class="export-note"></span>
+            </div>
+            <div class="toolbar-group">
+              <label for="pageSizeSelect" class="meta-label">페이지당 행:</label>
+              <select id="pageSizeSelect" aria-label="페이지당 표시 행 수" disabled>
+                <option value="25">25행</option>
+                <option value="50" selected>50행</option>
+                <option value="100">100행</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="previewEmpty" class="empty-state">왼쪽 목록에서 테이블을 선택하면 레코드가 표시됩니다.</div>
+          <div id="tableScrollWrap" class="table-scroll" hidden>
+            <table class="data-table" id="dataTable">
+              <thead id="dataTableHead"></thead>
+              <tbody id="dataTableBody"></tbody>
+            </table>
+          </div>
+
+          <div id="paginationBar" class="pagination-bar" hidden>
+            <span id="pageRangeInfo"></span>
+            <div class="toolbar-group">
+              <button type="button" id="firstPageBtn" class="btn btn-sm">처음</button>
+              <button type="button" id="prevPageBtn" class="btn btn-sm">이전</button>
+              <span id="pageNumberInfo"></span>
+              <button type="button" id="nextPageBtn" class="btn btn-sm">다음</button>
+              <button type="button" id="lastPageBtn" class="btn btn-sm">마지막</button>
+            </div>
+          </div>
+
+          <div class="export-bar">
+            <div class="toolbar-group">
+              <button type="button" id="exportCsvBtn" class="btn btn-primary btn-sm" disabled>현재 테이블 CSV</button>
+              <button type="button" id="exportJsonBtn" class="btn btn-sm" disabled>현재 테이블 JSON</button>
+              <button type="button" id="exportAllJsonBtn" class="btn btn-sm" disabled>전체 테이블 JSON</button>
+            </div>
+            <p class="export-note">CSV는 UTF-8 BOM, CRLF, NULL은 빈 필드로 저장되며 수식 주입을 방어합니다.</p>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel" aria-labelledby="warningHeading" style="margin-top: 16px;">
+        <h2 id="warningHeading" class="panel-title">5. 오류 및 파싱 경고</h2>
+        <div id="warningEmpty" class="empty-state">표시할 경고가 없습니다.</div>
+        <ul id="warningList" class="warning-list" hidden></ul>
+      </section>
+
+      <section class="panel" style="margin-top: 16px;" aria-label="개발자 테스트 및 자가 진단">
+        <details class="test-details" id="testDetails">
+          <summary>개발자 테스트 / 자가 진단 (25개 항목)</summary>
+          <div class="test-controls">
+            <button type="button" id="runTestsBtn" class="btn btn-primary btn-sm">테스트 실행</button>
+            <span id="testSummary" class="export-note">파일을 열지 않아도 파서·인코딩·CSV/JSON·보안 로직을 검증할 수 있습니다.</span>
+          </div>
+          <ul id="testResults" class="test-results"></ul>
+        </details>
+      </section>
+
+      <section aria-label="지원 및 추천 도구" style="margin-top: 16px;">
+        <div class="support-grid">
+          <article class="support-card">
+            <div>
+              <div class="support-card-head">
+                <h3>Buy Me a Coffee</h3>
+              </div>
+              <p>SQL Dump Viewer가 도움이 되셨다면 커피 한 잔으로 K앱박스 무료 도구 개발을 응원해 주세요.</p>
+            </div>
+            <div>
+              <a class="btn btn-sm" href="https://www.buymeacoffee.com/kappbox" target="_blank" rel="noopener noreferrer">응원하기</a>
+            </div>
+          </article>
+
+          <article class="support-card">
+            <div>
+              <div class="support-card-head">
+                <h3>Mac 앱 「돋보기」</h3>
+                <span class="badge badge-accent">무료</span>
+              </div>
+              <p>Mac에서 파일을 빠르게 찾고 정리할 수 있는 K앱박스의 무료 유틸리티입니다.</p>
+            </div>
+            <div>
+              <a class="btn btn-primary btn-sm" href="https://kappbox.gumroad.com/l/dotbogi" target="_blank" rel="noopener noreferrer">무료 받기</a>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">© K앱박스</footer>
+  </div>
+
+  <dialog id="cellDialog" class="cell-dialog" aria-labelledby="cellDialogTitle">
+    <div class="dialog-head">
+      <strong id="cellDialogTitle">셀 전체 값</strong>
+      <button type="button" id="closeDialogBtn" class="btn btn-sm">닫기</button>
+    </div>
+    <pre id="cellDialogBody" class="dialog-pre"></pre>
+  </dialog><script>
+  (function () {
+    'use strict';
+
+    const MAX_FILE_BYTES = 20 * 1024 * 1024;
+    const THEME_STORAGE_KEY = 'kappbox-sql-dump-theme';
+    const LARGE_EXPORT_ROW_THRESHOLD = 50000;
+
+    const state = {
+      theme: 'light',
+      rawBuffer: null,
+      fileName: '',
+      fileSize: 0,
+      detectedEncoding: '',
+      selectedEncoding: 'auto',
+      tables: [],
+      tableMap: new Map(),
+      warnings: [],
+      createCount: 0,
+      totalRows: 0,
+      selectedTableKey: null,
+      tableFilter: '',
+      rowSearch: '',
+      sortColIndex: -1,
+      sortDir: 'asc',
+      pageSize: 50,
+      currentPage: 1,
+      filteredRowIndices: [],
+      activeObjectUrls: new Set(),
+      isParsing: false
+    };
+
+    const dom = {
+      resetBtn: document.getElementById('resetBtn'),
+      themeToggleBtn: document.getElementById('themeToggleBtn'),
+      dropZone: document.getElementById('dropZone'),
+      fileInput: document.getElementById('fileInput'),
+      selectFileBtn: document.getElementById('selectFileBtn'),
+      metaFileName: document.getElementById('metaFileName'),
+      metaFileSize: document.getElementById('metaFileSize'),
+      metaEncoding: document.getElementById('metaEncoding'),
+      metaStatus: document.getElementById('metaStatus'),
+      encodingSelect: document.getElementById('encodingSelect'),
+      statusBanner: document.getElementById('statusBanner'),
+      sumTables: document.getElementById('sumTables'),
+      sumRows: document.getElementById('sumRows'),
+      sumCreates: document.getElementById('sumCreates'),
+      sumWarnings: document.getElementById('sumWarnings'),
+      tableSearchInput: document.getElementById('tableSearchInput'),
+      tableList: document.getElementById('tableList'),
+      tableListEmpty: document.getElementById('tableListEmpty'),
+      previewTitle: document.getElementById('previewTitle'),
+      previewBadges: document.getElementById('previewBadges'),
+      schemaBox: document.getElementById('schemaBox'),
+      schemaMeta: document.getElementById('schemaMeta'),
+      schemaList: document.getElementById('schemaList'),
+      rowSearchInput: document.getElementById('rowSearchInput'),
+      searchCountInfo: document.getElementById('searchCountInfo'),
+      pageSizeSelect: document.getElementById('pageSizeSelect'),
+      previewEmpty: document.getElementById('previewEmpty'),
+      tableScrollWrap: document.getElementById('tableScrollWrap'),
+      dataTableHead: document.getElementById('dataTableHead'),
+      dataTableBody: document.getElementById('dataTableBody'),
+      paginationBar: document.getElementById('paginationBar'),
+      pageRangeInfo: document.getElementById('pageRangeInfo'),
+      pageNumberInfo: document.getElementById('pageNumberInfo'),
+      firstPageBtn: document.getElementById('firstPageBtn'),
+      prevPageBtn: document.getElementById('prevPageBtn'),
+      nextPageBtn: document.getElementById('nextPageBtn'),
+      lastPageBtn: document.getElementById('lastPageBtn'),
+      exportCsvBtn: document.getElementById('exportCsvBtn'),
+      exportJsonBtn: document.getElementById('exportJsonBtn'),
+      exportAllJsonBtn: document.getElementById('exportAllJsonBtn'),
+      warningEmpty: document.getElementById('warningEmpty'),
+      warningList: document.getElementById('warningList'),
+      runTestsBtn: document.getElementById('runTestsBtn'),
+      testSummary: document.getElementById('testSummary'),
+      testResults: document.getElementById('testResults'),
+      cellDialog: document.getElementById('cellDialog'),
+      cellDialogTitle: document.getElementById('cellDialogTitle'),
+      cellDialogBody: document.getElementById('cellDialogBody'),
+      closeDialogBtn: document.getElementById('closeDialogBtn')
+    };
+
+    function trackEvent(eventName) {
+      try {
+        if (typeof window.gtag === 'function') {
+          window.gtag('event', eventName, { anonymize_ip: true });
+        }
+      } catch (_) {}
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatBytes(bytes) {
+      if (!Number.isFinite(bytes) || bytes < 0) return '0 B';
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KiB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MiB';
+    }
+
+    function sanitizeFilename(name, ext) {
+      const cleaned = String(name || 'table')
+        .replace(/[\x00-\x1f<>:"/\\|?*]+/g, '_')
+        .replace(/^\.+/, '')
+        .trim()
+        .slice(0, 80);
+      return (cleaned || 'table') + ext;
+    }
+
+    function validateFileSize(size) {
+      if (size === 0) {
+        return { ok: false, reason: 'empty', message: '파일이 비어 있습니다. SQL 덤프 파일을 선택해 주세요.' };
+      }
+      if (size > MAX_FILE_BYTES) {
+        return {
+          ok: false,
+          reason: 'too_large',
+          message: '최대 20 MiB까지 지원합니다. 선택한 파일 크기: ' + formatBytes(size)
+        };
+      }
+      return { ok: true };
+    }
+
+    function loadTheme() {
+      let saved = null;
+      try {
+        saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+      } catch (_) {
+        saved = null;
+      }
+      if (saved === 'light' || saved === 'dark') {
+        state.theme = saved;
+      } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        state.theme = 'dark';
+      } else {
+        state.theme = 'light';
+      }
+      applyTheme(false);
+    }
+
+    function applyTheme(persist) {
+      document.documentElement.setAttribute('data-theme', state.theme);
+      dom.themeToggleBtn.textContent = state.theme === 'dark' ? '라이트 모드' : '다크 모드';
+      dom.themeToggleBtn.setAttribute('aria-pressed', String(state.theme === 'dark'));
+      if (persist) {
+        try {
+          window.localStorage.setItem(THEME_STORAGE_KEY, state.theme);
+        } catch (_) {}
+      }
+    }
+
+    function setStatus(message, level) {
+      dom.statusBanner.textContent = message;
+      if (level) {
+        dom.statusBanner.setAttribute('data-level', level);
+      } else {
+        dom.statusBanner.removeAttribute('data-level');
+      }
+    }
+
+    function decodeBytes(buffer, requestedEncoding) {
+      const bytes = new Uint8Array(buffer);
+      const warnings = [];
+      if (typeof TextDecoder !== 'function') {
+        return { ok: false, error: '이 브라우저는 TextDecoder를 지원하지 않습니다.' };
+      }
+
+      function tryDecode(label, sliceBytes, fatal) {
+        try {
+          const decoder = new TextDecoder(label, { fatal: Boolean(fatal), ignoreBOM: false });
+          return { ok: true, text: decoder.decode(sliceBytes) };
+        } catch (err) {
+          return { ok: false, err: err };
+        }
+      }
+
+      function checkQuality(text) {
+        let fffd = 0;
+        let nuls = 0;
+        const limit = Math.min(text.length, 200000);
+        for (let i = 0; i < limit; i++) {
+          const c = text.charCodeAt(i);
+          if (c === 0xfffd) fffd++;
+          if (c === 0x0000) nuls++;
+        }
+        if (fffd > 0 && (fffd >= 10 || fffd / Math.max(1, limit) > 0.005)) {
+          warnings.push('디코딩 결과에 대체 문자(U+FFFD)가 다수 포함되어 인코딩이 맞지 않을 수 있습니다.');
+        }
+        if (nuls >= 4) {
+          warnings.push('디코딩 결과에 NUL 문자가 반복되어 인코딩(예: UTF-16)이 맞지 않을 수 있습니다.');
+        }
+      }
+
+      if (requestedEncoding && requestedEncoding !== 'auto') {
+        let slice = bytes;
+        let label = requestedEncoding;
+        if (requestedEncoding === 'utf-8-bom') {
+          label = 'utf-8';
+          if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+            slice = bytes.subarray(3);
+          }
+        } else if (requestedEncoding === 'utf-16le') {
+          if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) slice = bytes.subarray(2);
+          if (slice.length % 2 !== 0) warnings.push('UTF-16LE 바이트 길이가 홀수여서 마지막 바이트가 손상되었을 수 있습니다.');
+        } else if (requestedEncoding === 'utf-16be') {
+          if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) slice = bytes.subarray(2);
+          if (slice.length % 2 !== 0) warnings.push('UTF-16BE 바이트 길이가 홀수여서 마지막 바이트가 손상되었을 수 있습니다.');
+        } else if (requestedEncoding === 'euc-kr') {
+          warnings.push('브라우저의 EUC-KR 디코더를 사용합니다. CP949 확장 문자 일부는 변환되지 않을 수 있습니다.');
+        }
+        const res = tryDecode(label, slice, requestedEncoding === 'utf-8' || requestedEncoding === 'utf-8-bom');
+        if (!res.ok) {
+          return {
+            ok: false,
+            error: '이 브라우저에서 해당 인코딩을 판독할 수 없거나 바이트가 유효하지 않습니다. UTF-8 또는 Windows-1252를 선택하거나 다른 브라우저를 사용하세요.'
+          };
+        }
+        checkQuality(res.text);
+        return { ok: true, text: res.text, encoding: requestedEncoding, isAuto: false, warnings: warnings };
+      }
+
+      if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+        const res = tryDecode('utf-8', bytes.subarray(3), true);
+        if (res.ok) {
+          checkQuality(res.text);
+          return { ok: true, text: res.text, encoding: 'UTF-8 BOM', isAuto: true, warnings: warnings };
+        }
+        warnings.push('UTF-8 BOM이 감지되었으나 엄격 UTF-8 검증에 실패해 비엄격 모드로 해석했습니다.');
+        const loose = tryDecode('utf-8', bytes.subarray(3), false);
+        if (loose.ok) {
+          checkQuality(loose.text);
+          return { ok: true, text: loose.text, encoding: 'UTF-8 BOM (손상 의심)', isAuto: true, warnings: warnings };
+        }
+      }
+
+      if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
+        const slice = bytes.subarray(2);
+        if (slice.length % 2 !== 0) warnings.push('UTF-16LE 바이트 길이가 홀수입니다.');
+        const res = tryDecode('utf-16le', slice, false);
+        if (res.ok) {
+          checkQuality(res.text);
+          return { ok: true, text: res.text, encoding: 'UTF-16LE BOM', isAuto: true, warnings: warnings };
+        }
+      }
+
+      if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+        const slice = bytes.subarray(2);
+        if (slice.length % 2 !== 0) warnings.push('UTF-16BE 바이트 길이가 홀수입니다.');
+        const res = tryDecode('utf-16be', slice, false);
+        if (res.ok) {
+          checkQuality(res.text);
+          return { ok: true, text: res.text, encoding: 'UTF-16BE BOM', isAuto: true, warnings: warnings };
+        }
+      }
+
+      const utf8Strict = tryDecode('utf-8', bytes, true);
+      if (utf8Strict.ok) {
+        checkQuality(utf8Strict.text);
+        return { ok: true, text: utf8Strict.text, encoding: 'UTF-8 (자동 추정)', isAuto: true, warnings: warnings };
+      }
+
+      const euckr = tryDecode('euc-kr', bytes, false);
+      if (euckr.ok) {
+        warnings.push('UTF-8 검증에 실패하여 EUC-KR/CP949로 자동 추정했습니다. CP949 확장 문자 일부는 변환되지 않을 수 있습니다.');
+        checkQuality(euckr.text);
+        return { ok: true, text: euckr.text, encoding: 'EUC-KR/CP949 (자동 추정)', isAuto: true, warnings: warnings };
+      }
+
+      const win1252 = tryDecode('windows-1252', bytes, false);
+      if (win1252.ok) {
+        warnings.push('UTF-8 및 EUC-KR 판독에 실패하여 Windows-1252로 자동 추정했습니다.');
+        checkQuality(win1252.text);
+        return { ok: true, text: win1252.text, encoding: 'Windows-1252 (자동 추정)', isAuto: true, warnings: warnings };
+      }
+
+      return {
+        ok: false,
+        error: '이 브라우저에서 해당 인코딩을 판독할 수 없습니다. UTF-8 또는 Windows-1252를 선택하거나 다른 브라우저를 사용하세요.'
+      };
+    }
+
+    function unescapeSqlString(raw, quoteChar) {
+      let out = '';
+      for (let i = 0; i < raw.length; i++) {
+        const ch = raw[i];
+        if (ch === quoteChar && raw[i + 1] === quoteChar) {
+          out += quoteChar;
+          i++;
+        } else if (ch === '\\' && i + 1 < raw.length) {
+          const next = raw[i + 1];
+          switch (next) {
+            case '0': out += '\0'; i++; break;
+            case 'b': out += '\b'; i++; break;
+            case 'n': out += '\n'; i++; break;
+            case 'r': out += '\r'; i++; break;
+            case 't': out += '\t'; i++; break;
+            case 'Z': out += '\x1a'; i++; break;
+            case '\\': out += '\\'; i++; break;
+            case "'": out += "'"; i++; break;
+            case '"': out += '"'; i++; break;
+            default:
+              out += '\\' + next;
+              i++;
+              break;
+          }
+        } else {
+          out += ch;
+        }
+      }
+      return out;
+    }
+
+    function splitSqlStatements(sql) {
+      const statements = [];
+      const warnings = [];
+      const len = sql.length;
+      let start = 0;
+      let line = 1;
+      let stmtStartLine = 1;
+      let stateMode = 'normal';
+      let parenDepth = 0;
+      let hasNonWs = false;
+      let customDelimiter = false;
+      let usedBackslashEscape = false;
+
+      for (let i = 0; i < len; i++) {
+        const ch = sql[i];
+        const next = i + 1 < len ? sql[i + 1] : '';
+
+        if (ch === '\n') line++;
+
+        if (stateMode === 'normal') {
+          if (ch === '-' && next === '-' && (i + 2 >= len || /\s/.test(sql[i + 2]))) {
+            stateMode = 'line_comment';
+            i++;
+            continue;
+          }
+          if (ch === '#') {
+            stateMode = 'line_comment';
+            continue;
+          }
+          if (ch === '/' && next === '*') {
+            stateMode = 'block_comment';
+            i++;
+            continue;
+          }
+          if (ch === "'") {
+            stateMode = 'single_quote';
+            if (!hasNonWs) { hasNonWs = true; stmtStartLine = line; }
+            continue;
+          }
+          if (ch === '"') {
+            stateMode = 'double_quote';
+            if (!hasNonWs) { hasNonWs = true; stmtStartLine = line; }
+            continue;
+          }
+          if (ch === '`') {
+            stateMode = 'backtick';
+            if (!hasNonWs) { hasNonWs = true; stmtStartLine = line; }
+            continue;
+          }
+          if (!/\s/.test(ch) && !hasNonWs) {
+            hasNonWs = true;
+            stmtStartLine = line;
+            if (/^DELIMITER\s+/i.test(sql.slice(i, i + 16))) {
+              customDelimiter = true;
+              warnings.push('줄 ' + line + ': DELIMITER 구문은 미지원이며 프로시저/트리거 본문은 분석하지 않습니다.');
+              const nl = sql.indexOf('\n', i);
+              if (nl === -1) break;
+              i = nl;
+              line++;
+              start = i + 1;
+              hasNonWs = false;
+              continue;
+            }
+          }
+          if (ch === '(') {
+            parenDepth++;
+          } else if (ch === ')') {
+            parenDepth--;
+            if (parenDepth < 0) {
+              warnings.push('줄 ' + line + ': 닫는 괄호가 여는 괄호보다 많습니다.');
+              parenDepth = 0;
+            }
+          } else if (ch === ';') {
+            const raw = sql.slice(start, i).trim();
+            if (raw.length > 0) {
+              if (parenDepth !== 0) {
+                warnings.push('줄 ' + stmtStartLine + ': 문장 끝에서 괄호가 닫히지 않았습니다.');
+              }
+              statements.push({ sql: raw, line: stmtStartLine, unbalanced: parenDepth !== 0 });
+            }
+            start = i + 1;
+            parenDepth = 0;
+            hasNonWs = false;
+          }
+        } else if (stateMode === 'line_comment') {
+          if (ch === '\n') stateMode = 'normal';
+        } else if (stateMode === 'block_comment') {
+          if (ch === '/' && next === '*') {
+            warnings.push('줄 ' + line + ': 중첩된 블록 주석(/*)이 감지되었습니다.');
+          } else if (ch === '*' && next === '/') {
+            stateMode = 'normal';
+            i++;
+          }
+        } else if (stateMode === 'single_quote') {
+          if (ch === '\\') {
+            usedBackslashEscape = true;
+            i++;
+          } else if (ch === "'") {
+            if (next === "'") {
+              i++;
+            } else {
+              stateMode = 'normal';
+            }
+          }
+        } else if (stateMode === 'double_quote') {
+          if (ch === '\\') {
+            usedBackslashEscape = true;
+            i++;
+          } else if (ch === '"') {
+            if (next === '"') {
+              i++;
+            } else {
+              stateMode = 'normal';
+            }
+          }
+        } else if (stateMode === 'backtick') {
+          if (ch === '`') {
+            if (next === '`') {
+              i++;
+            } else {
+              stateMode = 'normal';
+            }
+          }
+        }
+      }
+
+      if (stateMode === 'single_quote' || stateMode === 'double_quote' || stateMode === 'backtick') {
+        warnings.push('줄 ' + stmtStartLine + ': 닫히지 않은 따옴표 또는 식별자가 있어 이후 문장 분리를 중단했습니다.');
+      } else if (stateMode === 'block_comment') {
+        warnings.push('줄 ' + stmtStartLine + ': 닫히지 않은 블록 주석(/*)이 있습니다.');
+      } else {
+        const tail = sql.slice(start).trim();
+        if (tail.length > 0 && hasNonWs) {
+          if (parenDepth !== 0) {
+            warnings.push('줄 ' + stmtStartLine + ': 마지막 문장의 괄호가 닫히지 않았습니다.');
+          }
+          statements.push({ sql: tail, line: stmtStartLine, unbalanced: parenDepth !== 0 });
+        }
+      }
+
+      if (usedBackslashEscape) {
+        warnings.push('문자열 내 백슬래시(\\) 이스케이프를 MySQL 기본 규칙으로 해석했습니다(NO_BACKSLASH_ESCAPES 환경에서는 달라질 수 있음).');
+      }
+      if (customDelimiter) {
+        warnings.push('DELIMITER 이후 정의된 저장 프로시저/함수는 실행하거나 파싱하지 않습니다.');
+      }
+      return { statements: statements, warnings: warnings };
+    }
+
+    function stripCommentsOutsideStrings(sql) {
+      let out = '';
+      let mode = 'normal';
+      for (let i = 0; i < sql.length; i++) {
+        const ch = sql[i];
+        const next = i + 1 < sql.length ? sql[i + 1] : '';
+        if (mode === 'normal') {
+          if (ch === '-' && next === '-' && (i + 2 >= sql.length || /\s/.test(sql[i + 2]))) {
+            mode = 'line';
+            i++;
+            continue;
+          }
+          if (ch === '#') {
+            mode = 'line';
+            continue;
+          }
+          if (ch === '/' && next === '*') {
+            mode = 'block';
+            i++;
+            continue;
+          }
+          if (ch === "'") mode = 'sq';
+          else if (ch === '"') mode = 'dq';
+          else if (ch === '`') mode = 'bt';
+          out += ch;
+        } else if (mode === 'line') {
+          if (ch === '\n') {
+            mode = 'normal';
+            out += '\n';
+          }
+        } else if (mode === 'block') {
+          if (ch === '*' && next === '/') {
+            mode = 'normal';
+            out += ' ';
+            i++;
+          }
+        } else if (mode === 'sq') {
+          out += ch;
+          if (ch === '\\' && i + 1 < sql.length) { out += sql[++i]; }
+          else if (ch === "'") {
+            if (next === "'") out += sql[++i];
+            else mode = 'normal';
+          }
+        } else if (mode === 'dq') {
+          out += ch;
+          if (ch === '\\' && i + 1 < sql.length) { out += sql[++i]; }
+          else if (ch === '"') {
+            if (next === '"') out += sql[++i];
+            else mode = 'normal';
+          }
+        } else if (mode === 'bt') {
+          out += ch;
+          if (ch === '`') {
+            if (next === '`') out += sql[++i];
+            else mode = 'normal';
+          }
+        }
+      }
+      return out.trim();
+    }
+
+    function readIdentifier(str, pos) {
+      let i = pos;
+      while (i < str.length && /\s/.test(str[i])) i++;
+      if (i >= str.length) return null;
+
+      function readPart() {
+        if (i >= str.length) return null;
+        const q = str[i];
+        if (q === '`' || q === '"' || q === '[') {
+          const closeQ = q === '[' ? ']' : q;
+          i++;
+          let val = '';
+          while (i < str.length) {
+            if (str[i] === closeQ) {
+              if (closeQ !== ']' && str[i + 1] === closeQ) {
+                val += closeQ;
+                i += 2;
+              } else {
+                i++;
+                break;
+              }
+            } else {
+              val += str[i++];
+            }
+          }
+          return val;
+        }
+        const m = str.slice(i).match(/^[A-Za-z0-9_$가-힣]+/);
+        if (!m) return null;
+        i += m[0].length;
+        return m[0];
+      }
+
+      const first = readPart();
+      if (first === null) return null;
+      let display = first;
+      while (i < str.length && /\s/.test(str[i])) i++;
+      if (str[i] === '.') {
+        i++;
+        while (i < str.length && /\s/.test(str[i])) i++;
+        const second = readPart();
+        if (second !== null) {
+          display = first + '.' + second;
+        }
+      }
+      return { name: display, key: display, nextPos: i };
+    }
+
+    function findMatchingParen(str, openPos) {
+      let depth = 0;
+      let mode = 'normal';
+      for (let i = openPos; i < str.length; i++) {
+        const ch = str[i];
+        const next = i + 1 < str.length ? str[i + 1] : '';
+        if (mode === 'normal') {
+          if (ch === "'") mode = 'sq';
+          else if (ch === '"') mode = 'dq';
+          else if (ch === '`') mode = 'bt';
+          else if (ch === '(') depth++;
+          else if (ch === ')') {
+            depth--;
+            if (depth === 0) return i;
+          }
+        } else if (mode === 'sq') {
+          if (ch === '\\') i++;
+          else if (ch === "'") {
+            if (next === "'") i++;
+            else mode = 'normal';
+          }
+        } else if (mode === 'dq') {
+          if (ch === '\\') i++;
+          else if (ch === '"') {
+            if (next === '"') i++;
+            else mode = 'normal';
+          }
+        } else if (mode === 'bt') {
+          if (ch === '`') {
+            if (next === '`') i++;
+            else mode = 'normal';
+          }
+        }
+      }
+      return -1;
+    }
+
+    function splitTopLevelCommas(str) {
+      const parts = [];
+      let start = 0;
+      let depth = 0;
+      let mode = 'normal';
+      for (let i = 0; i < str.length; i++) {
+        const ch = str[i];
+        const next = i + 1 < str.length ? str[i + 1] : '';
+        if (mode === 'normal') {
+          if (ch === "'") mode = 'sq';
+          else if (ch === '"') mode = 'dq';
+          else if (ch === '`') mode = 'bt';
+          else if (ch === '(') depth++;
+          else if (ch === ')') depth--;
+          else if (ch === ',' && depth === 0) {
+            parts.push(str.slice(start, i).trim());
+            start = i + 1;
+          }
+        } else if (mode === 'sq') {
+          if (ch === '\\') i++;
+          else if (ch === "'") {
+            if (next === "'") i++;
+            else mode = 'normal';
+          }
+        } else if (mode === 'dq') {
+          if (ch === '\\') i++;
+          else if (ch === '"') {
+            if (next === '"') i++;
+            else mode = 'normal';
+          }
+        } else if (mode === 'bt') {
+          if (ch === '`') {
+            if (next === '`') i++;
+            else mode = 'normal';
+          }
+        }
+      }
+      const last = str.slice(start).trim();
+      if (last.length > 0 || parts.length > 0) parts.push(last);
+      return parts;
+    }
+
+    function parseCreateTable(stmt, line) {
+      const m = stmt.match(/^CREATE\s+(?:TEMPORARY\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?/i);
+      if (!m) return null;
+      const ident = readIdentifier(stmt, m[0].length);
+      if (!ident) {
+        return { error: '줄 ' + line + ': CREATE TABLE에서 테이블명을 읽지 못했습니다.' };
+      }
+      const openIdx = stmt.indexOf('(', ident.nextPos);
+      if (openIdx === -1) {
+        return { error: '줄 ' + line + ': CREATE TABLE에 컬럼 정의 괄호가 없습니다.' };
+      }
+      const closeIdx = findMatchingParen(stmt, openIdx);
+      if (closeIdx === -1) {
+        return { error: '줄 ' + line + ': CREATE TABLE 정의의 괄호가 닫히지 않았습니다.' };
+      }
+
+      const body = stmt.slice(openIdx + 1, closeIdx);
+      const tailOptions = stmt.slice(closeIdx + 1).trim();
+      const items = splitTopLevelCommas(body);
+      const columns = [];
+      const constraints = [];
+      const warnings = [];
+      const constraintRe = /^(PRIMARY\s+KEY|UNIQUE(?:\s+KEY|\s+INDEX)?|KEY|INDEX|FULLTEXT(?:\s+KEY|\s+INDEX)?|SPATIAL(?:\s+KEY|\s+INDEX)?|CONSTRAINT|FOREIGN\s+KEY|CHECK)\b/i;
+
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        if (!item) continue;
+        if (constraintRe.test(item)) {
+          constraints.push(item);
+          continue;
+        }
+        const colIdent = readIdentifier(item, 0);
+        if (!colIdent) {
+          warnings.push('줄 ' + line + ': 해석할 수 없는 컬럼 정의를 건너뛰었습니다.');
+          continue;
+        }
+        const rest = item.slice(colIdent.nextPos).trim();
+        const typeMatch = rest.match(/^([A-Za-z0-9_]+(?:\s*\([^)]*\))?(?:\s+(?:UNSIGNED|ZEROFILL|BINARY|VARYING|PRECISION|WITH\s+TIME\s+ZONE|WITHOUT\s+TIME\s+ZONE))*)/i);
+        const dataType = typeMatch ? typeMatch[1].trim() : '';
+        const upperRest = rest.toUpperCase();
+        columns.push({
+          name: colIdent.name,
+          type: dataType,
+          nullable: !/\bNOT\s+NULL\b/.test(upperRest),
+          autoIncrement: /\bAUTO_INCREMENT\b/.test(upperRest),
+          primaryKey: /\bPRIMARY\s+KEY\b/.test(upperRest),
+          raw: item,
+          estimated: false
+        });
+      }
+
+      return {
+        name: ident.name,
+        key: ident.key,
+        columns: columns,
+        constraints: constraints,
+        options: tailOptions,
+        warnings: warnings
+      };
+    }
+
+    function parseSqlValueToken(raw, colType) {
+      const s = raw.trim();
+      if (s === '') return { value: null, raw: s, kind: 'null' };
+      const upper = s.toUpperCase();
+      if (upper === 'NULL') return { value: null, raw: s, kind: 'null' };
+      if (upper === 'TRUE') return { value: true, raw: s, kind: 'boolean' };
+      if (upper === 'FALSE') return { value: false, raw: s, kind: 'boolean' };
+
+      if ((s.startsWith("'") && s.endsWith("'") && s.length >= 2) ||
+          (s.startsWith('"') && s.endsWith('"') && s.length >= 2)) {
+        const q = s[0];
+        return { value: unescapeSqlString(s.slice(1, -1), q), raw: s, kind: 'string' };
+      }
+
+      if (/^(?:X|x|b|B)'[0-9A-Fa-f]*'$/.test(s) || /^0x[0-9A-Fa-f]+$/i.test(s)) {
+        return { value: s, raw: s, kind: 'binary' };
+      }
+
+      const isTextCol = colType && /(CHAR|TEXT|ENUM|SET|UUID|JSON|DATE|TIME)/i.test(colType);
+      if (!isTextCol && /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(s)) {
+        const unsigned = s.replace(/^[+-]/, '');
+        if (/^0\d+/.test(unsigned)) {
+          return { value: s, raw: s, kind: 'string' };
+        }
+        const num = Number(s);
+        if (Number.isFinite(num)) {
+          if (Number.isInteger(num) && !Number.isSafeInteger(num)) {
+            return { value: s, raw: s, kind: 'string' };
+          }
+          return { value: num, raw: s, kind: 'number' };
+        }
+      }
+
+      return { value: s, raw: s, kind: 'expression' };
+    }
+
+    function parseInsertStatement(stmt, line) {
+      const m = stmt.match(/^(INSERT|REPLACE)\s+(?:LOW_PRIORITY\s+|DELAYED\s+|HIGH_PRIORITY\s+)?(?:IGNORE\s+)?(?:INTO\s+)?/i);
+      if (!m) return null;
+      const opType = m[1].toUpperCase();
+      const ident = readIdentifier(stmt, m[0].length);
+      if (!ident) {
+        return { error: '줄 ' + line + ': ' + opType + ' 문에서 테이블명을 읽지 못했습니다.' };
+      }
+
+      let pos = ident.nextPos;
+      while (pos < stmt.length && /\s/.test(stmt[pos])) pos++;
+
+      let columns = null;
+      const warnings = [];
+
+      if (stmt[pos] === '(') {
+        const closeCol = findMatchingParen(stmt, pos);
+        if (closeCol === -1) {
+          return { error: '줄 ' + line + ': ' + opType + ' 컬럼 목록의 괄호가 닫히지 않았습니다.' };
+        }
+        const rawCols = splitTopLevelCommas(stmt.slice(pos + 1, closeCol));
+        columns = [];
+        const seen = new Set();
+        for (let i = 0; i < rawCols.length; i++) {
+          const ci = readIdentifier(rawCols[i], 0);
+          const colName = ci ? ci.name : rawCols[i].trim();
+          if (seen.has(colName)) {
+            warnings.push('줄 ' + line + ': ' + opType + ' 컬럼 목록에 중복 컬럼이 있습니다.');
+          }
+          seen.add(colName);
+          columns.push(colName);
+        }
+        pos = closeCol + 1;
+        while (pos < stmt.length && /\s/.test(stmt[pos])) pos++;
+      }
+
+      const rest = stmt.slice(pos);
+      const valMatch = rest.match(/^VALUES\b/i);
+      if (!valMatch) {
+        return {
+          unsupported: true,
+          warning: '줄 ' + line + ': VALUES 형식이 아닌 ' + opType + ' 문(예: SELECT/SET)은 지원하지 않아 건너뛰었습니다.'
+        };
+      }
+
+      pos += valMatch[0].length;
+      const tuples = [];
+      while (pos < stmt.length) {
+        while (pos < stmt.length && /\s/.test(stmt[pos])) pos++;
+        if (pos >= stmt.length) break;
+        if (/^ON\s+DUPLICATE\s+KEY\s+UPDATE\b/i.test(stmt.slice(pos))) {
+          warnings.push('줄 ' + line + ': ON DUPLICATE KEY UPDATE 절은 실행하지 않고 무시했습니다.');
+          break;
+        }
+        if (stmt[pos] !== '(') {
+          return { error: '줄 ' + line + ': VALUES 튜플 시작 괄호(()가 올바르지 않습니다.' };
+        }
+        const closeTuple = findMatchingParen(stmt, pos);
+        if (closeTuple === -1) {
+          return { error: '줄 ' + line + ': VALUES 튜플의 닫는 괄호가 없습니다.' };
+        }
+        const tupleBody = stmt.slice(pos + 1, closeTuple).trim();
+        if (tupleBody.length === 0) {
+          return { error: '줄 ' + line + ': 빈 VALUES 튜플이 감지되어 해당 문장을 건너뛰었습니다.' };
+        }
+        tuples.push(splitTopLevelCommas(tupleBody));
+        pos = closeTuple + 1;
+        while (pos < stmt.length && /\s/.test(stmt[pos])) pos++;
+        if (stmt[pos] === ',') {
+          pos++;
+        } else if (pos < stmt.length && !/^ON\s+DUPLICATE\s+KEY\s+UPDATE\b/i.test(stmt.slice(pos))) {
+          return { error: '줄 ' + line + ': VALUES 튜플 사이의 구분자가 올바르지 않습니다.' };
+        }
+      }
+
+      if (tuples.length === 0) {
+        return { error: '줄 ' + line + ': 추출할 VALUES 튜플이 없습니다.' };
+      }
+
+      return {
+        opType: opType,
+        name: ident.name,
+        key: ident.key,
+        columns: columns,
+        tuples: tuples,
+        warnings: warnings
+      };
+    }
+
+    function parseSqlDump(sqlText) {
+      const result = {
+        tables: [],
+        tableMap: new Map(),
+        warnings: [],
+        createCount: 0,
+        totalRows: 0
+      };
+
+      const splitRes = splitSqlStatements(sqlText);
+      for (let i = 0; i < splitRes.warnings.length; i++) {
+        result.warnings.push(splitRes.warnings[i]);
+      }
+
+      function ensureTable(name, key) {
+        let tbl = result.tableMap.get(key);
+        if (!tbl) {
+          tbl = {
+            name: name,
+            key: key,
+            hasCreate: false,
+            columns: [],
+            constraints: [],
+            options: '',
+            rows: [],
+            warnings: [],
+            hasReplace: false
+          };
+          result.tableMap.set(key, tbl);
+          result.tables.push(tbl);
+        }
+        return tbl;
+      }
+
+      const ignorableRe = /^(SET|START\s+TRANSACTION|BEGIN|COMMIT|ROLLBACK|LOCK\s+TABLES|UNLOCK\s+TABLES|USE|CREATE\s+DATABASE|CREATE\s+SCHEMA|SHOW)\b/i;
+      const unsupportedRe = /^(UPDATE|DELETE|ALTER|DROP|TRUNCATE|CREATE\s+(?:OR\s+REPLACE\s+)?(?:VIEW|PROCEDURE|FUNCTION|TRIGGER|EVENT|INDEX)|LOAD\s+DATA|GRANT|REVOKE)\b/i;
+
+      for (let idx = 0; idx < splitRes.statements.length; idx++) {
+        const entry = splitRes.statements[idx];
+        const cleaned = stripCommentsOutsideStrings(entry.sql);
+        if (!cleaned) continue;
+
+        if (/^CREATE\s+(?:TEMPORARY\s+)?TABLE\b/i.test(cleaned)) {
+          const parsed = parseCreateTable(cleaned, entry.line);
+          if (parsed && parsed.error) {
+            result.warnings.push(parsed.error);
+            continue;
+          }
+          if (parsed) {
+            result.createCount++;
+            const tbl = ensureTable(parsed.name, parsed.key);
+            if (tbl.hasCreate) {
+              const msg = '줄 ' + entry.line + ': 동일 테이블의 CREATE TABLE이 중복 정의되었습니다.';
+              tbl.warnings.push(msg);
+              result.warnings.push(msg);
+            } else {
+              tbl.hasCreate = true;
+              tbl.columns = parsed.columns;
+              tbl.constraints = parsed.constraints;
+              tbl.options = parsed.options;
+            }
+            for (let w = 0; w < parsed.warnings.length; w++) {
+              tbl.warnings.push(parsed.warnings[w]);
+              result.warnings.push(parsed.warnings[w]);
+            }
+          }
+        } else if (/^(?:INSERT|REPLACE)\b/i.test(cleaned)) {
+          const parsed = parseInsertStatement(cleaned, entry.line);
+          if (parsed && parsed.error) {
+            result.warnings.push(parsed.error);
+            continue;
+          }
+          if (parsed && parsed.unsupported) {
+            result.warnings.push(parsed.warning);
+            continue;
+          }
+          if (parsed) {
+            const tbl = ensureTable(parsed.name, parsed.key);
+            if (parsed.opType === 'REPLACE') tbl.hasReplace = true;
+            for (let w = 0; w < parsed.warnings.length; w++) {
+              tbl.warnings.push(parsed.warnings[w]);
+              result.warnings.push(parsed.warnings[w]);
+            }
+
+            if (parsed.columns) {
+              for (let c = 0; c < parsed.columns.length; c++) {
+                const colName = parsed.columns[c];
+                if (!tbl.columns.some(function (existing) { return existing.name === colName; })) {
+                  tbl.columns.push({ name: colName, type: '', nullable: true, estimated: !tbl.hasCreate });
+                  if (tbl.hasCreate) {
+                    const msg = '줄 ' + entry.line + ': CREATE TABLE에 없는 컬럼이 INSERT에 포함되어 추가했습니다.';
+                    tbl.warnings.push(msg);
+                    result.warnings.push(msg);
+                  }
+                }
+              }
+            }
+
+            for (let t = 0; t < parsed.tuples.length; t++) {
+              const rawTuple = parsed.tuples[t];
+              if (!parsed.columns && tbl.columns.length === 0) {
+                for (let c = 0; c < rawTuple.length; c++) {
+                  tbl.columns.push({ name: 'col_' + (c + 1), type: '', nullable: true, estimated: true });
+                }
+              }
+              const targetColNames = parsed.columns ? parsed.columns : tbl.columns.map(function (c) { return c.name; });
+              if (rawTuple.length !== targetColNames.length) {
+                const msg = '줄 ' + entry.line + ' (튜플 #' + (t + 1) + '): 값 개수(' + rawTuple.length + ')가 컬럼 수(' + targetColNames.length + ')와 다릅니다. 일부 데이터가 누락될 수 있습니다.';
+                tbl.warnings.push(msg);
+                result.warnings.push(msg);
+              }
+
+              const rowCells = new Array(tbl.columns.length);
+              for (let c = 0; c < tbl.columns.length; c++) {
+                rowCells[c] = { value: null, raw: 'NULL', kind: 'null' };
+              }
+
+              const mapCount = Math.min(rawTuple.length, targetColNames.length);
+              for (let mIdx = 0; mIdx < mapCount; mIdx++) {
+                const colIdx = tbl.columns.findIndex(function (col) { return col.name === targetColNames[mIdx]; });
+                if (colIdx !== -1) {
+                  rowCells[colIdx] = parseSqlValueToken(rawTuple[mIdx], tbl.columns[colIdx].type);
+                }
+              }
+
+              tbl.rows.push(rowCells);
+              result.totalRows++;
+            }
+          }
+        } else if (ignorableRe.test(cleaned)) {
+          continue;
+        } else if (unsupportedRe.test(cleaned)) {
+          result.warnings.push('줄 ' + entry.line + ': 미지원 SQL 구문은 실행하지 않고 분석에서 제외했습니다.');
+        }
+      }
+
+      return result;
+    }function getSelectedTable() {
+      if (!state.selectedTableKey) return null;
+      return state.tableMap.get(state.selectedTableKey) || null;
+    }
+
+    function compareCellValues(aCell, bCell, dir) {
+      const aVal = aCell ? aCell.value : null;
+      const bVal = bCell ? bCell.value : null;
+      const aNull = aVal === null || aVal === undefined;
+      const bNull = bVal === null || bVal === undefined;
+      if (aNull && bNull) return 0;
+      if (aNull) return 1;
+      if (bNull) return -1;
+
+      const mult = dir === 'desc' ? -1 : 1;
+      if (typeof aVal === 'number' && typeof bVal === 'number') {
+        return (aVal - bVal) * mult;
+      }
+      if (typeof aVal === 'boolean' && typeof bVal === 'boolean') {
+        return ((aVal ? 1 : 0) - (bVal ? 1 : 0)) * mult;
+      }
+      return String(aVal).localeCompare(String(bVal), 'ko', { numeric: true, sensitivity: 'base' }) * mult;
+    }
+
+    function filterAndSortRows(table, query, sortColIndex, sortDir) {
+      const q = (query || '').trim().toLowerCase();
+      const indices = [];
+      for (let r = 0; r < table.rows.length; r++) {
+        if (!q) {
+          indices.push(r);
+        } else {
+          const row = table.rows[r];
+          let matched = false;
+          for (let c = 0; c < row.length; c++) {
+            const val = row[c] ? row[c].value : null;
+            const text = val === null || val === undefined ? 'null' : String(val).toLowerCase();
+            if (text.indexOf(q) !== -1) {
+              matched = true;
+              break;
+            }
+          }
+          if (matched) indices.push(r);
+        }
+      }
+
+      if (sortColIndex >= 0 && sortColIndex < table.columns.length) {
+        indices.sort(function (ia, ib) {
+          const cmp = compareCellValues(table.rows[ia][sortColIndex], table.rows[ib][sortColIndex], sortDir);
+          return cmp !== 0 ? cmp : ia - ib;
+        });
+      }
+      return indices;
+    }
+
+    function needsCsvFormulaGuard(str, kind) {
+      if (kind === 'number' || kind === 'boolean' || kind === 'null') return false;
+      if (!str) return false;
+      if (str[0] === '\t' || str[0] === '\r') return true;
+      const trimmed = str.replace(/^[\x00-\x20]+/, '');
+      if (!trimmed) return false;
+      const first = trimmed[0];
+      return first === '=' || first === '+' || first === '-' || first === '@';
+    }
+
+    function escapeCsvField(rawStr) {
+      const s = String(rawStr);
+      if (/[",\r\n]/.test(s)) {
+        return '"' + s.replace(/"/g, '""') + '"';
+      }
+      return s;
+    }
+
+    function buildTableCsv(table) {
+      let guardedCount = 0;
+      const lines = [];
+      const headerLine = table.columns.map(function (col) {
+        return escapeCsvField(col.name);
+      }).join(',');
+      lines.push(headerLine);
+
+      for (let r = 0; r < table.rows.length; r++) {
+        const row = table.rows[r];
+        const fields = new Array(table.columns.length);
+        for (let c = 0; c < table.columns.length; c++) {
+          const cell = row[c];
+          if (!cell || cell.value === null || cell.value === undefined) {
+            fields[c] = '';
+          } else {
+            let text = String(cell.value);
+            if (needsCsvFormulaGuard(text, cell.kind)) {
+              text = "'" + text;
+              guardedCount++;
+            }
+            fields[c] = escapeCsvField(text);
+          }
+        }
+        lines.push(fields.join(','));
+      }
+      return {
+        csv: '\uFEFF' + lines.join('\r\n') + '\r\n',
+        guardedCount: guardedCount
+      };
+    }
+
+    function buildUniqueColumnKeys(columns) {
+      const used = new Map();
+      let hasDuplicate = false;
+      const keys = columns.map(function (col) {
+        const base = col.name || 'col';
+        const count = used.get(base) || 0;
+        used.set(base, count + 1);
+        if (count === 0) return base;
+        hasDuplicate = true;
+        return base + '_' + (count + 1);
+      });
+      return { keys: keys, hasDuplicate: hasDuplicate };
+    }
+
+    function buildTableJsonData(table) {
+      const keyInfo = buildUniqueColumnKeys(table.columns);
+      const rows = table.rows.map(function (row) {
+        const obj = {};
+        for (let c = 0; c < keyInfo.keys.length; c++) {
+          const cell = row[c];
+          obj[keyInfo.keys[c]] = cell && cell.value !== undefined ? cell.value : null;
+        }
+        return obj;
+      });
+      return { rows: rows, hasDuplicateKeys: keyInfo.hasDuplicate };
+    }
+
+    function buildTableJsonString(table) {
+      const data = buildTableJsonData(table);
+      return {
+        json: JSON.stringify(data.rows, null, 2),
+        hasDuplicateKeys: data.hasDuplicateKeys
+      };
+    }
+
+    function buildAllTablesJsonString(tables) {
+      let hasDuplicateKeys = false;
+      const payload = {
+        tables: tables.map(function (tbl) {
+          const data = buildTableJsonData(tbl);
+          if (data.hasDuplicateKeys) hasDuplicateKeys = true;
+          return {
+            name: tbl.name,
+            columns: tbl.columns.map(function (c) { return c.name; }),
+            rows: data.rows
+          };
+        })
+      };
+      return {
+        json: JSON.stringify(payload, null, 2),
+        hasDuplicateKeys: hasDuplicateKeys
+      };
+    }
+
+    function triggerDownload(content, mimeType, filename) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      state.activeObjectUrls.add(url);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.setTimeout(function () {
+        URL.revokeObjectURL(url);
+        state.activeObjectUrls.delete(url);
+      }, 1500);
+    }
+
+    function revokeAllObjectUrls() {
+      state.activeObjectUrls.forEach(function (url) {
+        try { URL.revokeObjectURL(url); } catch (_) {}
+      });
+      state.activeObjectUrls.clear();
+    }
+
+    function renderSummary() {
+      dom.sumTables.textContent = state.tables.length.toLocaleString('ko-KR');
+      dom.sumRows.textContent = state.totalRows.toLocaleString('ko-KR');
+      dom.sumCreates.textContent = state.createCount.toLocaleString('ko-KR');
+      dom.sumWarnings.textContent = state.warnings.length.toLocaleString('ko-KR');
+    }
+
+    function renderWarnings() {
+      dom.warningList.textContent = '';
+      if (state.warnings.length === 0) {
+        dom.warningEmpty.hidden = false;
+        dom.warningList.hidden = true;
+        return;
+      }
+      dom.warningEmpty.hidden = true;
+      dom.warningList.hidden = false;
+      const frag = document.createDocumentFragment();
+      const maxDisplay = Math.min(state.warnings.length, 200);
+      for (let i = 0; i < maxDisplay; i++) {
+        const li = document.createElement('li');
+        li.className = 'warning-item';
+        li.textContent = state.warnings[i];
+        frag.appendChild(li);
+      }
+      if (state.warnings.length > maxDisplay) {
+        const li = document.createElement('li');
+        li.className = 'warning-item';
+        li.textContent = '추가 경고 ' + (state.warnings.length - maxDisplay) + '건이 더 있습니다.';
+        frag.appendChild(li);
+      }
+      dom.warningList.appendChild(frag);
+    }
+
+    function renderTableList() {
+      dom.tableList.textContent = '';
+      const q = state.tableFilter.trim().toLowerCase();
+      const visible = state.tables.filter(function (tbl) {
+        return !q || tbl.name.toLowerCase().indexOf(q) !== -1;
+      });
+
+      if (visible.length === 0) {
+        dom.tableListEmpty.hidden = false;
+        dom.tableListEmpty.textContent = state.tables.length === 0
+          ? '파일을 열면 추출된 테이블 목록이 표시됩니다.'
+          : '검색 조건과 일치하는 테이블이 없습니다.';
+        return;
+      }
+      dom.tableListEmpty.hidden = true;
+
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < visible.length; i++) {
+        const tbl = visible[i];
+        const li = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'table-item-btn';
+        if (tbl.key === state.selectedTableKey) {
+          btn.setAttribute('aria-current', 'true');
+        }
+        btn.addEventListener('click', function () {
+          selectTable(tbl.key);
+        });
+
+        const nameEl = document.createElement('span');
+        nameEl.className = 'table-item-name';
+        nameEl.textContent = tbl.name;
+
+        const metaEl = document.createElement('span');
+        metaEl.className = 'table-item-meta';
+
+        const rowBadge = document.createElement('span');
+        rowBadge.className = 'badge';
+        rowBadge.textContent = tbl.rows.length.toLocaleString('ko-KR') + '행';
+        metaEl.appendChild(rowBadge);
+
+        const colBadge = document.createElement('span');
+        colBadge.className = 'badge';
+        colBadge.textContent = tbl.columns.length + '컬럼';
+        metaEl.appendChild(colBadge);
+
+        const defBadge = document.createElement('span');
+        defBadge.className = tbl.hasCreate ? 'badge badge-ok' : 'badge';
+        defBadge.textContent = tbl.hasCreate ? '스키마 있음' : 'INSERT만';
+        metaEl.appendChild(defBadge);
+
+        if (tbl.warnings.length > 0) {
+          const warnBadge = document.createElement('span');
+          warnBadge.className = 'badge badge-warn';
+          warnBadge.textContent = '경고 ' + tbl.warnings.length;
+          metaEl.appendChild(warnBadge);
+        }
+
+        btn.appendChild(nameEl);
+        btn.appendChild(metaEl);
+        li.appendChild(btn);
+        frag.appendChild(li);
+      }
+      dom.tableList.appendChild(frag);
+    }
+
+    function openCellDialog(colName, fullText) {
+      dom.cellDialogTitle.textContent = colName + ' — 전체 값';
+      dom.cellDialogBody.textContent = fullText;
+      if (typeof dom.cellDialog.showModal === 'function') {
+        dom.cellDialog.showModal();
+      }
+    }
+
+    function renderPreview() {
+      const tbl = getSelectedTable();
+      dom.previewBadges.textContent = '';
+      dom.dataTableHead.textContent = '';
+      dom.dataTableBody.textContent = '';
+
+      if (!tbl) {
+        dom.previewTitle.textContent = '4. 데이터 미리보기';
+        dom.schemaBox.hidden = true;
+        dom.previewEmpty.hidden = false;
+        dom.previewEmpty.textContent = '왼쪽 목록에서 테이블을 선택하면 레코드가 표시됩니다.';
+        dom.tableScrollWrap.hidden = true;
+        dom.paginationBar.hidden = true;
+        dom.searchCountInfo.textContent = '';
+        dom.rowSearchInput.disabled = true;
+        dom.pageSizeSelect.disabled = true;
+        dom.exportCsvBtn.disabled = true;
+        dom.exportJsonBtn.disabled = true;
+        return;
+      }
+
+      dom.previewTitle.textContent = '4. ' + tbl.name;
+      dom.rowSearchInput.disabled = false;
+      dom.pageSizeSelect.disabled = false;
+      dom.exportCsvBtn.disabled = tbl.columns.length === 0;
+      dom.exportJsonBtn.disabled = tbl.columns.length === 0;
+
+      if (tbl.hasReplace) {
+        const rb = document.createElement('span');
+        rb.className = 'badge badge-accent';
+        rb.textContent = 'REPLACE 포함';
+        dom.previewBadges.appendChild(rb);
+      }
+      if (!tbl.hasCreate && tbl.columns.some(function (c) { return c.estimated; })) {
+        const eb = document.createElement('span');
+        eb.className = 'badge badge-warn';
+        eb.textContent = '추정 컬럼';
+        dom.previewBadges.appendChild(eb);
+      }
+
+      dom.schemaBox.hidden = tbl.columns.length === 0;
+      dom.schemaMeta.textContent = tbl.options ? '테이블 옵션: ' + tbl.options : (tbl.hasCreate ? 'CREATE TABLE에서 추출된 컬럼 정의입니다.' : 'CREATE TABLE 정의가 없어 INSERT 기준으로 컬럼을 구성했습니다.');
+      dom.schemaList.textContent = '';
+      for (let c = 0; c < tbl.columns.length; c++) {
+        const col = tbl.columns[c];
+        const li = document.createElement('li');
+        let desc = col.name;
+        if (col.type) desc += ' : ' + col.type;
+        if (col.primaryKey) desc += ' [PK]';
+        if (col.autoIncrement) desc += ' [AUTO_INCREMENT]';
+        if (col.estimated) desc += ' (추정)';
+        li.textContent = desc;
+        dom.schemaList.appendChild(li);
+      }
+
+      state.filteredRowIndices = filterAndSortRows(tbl, state.rowSearch, state.sortColIndex, state.sortDir);
+      const totalFiltered = state.filteredRowIndices.length;
+      const totalPages = Math.max(1, Math.ceil(totalFiltered / state.pageSize));
+      if (state.currentPage > totalPages) state.currentPage = totalPages;
+
+      dom.searchCountInfo.textContent = state.rowSearch.trim()
+        ? '검색 결과 ' + totalFiltered.toLocaleString('ko-KR') + '행 / 전체 ' + tbl.rows.length.toLocaleString('ko-KR') + '행'
+        : '전체 ' + tbl.rows.length.toLocaleString('ko-KR') + '행';
+
+      if (tbl.rows.length === 0) {
+        dom.previewEmpty.hidden = false;
+        dom.previewEmpty.textContent = '이 테이블에는 추출된 INSERT 레코드가 없습니다.';
+        dom.tableScrollWrap.hidden = true;
+        dom.paginationBar.hidden = true;
+        return;
+      }
+
+      if (totalFiltered === 0) {
+        dom.previewEmpty.hidden = false;
+        dom.previewEmpty.textContent = '검색어와 일치하는 행이 없습니다.';
+        dom.tableScrollWrap.hidden = true;
+        dom.paginationBar.hidden = true;
+        return;
+      }
+
+      dom.previewEmpty.hidden = true;
+      dom.tableScrollWrap.hidden = false;
+      dom.paginationBar.hidden = false;
+
+      const headTr = document.createElement('tr');
+      const numTh = document.createElement('th');
+      numTh.textContent = '#';
+      headTr.appendChild(numTh);
+
+      for (let c = 0; c < tbl.columns.length; c++) {
+        const col = tbl.columns[c];
+        const th = document.createElement('th');
+        const sortBtn = document.createElement('button');
+        sortBtn.type = 'button';
+        sortBtn.className = 'sort-btn';
+        const isSorted = state.sortColIndex === c;
+        const arrow = isSorted ? (state.sortDir === 'asc' ? ' ▲' : ' ▼') : '';
+        sortBtn.textContent = col.name + (col.estimated ? ' (추정)' : '') + arrow;
+        sortBtn.setAttribute('aria-label', col.name + ' 컬럼 정렬');
+        (function (colIdx) {
+          sortBtn.addEventListener('click', function () {
+            if (state.sortColIndex === colIdx) {
+              state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+            } else {
+              state.sortColIndex = colIdx;
+              state.sortDir = 'asc';
+            }
+            state.currentPage = 1;
+            renderPreview();
+          });
+        })(c);
+        th.appendChild(sortBtn);
+        headTr.appendChild(th);
+      }
+      dom.dataTableHead.appendChild(headTr);
+
+      const startIdx = (state.currentPage - 1) * state.pageSize;
+      const endIdx = Math.min(startIdx + state.pageSize, totalFiltered);
+      const bodyFrag = document.createDocumentFragment();
+
+      for (let i = startIdx; i < endIdx; i++) {
+        const origIdx = state.filteredRowIndices[i];
+        const row = tbl.rows[origIdx];
+        const tr = document.createElement('tr');
+
+        const idxTd = document.createElement('td');
+        idxTd.textContent = String(origIdx + 1);
+        tr.appendChild(idxTd);
+
+        for (let c = 0; c < tbl.columns.length; c++) {
+          const td = document.createElement('td');
+          const cell = row[c];
+          if (!cell || cell.value === null || cell.value === undefined) {
+            const nullSpan = document.createElement('span');
+            nullSpan.className = 'cell-null';
+            nullSpan.textContent = 'NULL';
+            td.appendChild(nullSpan);
+          } else {
+            const text = String(cell.value);
+            if (cell.kind === 'binary' || cell.kind === 'expression') {
+              const sp = document.createElement('span');
+              sp.className = 'cell-special';
+              sp.textContent = text;
+              td.appendChild(sp);
+            } else if (text.length > 120) {
+              const div = document.createElement('div');
+              div.className = 'cell-trunc';
+              div.textContent = text;
+              td.appendChild(div);
+              const moreBtn = document.createElement('button');
+              moreBtn.type = 'button';
+              moreBtn.className = 'cell-more-btn';
+              moreBtn.textContent = '전체 보기';
+              (function (colName, fullText) {
+                moreBtn.addEventListener('click', function () {
+                  openCellDialog(colName, fullText);
+                });
+              })(tbl.columns[c].name, text);
+              td.appendChild(moreBtn);
+            } else {
+              td.textContent = text;
+            }
+          }
+          tr.appendChild(td);
+        }
+        bodyFrag.appendChild(tr);
+      }
+      dom.dataTableBody.appendChild(bodyFrag);
+
+      dom.pageRangeInfo.textContent = (startIdx + 1).toLocaleString('ko-KR') + '–' + endIdx.toLocaleString('ko-KR') + ' / ' + totalFiltered.toLocaleString('ko-KR') + '행';
+      dom.pageNumberInfo.textContent = state.currentPage + ' / ' + totalPages;
+      dom.firstPageBtn.disabled = state.currentPage <= 1;
+      dom.prevPageBtn.disabled = state.currentPage <= 1;
+      dom.nextPageBtn.disabled = state.currentPage >= totalPages;
+      dom.lastPageBtn.disabled = state.currentPage >= totalPages;
+    }
+
+    function selectTable(tableKey) {
+      state.selectedTableKey = tableKey;
+      state.rowSearch = '';
+      dom.rowSearchInput.value = '';
+      state.sortColIndex = -1;
+      state.sortDir = 'asc';
+      state.currentPage = 1;
+      renderTableList();
+      renderPreview();
+    }
+
+    function resetApp() {
+      revokeAllObjectUrls();
+      state.rawBuffer = null;
+      state.fileName = '';
+      state.fileSize = 0;
+      state.detectedEncoding = '';
+      state.selectedEncoding = 'auto';
+      state.tables = [];
+      state.tableMap = new Map();
+      state.warnings = [];
+      state.createCount = 0;
+      state.totalRows = 0;
+      state.selectedTableKey = null;
+      state.tableFilter = '';
+      state.rowSearch = '';
+      state.sortColIndex = -1;
+      state.sortDir = 'asc';
+      state.currentPage = 1;
+      state.filteredRowIndices = [];
+
+      dom.fileInput.value = '';
+      dom.metaFileName.textContent = '-';
+      dom.metaFileSize.textContent = '-';
+      dom.metaEncoding.textContent = '-';
+      dom.metaStatus.textContent = '대기 중';
+      dom.encodingSelect.value = 'auto';
+      dom.encodingSelect.disabled = true;
+      dom.resetBtn.disabled = true;
+      dom.tableSearchInput.value = '';
+      dom.tableSearchInput.disabled = true;
+      dom.rowSearchInput.value = '';
+      dom.exportAllJsonBtn.disabled = true;
+
+      setStatus('초기화되었습니다. SQL 덤프 파일을 선택해 주세요.', '');
+      renderSummary();
+      renderWarnings();
+      renderTableList();
+      renderPreview();
+    }
+
+    function analyzeBuffer(buffer, encodingChoice) {
+      state.isParsing = true;
+      dom.metaStatus.textContent = '디코딩 중...';
+      setStatus('원본 바이트를 디코딩하는 중입니다...', '');
+
+      window.setTimeout(function () {
+        const decoded = decodeBytes(buffer, encodingChoice);
+        if (!decoded.ok) {
+          state.isParsing = false;
+          state.tables = [];
+          state.tableMap = new Map();
+          state.warnings = [decoded.error];
+          state.createCount = 0;
+          state.totalRows = 0;
+          state.selectedTableKey = null;
+          dom.metaEncoding.textContent = '실패';
+          dom.metaStatus.textContent = '인코딩 오류';
+          setStatus(decoded.error, 'error');
+          renderSummary();
+          renderWarnings();
+          renderTableList();
+          renderPreview();
+          return;
+        }
+
+        state.detectedEncoding = decoded.encoding;
+        dom.metaEncoding.textContent = decoded.encoding;
+        dom.metaStatus.textContent = 'SQL 파싱 중...';
+        setStatus('SQL 문장을 분석하는 중입니다...', '');
+
+        window.setTimeout(function () {
+          try {
+            const parsed = parseSqlDump(decoded.text);
+            const allWarnings = [];
+            if (!/\.(sql|txt)$/i.test(state.fileName)) {
+              allWarnings.push('선택한 파일의 확장자가 .sql 또는 .txt가 아니므로 내용 기준으로 분석했습니다.');
+            }
+            if (state.fileSize > 8 * 1024 * 1024) {
+              allWarnings.push('파일 크기가 커서 브라우저 메모리 사용량이 증가할 수 있습니다.');
+            }
+            for (let i = 0; i < decoded.warnings.length; i++) allWarnings.push(decoded.warnings[i]);
+            for (let i = 0; i < parsed.warnings.length; i++) allWarnings.push(parsed.warnings[i]);
+
+            state.tables = parsed.tables;
+            state.tableMap = parsed.tableMap;
+            state.warnings = allWarnings;
+            state.createCount = parsed.createCount;
+            state.totalRows = parsed.totalRows;
+            state.tableFilter = '';
+            dom.tableSearchInput.value = '';
+            dom.tableSearchInput.disabled = state.tables.length === 0;
+            dom.exportAllJsonBtn.disabled = state.tables.length === 0;
+            state.selectedTableKey = state.tables.length > 0 ? state.tables[0].key : null;
+            state.rowSearch = '';
+            dom.rowSearchInput.value = '';
+            state.sortColIndex = -1;
+            state.sortDir = 'asc';
+            state.currentPage = 1;
+
+            if (state.tables.length === 0) {
+              const noSqlMsg = decoded.text.trim().length === 0
+                ? '분석할 SQL 문이 없습니다.'
+                : '인식할 수 있는 CREATE TABLE 또는 INSERT INTO 문을 찾지 못했습니다.';
+              dom.metaStatus.textContent = '테이블 없음';
+              setStatus(noSqlMsg, 'warn');
+            } else {
+              dom.metaStatus.textContent = '완료';
+              setStatus(
+                '분석 완료: 테이블 ' + state.tables.length + '개, 총 ' + state.totalRows.toLocaleString('ko-KR') + '행을 추출했습니다.' +
+                (allWarnings.length > 0 ? ' (경고 ' + allWarnings.length + '건)' : ''),
+                allWarnings.length > 0 ? 'warn' : 'ok'
+              );
+            }
+            trackEvent('sql_dump_parsed');
+          } catch (_) {
+            state.tables = [];
+            state.tableMap = new Map();
+            state.warnings = ['파일 분석 중 예기치 않은 오류가 발생했습니다. 더 작은 파일로 나누어 시도해 주세요.'];
+            state.selectedTableKey = null;
+            dom.metaStatus.textContent = '오류';
+            setStatus('파일 분석 중 오류가 발생했습니다. 더 작은 파일로 나누어 시도해 주세요.', 'error');
+          } finally {
+            state.isParsing = false;
+            renderSummary();
+            renderWarnings();
+            renderTableList();
+            renderPreview();
+          }
+        }, 0);
+      }, 0);
+    }
+
+    function handleSelectedFile(file) {
+      if (!file) return;
+      const check = validateFileSize(file.size);
+      if (!check.ok) {
+        setStatus(check.message, 'error');
+        dom.metaStatus.textContent = '차단됨';
+        return;
+      }
+
+      revokeAllObjectUrls();
+      state.fileName = file.name || 'unnamed.sql';
+      state.fileSize = file.size;
+      state.selectedEncoding = 'auto';
+      dom.encodingSelect.value = 'auto';
+      dom.metaFileName.textContent = state.fileName;
+      dom.metaFileSize.textContent = formatBytes(state.fileSize);
+      dom.metaEncoding.textContent = '확인 중...';
+      dom.metaStatus.textContent = '파일 읽는 중...';
+      setStatus('로컬 파일을 읽는 중입니다...', '');
+
+      const reader = new FileReader();
+      reader.onload = function () {
+        state.rawBuffer = reader.result;
+        dom.encodingSelect.disabled = false;
+        dom.resetBtn.disabled = false;
+        analyzeBuffer(state.rawBuffer, 'auto');
+      };
+      reader.onerror = function () {
+        dom.metaStatus.textContent = '읽기 실패';
+        setStatus('브라우저에서 파일을 읽지 못했습니다. 파일 권한이나 손상 여부를 확인해 주세요.', 'error');
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function runSelfTests() {
+      const tests = [
+        {
+          name: '1) 단일 CREATE TABLE 파싱',
+          fn: function () {
+            const r = parseSqlDump('CREATE TABLE users (id INT PRIMARY KEY, name VARCHAR(50));');
+            return r.tables.length === 1 && r.tables[0].columns.length === 2 && r.tables[0].columns[0].name === 'id';
+          }
+        },
+        {
+          name: '2) 컬럼 타입 내부 쉼표(decimal(10,2)) 처리',
+          fn: function () {
+            const r = parseSqlDump('CREATE TABLE items (id INT, price DECIMAL(10,2), note TEXT);');
+            return r.tables[0].columns.length === 3 && /decimal\(10,2\)/i.test(r.tables[0].columns[1].type);
+          }
+        },
+        {
+          name: '3) 단일 INSERT 파싱',
+          fn: function () {
+            const r = parseSqlDump("CREATE TABLE t (id INT, title VARCHAR(20)); INSERT INTO t VALUES (1, 'hello');");
+            return r.tables[0].rows.length === 1 && r.tables[0].rows[0][1].value === 'hello';
+          }
+        },
+        {
+          name: '4) 다중 VALUES 튜플 파싱',
+          fn: function () {
+            const r = parseSqlDump("CREATE TABLE t (id INT, v VARCHAR(10)); INSERT INTO t VALUES (1,'a'),(2,'b'),(3,'c');");
+            return r.tables[0].rows.length === 3 && r.tables[0].rows[2][0].value === 3;
+          }
+        },
+        {
+          name: '5) 컬럼 목록이 있는 INSERT 매핑',
+          fn: function () {
+            const r = parseSqlDump("CREATE TABLE t (a INT, b VARCHAR(10)); INSERT INTO t (b, a) VALUES ('x', 9);");
+            return r.tables[0].rows[0][0].value === 9 && r.tables[0].rows[0][1].value === 'x';
+          }
+        },
+        {
+          name: '6) 문자열 내부 쉼표·세미콜론 처리',
+          fn: function () {
+            const r = parseSqlDump("CREATE TABLE t (id INT, msg TEXT); INSERT INTO t VALUES (1, 'a,b;c');");
+            return r.tables[0].rows.length === 1 && r.tables[0].rows[0][1].value === 'a,b;c';
+          }
+        },
+        {
+          name: '7) 따옴표 이스케이프 및 백슬래시 처리',
+          fn: function () {
+            const r = parseSqlDump("CREATE TABLE t (s TEXT); INSERT INTO t VALUES ('it\\'s ''ok'' \\\\ end');");
+            return r.tables[0].rows[0][0].value === "it's 'ok' \\ end";
+          }
+        },
+        {
+          name: '8) NULL을 null로 변환',
+          fn: function () {
+            const r = parseSqlDump("CREATE TABLE t (a INT, b TEXT); INSERT INTO t VALUES (1, NULL);");
+            return r.tables[0].rows[0][1].value === null;
+          }
+        },
+        {
+          name: '9) 숫자·음수·지수 표기 처리',
+          fn: function () {
+            const r = parseSqlDump("CREATE TABLE t (a INT, b DOUBLE, c VARCHAR(10)); INSERT INTO t VALUES (-42, 1.5e2, '00123');");
+            const row = r.tables[0].rows[0];
+            return row[0].value === -42 && row[1].value === 150 && row[2].value === '00123';
+          }
+        },
+        {
+          name: '10) 주석 내부 CREATE/INSERT 텍스트 무시',
+          fn: function () {
+            const sql = "-- INSERT INTO fake VALUES (1);\n/* CREATE TABLE ghost (id INT); */\nCREATE TABLE real_t (id INT);";
+            const r = parseSqlDump(sql);
+            return r.tables.length === 1 && r.tables[0].name === 'real_t';
+          }
+        },
+        {
+          name: '11) 문자열 내부 세미콜론이 문장 분리되지 않음',
+          fn: function () {
+            const split = splitSqlStatements("INSERT INTO t VALUES ('a;b;c');");
+            return split.statements.length === 1;
+          }
+        },
+        {
+          name: '12) 백틱 테이블명 및 컬럼명',
+          fn: function () {
+            const r = parseSqlDump("CREATE TABLE `order items` (`item id` INT); INSERT INTO `order items` VALUES (7);");
+            return r.tables[0].name === 'order items' && r.tables[0].columns[0].name === 'item id' && r.tables[0].rows[0][0].value === 7;
+          }
+        },
+        {
+          name: '13) CREATE 없이 INSERT만 있는 경우 임시 컬럼 생성',
+          fn: function () {
+            const r = parseSqlDump("INSERT INTO loose_tbl VALUES (1, 'v');");
+            return r.tables[0].columns[0].name === 'col_1' && r.tables[0].columns[0].estimated === true;
+          }
+        },
+        {
+          name: '14) 컬럼 수 불일치 경고',
+          fn: function () {
+            const r = parseSqlDump("CREATE TABLE t (a INT, b INT); INSERT INTO t VALUES (1);");
+            return r.warnings.length > 0 && r.tables[0].rows.length === 1;
+          }
+        },
+        {
+          name: '15) UTF-8 BOM 판별',
+          fn: function () {
+            const bytes = new Uint8Array([0xef, 0xbb, 0xbf, 0x41, 0x42]);
+            const d = decodeBytes(bytes.buffer, 'auto');
+            return d.ok && d.encoding === 'UTF-8 BOM' && d.text === 'AB';
+          }
+        },
+        {
+          name: '16) UTF-16LE/BE 판별',
+          fn: function () {
+            const le = new Uint8Array([0xff, 0xfe, 0x41, 0x00]);
+            const be = new Uint8Array([0xfe, 0xff, 0x00, 0x42]);
+            const d1 = decodeBytes(le.buffer, 'auto');
+            const d2 = decodeBytes(be.buffer, 'auto');
+            return d1.ok && d1.text === 'A' && d2.ok && d2.text === 'B';
+          }
+        },
+        {
+          name: '17) 잘못된 UTF-8 처리',
+          fn: function () {
+            const bad = new Uint8Array([0xff, 0xfe === 0 ? 0 : 0xc0, 0xaf]);
+            const d = decodeBytes(bad.buffer, 'utf-8');
+            return d.ok === false;
+          }
+        },
+        {
+          name: '18) CSV RFC 4180 인용 처리',
+          fn: function () {
+            const r = parseSqlDump('CREATE TABLE t (a TEXT); INSERT INTO t VALUES (\'a, "b"\');');
+            const out = buildTableCsv(r.tables[0]);
+            return out.csv.indexOf('"a, ""b"""') !== -1;
+          }
+        },
+        {
+          name: '19) CSV UTF-8 BOM 및 CRLF 확인',
+          fn: function () {
+            const r = parseSqlDump("CREATE TABLE t (a INT); INSERT INTO t VALUES (1);");
+            const out = buildTableCsv(r.tables[0]);
+            return out.csv.charCodeAt(0) === 0xfeff && out.csv.indexOf('\r\n') !== -1;
+          }
+        },
+        {
+          name: '20) CSV 수식 주입 방어',
+          fn: function () {
+            const r = parseSqlDump("CREATE TABLE t (a TEXT, b INT); INSERT INTO t VALUES ('=1+1', -5), ('@SUM(A1)', 2);");
+            const out = buildTableCsv(r.tables[0]);
+            return out.guardedCount === 2 && out.csv.indexOf("'=1+1,-5") !== -1 && out.csv.indexOf("'@SUM(A1),2") !== -1;
+          }
+        },
+        {
+          name: '21) JSON null 및 특수문자 직렬화',
+          fn: function () {
+            const r = parseSqlDump("CREATE TABLE t (a TEXT, b TEXT); INSERT INTO t VALUES (NULL, 'line1\\n\"q\"');");
+            const out = buildTableJsonString(r.tables[0]);
+            const parsed = JSON.parse(out.json);
+            return parsed[0].a === null && parsed[0].b === 'line1\n"q"';
+          }
+        },
+        {
+          name: '22) XSS 문자열이 텍스트로만 표시되는 escape 검증',
+          fn: function () {
+            const escaped = escapeHtml('<script>alert(1)<\/script><img onerror=x>');
+            return escaped.indexOf('<script>') === -1 && escaped.indexOf('&lt;script&gt;') !== -1;
+          }
+        },
+        {
+          name: '23) 빈 파일 감지',
+          fn: function () {
+            const res = validateFileSize(0);
+            return res.ok === false && res.reason === 'empty';
+          }
+        },
+        {
+          name: '24) 크기 제한 함수 검증(20 MiB 초과)',
+          fn: function () {
+            const res = validateFileSize(MAX_FILE_BYTES + 1);
+            return res.ok === false && res.reason === 'too_large';
+          }
+        },
+        {
+          name: '25) 정렬 및 검색 로직 검증',
+          fn: function () {
+            const r = parseSqlDump("CREATE TABLE t (n INT, s TEXT); INSERT INTO t VALUES (10,'beta'),(2,'alpha'),(5,'alphabet');");
+            const filtered = filterAndSortRows(r.tables[0], 'alpha', 0, 'asc');
+            return filtered.length === 2 && r.tables[0].rows[filtered[0]][0].value === 2 && r.tables[0].rows[filtered[1]][0].value === 5;
+          }
+        }
+      ];
+
+      dom.testResults.textContent = '';
+      let passCount = 0;
+      let failCount = 0;
+      const frag = document.createDocumentFragment();
+
+      for (let i = 0; i < tests.length; i++) {
+        let passed = false;
+        let errText = '';
+        try {
+          passed = Boolean(tests[i].fn());
+        } catch (err) {
+          passed = false;
+          errText = '예외 발생';
+        }
+        if (passed) passCount++;
+        else failCount++;
+
+        const li = document.createElement('li');
+        li.className = 'test-row';
+        const statusSpan = document.createElement('span');
+        statusSpan.className = passed ? 'test-pass' : 'test-fail';
+        statusSpan.textContent = passed ? '[PASS]' : '[FAIL]';
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = tests[i].name + (errText ? ' (' + errText + ')' : '');
+        li.appendChild(statusSpan);
+        li.appendChild(nameSpan);
+        frag.appendChild(li);
+      }
+
+      dom.testResults.appendChild(frag);
+      dom.testSummary.textContent = '총 ' + tests.length + '개 중 PASS ' + passCount + '개 / FAIL ' + failCount + '개';
+      trackEvent('sql_dump_self_test');
+    }
+
+    dom.themeToggleBtn.addEventListener('click', function () {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme(true);
+    });
+
+    dom.selectFileBtn.addEventListener('click', function () {
+      dom.fileInput.click();
+    });
+
+    dom.fileInput.addEventListener('change', function (e) {
+      const file = e.target.files && e.target.files[0];
+      if (file) handleSelectedFile(file);
+    });
+
+    dom.dropZone.addEventListener('dragover', function (e) {
+      e.preventDefault();
+      dom.dropZone.classList.add('drag-over');
+    });
+
+    dom.dropZone.addEventListener('dragleave', function () {
+      dom.dropZone.classList.remove('drag-over');
+    });
+
+    dom.dropZone.addEventListener('drop', function (e) {
+      e.preventDefault();
+      dom.dropZone.classList.remove('drag-over');
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) handleSelectedFile(file);
+    });
+
+    dom.encodingSelect.addEventListener('change', function () {
+      if (!state.rawBuffer || state.isParsing) return;
+      state.selectedEncoding = dom.encodingSelect.value;
+      setStatus('선택한 인코딩으로 원본 바이트를 다시 분석합니다...', '');
+      analyzeBuffer(state.rawBuffer, state.selectedEncoding);
+    });
+
+    dom.resetBtn.addEventListener('click', resetApp);
+
+    dom.tableSearchInput.addEventListener('input', function () {
+      state.tableFilter = dom.tableSearchInput.value;
+      renderTableList();
+    });
+
+    dom.rowSearchInput.addEventListener('input', function () {
+      state.rowSearch = dom.rowSearchInput.value;
+      state.currentPage = 1;
+      renderPreview();
+    });
+
+    dom.pageSizeSelect.addEventListener('change', function () {
+      const nextSize = Number(dom.pageSizeSelect.value);
+      if (nextSize === 25 || nextSize === 50 || nextSize === 100) {
+        state.pageSize = nextSize;
+        state.currentPage = 1;
+        renderPreview();
+      }
+    });
+
+    dom.firstPageBtn.addEventListener('click', function () {
+      state.currentPage = 1;
+      renderPreview();
+    });
+
+    dom.prevPageBtn.addEventListener('click', function () {
+      if (state.currentPage > 1) {
+        state.currentPage--;
+        renderPreview();
+      }
+    });
+
+    dom.nextPageBtn.addEventListener('click', function () {
+      const totalPages = Math.max(1, Math.ceil(state.filteredRowIndices.length / state.pageSize));
+      if (state.currentPage < totalPages) {
+        state.currentPage++;
+        renderPreview();
+      }
+    });
+
+    dom.lastPageBtn.addEventListener('click', function () {
+      state.currentPage = Math.max(1, Math.ceil(state.filteredRowIndices.length / state.pageSize));
+      renderPreview();
+    });
+
+    dom.exportCsvBtn.addEventListener('click', function () {
+      const tbl = getSelectedTable();
+      if (!tbl || tbl.columns.length === 0) {
+        setStatus('내보낼 테이블 데이터가 없습니다.', 'warn');
+        return;
+      }
+      const res = buildTableCsv(tbl);
+      triggerDownload(res.csv, 'text/csv;charset=utf-8', sanitizeFilename(tbl.name, '.csv'));
+      let msg = 'CSV 파일을 내보냈습니다.';
+      if (res.guardedCount > 0) {
+        msg += ' 스프레드시트 수식 실행 방지를 위해 일부 셀 앞에 작은따옴표를 추가했습니다.';
+      }
+      setStatus(msg, 'ok');
+      trackEvent('sql_dump_export_csv');
+    });
+
+    dom.exportJsonBtn.addEventListener('click', function () {
+      const tbl = getSelectedTable();
+      if (!tbl || tbl.columns.length === 0) {
+        setStatus('내보낼 테이블 데이터가 없습니다.', 'warn');
+        return;
+      }
+      const res = buildTableJsonString(tbl);
+      triggerDownload(res.json, 'application/json;charset=utf-8', sanitizeFilename(tbl.name, '.json'));
+      setStatus(
+        'JSON 파일을 내보냈습니다.' + (res.hasDuplicateKeys ? ' 중복 컬럼명에는 안정적인 접미사를 부여했습니다.' : ''),
+        'ok'
+      );
+      trackEvent('sql_dump_export_json');
+    });
+
+    dom.exportAllJsonBtn.addEventListener('click', function () {
+      if (state.tables.length === 0) {
+        setStatus('내보낼 테이블이 없습니다.', 'warn');
+        return;
+      }
+      if (state.totalRows > LARGE_EXPORT_ROW_THRESHOLD) {
+        if (!window.confirm('총 ' + state.totalRows.toLocaleString('ko-KR') + '행을 전체 JSON으로 내보내면 시간이 걸릴 수 있습니다. 계속할까요?')) {
+          return;
+        }
+      }
+      const res = buildAllTablesJsonString(state.tables);
+      triggerDownload(res.json, 'application/json;charset=utf-8', sanitizeFilename(state.fileName.replace(/\.[^.]+$/, '') || 'sql_dump', '.json'));
+      setStatus(
+        '전체 테이블 JSON 파일을 내보냈습니다.' + (res.hasDuplicateKeys ? ' 중복 컬럼명에는 안정적인 접미사를 부여했습니다.' : ''),
+        'ok'
+      );
+      trackEvent('sql_dump_export_all_json');
+    });
+
+    dom.closeDialogBtn.addEventListener('click', function () {
+      if (dom.cellDialog.open) dom.cellDialog.close();
+    });
+
+    dom.runTestsBtn.addEventListener('click', runSelfTests);
+
+    loadTheme();
+    renderSummary();
+    renderWarnings();
+    renderTableList();
+    renderPreview();
+  })();
+  </script>
+</body>
+</html>
