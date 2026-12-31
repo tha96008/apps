@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>소원별 — 2027년 소원, 별에 걸어둘래?</title>
+<meta name="description" content="2027년 소원을 쓰면 밤하늘에 내 소원별이 하나 걸려요. 별 번호와 밝기 등급을 친구에게 공유해보세요.">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:'Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;background:#070b1f;color:#fff;overflow:hidden}
+.app{height:100dvh;max-width:520px;margin:0 auto;display:flex;flex-direction:column;padding:max(18px,env(safe-area-inset-top)) 20px max(18px,env(safe-area-inset-bottom))}
+h1{margin:0;font-size:34px;letter-spacing:-.5px}
+h1 .star{color:#ffd94d}
+.hook{margin:6px 0 0;font-size:18px;color:#cfd8ff;font-weight:600}
+.sky{position:relative;flex:1;min-height:220px;margin:14px 0}
+canvas#sky{position:absolute;inset:0;width:100%;height:100%;display:block}
+.panel{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:20px;padding:16px;backdrop-filter:blur(6px)}
+label{display:block;font-size:14px;color:#cfd8ff;margin-bottom:8px;font-weight:700}
+input{width:100%;font-size:19px;padding:15px 14px;border-radius:14px;border:2px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#fff;outline:none}
+input:focus{border-color:#ffd94d}
+input::placeholder{color:#8b96c4}
+button{width:100%;margin-top:12px;font-size:19px;font-weight:800;padding:16px;border:0;border-radius:14px;background:#ffd94d;color:#231a00;cursor:pointer}
+button:active{transform:scale(.98)}
+button.sub{background:rgba(255,255,255,.14);color:#fff;font-size:16px;padding:13px}
+.row{display:flex;gap:10px}.row button{flex:1}
+.result{display:none;text-align:center}
+.result .wish{font-size:22px;font-weight:800;line-height:1.4;word-break:keep-all}
+.result .meta{margin-top:8px;color:#ffd94d;font-weight:800;font-size:17px}
+.result .sub{margin-top:4px;color:#cfd8ff;font-size:14px}
+.note{margin:10px 2px 0;font-size:12px;color:#7e89b8;text-align:center}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<main class="app">
+  <h1>소원<span class="star">별</span></h1>
+  <p class="hook">2027년 소원, 별에 걸어둘래?</p>
+  <div class="sky"><canvas id="sky"></canvas></div>
+
+  <section class="panel" id="formPanel">
+    <label for="wish">딱 한 줄만 써봐요</label>
+    <input id="wish" maxlength="30" placeholder="예: 올해는 꼭 건강하게" autocomplete="off" enterkeyhint="done">
+    <button id="hangBtn" type="button">⭐ 별에 걸기</button>
+  </section>
+
+  <section class="panel result" id="resultPanel">
+    <div class="wish" id="wishText"></div>
+    <div class="meta" id="metaText"></div>
+    <div class="sub" id="subText"></div>
+    <div class="row">
+      <button id="shareBtn" type="button">공유하기</button>
+      <button id="cardBtn" type="button" class="sub">카드 저장</button>
+    </div>
+    <button id="againBtn" type="button" class="sub">다른 소원 걸기</button>
+  </section>
+  <p class="note">소원은 기기 밖으로 나가지 않아요. 공유 링크를 열면 같은 별이 보여요.</p>
+</main>
+<script>
+(function(){
+"use strict";
+var canvas=document.getElementById('sky'),ctx=canvas.getContext('2d');
+var W=0,H=0,bgStars=[],myStar=null,shoot=null,particles=[],t0=performance.now();
+var DIRS=['북쪽 하늘','북동쪽 하늘','동쪽 하늘','남동쪽 하늘','남쪽 하늘','남서쪽 하늘','서쪽 하늘','북서쪽 하늘'];
+function hash(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){var a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function starInfo(wish){
+  var h=hash(wish),r=rng(h);
+  var x=0.14+r()*0.72, y=0.10+r()*0.55;
+  var bright=72+r()*27.9; // 72.0~99.9
+  var grade=bright>=97?'전설의 별':bright>=92?'아주 밝은 별':bright>=85?'밝은 별':bright>=78?'반짝이는 별':'은은한 별';
+  var dir=DIRS[Math.floor(r()*8)];
+  var no=1000+(h%9000);
+  return {wish:wish,x:x,y:y,bright:bright,grade:grade,dir:dir,no:no,hue:38+r()*22};
+}
+function resize(){
+  var r=canvas.parentElement.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);
+  W=r.width;H=r.height;canvas.width=W*d;canvas.height=H*d;ctx.setTransform(d,0,0,d,0,0);
+  var rand=rng(2027);bgStars=[];
+  for(var i=0;i<140;i++)bgStars.push({x:rand(),y:rand(),s:rand()*1.6+0.4,p:rand()*6.28});
+}
+window.addEventListener('resize',resize);resize();
+function drawStarShape(x,y,R,color,alpha){
+  ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle=color;ctx.beginPath();
+  for(var i=0;i<10;i++){var ang=-Math.PI/2+i*Math.PI/5,rad=i%2?R*0.45:R;
+    var px=x+Math.cos(ang)*rad,py=y+Math.sin(ang)*rad;
+    if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py)}
+  ctx.closePath();ctx.shadowColor=color;ctx.shadowBlur=24;ctx.fill();ctx.restore();
+}
+function frame(now){
+  var t=(now-t0)/1000;
+  var g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0a1030');g.addColorStop(1,'#1b2450');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  // moon
+  ctx.save();ctx.fillStyle='#f6ecd0';ctx.shadowColor='#f6ecd0';ctx.shadowBlur=30;
+  ctx.beginPath();ctx.arc(W*0.86,H*0.14,20,0,6.29);ctx.fill();ctx.restore();
+  ctx.fillStyle='#0d1438';ctx.beginPath();ctx.arc(W*0.86+11,H*0.14-6,17,0,6.29);ctx.fill();
+  for(var i=0;i<bgStars.length;i++){var s=bgStars[i];
+    ctx.globalAlpha=0.35+0.55*Math.abs(Math.sin(t*1.4+s.p));
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(s.x*W,s.y*H,s.s,0,6.29);ctx.fill()}
+  ctx.globalAlpha=1;
+  if(shoot){
+    var p=Math.min(1,(now-shoot.start)/900),e=1-Math.pow(1-p,3);
+    var sx=W*0.5+(shoot.tx-W*0.5)*e, sy=H+(shoot.ty-H)*e;
+    ctx.strokeStyle='rgba(255,217,77,.75)';ctx.lineWidth=3;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(sx-(shoot.tx-W*0.5)*0.14,sy-(shoot.ty-H)*0.14);ctx.lineTo(sx,sy);ctx.stroke();
+    drawStarShape(sx,sy,13,'#ffd94d',1);
+    if(p>=1){shoot=null;burst(shootDone.x,shootDone.y)}
+  }else if(myStar){
+    var pulse=1+0.10*Math.sin(t*2.6);
+    drawStarShape(myStar.x*W,myStar.y*H,22*pulse,'hsl('+myStar.hue+',100%,66%)',1);
+    ctx.save();ctx.strokeStyle='rgba(255,217,77,.45)';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.arc(myStar.x*W,myStar.y*H,34+4*Math.sin(t*2.6),0,6.29);ctx.stroke();ctx.restore();
+  }
+  for(var j=particles.length-1;j>=0;j--){var q=particles[j];
+    q.x+=q.vx;q.y+=q.vy;q.vy+=0.05;q.life--;
+    if(q.life<=0){particles.splice(j,1);continue}
+    ctx.globalAlpha=Math.min(1,q.life/30);ctx.fillStyle='#ffe98a';
+    ctx.beginPath();ctx.arc(q.x,q.y,q.s,0,6.29);ctx.fill()}
+  ctx.globalAlpha=1;
+  requestAnimationFrame(frame);
+}
+var shootDone=null;
+function burst(x,y){for(var i=0;i<46;i++){var a=Math.random()*6.28,v=1+Math.random()*3.2;
+  particles.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-0.6,s:1+Math.random()*2.4,life:36+Math.random()*30})}
+  if(navigator.vibrate)navigator.vibrate(30)}
+requestAnimationFrame(frame);
+
+var wishInput=document.getElementById('wish');
+function showResult(info){
+  document.getElementById('formPanel').classList.add('hidden');
+  var rp=document.getElementById('resultPanel');rp.style.display='block';
+  document.getElementById('wishText').textContent='“'+info.wish+'”';
+  document.getElementById('metaText').textContent='⭐ 소원별 제2027-'+info.no+'호 · '+info.grade;
+  document.getElementById('subText').textContent=info.dir+'에서 밝기 '+info.bright.toFixed(1)+'%로 빛나고 있어요';
+}
+function hang(wish,instant){
+  myStar=starInfo(wish);
+  if(instant){showResult(myStar);return}
+  shootDone={x:myStar.x*W,y:myStar.y*H};
+  shoot={start:performance.now(),tx:myStar.x*W,ty:myStar.y*H};
+  document.getElementById('formPanel').classList.add('hidden');
+  setTimeout(function(){showResult(myStar)},950);
+}
+document.getElementById('hangBtn').addEventListener('click',function(){
+  var w=wishInput.value.trim();
+  if(!w){wishInput.focus();wishInput.placeholder='소원을 한 줄 써주세요';return}
+  hang(w,false);
+});
+wishInput.addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('hangBtn').click()});
+document.getElementById('againBtn').addEventListener('click',function(){
+  myStar=null;document.getElementById('resultPanel').style.display='none';
+  document.getElementById('formPanel').classList.remove('hidden');
+  wishInput.value='';wishInput.focus();
+  try{history.replaceState(null,'',location.pathname)}catch(e){}
+});
+function shareText(){
+  return '⭐ 내 2027년 소원별 제2027-'+myStar.no+'호\n“'+myStar.wish+'”\n'+myStar.dir+' · '+myStar.grade+' (밝기 '+myStar.bright.toFixed(1)+'%)\n너도 소원 걸어봐 👇';
+}
+function shareUrl(){return location.origin+location.pathname+'?w='+encodeURIComponent(myStar.wish)}
+document.getElementById('shareBtn').addEventListener('click',function(){
+  var btn=this,text=shareText(),url=shareUrl();
+  if(navigator.share){navigator.share({title:'소원별',text:text,url:url}).catch(function(){})}
+  else if(navigator.clipboard){navigator.clipboard.writeText(text+'\n'+url).then(function(){
+    btn.textContent='복사됐어요 ✓';setTimeout(function(){btn.textContent='공유하기'},1600)})}
+});
+document.getElementById('cardBtn').addEventListener('click',function(){
+  var c=document.createElement('canvas');c.width=1080;c.height=1350;var x=c.getContext('2d');
+  var g=x.createLinearGradient(0,0,0,1350);g.addColorStop(0,'#0a1030');g.addColorStop(1,'#232e63');
+  x.fillStyle=g;x.fillRect(0,0,1080,1350);
+  var rand=rng(2027);x.fillStyle='#fff';
+  for(var i=0;i<220;i++){x.globalAlpha=0.25+rand()*0.7;x.beginPath();x.arc(rand()*1080,rand()*1350,rand()*2.6+0.6,0,6.29);x.fill()}
+  x.globalAlpha=1;
+  // big star
+  x.save();x.translate(540,430);x.fillStyle='hsl('+myStar.hue+',100%,66%)';x.shadowColor='#ffd94d';x.shadowBlur=70;
+  x.beginPath();for(var k=0;k<10;k++){var ang=-Math.PI/2+k*Math.PI/5,rad=k%2?62:140;
+    var px=Math.cos(ang)*rad,py=Math.sin(ang)*rad;if(k===0)x.moveTo(px,py);else x.lineTo(px,py)}
+  x.closePath();x.fill();x.restore();
+  x.textAlign='center';x.fillStyle='#cfd8ff';x.font='700 44px sans-serif';
+  x.fillText('2027년 소원별 제2027-'+myStar.no+'호',540,700);
+  x.fillStyle='#fff';x.font='800 64px sans-serif';
+  var words=myStar.wish.split(' '),line='',lines=[];
+  for(var w=0;w<words.length;w++){if((line+' '+words[w]).trim().length>14){lines.push(line.trim());line=words[w]}else line+=' '+words[w]}
+  if(line.trim())lines.push(line.trim());
+  lines.forEach(function(l,idx){x.fillText('“'+l+(idx===lines.length-1?'”':''),540,800+idx*84)});
+  x.fillStyle='#ffd94d';x.font='700 42px sans-serif';
+  x.fillText(myStar.dir+' · '+myStar.grade+' · 밝기 '+myStar.bright.toFixed(1)+'%',540,800+lines.length*84+50);
+  x.fillStyle='#8b96c4';x.font='400 34px sans-serif';
+  x.fillText('tha96008.github.io/apps/sowon-byeol',540,1240);
+  var a=document.createElement('a');a.download='소원별-2027-'+myStar.no+'.png';a.href=c.toDataURL('image/png');a.click();
+});
+// shared link: same wish -> same star
+var m=location.search.match(/[?&]w=([^&]+)/);
+if(m){try{var w=decodeURIComponent(m[1]).slice(0,30);if(w)hang(w,true)}catch(e){}}
+})();
+</script>
+</body>
+</html>
