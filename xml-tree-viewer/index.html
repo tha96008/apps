@@ -1,0 +1,4110 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>XML 트리 뷰어 — K앱박스</title>
+  <meta name="description" content=".xml, .xsd, .xsl, .svg 파일을 브라우저에서 안전하게 열어 계층 구조로 탐색하고, 검색·포맷팅·JSON/CSV 변환까지 처리하는 무료 도구.">
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SKQZEFH4ZR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-SKQZEFH4ZR', { anonymize_ip: true });
+  </script>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-alt: #f0f2f5;
+      --surface-hover: #e9edf2;
+      --border: #d8dee6;
+      --border-strong: #bcc5d1;
+      --text: #1b222c;
+      --text-secondary: #4a5565;
+      --text-muted: #667385;
+      --primary: #1d5fd1;
+      --primary-hover: #174ead;
+      --primary-soft: #e8f0fe;
+      --danger: #c62828;
+      --danger-soft: #fdecec;
+      --warning: #9a5b00;
+      --warning-soft: #fff4e0;
+      --success: #166534;
+      --success-soft: #e7f6ec;
+      --node-element: #1d4ed8;
+      --node-attr: #7c3aed;
+      --node-text: #15803d;
+      --node-comment: #64748b;
+      --node-cdata: #b45309;
+      --node-pi: #0f766e;
+      --highlight-bg: #fef08a;
+      --highlight-text: #1b222c;
+      --radius: 8px;
+      --radius-sm: 6px;
+      --shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #11161d;
+      --surface: #18202a;
+      --surface-alt: #1f2936;
+      --surface-hover: #283445;
+      --border: #2e3b4e;
+      --border-strong: #43536b;
+      --text: #edf2f7;
+      --text-secondary: #c2ccd8;
+      --text-muted: #93a1b3;
+      --primary: #5b9bff;
+      --primary-hover: #7cb0ff;
+      --primary-soft: #1c2f4a;
+      --danger: #f87171;
+      --danger-soft: #3b1c20;
+      --warning: #fbbf24;
+      --warning-soft: #3a2b12;
+      --success: #4ade80;
+      --success-soft: #143322;
+      --node-element: #7db4ff;
+      --node-attr: #c4b5fd;
+      --node-text: #86efac;
+      --node-comment: #94a3b8;
+      --node-cdata: #fcd34d;
+      --node-pi: #5eead4;
+      --highlight-bg: #713f12;
+      --highlight-text: #fef9c3;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100%;
+      overflow-x: hidden;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .app-shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    /* Header */
+    .app-header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .brand-group {
+      min-width: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-hover);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-sm {
+      min-height: 30px;
+      padding: 4px 9px;
+      font-size: 12px;
+    }
+
+    .btn-ghost {
+      border-color: transparent;
+      background: transparent;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface-hover);
+      border-color: var(--border);
+    }
+
+    /* Dropzone */
+    .dropzone {
+      background: var(--surface);
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius);
+      padding: 24px 18px;
+      text-align: center;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dropzone.is-dragover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .dropzone.is-compact {
+      flex-direction: row;
+      justify-content: space-between;
+      text-align: left;
+      padding: 12px 16px;
+      border-width: 1px;
+      border-style: dashed;
+    }
+
+    .dropzone-copy {
+      min-width: 0;
+    }
+
+    .dropzone-main {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .dropzone.is-compact .dropzone-main {
+      font-size: 13px;
+    }
+
+    .dropzone-sub {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .dropzone-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    /* Status / Alert banner */
+    .status-banner {
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      overflow-wrap: anywhere;
+    }
+
+    .status-banner[data-type="error"] {
+      background: var(--danger-soft);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .status-banner[data-type="warning"] {
+      background: var(--warning-soft);
+      border-color: var(--warning);
+      color: var(--warning);
+    }
+
+    .status-banner[data-type="success"] {
+      background: var(--success-soft);
+      border-color: var(--success);
+      color: var(--success);
+    }
+
+    .status-banner[data-type="info"] {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--text);
+    }
+
+    /* Empty State */
+    .empty-state {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--text-secondary);
+    }
+
+    .empty-state p {
+      margin: 0;
+      font-size: 14px;
+    }
+
+    /* Active File Bar */
+    .active-file-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .active-file-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .active-file-name {
+      font-weight: 700;
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+
+    .encoding-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .encoding-controls label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .badge-primary {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .badge-success {
+      background: var(--success-soft);
+      border-color: var(--success);
+      color: var(--success);
+    }
+
+    .badge-danger {
+      background: var(--danger-soft);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .badge-warning {
+      background: var(--warning-soft);
+      border-color: var(--warning);
+      color: var(--warning);
+    }
+
+    /* Mobile Panel Switcher */
+    .mobile-tabs {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .mobile-tab-btn {
+      flex: 1;
+      min-height: 38px;
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .mobile-tab-btn[aria-selected="true"] {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    /* 3-Column Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+      min-width: 0;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .panel-header {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .panel-body {
+      padding: 12px 14px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* File List */
+    .file-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .file-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 8px;
+      background: var(--surface-alt);
+      min-width: 0;
+    }
+
+    .file-item.is-active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .file-select-btn {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      background: transparent;
+      text-align: left;
+      cursor: pointer;
+      padding: 2px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .file-item-name {
+      font-size: 13px;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      display: block;
+    }
+
+    .file-item-sub {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .file-remove-btn {
+      min-width: 28px;
+      min-height: 28px;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .file-remove-btn:hover {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .stat-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      min-width: 0;
+    }
+
+    .stat-label {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 2px;
+      overflow-wrap: anywhere;
+    }
+
+    /* Form Controls */
+    .input, .select {
+      min-height: 34px;
+      padding: 5px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      max-width: 100%;
+    }
+
+    .search-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .search-row .input {
+      flex: 1;
+      min-width: 140px;
+    }
+
+    .search-options {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .search-status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-secondary);
+      padding: 6px 8px;
+      background: var(--surface-alt);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+
+    .search-results-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-height: 150px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+    }
+
+    .search-result-btn {
+      width: 100%;
+      border: 0;
+      border-bottom: 1px solid var(--border);
+      background: transparent;
+      padding: 6px 10px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 12px;
+    }
+
+    .search-result-btn:last-child {
+      border-bottom: 0;
+    }
+
+    .search-result-btn:hover,
+    .search-result-btn.is-current {
+      background: var(--primary-soft);
+    }
+
+    .search-result-path {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      overflow-wrap: anywhere;
+    }
+
+    .search-result-preview {
+      overflow-wrap: anywhere;
+      color: var(--text);
+    }
+
+    /* Tree Container */
+    .tree-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tree-viewport {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+      min-height: 360px;
+      max-height: 620px;
+      overflow: auto;
+      padding: 6px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+
+    .tree-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .tree-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 4px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+      min-width: 0;
+      border: 1px solid transparent;
+    }
+
+    .tree-row:hover {
+      background: var(--surface-hover);
+    }
+
+    .tree-row[aria-selected="true"] {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+    }
+
+    .tree-row.is-match {
+      background: var(--highlight-bg);
+      color: var(--highlight-text);
+    }
+
+    .tree-row.is-match[aria-selected="true"] {
+      outline: 2px solid var(--primary);
+    }
+
+    .tree-toggle {
+      width: 22px;
+      height: 22px;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      padding: 0;
+    }
+
+    .tree-toggle:hover {
+      background: var(--border);
+    }
+
+    .tree-toggle-spacer {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+      display: inline-block;
+    }
+
+    .tree-label {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .node-kind-tag {
+      font-family: var(--font-sans);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid currentColor;
+      flex-shrink: 0;
+    }
+
+    .node-kind-element { color: var(--node-element); }
+    .node-kind-attribute { color: var(--node-attr); }
+    .node-kind-text { color: var(--node-text); }
+    .node-kind-comment { color: var(--node-comment); }
+    .node-kind-cdata { color: var(--node-cdata); }
+    .node-kind-pi { color: var(--node-pi); }
+
+    .node-name {
+      font-weight: 700;
+    }
+
+    .node-meta {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .node-snippet {
+      color: var(--text-secondary);
+    }
+
+    /* Right Panel Tabs */
+    .tab-list {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .tab-btn {
+      flex: 1 1 auto;
+      min-height: 34px;
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    /* Detail Panel */
+    .detail-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .detail-row {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      min-width: 0;
+    }
+
+    .detail-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .detail-value {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+      margin: 0;
+    }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    th, td {
+      padding: 7px 9px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+      overflow-wrap: anywhere;
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    /* Code output */
+    .code-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .code-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .code-output {
+      margin: 0;
+      padding: 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      max-height: 460px;
+      overflow: auto;
+    }
+
+    .helper-note {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-secondary);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+    }
+
+    .csv-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .csv-select-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .csv-select-row select {
+      flex: 1;
+      min-width: 160px;
+    }
+
+    /* Self-test panel */
+    .selftest-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .selftest-summary {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .selftest-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .selftest-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      background: var(--surface-alt);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12.5px;
+      min-width: 0;
+    }
+
+    .selftest-item-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .selftest-item-msg {
+      font-size: 12px;
+      color: var(--text-secondary);
+      overflow-wrap: anywhere;
+    }
+
+    /* Bottom Promo Cards */
+    .promo-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .promo-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .promo-info {
+      min-width: 0;
+    }
+
+    .promo-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .promo-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .promo-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    /* Footer */
+    .app-footer {
+      text-align: center;
+      padding: 8px 0 18px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 560px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      max-height: 85vh;
+    }
+
+    .modal-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+    }
+
+    .fallback-textarea {
+      width: 100%;
+      min-height: 200px;
+      padding: 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      resize: vertical;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1120px) {
+      .workspace {
+        grid-template-columns: 260px minmax(0, 1fr);
+      }
+      .panel-detail {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 780px) {
+      .app-shell {
+        padding: 10px;
+        gap: 10px;
+      }
+      .app-header {
+        padding: 12px 14px;
+      }
+      .dropzone.is-compact {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: left;
+      }
+      .mobile-tabs {
+        display: flex;
+      }
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .workspace[data-mobile-pane="files"] .panel-tree,
+      .workspace[data-mobile-pane="files"] .panel-detail {
+        display: none;
+      }
+      .workspace[data-mobile-pane="tree"] .panel-files,
+      .workspace[data-mobile-pane="tree"] .panel-detail {
+        display: none;
+      }
+      .workspace[data-mobile-pane="detail"] .panel-files,
+      .workspace[data-mobile-pane="detail"] .panel-tree {
+        display: none;
+      }
+      .selftest-list,
+      .promo-grid {
+        grid-template-columns: 1fr;
+      }
+      .promo-card {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .btn {
+        min-height: 40px;
+      }
+      .btn-sm {
+        min-height: 34px;
+      }
+    }
+  </style>
+</head><body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand-group">
+        <h1 class="brand-title">XML 트리 뷰어</h1>
+        <p class="brand-sub">복잡한 XML 파일을 한눈에 탐색하고 변환하세요</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="toggleSelfTestBtn" class="btn" aria-expanded="false" aria-controls="selfTestPanel">자가 테스트</button>
+        <button type="button" id="themeToggleBtn" class="btn" aria-label="테마 전환">다크 모드</button>
+      </div>
+    </header>
+
+    <section id="dropzone" class="dropzone" aria-label="파일 업로드 영역">
+      <div class="dropzone-copy">
+        <p class="dropzone-main">XML 계열 파일을 여기에 놓거나 파일을 선택하세요. 파일은 내 브라우저 안에서만 처리되며 서버로 전송되지 않습니다.</p>
+        <p class="dropzone-sub">XML · XSD · XSL · SVG 지원 | 한글 인코딩 자동 판별 | 트리 탐색 · 검색 · 변환</p>
+      </div>
+      <div class="dropzone-actions">
+        <input type="file" id="fileInput" class="sr-only" accept=".xml,.xsd,.xsl,.svg,application/xml,text/xml" multiple aria-label="XML 파일 선택">
+        <button type="button" id="selectFileBtn" class="btn btn-primary">파일 선택</button>
+      </div>
+    </section>
+
+    <div id="statusBanner" class="status-banner hidden" role="status" aria-live="polite" data-type="info">
+      <span id="statusBannerText"></span>
+      <button type="button" id="statusCloseBtn" class="btn btn-sm btn-ghost" aria-label="알림 닫기">닫기</button>
+    </div>
+
+    <section id="emptyState" class="empty-state" aria-label="빈 상태 안내">
+      <p>아직 열린 파일이 없습니다. XML 파일을 선택하거나 이 영역에 끌어다 놓으세요.</p>
+    </section>
+
+    <section id="activeFileBar" class="active-file-bar hidden" aria-label="현재 작업 파일 정보">
+      <div class="active-file-meta">
+        <span id="activeFileTypeBadge" class="badge badge-primary">XML</span>
+        <span id="activeFileName" class="active-file-name"></span>
+        <span id="detectedEncodingBadge" class="badge">자동 판별: -</span>
+        <span id="selectedEncodingBadge" class="badge hidden">선택: -</span>
+      </div>
+      <div class="encoding-controls">
+        <label for="encodingSelect">인코딩</label>
+        <select id="encodingSelect" class="select" aria-label="인코딩 선택">
+          <option value="auto">자동</option>
+          <option value="utf-8">UTF-8</option>
+          <option value="utf-8-bom">UTF-8 BOM</option>
+          <option value="euc-kr">CP949/EUC-KR</option>
+          <option value="utf-16le">UTF-16LE</option>
+          <option value="utf-16be">UTF-16BE</option>
+          <option value="windows-1252">Windows-1252</option>
+        </select>
+      </div>
+    </section>
+
+    <nav id="mobileTabs" class="mobile-tabs hidden" role="tablist" aria-label="모바일 패널 전환">
+      <button type="button" class="mobile-tab-btn" role="tab" data-mobile-target="files" aria-selected="false">파일 · 정보</button>
+      <button type="button" class="mobile-tab-btn" role="tab" data-mobile-target="tree" aria-selected="true">XML 트리</button>
+      <button type="button" class="mobile-tab-btn" role="tab" data-mobile-target="detail" aria-selected="false">상세 · 변환</button>
+    </nav>
+
+    <main id="workspace" class="workspace hidden" data-mobile-pane="tree">
+      <!-- Left Panel: Files & Stats -->
+      <aside class="panel panel-files" aria-label="열린 파일 목록 및 문서 통계">
+        <div class="panel-header">
+          <h2 class="panel-title">열린 파일 (<span id="fileCountLabel">0</span>)</h2>
+          <button type="button" id="clearAllFilesBtn" class="btn btn-sm">목록 비우기</button>
+        </div>
+        <div class="panel-body">
+          <ul id="fileList" class="file-list" aria-label="파일 목록"></ul>
+
+          <div>
+            <h3 class="panel-title" style="margin-bottom: 8px;">문서 정보</h3>
+            <div class="stats-grid">
+              <div class="stat-card">
+                <span class="stat-label">확장자</span>
+                <span id="statExt" class="stat-value">-</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">원본 크기</span>
+                <span id="statSize" class="stat-value">-</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">적용 인코딩</span>
+                <span id="statEncoding" class="stat-value">-</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">루트 요소</span>
+                <span id="statRoot" class="stat-value">-</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">전체 노드</span>
+                <span id="statTotalNodes" class="stat-value">0</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">요소 / 속성</span>
+                <span id="statElemAttr" class="stat-value">0 / 0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center Panel: XML Tree & Search -->
+      <section class="panel panel-tree" aria-label="XML 트리 탐색">
+        <div class="panel-header">
+          <h2 class="panel-title">XML 트리</h2>
+          <div class="tree-toolbar">
+            <button type="button" id="expandAllBtn" class="btn btn-sm">전체 펼치기</button>
+            <button type="button" id="collapseAllBtn" class="btn btn-sm">전체 접기</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="search-box">
+            <div class="search-row">
+              <label for="searchInput" class="sr-only">노드 검색어 입력</label>
+              <input type="text" id="searchInput" class="input" placeholder="요소명, 속성, 텍스트 검색..." autocomplete="off">
+              <button type="button" id="searchClearBtn" class="btn btn-sm">초기화</button>
+            </div>
+            <div class="search-options">
+              <label class="checkbox-label">
+                <input type="checkbox" id="searchCaseSensitive">
+                <span>대소문자 구분</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="searchRegex">
+                <span>정규식</span>
+              </label>
+              <label for="nodeTypeFilter">유형</label>
+              <select id="nodeTypeFilter" class="select" aria-label="노드 유형 필터">
+                <option value="all">전체</option>
+                <option value="element">요소</option>
+                <option value="attribute">속성</option>
+                <option value="text">텍스트</option>
+                <option value="comment">주석</option>
+                <option value="cdata">CDATA</option>
+              </select>
+            </div>
+            <div id="searchErrorBox" class="status-banner hidden" data-type="error" role="alert"></div>
+            <div id="searchStatusBar" class="search-status-bar hidden">
+              <span id="searchCountText">결과 0건</span>
+              <div class="code-actions">
+                <button type="button" id="searchPrevBtn" class="btn btn-sm" aria-label="이전 검색 결과">이전</button>
+                <button type="button" id="searchNextBtn" class="btn btn-sm" aria-label="다음 검색 결과">다음</button>
+              </div>
+            </div>
+            <ul id="searchResultsList" class="search-results-list hidden" aria-label="검색 결과 목록"></ul>
+          </div>
+
+          <div id="treeErrorNotice" class="status-banner hidden" data-type="error" role="alert"></div>
+
+          <div id="treeViewport" class="tree-viewport" role="tree" aria-label="XML 계층 트리" tabindex="0"></div>
+
+          <div id="treeRenderNotice" class="search-status-bar hidden">
+            <span id="treeRenderNoticeText"></span>
+            <button type="button" id="loadMoreTreeBtn" class="btn btn-sm">더 보기</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Panel: Detail & Converters -->
+      <section class="panel panel-detail" aria-label="노드 상세 및 변환">
+        <div class="panel-header">
+          <div class="tab-list" role="tablist" aria-label="상세 및 변환 탭">
+            <button type="button" class="tab-btn" role="tab" id="tabBtnDetail" data-tab="detail" aria-selected="true" aria-controls="tabPanelDetail">노드 상세</button>
+            <button type="button" class="tab-btn" role="tab" id="tabBtnXml" data-tab="xml" aria-selected="false" aria-controls="tabPanelXml">XML 포맷</button>
+            <button type="button" class="tab-btn" role="tab" id="tabBtnJson" data-tab="json" aria-selected="false" aria-controls="tabPanelJson">JSON 변환</button>
+            <button type="button" class="tab-btn" role="tab" id="tabBtnCsv" data-tab="csv" aria-selected="false" aria-controls="tabPanelCsv">CSV 변환</button>
+          </div>
+        </div>
+
+        <div class="panel-body">
+          <!-- Tab 1: Node Detail -->
+          <div id="tabPanelDetail" role="tabpanel" aria-labelledby="tabBtnDetail">
+            <div id="detailEmptyNote" class="helper-note">트리에서 노드를 선택하면 이름, 유형, XPath, 네임스페이스, 속성, 텍스트를 확인할 수 있습니다.</div>
+            <div id="detailContent" class="detail-grid hidden">
+              <div class="detail-row">
+                <div class="detail-label">
+                  <span>노드 이름 · 유형</span>
+                  <span id="detailTypeBadge" class="badge">요소</span>
+                </div>
+                <p id="detailName" class="detail-value">-</p>
+              </div>
+              <div class="detail-row">
+                <div class="detail-label">
+                  <span>경로 (XPath)</span>
+                  <button type="button" id="copyXPathBtn" class="btn btn-sm">경로 복사</button>
+                </div>
+                <p id="detailXPath" class="detail-value">-</p>
+              </div>
+              <div id="detailNsRow" class="detail-row hidden">
+                <div class="detail-label"><span>네임스페이스</span></div>
+                <p id="detailNs" class="detail-value">-</p>
+              </div>
+              <div class="detail-row">
+                <div class="detail-label"><span>자식 노드 수</span></div>
+                <p id="detailChildCount" class="detail-value">0</p>
+              </div>
+              <div id="detailAttrsSection" class="detail-row hidden">
+                <div class="detail-label"><span>속성 (<span id="detailAttrCount">0</span>)</span></div>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>이름</th>
+                        <th>값</th>
+                      </tr>
+                    </thead>
+                    <tbody id="detailAttrsBody"></tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="detail-row">
+                <div class="detail-label">
+                  <span>텍스트 내용</span>
+                  <button type="button" id="copyNodeTextBtn" class="btn btn-sm">원문 복사</button>
+                </div>
+                <p id="detailText" class="detail-value">-</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 2: XML Formatting -->
+          <div id="tabPanelXml" class="hidden" role="tabpanel" aria-labelledby="tabBtnXml">
+            <div class="code-toolbar" style="margin-bottom: 10px;">
+              <div class="code-actions" role="group" aria-label="XML 보기 모드">
+                <button type="button" id="xmlModeFormattedBtn" class="btn btn-sm btn-primary" aria-pressed="true">포맷팅 보기</button>
+                <button type="button" id="xmlModeRawBtn" class="btn btn-sm" aria-pressed="false">원본 보기</button>
+              </div>
+              <div class="code-actions">
+                <button type="button" id="copyXmlBtn" class="btn btn-sm">복사</button>
+                <button type="button" id="downloadXmlBtn" class="btn btn-sm btn-primary">.xml 다운로드</button>
+              </div>
+            </div>
+            <pre id="xmlOutputCode" class="code-output"></pre>
+          </div>
+
+          <!-- Tab 3: JSON Conversion -->
+          <div id="tabPanelJson" class="hidden" role="tabpanel" aria-labelledby="tabBtnJson">
+            <p class="helper-note" style="margin-bottom: 10px;">변환 규칙: 속성은 <strong>@속성명</strong>, 텍스트는 <strong>#text</strong>, 동일 이름 반복 요소는 <strong>배열</strong>로 변환합니다.</p>
+            <div class="code-toolbar" style="margin-bottom: 10px;">
+              <span id="jsonMetaLabel" class="badge">JSON</span>
+              <div class="code-actions">
+                <button type="button" id="copyJsonBtn" class="btn btn-sm">복사</button>
+                <button type="button" id="downloadJsonBtn" class="btn btn-sm btn-primary">.json 다운로드</button>
+              </div>
+            </div>
+            <pre id="jsonOutputCode" class="code-output"></pre>
+          </div>
+
+          <!-- Tab 4: CSV Conversion -->
+          <div id="tabPanelCsv" class="hidden" role="tabpanel" aria-labelledby="tabBtnCsv">
+            <div class="csv-controls">
+              <div class="csv-select-row">
+                <label for="csvElementSelect" style="font-size: 12px; font-weight: 600;">반복 요소</label>
+                <select id="csvElementSelect" class="select" aria-label="CSV 변환 대상 반복 요소"></select>
+                <button type="button" id="csvAutoDetectBtn" class="btn btn-sm">자동 탐지</button>
+              </div>
+              <p class="helper-note">UTF-8 BOM, CRLF 줄바꿈, RFC 4180 이스케이프 및 스프레드시트 수식 주입 방어(=, +, -, @ 등 앞 작은따옴표 처리)가 적용됩니다.</p>
+              <div id="csvNoticeBox" class="status-banner hidden" data-type="warning"></div>
+              <div id="csvOutputWrap" class="hidden">
+                <div class="code-toolbar" style="margin-bottom: 8px;">
+                  <span id="csvMetaLabel" class="badge">0행 × 0열</span>
+                  <div class="code-actions">
+                    <button type="button" id="copyCsvBtn" class="btn btn-sm">복사</button>
+                    <button type="button" id="downloadCsvBtn" class="btn btn-sm btn-primary">.csv 다운로드</button>
+                  </div>
+                </div>
+                <div class="table-wrap" style="max-height: 240px; overflow: auto; margin-bottom: 10px;">
+                  <table>
+                    <thead id="csvPreviewHead"></thead>
+                    <tbody id="csvPreviewBody"></tbody>
+                  </table>
+                </div>
+                <pre id="csvOutputCode" class="code-output" style="max-height: 200px;"></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Built-in Self-Test Panel -->
+    <section id="selfTestPanel" class="selftest-panel hidden" aria-label="내장 자가 테스트">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">내장 실행형 자가 테스트</h2>
+        </div>
+        <div class="code-actions">
+          <span id="selfTestSummary" class="selftest-summary">12개 중 성공 0개 / 실패 0개</span>
+          <button type="button" id="runSelfTestBtn" class="btn btn-sm btn-primary">자가 테스트 실행</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <p class="helper-note">메모리 내 합성 데이터로 인코딩 판별, XML 파싱, JSON/CSV 변환, 보안 방어 로직을 실제 실행해 검증합니다.</p>
+        <ul id="selfTestList" class="selftest-list" aria-label="자가 테스트 결과 목록"></ul>
+      </div>
+    </section>
+
+    <!-- Standard Bottom 2 Cards -->
+    <section class="promo-grid" aria-label="추천 및 응원">
+      <div class="promo-card">
+        <div class="promo-info">
+          <div class="promo-title-row">
+            <h2 class="promo-title">Buy Me a Coffee</h2>
+          </div>
+          <p class="promo-desc">이 도구가 도움이 되셨나요? 커피 한 잔으로 응원해 주세요.</p>
+        </div>
+        <a href="https://www.buymeacoffee.com/kappbox" class="btn btn-primary" target="_blank" rel="noopener noreferrer">커피 응원하기</a>
+      </div>
+
+      <div class="promo-card">
+        <div class="promo-info">
+          <div class="promo-title-row">
+            <h2 class="promo-title">돋보기</h2>
+            <span class="badge badge-success">무료</span>
+          </div>
+          <p class="promo-desc">맥에서 파일과 폴더를 빠르게 찾는 무료 검색 앱입니다.</p>
+        </div>
+        <a href="https://kappbox.gumroad.com/l/dotbogi" class="btn btn-primary" target="_blank" rel="noopener noreferrer">무료 받기</a>
+      </div>
+    </section>
+
+    <footer class="app-footer">© K앱박스</footer>
+  </div>
+
+  <!-- Clipboard Fallback Modal -->
+  <div id="clipboardModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="clipboardModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="clipboardModalTitle" class="modal-title">직접 복사하기</h2>
+        <button type="button" id="clipboardModalCloseBtn" class="btn btn-sm" aria-label="복사 창 닫기">닫기</button>
+      </div>
+      <div class="modal-body">
+        <p class="helper-note">브라우저 클립보드 자동 복사가 제한되었습니다. 아래 내용을 선택해 복사(Ctrl+C / Cmd+C)해 주세요.</p>
+        <label for="clipboardFallbackTextarea" class="sr-only">복사할 텍스트</label>
+        <textarea id="clipboardFallbackTextarea" class="fallback-textarea" readonly></textarea>
+      </div>
+    </div>
+  </div><script>
+    (function () {
+      'use strict';
+
+      var MAX_FILE_SIZE = 20 * 1024 * 1024;
+      var MAX_NODES = 100000;
+      var MAX_DEPTH = 256;
+      var INITIAL_TREE_RENDER_LIMIT = 400;
+      var TREE_RENDER_STEP = 400;
+      var SUPPORTED_EXTENSIONS = ['xml', 'xsd', 'xsl', 'svg'];
+      var THEME_STORAGE_KEY = 'kappbox-theme';
+      var BLOCKED_LINK_SCHEMES = ['javascript:', 'data:', 'vbscript:', 'file:', 'blob:'];
+
+      var ENCODING_LABELS = {
+        'auto': '자동',
+        'utf-8': 'UTF-8',
+        'utf-8-bom': 'UTF-8 BOM',
+        'euc-kr': 'CP949/EUC-KR',
+        'utf-16le': 'UTF-16LE',
+        'utf-16be': 'UTF-16BE',
+        'windows-1252': 'Windows-1252'
+      };
+
+      var NODE_TYPE_LABELS = {
+        element: '요소',
+        attribute: '속성',
+        text: '텍스트',
+        comment: '주석',
+        cdata: 'CDATA',
+        pi: '처리 명령'
+      };
+
+      var state = {
+        files: [],
+        activeFileId: null,
+        nextFileSeq: 1,
+        activeTab: 'detail',
+        xmlViewMode: 'formatted',
+        mobilePane: 'tree',
+        treeRenderLimit: INITIAL_TREE_RENDER_LIMIT,
+        search: {
+          query: '',
+          caseSensitive: false,
+          useRegex: false,
+          nodeType: 'all',
+          matches: [],
+          currentIndex: -1,
+          error: ''
+        },
+        csvSelectedGroupKey: ''
+      };
+
+      var dom = {
+        toggleSelfTestBtn: document.getElementById('toggleSelfTestBtn'),
+        selfTestPanel: document.getElementById('selfTestPanel'),
+        selfTestSummary: document.getElementById('selfTestSummary'),
+        runSelfTestBtn: document.getElementById('runSelfTestBtn'),
+        selfTestList: document.getElementById('selfTestList'),
+        themeToggleBtn: document.getElementById('themeToggleBtn'),
+
+        dropzone: document.getElementById('dropzone'),
+        fileInput: document.getElementById('fileInput'),
+        selectFileBtn: document.getElementById('selectFileBtn'),
+
+        statusBanner: document.getElementById('statusBanner'),
+        statusBannerText: document.getElementById('statusBannerText'),
+        statusCloseBtn: document.getElementById('statusCloseBtn'),
+        emptyState: document.getElementById('emptyState'),
+
+        activeFileBar: document.getElementById('activeFileBar'),
+        activeFileTypeBadge: document.getElementById('activeFileTypeBadge'),
+        activeFileName: document.getElementById('activeFileName'),
+        detectedEncodingBadge: document.getElementById('detectedEncodingBadge'),
+        selectedEncodingBadge: document.getElementById('selectedEncodingBadge'),
+        encodingSelect: document.getElementById('encodingSelect'),
+
+        mobileTabs: document.getElementById('mobileTabs'),
+        workspace: document.getElementById('workspace'),
+
+        fileCountLabel: document.getElementById('fileCountLabel'),
+        clearAllFilesBtn: document.getElementById('clearAllFilesBtn'),
+        fileList: document.getElementById('fileList'),
+        statExt: document.getElementById('statExt'),
+        statSize: document.getElementById('statSize'),
+        statEncoding: document.getElementById('statEncoding'),
+        statRoot: document.getElementById('statRoot'),
+        statTotalNodes: document.getElementById('statTotalNodes'),
+        statElemAttr: document.getElementById('statElemAttr'),
+
+        expandAllBtn: document.getElementById('expandAllBtn'),
+        collapseAllBtn: document.getElementById('collapseAllBtn'),
+        searchInput: document.getElementById('searchInput'),
+        searchClearBtn: document.getElementById('searchClearBtn'),
+        searchCaseSensitive: document.getElementById('searchCaseSensitive'),
+        searchRegex: document.getElementById('searchRegex'),
+        nodeTypeFilter: document.getElementById('nodeTypeFilter'),
+        searchErrorBox: document.getElementById('searchErrorBox'),
+        searchStatusBar: document.getElementById('searchStatusBar'),
+        searchCountText: document.getElementById('searchCountText'),
+        searchPrevBtn: document.getElementById('searchPrevBtn'),
+        searchNextBtn: document.getElementById('searchNextBtn'),
+        searchResultsList: document.getElementById('searchResultsList'),
+        treeErrorNotice: document.getElementById('treeErrorNotice'),
+        treeViewport: document.getElementById('treeViewport'),
+        treeRenderNotice: document.getElementById('treeRenderNotice'),
+        treeRenderNoticeText: document.getElementById('treeRenderNoticeText'),
+        loadMoreTreeBtn: document.getElementById('loadMoreTreeBtn'),
+
+        tabPanels: {
+          detail: document.getElementById('tabPanelDetail'),
+          xml: document.getElementById('tabPanelXml'),
+          json: document.getElementById('tabPanelJson'),
+          csv: document.getElementById('tabPanelCsv')
+        },
+        detailEmptyNote: document.getElementById('detailEmptyNote'),
+        detailContent: document.getElementById('detailContent'),
+        detailTypeBadge: document.getElementById('detailTypeBadge'),
+        detailName: document.getElementById('detailName'),
+        copyXPathBtn: document.getElementById('copyXPathBtn'),
+        detailXPath: document.getElementById('detailXPath'),
+        detailNsRow: document.getElementById('detailNsRow'),
+        detailNs: document.getElementById('detailNs'),
+        detailChildCount: document.getElementById('detailChildCount'),
+        detailAttrsSection: document.getElementById('detailAttrsSection'),
+        detailAttrCount: document.getElementById('detailAttrCount'),
+        detailAttrsBody: document.getElementById('detailAttrsBody'),
+        copyNodeTextBtn: document.getElementById('copyNodeTextBtn'),
+        detailText: document.getElementById('detailText'),
+
+        xmlModeFormattedBtn: document.getElementById('xmlModeFormattedBtn'),
+        xmlModeRawBtn: document.getElementById('xmlModeRawBtn'),
+        copyXmlBtn: document.getElementById('copyXmlBtn'),
+        downloadXmlBtn: document.getElementById('downloadXmlBtn'),
+        xmlOutputCode: document.getElementById('xmlOutputCode'),
+
+        jsonMetaLabel: document.getElementById('jsonMetaLabel'),
+        copyJsonBtn: document.getElementById('copyJsonBtn'),
+        downloadJsonBtn: document.getElementById('downloadJsonBtn'),
+        jsonOutputCode: document.getElementById('jsonOutputCode'),
+
+        csvElementSelect: document.getElementById('csvElementSelect'),
+        csvAutoDetectBtn: document.getElementById('csvAutoDetectBtn'),
+        csvNoticeBox: document.getElementById('csvNoticeBox'),
+        csvOutputWrap: document.getElementById('csvOutputWrap'),
+        csvMetaLabel: document.getElementById('csvMetaLabel'),
+        copyCsvBtn: document.getElementById('copyCsvBtn'),
+        downloadCsvBtn: document.getElementById('downloadCsvBtn'),
+        csvPreviewHead: document.getElementById('csvPreviewHead'),
+        csvPreviewBody: document.getElementById('csvPreviewBody'),
+        csvOutputCode: document.getElementById('csvOutputCode'),
+
+        clipboardModal: document.getElementById('clipboardModal'),
+        clipboardModalCloseBtn: document.getElementById('clipboardModalCloseBtn'),
+        clipboardFallbackTextarea: document.getElementById('clipboardFallbackTextarea')
+      };
+
+      function clearElement(el) {
+        while (el && el.firstChild) {
+          el.removeChild(el.firstChild);
+        }
+      }
+
+      function trackEvent(eventName) {
+        try {
+          if (typeof window.gtag === 'function') {
+            window.gtag('event', eventName);
+          }
+        } catch (err) {
+          // Ignore analytics errors
+        }
+      }
+
+      function showStatus(message, type) {
+        dom.statusBannerText.textContent = message;
+        dom.statusBanner.setAttribute('data-type', type || 'info');
+        dom.statusBanner.classList.remove('hidden');
+      }
+
+      function hideStatus() {
+        dom.statusBanner.classList.add('hidden');
+        dom.statusBannerText.textContent = '';
+      }
+
+      function formatBytes(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+      }
+
+      function getExtension(filename) {
+        var idx = filename.lastIndexOf('.');
+        if (idx < 0 || idx === filename.length - 1) return '';
+        return filename.slice(idx + 1).toLowerCase();
+      }
+
+      function getSafeBaseName(filename) {
+        var ext = getExtension(filename);
+        var base = ext ? filename.slice(0, filename.length - ext.length - 1) : filename;
+        var cleaned = base.replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').trim();
+        return cleaned || 'xml-export';
+      }
+
+      function isBlockedLinkScheme(value) {
+        if (typeof value !== 'string') return false;
+        var normalized = value.replace(/[\x00-\x20]+/g, '').toLowerCase();
+        for (var i = 0; i < BLOCKED_LINK_SCHEMES.length; i++) {
+          if (normalized.indexOf(BLOCKED_LINK_SCHEMES[i]) === 0) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function getActiveFile() {
+        for (var i = 0; i < state.files.length; i++) {
+          if (state.files[i].id === state.activeFileId) {
+            return state.files[i];
+          }
+        }
+        return null;
+      }
+
+      // Theme management (only kappbox-theme in localStorage)
+      function loadTheme() {
+        var saved = 'light';
+        try {
+          var v = window.localStorage.getItem(THEME_STORAGE_KEY);
+          if (v === 'dark' || v === 'light') {
+            saved = v;
+          }
+        } catch (err) {
+          saved = 'light';
+        }
+        applyTheme(saved, false);
+      }
+
+      function applyTheme(theme, persist) {
+        var validTheme = theme === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', validTheme);
+        dom.themeToggleBtn.textContent = validTheme === 'dark' ? '라이트 모드' : '다크 모드';
+        if (persist) {
+          try {
+            window.localStorage.setItem(THEME_STORAGE_KEY, validTheme);
+          } catch (err) {
+            // Storage access blocked; keep working in memory
+          }
+        }
+      }
+
+      // Encoding Detection & Decoding
+      function detectBom(bytes) {
+        if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+          return 'utf-8-bom';
+        }
+        if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) {
+          return 'utf-16le';
+        }
+        if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) {
+          return 'utf-16be';
+        }
+        return null;
+      }
+
+      function tryDecodeStrict(bytes, label, ignoreBOM) {
+        var decoder = new TextDecoder(label, { fatal: true, ignoreBOM: !!ignoreBOM });
+        return decoder.decode(bytes);
+      }
+
+      function decodeBufferAuto(buffer) {
+        var bytes = new Uint8Array(buffer);
+        var bom = detectBom(bytes);
+
+        if (bom === 'utf-8-bom') {
+          var bodyUtf8 = bytes.subarray(3);
+          try {
+            return {
+              ok: true,
+              encoding: 'utf-8-bom',
+              label: ENCODING_LABELS['utf-8-bom'],
+              text: tryDecodeStrict(bodyUtf8, 'utf-8', true)
+            };
+          } catch (err) {
+            return {
+              ok: false,
+              encoding: 'utf-8-bom',
+              label: ENCODING_LABELS['utf-8-bom'],
+              error: '선택한 인코딩으로 문서를 해석할 수 없습니다. 다른 인코딩을 선택해 주세요.'
+            };
+          }
+        }
+
+        if (bom === 'utf-16le') {
+          try {
+            return {
+              ok: true,
+              encoding: 'utf-16le',
+              label: ENCODING_LABELS['utf-16le'],
+              text: tryDecodeStrict(bytes.subarray(2), 'utf-16le', true)
+            };
+          } catch (err) {
+            return {
+              ok: false,
+              encoding: 'utf-16le',
+              label: ENCODING_LABELS['utf-16le'],
+              error: '선택한 인코딩으로 문서를 해석할 수 없습니다. 다른 인코딩을 선택해 주세요.'
+            };
+          }
+        }
+
+        if (bom === 'utf-16be') {
+          try {
+            return {
+              ok: true,
+              encoding: 'utf-16be',
+              label: ENCODING_LABELS['utf-16be'],
+              text: tryDecodeStrict(bytes.subarray(2), 'utf-16be', true)
+            };
+          } catch (err) {
+            return {
+              ok: false,
+              encoding: 'utf-16be',
+              label: ENCODING_LABELS['utf-16be'],
+              error: '선택한 인코딩으로 문서를 해석할 수 없습니다. 다른 인코딩을 선택해 주세요.'
+            };
+          }
+        }
+
+        // 4. Strict UTF-8
+        try {
+          return {
+            ok: true,
+            encoding: 'utf-8',
+            label: ENCODING_LABELS['utf-8'],
+            text: tryDecodeStrict(bytes, 'utf-8', false)
+          };
+        } catch (errUtf8) {
+          // Continue to CP949 / EUC-KR
+        }
+
+        // 5 & 6. CP949 / EUC-KR
+        var krLabels = ['euc-kr', 'x-cp949'];
+        for (var i = 0; i < krLabels.length; i++) {
+          try {
+            var krText = tryDecodeStrict(bytes, krLabels[i], false);
+            return {
+              ok: true,
+              encoding: 'euc-kr',
+              label: ENCODING_LABELS['euc-kr'],
+              text: krText
+            };
+          } catch (errKr) {
+            // Try next candidate
+          }
+        }
+
+        // 7. Windows-1252 fallback
+        try {
+          var winDecoder = new TextDecoder('windows-1252', { fatal: false });
+          return {
+            ok: true,
+            encoding: 'windows-1252',
+            label: ENCODING_LABELS['windows-1252'],
+            text: winDecoder.decode(bytes)
+          };
+        } catch (errWin) {
+          return {
+            ok: false,
+            encoding: 'windows-1252',
+            label: ENCODING_LABELS['windows-1252'],
+            error: '선택한 인코딩으로 문서를 해석할 수 없습니다. 다른 인코딩을 선택해 주세요.'
+          };
+        }
+      }
+
+      function decodeBufferManual(buffer, encoding) {
+        if (encoding === 'auto') {
+          return decodeBufferAuto(buffer);
+        }
+
+        var bytes = new Uint8Array(buffer);
+        var bom = detectBom(bytes);
+
+        try {
+          if (encoding === 'utf-8-bom') {
+            var sliceBom = bom === 'utf-8-bom' ? bytes.subarray(3) : bytes;
+            return {
+              ok: true,
+              encoding: 'utf-8-bom',
+              label: ENCODING_LABELS['utf-8-bom'],
+              text: tryDecodeStrict(sliceBom, 'utf-8', true)
+            };
+          }
+          if (encoding === 'utf-8') {
+            return {
+              ok: true,
+              encoding: 'utf-8',
+              label: ENCODING_LABELS['utf-8'],
+              text: tryDecodeStrict(bytes, 'utf-8', false)
+            };
+          }
+          if (encoding === 'euc-kr') {
+            return {
+              ok: true,
+              encoding: 'euc-kr',
+              label: ENCODING_LABELS['euc-kr'],
+              text: tryDecodeStrict(bytes, 'euc-kr', false)
+            };
+          }
+          if (encoding === 'utf-16le') {
+            var sliceLe = bom === 'utf-16le' ? bytes.subarray(2) : bytes;
+            return {
+              ok: true,
+              encoding: 'utf-16le',
+              label: ENCODING_LABELS['utf-16le'],
+              text: tryDecodeStrict(sliceLe, 'utf-16le', true)
+            };
+          }
+          if (encoding === 'utf-16be') {
+            var sliceBe = bom === 'utf-16be' ? bytes.subarray(2) : bytes;
+            return {
+              ok: true,
+              encoding: 'utf-16be',
+              label: ENCODING_LABELS['utf-16be'],
+              text: tryDecodeStrict(sliceBe, 'utf-16be', true)
+            };
+          }
+          if (encoding === 'windows-1252') {
+            var dec = new TextDecoder('windows-1252', { fatal: false });
+            return {
+              ok: true,
+              encoding: 'windows-1252',
+              label: ENCODING_LABELS['windows-1252'],
+              text: dec.decode(bytes)
+            };
+          }
+        } catch (err) {
+          return {
+            ok: false,
+            encoding: encoding,
+            label: ENCODING_LABELS[encoding] || encoding,
+            error: '선택한 인코딩으로 문서를 해석할 수 없습니다. 다른 인코딩을 선택해 주세요.'
+          };
+        }
+
+        return {
+          ok: false,
+          encoding: encoding,
+          label: encoding,
+          error: '선택한 인코딩으로 문서를 해석할 수 없습니다. 다른 인코딩을 선택해 주세요.'
+        };
+      }
+
+      // XML Parsing & Model Construction
+      function extractXmlDeclaration(rawText) {
+        var trimmed = rawText.replace(/^\uFEFF/, '');
+        var match = trimmed.match(/^\s*(<\?xml[\s\S]*?\?>)/i);
+        return match ? match[1] : '';
+      }
+
+      function findParserError(xmlDoc) {
+        if (!xmlDoc) return '문서 구조가 올바르지 않습니다. XML 구문과 인코딩을 확인해 주세요.';
+        var nsErrors = xmlDoc.getElementsByTagNameNS('http://www.mozilla.org/newlayout/xml/parsererror.xml', 'parsererror');
+        if (nsErrors && nsErrors.length > 0) {
+          return (nsErrors[0].textContent || '').trim() || 'XML 구문 오류가 발견되었습니다.';
+        }
+        var tagErrors = xmlDoc.getElementsByTagName('parsererror');
+        if (tagErrors && tagErrors.length > 0) {
+          return (tagErrors[0].textContent || '').trim() || 'XML 구문 오류가 발견되었습니다.';
+        }
+        if (!xmlDoc.documentElement) {
+          return '루트 요소를 찾을 수 없습니다.';
+        }
+        return null;
+      }
+
+      function parseXmlText(rawText) {
+        var parser = new DOMParser();
+        var xmlDoc = parser.parseFromString(rawText, 'application/xml');
+        var parseErr = findParserError(xmlDoc);
+
+        if (parseErr) {
+          return {
+            ok: false,
+            error: '문서 구조가 올바르지 않습니다. XML 구문과 인코딩을 확인해 주세요.',
+            detail: parseErr
+          };
+        }
+
+        var declaration = extractXmlDeclaration(rawText);
+        var modelResult = buildTreeModel(xmlDoc);
+
+        if (!modelResult.ok) {
+          return modelResult;
+        }
+
+        return {
+          ok: true,
+          doc: xmlDoc,
+          declaration: declaration,
+          rootName: xmlDoc.documentElement ? xmlDoc.documentElement.tagName : '-',
+          roots: modelResult.roots,
+          nodeMap: modelResult.nodeMap,
+          allNodes: modelResult.allNodes,
+          stats: modelResult.stats
+        };
+      }
+
+      function buildTreeModel(xmlDoc) {
+        var nodeMap = Object.create(null);
+        var allNodes = [];
+        var roots = [];
+        var nextId = 1;
+        var totalNodes = 0;
+        var elementCount = 0;
+        var attributeCount = 0;
+        var exceededLimit = false;
+        var exceededDepth = false;
+
+        function createNodeObj(props) {
+          totalNodes++;
+          if (totalNodes > MAX_NODES) {
+            exceededLimit = true;
+            return null;
+          }
+          var id = 'n' + (nextId++);
+          var obj = {
+            id: id,
+            type: props.type,
+            name: props.name || '',
+            value: props.value || '',
+            xpath: props.xpath || '',
+            prefix: props.prefix || '',
+            namespaceURI: props.namespaceURI || '',
+            attributes: props.attributes || [],
+            parentId: props.parentId || null,
+            depth: props.depth || 0,
+            children: [],
+            childElementCount: 0,
+            expanded: props.depth < 2
+          };
+          nodeMap[id] = obj;
+          allNodes.push(obj);
+          return obj;
+        }
+
+        // Iterative traversal stack to avoid call-stack overflow
+        var stack = [];
+        var topChildren = xmlDoc.childNodes;
+        var topTagTotals = Object.create(null);
+        var topTagSeen = Object.create(null);
+        var topCommentTotal = 0;
+        var topCommentSeen = 0;
+        var topPiTotal = 0;
+        var topPiSeen = 0;
+
+        for (var t = 0; t < topChildren.length; t++) {
+          var tc = topChildren[t];
+          if (tc.nodeType === 1) {
+            topTagTotals[tc.tagName] = (topTagTotals[tc.tagName] || 0) + 1;
+          } else if (tc.nodeType === 8) {
+            topCommentTotal++;
+          } else if (tc.nodeType === 7) {
+            topPiTotal++;
+          }
+        }
+
+        var topTasks = [];
+        for (var k = 0; k < topChildren.length; k++) {
+          var cNode = topChildren[k];
+          if (cNode.nodeType === 1) {
+            topTagSeen[cNode.tagName] = (topTagSeen[cNode.tagName] || 0) + 1;
+            var tSuffix = topTagTotals[cNode.tagName] > 1 ? '[' + topTagSeen[cNode.tagName] + ']' : '';
+            topTasks.push({ domNode: cNode, parentObj: null, parentPath: '', step: '/' + cNode.tagName + tSuffix, depth: 0 });
+          } else if (cNode.nodeType === 8) {
+            topCommentSeen++;
+            var cmSuffix = topCommentTotal > 1 ? '[' + topCommentSeen + ']' : '';
+            topTasks.push({ domNode: cNode, parentObj: null, parentPath: '', step: '/comment()' + cmSuffix, depth: 0 });
+          } else if (cNode.nodeType === 7) {
+            topPiSeen++;
+            var piSuffix = topPiTotal > 1 ? '[' + topPiSeen + ']' : '';
+            topTasks.push({ domNode: cNode, parentObj: null, parentPath: '', step: '/processing-instruction(\'' + cNode.target + '\')' + piSuffix, depth: 0 });
+          }
+        }
+
+        for (var r = topTasks.length - 1; r >= 0; r--) {
+          stack.push(topTasks[r]);
+        }
+
+        while (stack.length > 0) {
+          if (exceededLimit || exceededDepth) break;
+          var task = stack.pop();
+          var domNode = task.domNode;
+          var depth = task.depth;
+          if (depth > MAX_DEPTH) {
+            exceededDepth = true;
+            break;
+          }
+
+          var xpath = task.parentPath + task.step;
+          var nodeObj = null;
+
+          if (domNode.nodeType === 1) {
+            elementCount++;
+            var attrsList = [];
+            if (domNode.attributes && domNode.attributes.length > 0) {
+              for (var a = 0; a < domNode.attributes.length; a++) {
+                var attr = domNode.attributes[a];
+                attrsList.push({
+                  name: attr.name,
+                  value: attr.value,
+                  prefix: attr.prefix || '',
+                  namespaceURI: attr.namespaceURI || ''
+                });
+              }
+            }
+
+            nodeObj = createNodeObj({
+              type: 'element',
+              name: domNode.tagName,
+              value: '',
+              xpath: xpath,
+              prefix: domNode.prefix || '',
+              namespaceURI: domNode.namespaceURI || '',
+              attributes: attrsList,
+              parentId: task.parentObj ? task.parentObj.id : null,
+              depth: depth
+            });
+            if (!nodeObj) break;
+
+            if (task.parentObj) {
+              task.parentObj.children.push(nodeObj);
+              task.parentObj.childElementCount++;
+            } else {
+              roots.push(nodeObj);
+            }
+
+            // Add attribute child nodes for searchability & tree inspection
+            for (var ai = 0; ai < attrsList.length; ai++) {
+              attributeCount++;
+              var attrInfo = attrsList[ai];
+              var attrNode = createNodeObj({
+                type: 'attribute',
+                name: '@' + attrInfo.name,
+                value: attrInfo.value,
+                xpath: xpath + '/@' + attrInfo.name,
+                prefix: attrInfo.prefix,
+                namespaceURI: attrInfo.namespaceURI,
+                parentId: nodeObj.id,
+                depth: depth + 1
+              });
+              if (!attrNode) break;
+              nodeObj.children.push(attrNode);
+            }
+            if (exceededLimit) break;
+
+            // Prepare child nodes
+            var childNodes = domNode.childNodes;
+            var tagTotals = Object.create(null);
+            var tagSeen = Object.create(null);
+            var textTotal = 0;
+            var textSeen = 0;
+            var commentTotal = 0;
+            var commentSeen = 0;
+            var piTotal = 0;
+            var piSeen = 0;
+
+            for (var ci = 0; ci < childNodes.length; ci++) {
+              var cn = childNodes[ci];
+              if (cn.nodeType === 1) {
+                tagTotals[cn.tagName] = (tagTotals[cn.tagName] || 0) + 1;
+              } else if (cn.nodeType === 3) {
+                if (cn.nodeValue && cn.nodeValue.trim().length > 0) textTotal++;
+              } else if (cn.nodeType === 4) {
+                textTotal++;
+              } else if (cn.nodeType === 8) {
+                commentTotal++;
+              } else if (cn.nodeType === 7) {
+                piTotal++;
+              }
+            }
+
+            var childTasks = [];
+            for (var cj = 0; cj < childNodes.length; cj++) {
+              var ch = childNodes[cj];
+              if (ch.nodeType === 1) {
+                tagSeen[ch.tagName] = (tagSeen[ch.tagName] || 0) + 1;
+                var idxPart = tagTotals[ch.tagName] > 1 ? '[' + tagSeen[ch.tagName] + ']' : '';
+                childTasks.push({
+                  domNode: ch,
+                  parentObj: nodeObj,
+                  parentPath: xpath,
+                  step: '/' + ch.tagName + idxPart,
+                  depth: depth + 1
+                });
+              } else if (ch.nodeType === 3) {
+                if (ch.nodeValue && ch.nodeValue.trim().length > 0) {
+                  textSeen++;
+                  var tIdx = textTotal > 1 ? '[' + textSeen + ']' : '';
+                  childTasks.push({
+                    domNode: ch,
+                    parentObj: nodeObj,
+                    parentPath: xpath,
+                    step: '/text()' + tIdx,
+                    depth: depth + 1
+                  });
+                }
+              } else if (ch.nodeType === 4) {
+                textSeen++;
+                var cdIdx = textTotal > 1 ? '[' + textSeen + ']' : '';
+                childTasks.push({
+                  domNode: ch,
+                  parentObj: nodeObj,
+                  parentPath: xpath,
+                  step: '/text()' + cdIdx,
+                  depth: depth + 1
+                });
+              } else if (ch.nodeType === 8) {
+                commentSeen++;
+                var cIdx = commentTotal > 1 ? '[' + commentSeen + ']' : '';
+                childTasks.push({
+                  domNode: ch,
+                  parentObj: nodeObj,
+                  parentPath: xpath,
+                  step: '/comment()' + cIdx,
+                  depth: depth + 1
+                });
+              } else if (ch.nodeType === 7) {
+                piSeen++;
+                var pIdx = piTotal > 1 ? '[' + piSeen + ']' : '';
+                childTasks.push({
+                  domNode: ch,
+                  parentObj: nodeObj,
+                  parentPath: xpath,
+                  step: '/processing-instruction(\'' + ch.target + '\')' + pIdx,
+                  depth: depth + 1
+                });
+              }
+            }
+
+            for (var rev = childTasks.length - 1; rev >= 0; rev--) {
+              stack.push(childTasks[rev]);
+            }
+          } else if (domNode.nodeType === 3) {
+            nodeObj = createNodeObj({
+              type: 'text',
+              name: '#text',
+              value: domNode.nodeValue || '',
+              xpath: xpath,
+              parentId: task.parentObj ? task.parentObj.id : null,
+              depth: depth
+            });
+            if (!nodeObj) break;
+            if (task.parentObj) task.parentObj.children.push(nodeObj);
+          } else if (domNode.nodeType === 4) {
+            nodeObj = createNodeObj({
+              type: 'cdata',
+              name: '#cdata',
+              value: domNode.nodeValue || '',
+              xpath: xpath,
+              parentId: task.parentObj ? task.parentObj.id : null,
+              depth: depth
+            });
+            if (!nodeObj) break;
+            if (task.parentObj) task.parentObj.children.push(nodeObj);
+          } else if (domNode.nodeType === 8) {
+            nodeObj = createNodeObj({
+              type: 'comment',
+              name: '#comment',
+              value: domNode.nodeValue || '',
+              xpath: xpath,
+              parentId: task.parentObj ? task.parentObj.id : null,
+              depth: depth
+            });
+            if (!nodeObj) break;
+            if (task.parentObj) task.parentObj.children.push(nodeObj);
+            else roots.push(nodeObj);
+          } else if (domNode.nodeType === 7) {
+            nodeObj = createNodeObj({
+              type: 'pi',
+              name: '?' + domNode.target,
+              value: domNode.data || '',
+              xpath: xpath,
+              parentId: task.parentObj ? task.parentObj.id : null,
+              depth: depth
+            });
+            if (!nodeObj) break;
+            if (task.parentObj) task.parentObj.children.push(nodeObj);
+            else roots.push(nodeObj);
+          }
+        }
+
+        if (exceededLimit) {
+          return {
+            ok: false,
+            error: '문서의 노드 수가 제한을 초과했습니다. 더 작은 파일로 시도해 주세요.'
+          };
+        }
+
+        if (exceededDepth) {
+          return {
+            ok: false,
+            error: '문서 중첩 깊이가 안전 제한(' + MAX_DEPTH + '단계)을 초과했습니다.'
+          };
+        }
+
+        return {
+          ok: true,
+          roots: roots,
+          nodeMap: nodeMap,
+          allNodes: allNodes,
+          stats: {
+            totalNodes: totalNodes,
+            elementCount: elementCount,
+            attributeCount: attributeCount
+          }
+        };
+      }
+
+      // Tree visibility & rendering
+      function getVisibleTreeNodes(fileObj) {
+        var visible = [];
+        if (!fileObj || !fileObj.parsed || !fileObj.parsed.ok) return visible;
+
+        var typeFilter = state.search.nodeType;
+        var stack = [];
+        var roots = fileObj.parsed.roots;
+        for (var i = roots.length - 1; i >= 0; i--) {
+          stack.push(roots[i]);
+        }
+
+        while (stack.length > 0) {
+          var node = stack.pop();
+          var showNode = typeFilter === 'all' || node.type === typeFilter || node.type === 'element';
+          if (showNode) {
+            visible.push(node);
+          }
+          if (node.children && node.children.length > 0 && node.expanded) {
+            for (var c = node.children.length - 1; c >= 0; c--) {
+              stack.push(node.children[c]);
+            }
+          }
+        }
+        return visible;
+      }
+
+      function expandAncestors(fileObj, nodeId) {
+        if (!fileObj || !fileObj.parsed || !fileObj.parsed.ok) return;
+        var map = fileObj.parsed.nodeMap;
+        var current = map[nodeId];
+        while (current && current.parentId) {
+          var parent = map[current.parentId];
+          if (!parent) break;
+          parent.expanded = true;
+          current = parent;
+        }
+      }
+
+      function renderTree() {
+        var fileObj = getActiveFile();
+        clearElement(dom.treeViewport);
+        dom.treeRenderNotice.classList.add('hidden');
+        dom.treeErrorNotice.classList.add('hidden');
+
+        if (!fileObj) return;
+
+        if (fileObj.error) {
+          dom.treeErrorNotice.textContent = fileObj.error;
+          dom.treeErrorNotice.classList.remove('hidden');
+          return;
+        }
+
+        if (!fileObj.parsed || !fileObj.parsed.ok) return;
+
+        var visibleNodes = getVisibleTreeNodes(fileObj);
+        var matchSet = Object.create(null);
+        for (var m = 0; m < state.search.matches.length; m++) {
+          matchSet[state.search.matches[m].id] = true;
+        }
+
+        // Ensure selected node is within render limit
+        if (fileObj.selectedNodeId) {
+          for (var sIdx = 0; sIdx < visibleNodes.length; sIdx++) {
+            if (visibleNodes[sIdx].id === fileObj.selectedNodeId && sIdx >= state.treeRenderLimit) {
+              state.treeRenderLimit = sIdx + 50;
+              break;
+            }
+          }
+        }
+
+        var renderCount = Math.min(visibleNodes.length, state.treeRenderLimit);
+        var ul = document.createElement('ul');
+        ul.className = 'tree-list';
+        ul.setAttribute('role', 'group');
+
+        var fragment = document.createDocumentFragment();
+        for (var i = 0; i < renderCount; i++) {
+          var node = visibleNodes[i];
+          var li = document.createElement('li');
+          li.setAttribute('role', 'none');
+
+          var row = document.createElement('div');
+          row.className = 'tree-row';
+          row.setAttribute('role', 'treeitem');
+          row.setAttribute('data-node-id', node.id);
+          row.setAttribute('aria-level', String(node.depth + 1));
+          row.setAttribute('aria-selected', node.id === fileObj.selectedNodeId ? 'true' : 'false');
+          row.setAttribute('tabindex', node.id === fileObj.selectedNodeId ? '0' : '-1');
+          row.style.paddingLeft = (6 + Math.min(node.depth, 16) * 16) + 'px';
+
+          var hasChildren = node.children && node.children.length > 0;
+          if (hasChildren) {
+            row.setAttribute('aria-expanded', node.expanded ? 'true' : 'false');
+          }
+
+          if (matchSet[node.id]) {
+            row.classList.add('is-match');
+          }
+
+          if (hasChildren) {
+            var toggleBtn = document.createElement('button');
+            toggleBtn.type = 'button';
+            toggleBtn.className = 'tree-toggle';
+            toggleBtn.setAttribute('data-toggle-id', node.id);
+            toggleBtn.setAttribute('aria-label', node.expanded ? node.name + ' 접기' : node.name + ' 펼치기');
+            toggleBtn.textContent = node.expanded ? '▼' : '▶';
+            row.appendChild(toggleBtn);
+          } else {
+            var spacer = document.createElement('span');
+            spacer.className = 'tree-toggle-spacer';
+            spacer.setAttribute('aria-hidden', 'true');
+            row.appendChild(spacer);
+          }
+
+          var labelWrap = document.createElement('span');
+          labelWrap.className = 'tree-label';
+
+          var kindTag = document.createElement('span');
+          kindTag.className = 'node-kind-tag node-kind-' + node.type;
+          kindTag.textContent = NODE_TYPE_LABELS[node.type] || node.type;
+          labelWrap.appendChild(kindTag);
+
+          var nameSpan = document.createElement('span');
+          nameSpan.className = 'node-name';
+          if (node.type === 'element') {
+            nameSpan.textContent = '<' + node.name + '>';
+          } else {
+            nameSpan.textContent = node.name;
+          }
+          labelWrap.appendChild(nameSpan);
+
+          if (node.type === 'element') {
+            var metaParts = [];
+            if (node.attributes.length > 0) metaParts.push('속성 ' + node.attributes.length);
+            var nonAttrChildren = node.children.length - node.attributes.length;
+            if (nonAttrChildren > 0) metaParts.push('자식 ' + nonAttrChildren);
+            if (metaParts.length > 0) {
+              var metaSpan = document.createElement('span');
+              metaSpan.className = 'node-meta';
+              metaSpan.textContent = '(' + metaParts.join(', ') + ')';
+              labelWrap.appendChild(metaSpan);
+            }
+          } else if (node.value) {
+            var snippet = node.value.replace(/\s+/g, ' ').trim();
+            if (snippet.length > 80) snippet = snippet.slice(0, 80) + '…';
+            var valSpan = document.createElement('span');
+            valSpan.className = 'node-snippet';
+            valSpan.textContent = '= ' + snippet;
+            labelWrap.appendChild(valSpan);
+          }
+
+          row.appendChild(labelWrap);
+          li.appendChild(row);
+          fragment.appendChild(li);
+        }
+
+        ul.appendChild(fragment);
+        dom.treeViewport.appendChild(ul);
+
+        if (visibleNodes.length > renderCount) {
+          dom.treeRenderNoticeText.textContent = '표시 중: ' + renderCount.toLocaleString() + ' / ' + visibleNodes.length.toLocaleString() + '개 노드 (성능 보호를 위해 분할 렌더링 중)';
+          dom.treeRenderNotice.classList.remove('hidden');
+        }
+      }
+
+      function selectTreeNode(nodeId, scrollIntoView) {
+        var fileObj = getActiveFile();
+        if (!fileObj || !fileObj.parsed || !fileObj.parsed.ok) return;
+        if (!fileObj.parsed.nodeMap[nodeId]) return;
+
+        fileObj.selectedNodeId = nodeId;
+        expandAncestors(fileObj, nodeId);
+        renderTree();
+        renderNodeDetail();
+
+        if (scrollIntoView) {
+          var rowEl = dom.treeViewport.querySelector('[data-node-id="' + nodeId + '"]');
+          if (rowEl) {
+            rowEl.scrollIntoView({ block: 'nearest' });
+          }
+        }
+      }
+
+      function toggleNodeExpand(nodeId) {
+        var fileObj = getActiveFile();
+        if (!fileObj || !fileObj.parsed || !fileObj.parsed.ok) return;
+        var node = fileObj.parsed.nodeMap[nodeId];
+        if (!node || !node.children || node.children.length === 0) return;
+        node.expanded = !node.expanded;
+        renderTree();
+      }
+
+      function setAllExpanded(expanded) {
+        var fileObj = getActiveFile();
+        if (!fileObj || !fileObj.parsed || !fileObj.parsed.ok) return;
+        var all = fileObj.parsed.allNodes;
+        for (var i = 0; i < all.length; i++) {
+          if (all[i].children && all[i].children.length > 0) {
+            all[i].expanded = expanded;
+          }
+        }
+        state.treeRenderLimit = INITIAL_TREE_RENDER_LIMIT;
+        renderTree();
+      }
+
+      // Search & Filter
+      function runSearch() {
+        var fileObj = getActiveFile();
+        state.search.matches = [];
+        state.search.currentIndex = -1;
+        state.search.error = '';
+
+        dom.searchErrorBox.classList.add('hidden');
+        dom.searchStatusBar.classList.add('hidden');
+        dom.searchResultsList.classList.add('hidden');
+        clearElement(dom.searchResultsList);
+
+        if (!fileObj || !fileObj.parsed || !fileObj.parsed.ok) {
+          renderTree();
+          return;
+        }
+
+        var query = state.search.query.trim();
+        var typeFilter = state.search.nodeType;
+
+        if (!query) {
+          renderTree();
+          return;
+        }
+
+        var matcher = null;
+        if (state.search.useRegex) {
+          try {
+            matcher = new RegExp(query, state.search.caseSensitive ? '' : 'i');
+          } catch (err) {
+            state.search.error = '정규식 구문이 올바르지 않습니다: ' + err.message;
+            dom.searchErrorBox.textContent = state.search.error;
+            dom.searchErrorBox.classList.remove('hidden');
+            renderTree();
+            return;
+          }
+        }
+
+        var needle = state.search.caseSensitive ? query : query.toLowerCase();
+        var allNodes = fileObj.parsed.allNodes;
+        var matches = [];
+
+        function textMatches(str) {
+          if (!str) return false;
+          if (matcher) return matcher.test(str);
+          var hay = state.search.caseSensitive ? str : str.toLowerCase();
+          return hay.indexOf(needle) !== -1;
+        }
+
+        for (var i = 0; i < allNodes.length; i++) {
+          var node = allNodes[i];
+          if (typeFilter !== 'all' && node.type !== typeFilter) continue;
+
+          var hit = false;
+          if (node.type === 'element') {
+            if (textMatches(node.name)) hit = true;
+          } else if (node.type === 'attribute') {
+            if (textMatches(node.name) || textMatches(node.value)) hit = true;
+          } else {
+            if (textMatches(node.name) || textMatches(node.value)) hit = true;
+          }
+
+          if (hit) {
+            matches.push(node);
+          }
+        }
+
+        state.search.matches = matches;
+        dom.searchStatusBar.classList.remove('hidden');
+
+        if (matches.length === 0) {
+          dom.searchCountText.textContent = '검색 결과 0건';
+          renderTree();
+          return;
+        }
+
+        state.search.currentIndex = 0;
+        updateSearchResultsUI();
+        jumpToSearchMatch(0);
+      }
+
+      function updateSearchResultsUI() {
+        var matches = state.search.matches;
+        var idx = state.search.currentIndex;
+        dom.searchCountText.textContent = '결과 ' + (idx + 1) + ' / ' + matches.length + '건';
+
+        clearElement(dom.searchResultsList);
+        var maxList = Math.min(matches.length, 100);
+        var frag = document.createDocumentFragment();
+        for (var i = 0; i < maxList; i++) {
+          var node = matches[i];
+          var li = document.createElement('li');
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'search-result-btn' + (i === idx ? ' is-current' : '');
+          btn.setAttribute('data-match-index', String(i));
+
+          var pathSpan = document.createElement('span');
+          pathSpan.className = 'search-result-path';
+          pathSpan.textContent = '[' + (NODE_TYPE_LABELS[node.type] || node.type) + '] ' + node.xpath;
+          btn.appendChild(pathSpan);
+
+          var previewSpan = document.createElement('span');
+          previewSpan.className = 'search-result-preview';
+          var previewText = node.type === 'element' ? '<' + node.name + '>' : (node.name + (node.value ? ': ' + node.value : ''));
+          if (previewText.length > 90) previewText = previewText.slice(0, 90) + '…';
+          previewSpan.textContent = previewText;
+          btn.appendChild(previewSpan);
+
+          li.appendChild(btn);
+          frag.appendChild(li);
+        }
+        dom.searchResultsList.appendChild(frag);
+        dom.searchResultsList.classList.remove('hidden');
+      }
+
+      function jumpToSearchMatch(index) {
+        var matches = state.search.matches;
+        if (matches.length === 0) return;
+        var safeIdx = ((index % matches.length) + matches.length) % matches.length;
+        state.search.currentIndex = safeIdx;
+        var targetNode = matches[safeIdx];
+        updateSearchResultsUI();
+        selectTreeNode(targetNode.id, true);
+      }// Node Detail Panel
+      function renderNodeDetail() {
+        var fileObj = getActiveFile();
+        if (!fileObj || !fileObj.parsed || !fileObj.parsed.ok || !fileObj.selectedNodeId) {
+          dom.detailEmptyNote.classList.remove('hidden');
+          dom.detailContent.classList.add('hidden');
+          return;
+        }
+
+        var node = fileObj.parsed.nodeMap[fileObj.selectedNodeId];
+        if (!node) {
+          dom.detailEmptyNote.classList.remove('hidden');
+          dom.detailContent.classList.add('hidden');
+          return;
+        }
+
+        dom.detailEmptyNote.classList.add('hidden');
+        dom.detailContent.classList.remove('hidden');
+
+        dom.detailTypeBadge.textContent = NODE_TYPE_LABELS[node.type] || node.type;
+        dom.detailName.textContent = node.name || '-';
+        dom.detailXPath.textContent = node.xpath || '-';
+
+        if (node.prefix || node.namespaceURI) {
+          dom.detailNsRow.classList.remove('hidden');
+          var nsParts = [];
+          if (node.prefix) nsParts.push('prefix: ' + node.prefix);
+          if (node.namespaceURI) nsParts.push('URI: ' + node.namespaceURI);
+          dom.detailNs.textContent = nsParts.join('\n');
+        } else {
+          dom.detailNsRow.classList.add('hidden');
+          dom.detailNs.textContent = '-';
+        }
+
+        var childCount = node.type === 'element' ? (node.children.length - node.attributes.length) : 0;
+        dom.detailChildCount.textContent = String(childCount);
+
+        clearElement(dom.detailAttrsBody);
+        if (node.type === 'element' && node.attributes && node.attributes.length > 0) {
+          dom.detailAttrsSection.classList.remove('hidden');
+          dom.detailAttrCount.textContent = String(node.attributes.length);
+          var frag = document.createDocumentFragment();
+          for (var i = 0; i < node.attributes.length; i++) {
+            var attr = node.attributes[i];
+            var tr = document.createElement('tr');
+            var tdName = document.createElement('td');
+            tdName.textContent = attr.name;
+            var tdVal = document.createElement('td');
+            tdVal.textContent = isBlockedLinkScheme(attr.value) ? '[차단된 스킴] ' + attr.value : attr.value;
+            tr.appendChild(tdName);
+            tr.appendChild(tdVal);
+            frag.appendChild(tr);
+          }
+          dom.detailAttrsBody.appendChild(frag);
+        } else {
+          dom.detailAttrsSection.classList.add('hidden');
+          dom.detailAttrCount.textContent = '0';
+        }
+
+        var displayText = '';
+        if (node.type === 'element') {
+          var textChunks = [];
+          for (var c = 0; c < node.children.length; c++) {
+            var ch = node.children[c];
+            if (ch.type === 'text' || ch.type === 'cdata') {
+              textChunks.push(ch.value);
+            }
+          }
+          displayText = textChunks.join('');
+        } else {
+          displayText = node.value || '';
+        }
+
+        if (displayText && isBlockedLinkScheme(displayText)) {
+          dom.detailText.textContent = '[차단된 스킴] ' + displayText;
+        } else {
+          dom.detailText.textContent = displayText || '(내용 없음)';
+        }
+      }
+
+      // XML Formatter (DOM-based, 2-space indent)
+      function escapeXmlText(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      function escapeXmlAttr(str) {
+        return escapeXmlText(str)
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&apos;');
+      }
+
+      function formatXmlDocument(xmlDoc, declaration) {
+        var lines = [];
+        if (declaration) {
+          lines.push(declaration);
+        }
+
+        function serializeNode(node, depth) {
+          if (depth > MAX_DEPTH) return;
+          var indent = '';
+          for (var sp = 0; sp < depth; sp++) indent += '  ';
+
+          if (node.nodeType === 1) {
+            var openTag = indent + '<' + node.tagName;
+            if (node.attributes && node.attributes.length > 0) {
+              for (var a = 0; a < node.attributes.length; a++) {
+                var attr = node.attributes[a];
+                openTag += ' ' + attr.name + '="' + escapeXmlAttr(attr.value) + '"';
+              }
+            }
+
+            var meaningful = [];
+            for (var i = 0; i < node.childNodes.length; i++) {
+              var ch = node.childNodes[i];
+              if (ch.nodeType === 3) {
+                if (ch.nodeValue && ch.nodeValue.trim().length > 0) {
+                  meaningful.push(ch);
+                }
+              } else if (ch.nodeType === 1 || ch.nodeType === 4 || ch.nodeType === 7 || ch.nodeType === 8) {
+                meaningful.push(ch);
+              }
+            }
+
+            if (meaningful.length === 0) {
+              lines.push(openTag + '/>');
+              return;
+            }
+
+            if (meaningful.length === 1 && meaningful[0].nodeType === 3) {
+              var singleText = meaningful[0].nodeValue.trim();
+              if (singleText.indexOf('\n') === -1 && singleText.length <= 120) {
+                lines.push(openTag + '>' + escapeXmlText(singleText) + '</' + node.tagName + '>');
+                return;
+              }
+            }
+
+            lines.push(openTag + '>');
+            for (var m = 0; m < meaningful.length; m++) {
+              serializeNode(meaningful[m], depth + 1);
+            }
+            lines.push(indent + '</' + node.tagName + '>');
+          } else if (node.nodeType === 3) {
+            var txt = node.nodeValue.trim();
+            if (txt) lines.push(indent + escapeXmlText(txt));
+          } else if (node.nodeType === 4) {
+            lines.push(indent + '<![CDATA[' + node.nodeValue + ']]>');
+          } else if (node.nodeType === 8) {
+            lines.push(indent + '<!--' + node.nodeValue + '-->');
+          } else if (node.nodeType === 7) {
+            lines.push(indent + '<?' + node.target + (node.data ? ' ' + node.data : '') + '?>');
+          }
+        }
+
+        for (var r = 0; r < xmlDoc.childNodes.length; r++) {
+          var top = xmlDoc.childNodes[r];
+          if (top.nodeType === 1 || top.nodeType === 8 || top.nodeType === 7) {
+            serializeNode(top, 0);
+          }
+        }
+
+        return lines.join('\n');
+      }
+
+      function renderXmlTab() {
+        var fileObj = getActiveFile();
+        if (!fileObj || fileObj.error || !fileObj.parsed || !fileObj.parsed.ok) {
+          dom.xmlOutputCode.textContent = '';
+          return;
+        }
+        if (state.xmlViewMode === 'raw') {
+          dom.xmlOutputCode.textContent = fileObj.rawText || '';
+        } else {
+          if (fileObj.formattedXml === null) {
+            fileObj.formattedXml = formatXmlDocument(fileObj.parsed.doc, fileObj.parsed.declaration);
+          }
+          dom.xmlOutputCode.textContent = fileObj.formattedXml;
+        }
+      }
+
+      // JSON Converter
+      function xmlElementToJson(el, depth) {
+        if (depth > MAX_DEPTH) return '[깊이 제한 초과]';
+
+        var obj = {};
+        var hasAttrs = el.attributes && el.attributes.length > 0;
+        if (hasAttrs) {
+          for (var a = 0; a < el.attributes.length; a++) {
+            var attr = el.attributes[a];
+            obj['@' + attr.name] = attr.value;
+          }
+        }
+
+        var childElements = [];
+        var textParts = [];
+
+        for (var i = 0; i < el.childNodes.length; i++) {
+          var ch = el.childNodes[i];
+          if (ch.nodeType === 1) {
+            childElements.push(ch);
+          } else if (ch.nodeType === 3 || ch.nodeType === 4) {
+            var val = ch.nodeValue;
+            if (val && val.trim().length > 0) {
+              textParts.push(val.trim());
+            }
+          }
+        }
+
+        if (!hasAttrs && childElements.length === 0) {
+          if (textParts.length === 0) return null;
+          return textParts.join(' ');
+        }
+
+        for (var c = 0; c < childElements.length; c++) {
+          var childEl = childElements[c];
+          var key = childEl.tagName;
+          var childVal = xmlElementToJson(childEl, depth + 1);
+          if (Object.prototype.hasOwnProperty.call(obj, key)) {
+            if (!Array.isArray(obj[key])) {
+              obj[key] = [obj[key]];
+            }
+            obj[key].push(childVal);
+          } else {
+            obj[key] = childVal;
+          }
+        }
+
+        if (textParts.length > 0) {
+          obj['#text'] = textParts.join(' ');
+        }
+
+        return obj;
+      }
+
+      function convertXmlDocToJsonObject(xmlDoc) {
+        if (!xmlDoc || !xmlDoc.documentElement) return {};
+        var root = xmlDoc.documentElement;
+        var out = {};
+        out[root.tagName] = xmlElementToJson(root, 0);
+        return out;
+      }
+
+      function renderJsonTab() {
+        var fileObj = getActiveFile();
+        if (!fileObj || fileObj.error || !fileObj.parsed || !fileObj.parsed.ok) {
+          dom.jsonOutputCode.textContent = '';
+          dom.jsonMetaLabel.textContent = 'JSON';
+          return;
+        }
+        if (fileObj.jsonText === null) {
+          var jsonObj = convertXmlDocToJsonObject(fileObj.parsed.doc);
+          fileObj.jsonText = JSON.stringify(jsonObj, null, 2);
+        }
+        dom.jsonOutputCode.textContent = fileObj.jsonText;
+        dom.jsonMetaLabel.textContent = 'JSON (' + formatBytes(new Blob([fileObj.jsonText]).size) + ')';
+      }
+
+      // CSV Converter
+      function findRepeatingElementGroups(xmlDoc) {
+        var groupsMap = Object.create(null);
+        var groupsList = [];
+        if (!xmlDoc || !xmlDoc.documentElement) return groupsList;
+
+        var stack = [{ el: xmlDoc.documentElement, path: '/' + xmlDoc.documentElement.tagName, depth: 0 }];
+
+        while (stack.length > 0) {
+          var item = stack.pop();
+          if (item.depth > MAX_DEPTH) continue;
+
+          var parentEl = item.el;
+          var byTag = Object.create(null);
+          var childOrder = [];
+
+          for (var i = 0; i < parentEl.childNodes.length; i++) {
+            var ch = parentEl.childNodes[i];
+            if (ch.nodeType === 1) {
+              var tag = ch.tagName;
+              if (!byTag[tag]) {
+                byTag[tag] = [];
+                childOrder.push(tag);
+              }
+              byTag[tag].push(ch);
+              stack.push({ el: ch, path: item.path + '/' + tag, depth: item.depth + 1 });
+            }
+          }
+
+          for (var t = 0; t < childOrder.length; t++) {
+            var tName = childOrder[t];
+            var list = byTag[tName];
+            var repeatKey = item.path + '/' + tName;
+            if (!groupsMap[repeatKey]) {
+              groupsMap[repeatKey] = {
+                key: repeatKey,
+                tagName: tName,
+                elements: []
+              };
+              groupsList.push(groupsMap[repeatKey]);
+            }
+            for (var k = 0; k < list.length; k++) {
+              groupsMap[repeatKey].elements.push(list[k]);
+            }
+          }
+        }
+
+        groupsList = groupsList.filter(function (g) {
+          return g.elements.length >= 2;
+        });
+        for (var gi = 0; gi < groupsList.length; gi++) {
+          var sampleCsv = buildCsvFromElements([groupsList[gi].elements[0]]);
+          groupsList[gi].columnCount = sampleCsv.headers.length;
+        }
+        groupsList.sort(function (a, b) {
+          var scoreA = a.elements.length * Math.max(1, a.columnCount);
+          var scoreB = b.elements.length * Math.max(1, b.columnCount);
+          if (scoreB !== scoreA) return scoreB - scoreA;
+          return b.elements.length - a.elements.length;
+        });
+        return groupsList;
+      }
+
+      function flattenElementForCsv(el, prefix, rowObj, columnOrder, columnSeen, depth) {
+        if (depth > MAX_DEPTH) return;
+
+        function addCol(colName, val) {
+          if (!columnSeen[colName]) {
+            columnSeen[colName] = true;
+            columnOrder.push(colName);
+          }
+          if (Object.prototype.hasOwnProperty.call(rowObj, colName) && rowObj[colName] !== '') {
+            rowObj[colName] = rowObj[colName] + '; ' + val;
+          } else {
+            rowObj[colName] = val;
+          }
+        }
+
+        if (el.attributes && el.attributes.length > 0) {
+          for (var a = 0; a < el.attributes.length; a++) {
+            var attr = el.attributes[a];
+            var attrCol = prefix ? prefix + '/@' + attr.name : '@' + attr.name;
+            addCol(attrCol, attr.value);
+          }
+        }
+
+        var childEls = [];
+        var textParts = [];
+        for (var i = 0; i < el.childNodes.length; i++) {
+          var ch = el.childNodes[i];
+          if (ch.nodeType === 1) {
+            childEls.push(ch);
+          } else if (ch.nodeType === 3 || ch.nodeType === 4) {
+            var trimmed = (ch.nodeValue || '').trim();
+            if (trimmed) textParts.push(trimmed);
+          }
+        }
+
+        if (childEls.length === 0) {
+          if (textParts.length > 0) {
+            addCol(prefix || '#text', textParts.join(' '));
+          } else if (prefix && (!el.attributes || el.attributes.length === 0)) {
+            addCol(prefix, '');
+          }
+          return;
+        }
+
+        if (textParts.length > 0) {
+          addCol(prefix ? prefix + '/#text' : '#text', textParts.join(' '));
+        }
+
+        for (var c = 0; c < childEls.length; c++) {
+          var child = childEls[c];
+          var nextPrefix = prefix ? prefix + '/' + child.tagName : child.tagName;
+          flattenElementForCsv(child, nextPrefix, rowObj, columnOrder, columnSeen, depth + 1);
+        }
+      }
+
+      function neutralizeCsvFormula(value) {
+        var str = value == null ? '' : String(value);
+        if (str.length === 0) return str;
+        var first = str.charAt(0);
+        if (first === '=' || first === '+' || first === '-' || first === '@' || first === '\t' || first === '\r') {
+          return "'" + str;
+        }
+        return str;
+      }
+
+      function escapeCsvField(value) {
+        var safe = neutralizeCsvFormula(value);
+        if (/[",\r\n]/.test(safe)) {
+          return '"' + safe.replace(/"/g, '""') + '"';
+        }
+        return safe;
+      }
+
+      function buildCsvFromElements(elements) {
+        var columnOrder = [];
+        var columnSeen = Object.create(null);
+        var rows = [];
+
+        for (var i = 0; i < elements.length; i++) {
+          var rowObj = Object.create(null);
+          flattenElementForCsv(elements[i], '', rowObj, columnOrder, columnSeen, 0);
+          rows.push(rowObj);
+        }
+
+        if (columnOrder.length === 0) {
+          return { headers: [], rows: [], csvText: '' };
+        }
+
+        var lines = [];
+        var headerCells = [];
+        for (var h = 0; h < columnOrder.length; h++) {
+          headerCells.push(escapeCsvField(columnOrder[h]));
+        }
+        lines.push(headerCells.join(','));
+
+        var normalizedRows = [];
+        for (var r = 0; r < rows.length; r++) {
+          var rowCells = [];
+          var plainRow = [];
+          for (var c = 0; c < columnOrder.length; c++) {
+            var colName = columnOrder[c];
+            var cellVal = Object.prototype.hasOwnProperty.call(rows[r], colName) ? rows[r][colName] : '';
+            plainRow.push(cellVal);
+            rowCells.push(escapeCsvField(cellVal));
+          }
+          normalizedRows.push(plainRow);
+          lines.push(rowCells.join(','));
+        }
+
+        var csvText = '\uFEFF' + lines.join('\r\n');
+        return {
+          headers: columnOrder,
+          rows: normalizedRows,
+          csvText: csvText
+        };
+      }
+
+      function renderCsvTab() {
+        var fileObj = getActiveFile();
+        clearElement(dom.csvElementSelect);
+        clearElement(dom.csvPreviewHead);
+        clearElement(dom.csvPreviewBody);
+        dom.csvOutputCode.textContent = '';
+        dom.csvNoticeBox.classList.add('hidden');
+        dom.csvOutputWrap.classList.add('hidden');
+
+        if (!fileObj || fileObj.error || !fileObj.parsed || !fileObj.parsed.ok) return;
+
+        if (!fileObj.csvGroups) {
+          fileObj.csvGroups = findRepeatingElementGroups(fileObj.parsed.doc);
+        }
+
+        var groups = fileObj.csvGroups;
+        if (groups.length === 0) {
+          dom.csvNoticeBox.textContent = '변환할 데이터가 없습니다. 반복되는 요소가 있는지 확인해 주세요. (단일 구조 문서는 JSON 변환 탭을 이용해 주세요.)';
+          dom.csvNoticeBox.classList.remove('hidden');
+          var emptyOpt = document.createElement('option');
+          emptyOpt.value = '';
+          emptyOpt.textContent = '반복 요소 없음';
+          dom.csvElementSelect.appendChild(emptyOpt);
+          dom.csvElementSelect.disabled = true;
+          fileObj.currentCsvText = '';
+          return;
+        }
+
+        dom.csvElementSelect.disabled = false;
+        var selectedKey = fileObj.csvSelectedKey || groups[0].key;
+        var activeGroup = groups[0];
+
+        for (var i = 0; i < groups.length; i++) {
+          var g = groups[i];
+          var opt = document.createElement('option');
+          opt.value = g.key;
+          opt.textContent = g.key + ' (' + g.elements.length + '행)';
+          if (g.key === selectedKey) {
+            opt.selected = true;
+            activeGroup = g;
+          }
+          dom.csvElementSelect.appendChild(opt);
+        }
+
+        fileObj.csvSelectedKey = activeGroup.key;
+        var result = buildCsvFromElements(activeGroup.elements);
+        fileObj.currentCsvText = result.csvText;
+
+        if (result.headers.length === 0) {
+          dom.csvNoticeBox.textContent = '선택한 반복 요소에 추출할 속성이나 텍스트 값이 없습니다.';
+          dom.csvNoticeBox.classList.remove('hidden');
+          return;
+        }
+
+        dom.csvOutputWrap.classList.remove('hidden');
+        dom.csvMetaLabel.textContent = result.rows.length + '행 × ' + result.headers.length + '열';
+
+        // Preview table (up to 50 rows for responsiveness)
+        var headTr = document.createElement('tr');
+        for (var h = 0; h < result.headers.length; h++) {
+          var th = document.createElement('th');
+          th.textContent = result.headers[h];
+          headTr.appendChild(th);
+        }
+        dom.csvPreviewHead.appendChild(headTr);
+
+        var previewLimit = Math.min(result.rows.length, 50);
+        var bodyFrag = document.createDocumentFragment();
+        for (var r = 0; r < previewLimit; r++) {
+          var tr = document.createElement('tr');
+          for (var c = 0; c < result.headers.length; c++) {
+            var td = document.createElement('td');
+            td.textContent = result.rows[r][c];
+            tr.appendChild(td);
+          }
+          bodyFrag.appendChild(tr);
+        }
+        dom.csvPreviewBody.appendChild(bodyFrag);
+        dom.csvOutputCode.textContent = result.csvText.replace(/^\uFEFF/, '');
+      }
+
+      // Clipboard & Download
+      function openClipboardFallback(text) {
+        dom.clipboardFallbackTextarea.value = text;
+        dom.clipboardModal.classList.remove('hidden');
+        dom.clipboardFallbackTextarea.focus();
+        dom.clipboardFallbackTextarea.select();
+      }
+
+      function closeClipboardFallback() {
+        dom.clipboardModal.classList.add('hidden');
+        dom.clipboardFallbackTextarea.value = '';
+      }
+
+      function copyTextToClipboard(text, label) {
+        if (!text) {
+          showStatus('복사할 내용이 없습니다.', 'warning');
+          return;
+        }
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(text).then(function () {
+            showStatus((label || '내용') + '을(를) 클립보드에 복사했습니다.', 'success');
+          }).catch(function () {
+            openClipboardFallback(text);
+          });
+        } else {
+          openClipboardFallback(text);
+        }
+      }
+
+      function downloadTextFile(content, filename, mimeType) {
+        var blob = new Blob([content], { type: mimeType });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () {
+          URL.revokeObjectURL(url);
+        }, 1000);
+      }
+
+      // File Management
+      function makeUniqueDisplayName(originalName) {
+        var count = 0;
+        for (var i = 0; i < state.files.length; i++) {
+          if (state.files[i].originalName === originalName) {
+            count++;
+          }
+        }
+        return count === 0 ? originalName : originalName + ' (' + (count + 1) + ')';
+      }
+
+      function processFileEntry(fileObj) {
+        fileObj.error = null;
+        fileObj.parsed = null;
+        fileObj.formattedXml = null;
+        fileObj.jsonText = null;
+        fileObj.csvGroups = null;
+        fileObj.csvSelectedKey = '';
+        fileObj.currentCsvText = '';
+        fileObj.selectedNodeId = null;
+
+        var decoded = fileObj.selectedEncoding === 'auto'
+          ? decodeBufferAuto(fileObj.buffer)
+          : decodeBufferManual(fileObj.buffer, fileObj.selectedEncoding);
+
+        if (fileObj.selectedEncoding === 'auto') {
+          fileObj.detectedEncoding = decoded.encoding;
+          fileObj.detectedEncodingLabel = decoded.label;
+        }
+        fileObj.appliedEncoding = decoded.encoding;
+        fileObj.appliedEncodingLabel = decoded.label;
+
+        if (!decoded.ok) {
+          fileObj.rawText = '';
+          fileObj.error = decoded.error;
+          return;
+        }
+
+        fileObj.rawText = decoded.text;
+        var parsed = parseXmlText(decoded.text);
+        if (!parsed.ok) {
+          fileObj.error = parsed.error + (parsed.detail ? ' (' + parsed.detail.slice(0, 140) + ')' : '');
+          return;
+        }
+
+        fileObj.parsed = parsed;
+        if (parsed.roots.length > 0) {
+          fileObj.selectedNodeId = parsed.roots[0].id;
+        }
+      }
+
+      function handleFileList(fileList) {
+        if (!fileList || fileList.length === 0) return;
+
+        var filesArray = Array.prototype.slice.call(fileList);
+        var validFiles = [];
+        var errors = [];
+
+        for (var i = 0; i < filesArray.length; i++) {
+          var f = filesArray[i];
+          var ext = getExtension(f.name);
+          if (SUPPORTED_EXTENSIONS.indexOf(ext) === -1) {
+            errors.push(f.name + ': 지원하지 않는 파일 형식입니다. XML, XSD, XSL, SVG 파일을 선택해 주세요.');
+            continue;
+          }
+          if (f.size > MAX_FILE_SIZE) {
+            errors.push(f.name + ': 파일이 너무 큽니다. 최대 20MB까지 열 수 있습니다.');
+            continue;
+          }
+          validFiles.push(f);
+        }
+
+        if (errors.length > 0) {
+          showStatus(errors[0], 'error');
+        }
+
+        if (validFiles.length === 0) return;
+
+        var remaining = validFiles.length;
+        var lastAddedId = null;
+
+        validFiles.forEach(function (file) {
+          var reader = new FileReader();
+          reader.onload = function () {
+            var buffer = reader.result;
+            var autoInfo = decodeBufferAuto(buffer);
+            var id = 'file-' + (state.nextFileSeq++);
+            var entry = {
+              id: id,
+              originalName: file.name,
+              displayName: makeUniqueDisplayName(file.name),
+              ext: getExtension(file.name),
+              size: file.size,
+              buffer: buffer,
+              detectedEncoding: autoInfo.encoding,
+              detectedEncodingLabel: autoInfo.label,
+              selectedEncoding: 'auto',
+              appliedEncoding: autoInfo.encoding,
+              appliedEncodingLabel: autoInfo.label,
+              rawText: '',
+              parsed: null,
+              error: null,
+              selectedNodeId: null,
+              formattedXml: null,
+              jsonText: null,
+              csvGroups: null,
+              csvSelectedKey: '',
+              currentCsvText: ''
+            };
+            processFileEntry(entry);
+            state.files.push(entry);
+            lastAddedId = id;
+            remaining--;
+            if (remaining === 0) {
+              state.activeFileId = lastAddedId;
+              state.treeRenderLimit = INITIAL_TREE_RENDER_LIMIT;
+              renderAll();
+              trackEvent('xml_file_open');
+              if (errors.length === 0) {
+                var current = getActiveFile();
+                if (current && current.error) {
+                  showStatus(current.error, 'error');
+                } else {
+                  showStatus(validFiles.length + '개 파일을 열었습니다.', 'success');
+                }
+              }
+            }
+          };
+          reader.onerror = function () {
+            remaining--;
+            showStatus('파일을 읽을 수 없습니다. 다른 파일을 선택해 주세요.', 'error');
+            if (remaining === 0 && lastAddedId) {
+              state.activeFileId = lastAddedId;
+              renderAll();
+            }
+          };
+          reader.readAsArrayBuffer(file);
+        });
+      }
+
+      function switchActiveFile(fileId) {
+        state.activeFileId = fileId;
+        state.treeRenderLimit = INITIAL_TREE_RENDER_LIMIT;
+        renderAll();
+      }
+
+      function removeFile(fileId) {
+        var idx = -1;
+        for (var i = 0; i < state.files.length; i++) {
+          if (state.files[i].id === fileId) {
+            idx = i;
+            break;
+          }
+        }
+        if (idx === -1) return;
+        state.files.splice(idx, 1);
+
+        if (state.activeFileId === fileId) {
+          state.activeFileId = state.files.length > 0 ? state.files[Math.max(0, idx - 1)].id : null;
+        }
+        state.treeRenderLimit = INITIAL_TREE_RENDER_LIMIT;
+        renderAll();
+      }
+
+      function clearAllFiles() {
+        state.files = [];
+        state.activeFileId = null;
+        state.search.query = '';
+        dom.searchInput.value = '';
+        dom.searchResultsList.textContent = '';
+        dom.treeViewport.textContent = '';
+        dom.fileList.textContent = '';
+        dom.fileCountLabel.textContent = '0';
+        dom.detailContent.classList.add('hidden');
+        dom.detailEmptyNote.classList.remove('hidden');
+        hideStatus();
+        renderAll();
+      }
+
+      // UI Rendering Coordinator
+      function renderFileList() {
+        dom.fileCountLabel.textContent = String(state.files.length);
+        clearElement(dom.fileList);
+        var frag = document.createDocumentFragment();
+
+        for (var i = 0; i < state.files.length; i++) {
+          var f = state.files[i];
+          var li = document.createElement('li');
+          li.className = 'file-item' + (f.id === state.activeFileId ? ' is-active' : '');
+
+          var selectBtn = document.createElement('button');
+          selectBtn.type = 'button';
+          selectBtn.className = 'file-select-btn';
+          selectBtn.setAttribute('data-file-id', f.id);
+          selectBtn.setAttribute('aria-current', f.id === state.activeFileId ? 'true' : 'false');
+
+          var nameSpan = document.createElement('span');
+          nameSpan.className = 'file-item-name';
+          nameSpan.textContent = f.displayName;
+          selectBtn.appendChild(nameSpan);
+
+          var subSpan = document.createElement('span');
+          subSpan.className = 'file-item-sub';
+
+          var extBadge = document.createElement('span');
+          extBadge.className = 'badge';
+          extBadge.textContent = f.ext.toUpperCase();
+          subSpan.appendChild(extBadge);
+
+          var sizeSpan = document.createElement('span');
+          sizeSpan.textContent = formatBytes(f.size);
+          subSpan.appendChild(sizeSpan);
+
+          if (f.error) {
+            var errBadge = document.createElement('span');
+            errBadge.className = 'badge badge-danger';
+            errBadge.textContent = '오류';
+            subSpan.appendChild(errBadge);
+          }
+
+          selectBtn.appendChild(subSpan);
+          li.appendChild(selectBtn);
+
+          var delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'file-remove-btn';
+          delBtn.setAttribute('data-remove-id', f.id);
+          delBtn.setAttribute('aria-label', f.displayName + ' 닫기');
+          delBtn.textContent = '×';
+          li.appendChild(delBtn);
+
+          frag.appendChild(li);
+        }
+
+        dom.fileList.appendChild(frag);
+      }
+
+      function renderActiveFileBarAndStats() {
+        var fileObj = getActiveFile();
+        if (!fileObj) return;
+
+        dom.activeFileTypeBadge.textContent = fileObj.ext.toUpperCase();
+        dom.activeFileName.textContent = fileObj.displayName;
+        dom.detectedEncodingBadge.textContent = '자동 판별: ' + fileObj.detectedEncodingLabel;
+        dom.encodingSelect.value = fileObj.selectedEncoding;
+
+        if (fileObj.selectedEncoding !== 'auto') {
+          dom.selectedEncodingBadge.textContent = '선택: ' + (ENCODING_LABELS[fileObj.selectedEncoding] || fileObj.selectedEncoding);
+          dom.selectedEncodingBadge.classList.remove('hidden');
+        } else {
+          dom.selectedEncodingBadge.classList.add('hidden');
+        }
+
+        dom.statExt.textContent = '.' + fileObj.ext;
+        dom.statSize.textContent = formatBytes(fileObj.size);
+        dom.statEncoding.textContent = fileObj.appliedEncodingLabel;
+
+        if (fileObj.parsed && fileObj.parsed.ok) {
+          dom.statRoot.textContent = fileObj.parsed.rootName;
+          dom.statTotalNodes.textContent = fileObj.parsed.stats.totalNodes.toLocaleString();
+          dom.statElemAttr.textContent = fileObj.parsed.stats.elementCount.toLocaleString() + ' / ' + fileObj.parsed.stats.attributeCount.toLocaleString();
+        } else {
+          dom.statRoot.textContent = '-';
+          dom.statTotalNodes.textContent = '0';
+          dom.statElemAttr.textContent = '0 / 0';
+        }
+      }
+
+      function renderActiveTabContent() {
+        if (state.activeTab === 'detail') {
+          renderNodeDetail();
+        } else if (state.activeTab === 'xml') {
+          renderXmlTab();
+        } else if (state.activeTab === 'json') {
+          renderJsonTab();
+        } else if (state.activeTab === 'csv') {
+          renderCsvTab();
+        }
+      }
+
+      function renderAll() {
+        var hasFiles = state.files.length > 0;
+        dom.emptyState.classList.toggle('hidden', hasFiles);
+        dom.activeFileBar.classList.toggle('hidden', !hasFiles);
+        dom.mobileTabs.classList.toggle('hidden', !hasFiles);
+        dom.workspace.classList.toggle('hidden', !hasFiles);
+        dom.dropzone.classList.toggle('is-compact', hasFiles);
+
+        if (!hasFiles) return;
+
+        renderFileList();
+        renderActiveFileBarAndStats();
+        runSearch();
+        renderActiveTabContent();
+      }
+
+      function switchRightTab(tabName) {
+        state.activeTab = tabName;
+        var tabBtns = document.querySelectorAll('.tab-btn[data-tab]');
+        for (var i = 0; i < tabBtns.length; i++) {
+          var btn = tabBtns[i];
+          var isSelected = btn.getAttribute('data-tab') === tabName;
+          btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+        }
+        var keys = Object.keys(dom.tabPanels);
+        for (var k = 0; k < keys.length; k++) {
+          dom.tabPanels[keys[k]].classList.toggle('hidden', keys[k] !== tabName);
+        }
+        renderActiveTabContent();
+        if (tabName === 'json') trackEvent('xml_convert_json');
+        if (tabName === 'csv') trackEvent('xml_convert_csv');
+      }
+
+      function switchMobilePane(pane) {
+        state.mobilePane = pane;
+        dom.workspace.setAttribute('data-mobile-pane', pane);
+        var btns = dom.mobileTabs.querySelectorAll('.mobile-tab-btn');
+        for (var i = 0; i < btns.length; i++) {
+          var isSel = btns[i].getAttribute('data-mobile-target') === pane;
+          btns[i].setAttribute('aria-selected', isSel ? 'true' : 'false');
+        }
+      }
+
+      // Built-in 12 Executable Self-Tests
+      function runSelfTests() {
+        var encUtf8 = new TextEncoder();
+        var tests = [
+          {
+            name: '1. UTF-8 BOM 파일 디코딩',
+            run: function () {
+              var body = encUtf8.encode('<root>한글BOM</root>');
+              var bytes = new Uint8Array(3 + body.length);
+              bytes[0] = 0xEF; bytes[1] = 0xBB; bytes[2] = 0xBF;
+              bytes.set(body, 3);
+              var res = decodeBufferAuto(bytes.buffer);
+              if (!res.ok || res.encoding !== 'utf-8-bom' || res.text !== '<root>한글BOM</root>') {
+                throw new Error('UTF-8 BOM 판별 또는 텍스트 불일치: ' + res.encoding);
+              }
+              return 'UTF-8 BOM 정상 디코딩 확인';
+            }
+          },
+          {
+            name: '2. 엄격한 UTF-8 파일 디코딩 및 잘못된 UTF-8 거부',
+            run: function () {
+              var valid = encUtf8.encode('<note>테스트</note>');
+              var rValid = decodeBufferManual(valid.buffer, 'utf-8');
+              if (!rValid.ok || rValid.text !== '<note>테스트</note>') {
+                throw new Error('정상 UTF-8 디코딩 실패');
+              }
+              var invalid = new Uint8Array([0xFF, 0xFE, 0x80, 0x81]);
+              var rInvalid = decodeBufferManual(invalid.buffer, 'utf-8');
+              if (rInvalid.ok) {
+                throw new Error('잘못된 UTF-8 바이트가 거부되지 않음');
+              }
+              return '정상 UTF-8 통과 및 비정상 바이트 거부 확인';
+            }
+          },
+          {
+            name: '3. CP949/EUC-KR 한글 텍스트 디코딩',
+            run: function () {
+              // "<t>한글</t>" in EUC-KR/CP949: 한(C7 D1), 글(B1 DB)
+              var bytes = new Uint8Array([0x3C, 0x74, 0x3E, 0xC7, 0xD1, 0xB1, 0xDB, 0x3C, 0x2F, 0x74, 0x3E]);
+              var res = decodeBufferAuto(bytes.buffer);
+              if (!res.ok || res.encoding !== 'euc-kr' || res.text !== '<t>한글</t>') {
+                throw new Error('CP949/EUC-KR 디코딩 실패: ' + res.encoding + ' / ' + res.text);
+              }
+              return 'CP949/EUC-KR 자동 판별 및 한글 복원 확인';
+            }
+          },
+          {
+            name: '4. UTF-16LE BOM 디코딩',
+            run: function () {
+              // BOM FF FE + "<a/>"
+              var bytes = new Uint8Array([0xFF, 0xFE, 0x3C, 0x00, 0x61, 0x00, 0x2F, 0x00, 0x3E, 0x00]);
+              var res = decodeBufferAuto(bytes.buffer);
+              if (!res.ok || res.encoding !== 'utf-16le' || res.text !== '<a/>') {
+                throw new Error('UTF-16LE 디코딩 실패: ' + res.encoding);
+              }
+              return 'UTF-16LE BOM 정상 디코딩 확인';
+            }
+          },
+          {
+            name: '5. UTF-16BE BOM 디코딩',
+            run: function () {
+              // BOM FE FF + "<b/>"
+              var bytes = new Uint8Array([0xFE, 0xFF, 0x00, 0x3C, 0x00, 0x62, 0x00, 0x2F, 0x00, 0x3E]);
+              var res = decodeBufferAuto(bytes.buffer);
+              if (!res.ok || res.encoding !== 'utf-16be' || res.text !== '<b/>') {
+                throw new Error('UTF-16BE 디코딩 실패: ' + res.encoding);
+              }
+              return 'UTF-16BE BOM 정상 디코딩 확인';
+            }
+          },
+          {
+            name: '6. Windows-1252 대체 디코딩',
+            run: function () {
+              // 0x80 (€) is invalid in strict UTF-8 and standalone invalid in EUC-KR
+              var bytes = new Uint8Array([0x3C, 0x70, 0x3E, 0x80, 0x3C, 0x2F, 0x70, 0x3E]);
+              var res = decodeBufferAuto(bytes.buffer);
+              if (!res.ok || res.encoding !== 'windows-1252' || res.text.indexOf('€') === -1) {
+                throw new Error('Windows-1252 대체 디코딩 실패: ' + res.encoding);
+              }
+              return 'Windows-1252 대체 디코딩 확인';
+            }
+          },
+          {
+            name: '7. 정상 XML 파싱 및 루트 요소 탐지',
+            run: function () {
+              var res = parseXmlText('<?xml version="1.0" encoding="UTF-8"?><catalog><item id="1">책</item></catalog>');
+              if (!res.ok || res.rootName !== 'catalog' || res.stats.elementCount !== 2) {
+                throw new Error('정상 XML 파싱 실패');
+              }
+              return '루트 요소(catalog) 및 요소 수(2) 탐지 확인';
+            }
+          },
+          {
+            name: '8. 잘못된 XML의 parsererror 탐지',
+            run: function () {
+              var res = parseXmlText('<root><unclosed></root>');
+              if (res.ok) {
+                throw new Error('잘못된 XML이 오류로 탐지되지 않음');
+              }
+              return '잘못된 XML 구문 오류 정상 탐지';
+            }
+          },
+          {
+            name: '9. 속성·텍스트·주석·CDATA 노드 분류',
+            run: function () {
+              var xml = '<doc attr="v"><!--주석-->일반텍스트<![CDATA[<b>원문</b>]]></doc>';
+              var res = parseXmlText(xml);
+              if (!res.ok) throw new Error('파싱 실패');
+              var types = Object.create(null);
+              for (var i = 0; i < res.allNodes.length; i++) {
+                types[res.allNodes[i].type] = (types[res.allNodes[i].type] || 0) + 1;
+              }
+              if (!types.element || !types.attribute || !types.text || !types.comment || !types.cdata) {
+                throw new Error('노드 유형 누락: ' + JSON.stringify(types));
+              }
+              return '요소·속성·텍스트·주석·CDATA 모두 분류 확인';
+            }
+          },
+          {
+            name: '10. 동일 이름 반복 요소의 JSON 배열 변환',
+            run: function () {
+              var parsed = parseXmlText('<list><item id="1">A</item><item id="2">B</item></list>');
+              if (!parsed.ok) throw new Error('파싱 실패');
+              var jsonObj = convertXmlDocToJsonObject(parsed.doc);
+              if (!jsonObj.list || !Array.isArray(jsonObj.list.item) || jsonObj.list.item.length !== 2) {
+                throw new Error('반복 요소가 배열로 변환되지 않음');
+              }
+              if (jsonObj.list.item[0]['@id'] !== '1' || jsonObj.list.item[0]['#text'] !== 'A') {
+                throw new Error('속성/텍스트 매핑 규칙 불일치');
+              }
+              return '반복 요소 배열 및 @속성/#text 규칙 확인';
+            }
+          },
+          {
+            name: '11. CSV UTF-8 BOM·CRLF·RFC 4180 이스케이프 검증',
+            run: function () {
+              var parsed = parseXmlText('<rows><row><name>홍길동, "테스트"</name><memo>줄1\n줄2</memo></row><row><name>김철수</name><memo>정상</memo></row></rows>');
+              if (!parsed.ok) throw new Error('파싱 실패');
+              var groups = findRepeatingElementGroups(parsed.doc);
+              var csv = buildCsvFromElements(groups[0].elements);
+              if (csv.csvText.charCodeAt(0) !== 0xFEFF) throw new Error('UTF-8 BOM 누락');
+              if (csv.csvText.indexOf('\r\n') === -1) throw new Error('CRLF 줄바꿈 누락');
+              if (csv.csvText.indexOf('"홍길동, ""테스트"""') === -1) throw new Error('RFC 4180 따옴표 이스케이프 오류');
+              return 'UTF-8 BOM, CRLF, RFC 4180 이스케이프 확인';
+            }
+          },
+          {
+            name: '12. CSV 수식 주입 방어 및 위험 링크 스킴 차단',
+            run: function () {
+              var guardedEq = neutralizeCsvFormula('=SUM(A1:A2)');
+              var guardedAt = neutralizeCsvFormula('@cmd');
+              if (guardedEq !== "'=SUM(A1:A2)" || guardedAt !== "'@cmd") {
+                throw new Error('수식 주입 방어 실패');
+              }
+              if (!isBlockedLinkScheme('javascript:alert(1)') || !isBlockedLinkScheme('data:text/html,1') || !isBlockedLinkScheme('vbscript:msgbox(1)')) {
+                throw new Error('위험 링크 스킴 차단 실패');
+              }
+              if (isBlockedLinkScheme('https://example.com')) {
+                throw new Error('정상 URL이 오탐됨');
+              }
+              return '수식 앞 작은따옴표 방어 및 위험 스킴 차단 확인';
+            }
+          }
+        ];
+
+        var passed = 0;
+        var failed = 0;
+        clearElement(dom.selfTestList);
+        var frag = document.createDocumentFragment();
+
+        for (var i = 0; i < tests.length; i++) {
+          var t = tests[i];
+          var ok = false;
+          var msg = '';
+          try {
+            msg = t.run();
+            ok = true;
+            passed++;
+          } catch (err) {
+            msg = err && err.message ? err.message : String(err);
+            failed++;
+          }
+
+          var li = document.createElement('li');
+          li.className = 'selftest-item';
+
+          var head = document.createElement('div');
+          head.className = 'selftest-item-head';
+
+          var title = document.createElement('strong');
+          title.textContent = t.name;
+          head.appendChild(title);
+
+          var badge = document.createElement('span');
+          badge.className = ok ? 'badge badge-success' : 'badge badge-danger';
+          badge.textContent = ok ? '성공' : '실패';
+          head.appendChild(badge);
+
+          var msgEl = document.createElement('div');
+          msgEl.className = 'selftest-item-msg';
+          msgEl.textContent = msg;
+
+          li.appendChild(head);
+          li.appendChild(msgEl);
+          frag.appendChild(li);
+        }
+
+        dom.selfTestList.appendChild(frag);
+        dom.selfTestSummary.textContent = '12개 중 성공 ' + passed + '개 / 실패 ' + failed + '개';
+        trackEvent('xml_selftest_run');
+      }
+
+      // Event Bindings
+      function bindEvents() {
+        dom.themeToggleBtn.addEventListener('click', function () {
+          var current = document.documentElement.getAttribute('data-theme');
+          applyTheme(current === 'dark' ? 'light' : 'dark', true);
+        });
+
+        dom.toggleSelfTestBtn.addEventListener('click', function () {
+          var willShow = dom.selfTestPanel.classList.contains('hidden');
+          dom.selfTestPanel.classList.toggle('hidden', !willShow);
+          dom.toggleSelfTestBtn.setAttribute('aria-expanded', willShow ? 'true' : 'false');
+          if (willShow && dom.selfTestList.children.length === 0) {
+            runSelfTests();
+          }
+        });
+
+        dom.runSelfTestBtn.addEventListener('click', runSelfTests);
+        dom.statusCloseBtn.addEventListener('click', hideStatus);
+
+        dom.selectFileBtn.addEventListener('click', function () {
+          dom.fileInput.click();
+        });
+
+        dom.fileInput.addEventListener('change', function (e) {
+          handleFileList(e.target.files);
+          e.target.value = '';
+        });
+
+        ['dragenter', 'dragover'].forEach(function (evName) {
+          dom.dropzone.addEventListener(evName, function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dom.dropzone.classList.add('is-dragover');
+          });
+        });
+
+        ['dragleave', 'drop'].forEach(function (evName) {
+          dom.dropzone.addEventListener(evName, function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dom.dropzone.classList.remove('is-dragover');
+          });
+        });
+
+        dom.dropzone.addEventListener('drop', function (e) {
+          if (e.dataTransfer && e.dataTransfer.files) {
+            handleFileList(e.dataTransfer.files);
+          }
+        });
+
+        dom.encodingSelect.addEventListener('change', function () {
+          var fileObj = getActiveFile();
+          if (!fileObj) return;
+          fileObj.selectedEncoding = dom.encodingSelect.value;
+          processFileEntry(fileObj);
+          state.treeRenderLimit = INITIAL_TREE_RENDER_LIMIT;
+          renderAll();
+          if (fileObj.error) {
+            showStatus(fileObj.error, 'error');
+          } else {
+            showStatus('인코딩을 ' + fileObj.appliedEncodingLabel + '(으)로 다시 해석했습니다.', 'info');
+          }
+        });
+
+        dom.fileList.addEventListener('click', function (e) {
+          var removeBtn = e.target.closest('[data-remove-id]');
+          if (removeBtn) {
+            removeFile(removeBtn.getAttribute('data-remove-id'));
+            return;
+          }
+          var selectBtn = e.target.closest('[data-file-id]');
+          if (selectBtn) {
+            switchActiveFile(selectBtn.getAttribute('data-file-id'));
+          }
+        });
+
+        dom.clearAllFilesBtn.addEventListener('click', clearAllFiles);
+
+        dom.expandAllBtn.addEventListener('click', function () {
+          setAllExpanded(true);
+        });
+
+        dom.collapseAllBtn.addEventListener('click', function () {
+          setAllExpanded(false);
+        });
+
+        dom.loadMoreTreeBtn.addEventListener('click', function () {
+          state.treeRenderLimit += TREE_RENDER_STEP;
+          renderTree();
+        });
+
+        dom.treeViewport.addEventListener('click', function (e) {
+          var toggleBtn = e.target.closest('[data-toggle-id]');
+          if (toggleBtn) {
+            e.stopPropagation();
+            toggleNodeExpand(toggleBtn.getAttribute('data-toggle-id'));
+            return;
+          }
+          var row = e.target.closest('[data-node-id]');
+          if (row) {
+            selectTreeNode(row.getAttribute('data-node-id'), false);
+          }
+        });
+
+        dom.treeViewport.addEventListener('keydown', function (e) {
+          var fileObj = getActiveFile();
+          if (!fileObj || !fileObj.parsed || !fileObj.parsed.ok) return;
+          var visible = getVisibleTreeNodes(fileObj);
+          if (visible.length === 0) return;
+
+          var currentIdx = -1;
+          for (var i = 0; i < visible.length; i++) {
+            if (visible[i].id === fileObj.selectedNodeId) {
+              currentIdx = i;
+              break;
+            }
+          }
+
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            var nextIdx = Math.min(visible.length - 1, currentIdx + 1);
+            selectTreeNode(visible[nextIdx].id, true);
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            var prevIdx = Math.max(0, currentIdx - 1);
+            selectTreeNode(visible[prevIdx].id, true);
+          } else if (e.key === 'ArrowRight' && currentIdx >= 0) {
+            e.preventDefault();
+            var curRight = visible[currentIdx];
+            if (curRight.children && curRight.children.length > 0 && !curRight.expanded) {
+              toggleNodeExpand(curRight.id);
+            }
+          } else if (e.key === 'ArrowLeft' && currentIdx >= 0) {
+            e.preventDefault();
+            var curLeft = visible[currentIdx];
+            if (curLeft.children && curLeft.children.length > 0 && curLeft.expanded) {
+              toggleNodeExpand(curLeft.id);
+            } else if (curLeft.parentId) {
+              selectTreeNode(curLeft.parentId, true);
+            }
+          } else if ((e.key === 'Enter' || e.key === ' ') && currentIdx >= 0) {
+            e.preventDefault();
+            var curEnter = visible[currentIdx];
+            if (curEnter.children && curEnter.children.length > 0) {
+              toggleNodeExpand(curEnter.id);
+            } else {
+              selectTreeNode(curEnter.id, false);
+            }
+          }
+        });
+
+        // Search events
+        dom.searchInput.addEventListener('input', function () {
+          state.search.query = dom.searchInput.value;
+          runSearch();
+        });
+
+        dom.searchCaseSensitive.addEventListener('change', function () {
+          state.search.caseSensitive = dom.searchCaseSensitive.checked;
+          runSearch();
+        });
+
+        dom.searchRegex.addEventListener('change', function () {
+          state.search.useRegex = dom.searchRegex.checked;
+          runSearch();
+        });
+
+        dom.nodeTypeFilter.addEventListener('change', function () {
+          state.search.nodeType = dom.nodeTypeFilter.value;
+          runSearch();
+        });
+
+        dom.searchClearBtn.addEventListener('click', function () {
+          state.search.query = '';
+          dom.searchInput.value = '';
+          state.search.nodeType = 'all';
+          dom.nodeTypeFilter.value = 'all';
+          runSearch();
+          dom.searchInput.focus();
+        });
+
+        dom.searchPrevBtn.addEventListener('click', function () {
+          jumpToSearchMatch(state.search.currentIndex - 1);
+        });
+
+        dom.searchNextBtn.addEventListener('click', function () {
+          jumpToSearchMatch(state.search.currentIndex + 1);
+        });
+
+        dom.searchResultsList.addEventListener('click', function (e) {
+          var btn = e.target.closest('[data-match-index]');
+          if (btn) {
+            jumpToSearchMatch(parseInt(btn.getAttribute('data-match-index'), 10));
+          }
+        });
+
+        // Right panel tabs
+        var tabBtns = document.querySelectorAll('.tab-btn[data-tab]');
+        for (var i = 0; i < tabBtns.length; i++) {
+          tabBtns[i].addEventListener('click', function (e) {
+            switchRightTab(e.currentTarget.getAttribute('data-tab'));
+          });
+        }
+
+        // Mobile tabs
+        dom.mobileTabs.addEventListener('click', function (e) {
+          var btn = e.target.closest('[data-mobile-target]');
+          if (btn) {
+            switchMobilePane(btn.getAttribute('data-mobile-target'));
+          }
+        });
+
+        // Detail copy buttons
+        dom.copyXPathBtn.addEventListener('click', function () {
+          copyTextToClipboard(dom.detailXPath.textContent, 'XPath 경로');
+        });
+
+        dom.copyNodeTextBtn.addEventListener('click', function () {
+          var fileObj = getActiveFile();
+          if (!fileObj || !fileObj.parsed || !fileObj.selectedNodeId) return;
+          var node = fileObj.parsed.nodeMap[fileObj.selectedNodeId];
+          if (!node) return;
+          var rawVal = node.type === 'element'
+            ? node.children.filter(function (c) { return c.type === 'text' || c.type === 'cdata'; }).map(function (c) { return c.value; }).join('')
+            : (node.value || '');
+          copyTextToClipboard(rawVal, '노드 원문');
+        });
+
+        // XML view mode & export
+        dom.xmlModeFormattedBtn.addEventListener('click', function () {
+          state.xmlViewMode = 'formatted';
+          dom.xmlModeFormattedBtn.classList.add('btn-primary');
+          dom.xmlModeFormattedBtn.setAttribute('aria-pressed', 'true');
+          dom.xmlModeRawBtn.classList.remove('btn-primary');
+          dom.xmlModeRawBtn.setAttribute('aria-pressed', 'false');
+          renderXmlTab();
+        });
+
+        dom.xmlModeRawBtn.addEventListener('click', function () {
+          state.xmlViewMode = 'raw';
+          dom.xmlModeRawBtn.classList.add('btn-primary');
+          dom.xmlModeRawBtn.setAttribute('aria-pressed', 'true');
+          dom.xmlModeFormattedBtn.classList.remove('btn-primary');
+          dom.xmlModeFormattedBtn.setAttribute('aria-pressed', 'false');
+          renderXmlTab();
+        });
+
+        dom.copyXmlBtn.addEventListener('click', function () {
+          copyTextToClipboard(dom.xmlOutputCode.textContent, 'XML');
+        });
+
+        dom.downloadXmlBtn.addEventListener('click', function () {
+          var fileObj = getActiveFile();
+          if (!fileObj || !dom.xmlOutputCode.textContent) return;
+          var suffix = state.xmlViewMode === 'formatted' ? '_formatted.xml' : '_raw.xml';
+          downloadTextFile(dom.xmlOutputCode.textContent, getSafeBaseName(fileObj.originalName) + suffix, 'application/xml;charset=utf-8');
+          trackEvent('xml_export_xml');
+          showStatus('XML 파일을 다운로드했습니다.', 'success');
+        });
+
+        // JSON export
+        dom.copyJsonBtn.addEventListener('click', function () {
+          copyTextToClipboard(dom.jsonOutputCode.textContent, 'JSON');
+        });
+
+        dom.downloadJsonBtn.addEventListener('click', function () {
+          var fileObj = getActiveFile();
+          if (!fileObj || !dom.jsonOutputCode.textContent) return;
+          downloadTextFile(dom.jsonOutputCode.textContent, getSafeBaseName(fileObj.originalName) + '.json', 'application/json;charset=utf-8');
+          trackEvent('xml_export_json');
+          showStatus('JSON 파일을 다운로드했습니다.', 'success');
+        });
+
+        // CSV select & export
+        dom.csvElementSelect.addEventListener('change', function () {
+          var fileObj = getActiveFile();
+          if (!fileObj) return;
+          fileObj.csvSelectedKey = dom.csvElementSelect.value;
+          renderCsvTab();
+        });
+
+        dom.csvAutoDetectBtn.addEventListener('click', function () {
+          var fileObj = getActiveFile();
+          if (!fileObj || !fileObj.csvGroups || fileObj.csvGroups.length === 0) return;
+          fileObj.csvSelectedKey = fileObj.csvGroups[0].key;
+          renderCsvTab();
+          showStatus('가장 적합한 반복 요소(' + fileObj.csvSelectedKey + ')를 선택했습니다.', 'info');
+        });
+
+        dom.copyCsvBtn.addEventListener('click', function () {
+          var fileObj = getActiveFile();
+          if (!fileObj || !fileObj.currentCsvText) return;
+          copyTextToClipboard(fileObj.currentCsvText.replace(/^\uFEFF/, ''), 'CSV');
+        });
+
+        dom.downloadCsvBtn.addEventListener('click', function () {
+          var fileObj = getActiveFile();
+          if (!fileObj || !fileObj.currentCsvText) return;
+          downloadTextFile(fileObj.currentCsvText, getSafeBaseName(fileObj.originalName) + '.csv', 'text/csv;charset=utf-8');
+          trackEvent('xml_export_csv');
+          showStatus('CSV 파일을 다운로드했습니다.', 'success');
+        });
+
+        // Modal & global Escape
+        dom.clipboardModalCloseBtn.addEventListener('click', closeClipboardFallback);
+        dom.clipboardModal.addEventListener('click', function (e) {
+          if (e.target === dom.clipboardModal) {
+            closeClipboardFallback();
+          }
+        });
+
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') {
+            if (!dom.clipboardModal.classList.contains('hidden')) {
+              closeClipboardFallback();
+            } else if (document.activeElement === dom.searchInput && dom.searchInput.value) {
+              state.search.query = '';
+              dom.searchInput.value = '';
+              runSearch();
+            } else if (!dom.selfTestPanel.classList.contains('hidden')) {
+              dom.selfTestPanel.classList.add('hidden');
+              dom.toggleSelfTestBtn.setAttribute('aria-expanded', 'false');
+            }
+          }
+        });
+      }
+
+      loadTheme();
+      bindEvents();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
