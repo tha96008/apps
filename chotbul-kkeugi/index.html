@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>촛불끄기 — 입김으로 촛불, 끌 수 있어?</title>
+<meta name="description" content="휴대폰 마이크에 후 불면 촛불이 흔들리다 꺼져요. 몇 초 만에 껐는지 등급으로 나와요.">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%}
+  body{
+    font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    background:radial-gradient(120% 90% at 50% 30%,#2a2140 0%,#171226 55%,#0d0a18 100%);
+    color:#fff7e8;overflow:hidden;
+  }
+  .wrap{height:100dvh;max-width:480px;margin:0 auto;padding:20px 20px calc(18px + env(safe-area-inset-bottom));
+    display:flex;flex-direction:column;align-items:center;text-align:center}
+  h1{font-size:clamp(26px,7.5vw,34px);margin:6px 0 4px;letter-spacing:-.02em;line-height:1.15}
+  .sub{margin:0;color:#cfc3e8;font-size:15px}
+  .stage{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-height:0}
+  .glow{position:absolute;width:340px;height:340px;border-radius:50%;pointer-events:none;
+    background:radial-gradient(circle,rgba(255,180,60,.40) 0%,rgba(255,140,40,.14) 45%,transparent 70%);
+    transform:translateY(-150px);transition:opacity .5s}
+  .candle-zone{position:relative;display:flex;flex-direction:column;align-items:center}
+  .flame{width:44px;height:76px;position:relative;transform-origin:50% 100%;margin-bottom:-6px;z-index:2;
+    filter:drop-shadow(0 0 22px rgba(255,170,50,.85))}
+  .flame::before{content:"";position:absolute;inset:0;
+    background:radial-gradient(50% 42% at 50% 68%,#fff6c9 0%,#ffd94d 34%,#ff9a1f 62%,#f26d0d 82%,rgba(242,109,13,0) 100%);
+    border-radius:50% 50% 50% 50%/62% 62% 38% 38%;
+    clip-path:polygon(50% 0%,78% 32%,92% 58%,84% 84%,64% 100%,36% 100%,16% 84%,8% 58%,22% 32%)}
+  .flame::after{content:"";position:absolute;left:50%;bottom:4px;width:14px;height:30px;transform:translateX(-50%);
+    background:radial-gradient(50% 50% at 50% 60%,#ffffff 0%,#ffe98a 70%,transparent 100%);
+    border-radius:50%}
+  .smoke{position:absolute;bottom:190px;left:50%;width:10px;height:10px;border-radius:50%;
+    background:rgba(220,220,235,.0);pointer-events:none;z-index:3}
+  .smoke.go{animation:smoke 2.2s ease-out forwards}
+  @keyframes smoke{
+    0%{transform:translate(-50%,0) scale(1);background:rgba(220,220,235,.55)}
+    100%{transform:translate(-30%,-170px) scale(7);background:rgba(220,220,235,0)}}
+  .wick{width:4px;height:14px;background:#3a2a1a;border-radius:2px;z-index:1}
+  .candle{width:96px;height:150px;border-radius:12px 12px 16px 16px;position:relative;
+    background:linear-gradient(90deg,#e8dcc4 0%,#fff8ea 30%,#f3e7cf 62%,#d9c9a8 100%);
+    box-shadow:inset 0 -18px 24px rgba(160,130,80,.35),0 18px 34px rgba(0,0,0,.45)}
+  .candle::before{content:"";position:absolute;top:-7px;left:8px;right:8px;height:16px;border-radius:50%;
+    background:radial-gradient(50% 50% at 50% 50%,#fffdf4,#eadfc6)}
+  .plate{width:190px;height:20px;margin-top:8px;border-radius:50%;
+    background:radial-gradient(50% 100% at 50% 0%,#5a4a7a,#332a4d);box-shadow:0 10px 22px rgba(0,0,0,.5)}
+  .meter{width:min(320px,84vw);margin-top:22px}
+  .meter-label{display:flex;justify-content:space-between;font-size:13px;color:#cfc3e8;margin-bottom:6px}
+  .bar{height:14px;border-radius:99px;background:rgba(255,255,255,.13);overflow:hidden}
+  .fill{height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(90deg,#ffd94d,#ff9a1f,#ff5f1f);transition:width .08s linear}
+  .status{min-height:30px;margin:14px 0 2px;font-size:19px;font-weight:700}
+  .result{display:none}
+  .result .time{font-size:clamp(44px,13vw,60px);font-weight:800;line-height:1;color:#ffd94d}
+  .result .grade{font-size:24px;font-weight:800;margin-top:6px}
+  .result .best{color:#cfc3e8;font-size:14px;margin-top:4px}
+  .btns{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;justify-content:center}
+  button{font:inherit;font-weight:800;border:0;border-radius:99px;padding:15px 26px;font-size:17px;cursor:pointer}
+  .primary{background:linear-gradient(180deg,#ffc93d,#ff9a1f);color:#3a1e00;box-shadow:0 8px 24px rgba(255,150,30,.35)}
+  .ghost{background:rgba(255,255,255,.12);color:#fff7e8}
+  button:active{transform:scale(.97)}
+  .note{margin-top:14px;font-size:12.5px;color:#9d90c2;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>입김으로 촛불, 끌 수 있어?</h1>
+  <p class="sub">마이크에 후~ 불면 불꽃이 흔들리다 꺼져요</p>
+
+  <div class="stage">
+    <div class="candle-zone">
+      <div class="glow" id="glow"></div>
+      <div class="smoke" id="smoke"></div>
+      <div class="flame" id="flame"></div>
+      <div class="wick"></div>
+      <div class="candle"></div>
+      <div class="plate"></div>
+    </div>
+
+    <div class="meter" id="meter" style="visibility:hidden">
+      <div class="meter-label"><span>입김 세기</span><span id="pct">0%</span></div>
+      <div class="bar"><div class="fill" id="fill"></div></div>
+    </div>
+
+    <p class="status" id="status">버튼 누르고, 휴대폰 아래쪽 마이크에 후!</p>
+
+    <div class="result" id="result">
+      <div class="time" id="rTime"></div>
+      <div class="grade" id="rGrade"></div>
+      <div class="best" id="rBest"></div>
+    </div>
+
+    <div class="btns">
+      <button class="primary" id="startBtn">마이크 켜고 불어보기</button>
+      <button class="ghost" id="shareBtn" style="display:none">결과 공유하기</button>
+    </div>
+    <p class="note">소리는 저장·전송되지 않고 기기 안에서만 처리돼요.<br>마이크를 입 가까이 대고 세게 불수록 빨리 꺼져요.</p>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const flame=$("flame"), glow=$("glow"), fill=$("fill"), pct=$("pct"),
+      statusEl=$("status"), startBtn=$("startBtn"), shareBtn=$("shareBtn"),
+      resultEl=$("result"), meterEl=$("meter"), smoke=$("smoke");
+
+let stream=null, audioCtx=null, analyser=null, raf=0;
+let energy=0, blowStart=0, running=false, out=false, lastT=0, smooth=0;
+let shareText="";
+
+function gradeOf(sec){
+  if(sec<=1.5) return "전설의 입김";
+  if(sec<=3)   return "한방에 껐네";
+  if(sec<=5.5) return "촛불이 졌다";
+  if(sec<=9)   return "끈질긴 입김";
+  return "겨우 껐다";
+}
+function scoreOf(rms){ return Math.min(1, Math.max(0,(rms-0.06)/0.30)); }
+
+function setFlame(score, t){
+  const flick = Math.sin(t/90)*3 + Math.sin(t/37)*2;
+  const lean = score*38 + flick*(1-score*0.6);
+  const squash = 1 - score*0.45 + Math.sin(t/70)*0.03;
+  flame.style.transform = `translateX(${score*20}px) skewX(${-lean}deg) scaleY(${squash}) scaleX(${1+score*0.25})`;
+  flame.style.opacity = out ? 0 : (1 - energy/160);
+  glow.style.opacity = out ? 0 : (0.55 + Math.sin(t/300)*0.08) * (1-energy/130);
+}
+
+async function start(){
+  startBtn.disabled = true;
+  statusEl.textContent = "마이크 켜는 중…";
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({audio:{
+      echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
+  }catch(e){
+    statusEl.textContent = "마이크를 못 켰어요. 허용하고 다시 눌러줘요";
+    startBtn.disabled = false;
+    startBtn.textContent = "다시 시도하기";
+    return;
+  }
+  audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+  const src = audioCtx.createMediaStreamSource(stream);
+  analyser = audioCtx.createAnalyser();
+  analyser.fftSize = 2048;
+  src.connect(analyser);
+
+  energy=0; blowStart=0; smooth=0; out=false; running=true; lastT=performance.now();
+  resultEl.style.display="none"; shareBtn.style.display="none";
+  startBtn.style.display="none"; meterEl.style.visibility="visible";
+  flame.style.opacity=1; smoke.classList.remove("go");
+  statusEl.textContent = "자, 후~ 불어봐!";
+  cancelAnimationFrame(raf);
+  raf = requestAnimationFrame(loop);
+}
+
+function loop(now){
+  if(!running) return;
+  const dt = Math.min(0.05,(now-lastT)/1000); lastT=now;
+  const buf = new Float32Array(analyser.fftSize);
+  analyser.getFloatTimeDomainData(buf);
+  let sum=0; for(let i=0;i<buf.length;i++) sum+=buf[i]*buf[i];
+  const rms = Math.sqrt(sum/buf.length);
+  smooth = smooth*0.55 + rms*0.45;
+  const score = scoreOf(smooth);
+
+  if(score>0.12 && !blowStart) blowStart = now;
+  if(blowStart){
+    energy += Math.pow(score,1.3)*70*dt;
+    if(score<0.15) energy = Math.max(0, energy-8*dt);
+    const elapsed=(now-blowStart)/1000;
+    statusEl.textContent = score>0.55 ? "꺼진다 꺼진다…!" :
+                           score>0.25 ? "흔들린다! 더 세게!" : "불꽃이 살아났어, 다시 후!";
+    if(energy>=100){ finish(elapsed, true); return; }
+    if(elapsed>=25){ finish(elapsed, false); return; }
+  }
+  fill.style.width = Math.min(100,energy)+"%";
+  pct.textContent = Math.round(Math.min(100,energy))+"%";
+  setFlame(score, now);
+  raf = requestAnimationFrame(loop);
+}
+
+function stopMic(){
+  running=false; cancelAnimationFrame(raf);
+  if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
+  if(audioCtx){ audioCtx.close().catch(()=>{}); audioCtx=null; }
+}
+
+function finish(sec, success){
+  out = success;
+  stopMic();
+  fill.style.width = success ? "100%" : Math.round(energy)+"%";
+  pct.textContent = success ? "100%" : Math.round(energy)+"%";
+  if(success){
+    flame.style.opacity=0; glow.style.opacity=0;
+    smoke.classList.remove("go"); void smoke.offsetWidth; smoke.classList.add("go");
+    if(navigator.vibrate) navigator.vibrate(60);
+    const g = gradeOf(sec);
+    const best = parseFloat(localStorage.getItem("chotbul-best")||"0");
+    const isBest = !best || sec<best;
+    if(isBest) localStorage.setItem("chotbul-best", String(sec));
+    $("rTime").textContent = sec.toFixed(1)+"초";
+    $("rGrade").textContent = g;
+    $("rBest").textContent = isBest ? "내 최고 기록!" :
+      "내 최고 기록 "+best.toFixed(1)+"초";
+    statusEl.textContent = "꺼졌다!";
+    shareText = `입김으로 촛불 끄기 ${sec.toFixed(1)}초, "${g}" 나왔어 🕯️ 너는 몇 초 만에 꺼? https://tha96008.github.io/apps/chotbul-kkeugi/`;
+  }else{
+    statusEl.textContent = "25초 동안 못 껐어… 촛불이 이겼어";
+    $("rTime").textContent = "촛불 승리";
+    $("rGrade").textContent = "입김이 졌다";
+    $("rBest").textContent = "마이크를 더 가까이 대고 다시 해봐";
+    shareText = `입김으로 촛불 끄기 도전, 25초 동안 못 껐어 🕯️ 너는 끌 수 있어? https://tha96008.github.io/apps/chotbul-kkeugi/`;
+  }
+  resultEl.style.display="block";
+  shareBtn.style.display="";
+  startBtn.style.display="";
+  startBtn.disabled=false;
+  startBtn.textContent="다시 켜서 도전";
+}
+
+startBtn.addEventListener("click", start);
+shareBtn.addEventListener("click", async ()=>{
+  if(navigator.share){
+    try{ await navigator.share({text:shareText}); return; }catch(e){ if(e.name==="AbortError") return; }
+  }
+  try{
+    await navigator.clipboard.writeText(shareText);
+    shareBtn.textContent="복사됐어요";
+    setTimeout(()=>shareBtn.textContent="결과 공유하기",1600);
+  }catch(e){
+    shareBtn.textContent="복사 실패";
+    setTimeout(()=>shareBtn.textContent="결과 공유하기",1600);
+  }
+});
+
+// idle flicker before start
+(function idle(t){
+  if(!running && !out) setFlame(0, t||0);
+  requestAnimationFrame(idle);
+})(0);
+</script>
+</body>
+</html>
